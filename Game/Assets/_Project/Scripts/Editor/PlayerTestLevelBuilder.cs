@@ -103,8 +103,9 @@ namespace Deepfall.EditorTools
 
             Debug.Log($"DEEPFALL: built {ScenePath} and {PrefabPath}.");
 
-            // The dungeon scene shares the prefabs and data made above.
+            // The dungeon and hub scenes share the prefabs and data made above.
             BuildDungeonScene();
+            BuildHubScene();
         }
 
         // ---------------------------------------------------------------- Assets
@@ -418,9 +419,10 @@ namespace Deepfall.EditorTools
             return table;
         }
 
-        private static void ConfigureContainer(LootContainer container, string displayName, LootTable loot, int width, int height)
+        private static void ConfigureContainer(LootContainer container, string displayName, LootTable loot, int width, int height, string verb = "Search")
         {
             var serialized = new SerializedObject(container);
+            serialized.FindProperty("actionVerb").stringValue = verb;
             serialized.FindProperty("displayName").stringValue = displayName;
             serialized.FindProperty("lootTable").objectReferenceValue = loot;
             serialized.FindProperty("width").intValue = width;
@@ -837,7 +839,7 @@ namespace Deepfall.EditorTools
             weapon.rectTransform.sizeDelta = new Vector2(500f, 40f);
 
             Text death = CreateText(hud, "DeathMessage", font, 72, new Color(0.7f, 0.08f, 0.06f));
-            death.text = "YOU DIED\n<size=26>Restarting...</size>";
+            death.text = "YOU DIED";
             Place(death.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(1000f, 200f));
             death.gameObject.SetActive(false);
 

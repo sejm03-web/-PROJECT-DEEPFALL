@@ -33,7 +33,7 @@ Each step leaves the project playable.
    - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Built; awaiting playtest** (`Tests/M1-03B_Enemy_Checklist.md`).
 4. Items: data-driven item definitions, loot containers and loot tables, grid inventory and inventory screen, equipment slots with armour, consumables, Hollow drops (brought forward from step 7). **Done** (`Tests/M1-04_Items_Checklist.md`).
 5. Dungeon: six greybox room templates assembled by a seeded generator with a guaranteed route, side branches and loops; enemies and loot placed by room type and danger level (`Scenes/Dungeon`). **Done**.
-6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load.
+6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load. **Built; awaiting playtest** (`Tests/M1-06_Loop_Checklist.md`).
 7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops).
 
 ### Minimal hub (proposed addition to the section 18 scope)

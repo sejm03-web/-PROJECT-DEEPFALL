@@ -67,6 +67,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "looseLoot", loot.Crate);
             Assign(runner, "starterItem", items.Club);
             Assign(runner, "itemMaterial", materials.Feature);
+            Assign(runner, "catalogue", LoadOrCreateCatalogue());
 
             // Moved to the starting chamber when the dungeon is generated.
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);

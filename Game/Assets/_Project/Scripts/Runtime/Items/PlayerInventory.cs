@@ -22,13 +22,20 @@ namespace Deepfall.Items
         [SerializeField] private Material itemMaterial;
         [SerializeField, Range(1, 12)] private int backpackWidth = 8;
         [SerializeField, Range(1, 12)] private int backpackHeight = 6;
+        [Tooltip("The protected pouch: whatever is in it survives death.")]
+        [SerializeField, Range(1, 6)] private int pouchWidth = 2;
+        [SerializeField, Range(1, 6)] private int pouchHeight = 2;
         [Tooltip("An open container closes when you move further than this from it.")]
         [SerializeField, Min(1f)] private float containerReach = 3f;
 
         private InventoryGrid _backpack;
+        private InventoryGrid _pouch;
         private Equipment _equipment;
 
         public InventoryGrid Backpack => _backpack ??= new InventoryGrid(backpackWidth, backpackHeight);
+
+        /// <summary>Small protected space: its contents are kept when the player dies.</summary>
+        public InventoryGrid Pouch => _pouch ??= new InventoryGrid(pouchWidth, pouchHeight);
 
         public Equipment Equipment
         {
@@ -43,6 +50,9 @@ namespace Deepfall.Items
                 return _equipment;
             }
         }
+
+        /// <summary>Whether items can be dropped on the floor. Off in the hub, where dropped items wouldn't be saved.</summary>
+        public bool CanDrop { get; set; } = true;
 
         public LootContainer OpenContainerTarget { get; private set; }
 
@@ -200,10 +210,43 @@ namespace Deepfall.Items
 
         private void OnEquipmentChanged(EquipSlot slot)
         {
-            if (slot == EquipSlot.Weapon)
+            if (slot == EquipSlot.Weapon && combat != null)
             {
                 ItemStack held = Equipment.Get(EquipSlot.Weapon);
                 combat.Equip(held != null ? held.Definition.weapon : null);
+            }
+        }
+
+        // ------------------------------------------------------------ Death
+
+        /// <summary>Sell value of everything carried that death would take: the backpack and equipment.</summary>
+        public int AtRiskValue
+        {
+            get
+            {
+                int value = Backpack.TotalValue;
+                foreach (EquipSlot slot in Equipment.Slots)
+                {
+                    ItemStack stack = Equipment.Get(slot);
+                    value += stack != null ? stack.TotalValue : 0;
+                }
+
+                return value;
+            }
+        }
+
+        /// <summary>Empties the backpack and equipment slots, and the pouch too if asked.</summary>
+        public void ClearCarried(bool includePouch)
+        {
+            Backpack.Clear();
+            if (includePouch)
+            {
+                Pouch.Clear();
+            }
+
+            foreach (EquipSlot slot in Equipment.Slots)
+            {
+                Equipment.Unequip(slot);
             }
         }
 

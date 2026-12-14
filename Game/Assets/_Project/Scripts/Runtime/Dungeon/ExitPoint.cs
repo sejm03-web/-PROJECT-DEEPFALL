@@ -4,21 +4,25 @@ using UnityEngine;
 namespace Deepfall.Dungeon
 {
     /// <summary>
-    /// The way out of the dungeon. A placeholder until the extraction point in step 6: for now it
-    /// sends the player into a fresh dungeon, keeping what they carry.
+    /// The extraction point. Using it starts the extraction countdown; the player must stay on it
+    /// without being hit until it finishes, then returns to the hub with everything they carry.
     /// </summary>
     public sealed class ExitPoint : MonoBehaviour, IInteractable
     {
-        public string GetPrompt(PlayerInteractor interactor) => "Leave the dungeon";
+        private DungeonRunner _runner;
 
-        public bool CanInteract(PlayerInteractor interactor) => FindAnyObjectByType<DungeonRunner>() != null;
+        private DungeonRunner Runner => _runner != null ? _runner : _runner = FindAnyObjectByType<DungeonRunner>();
+
+        public string GetPrompt(PlayerInteractor interactor) =>
+            Runner != null && Runner.IsExtracting ? "Extracting..." : $"Extract (stay on the pad for {Runner?.ExtractionTime ?? 5f:0} seconds)";
+
+        public bool CanInteract(PlayerInteractor interactor) => Runner != null && !Runner.IsExtracting;
 
         public void Interact(PlayerInteractor interactor)
         {
-            DungeonRunner runner = FindAnyObjectByType<DungeonRunner>();
-            if (runner != null)
+            if (Runner != null)
             {
-                runner.ExitReached();
+                Runner.BeginExtraction();
             }
         }
     }

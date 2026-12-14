@@ -1,29 +1,31 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Interaction;
 using Deepfall.Items;
+using Deepfall.Persistence;
 using Deepfall.Player;
 using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Unity.Scripting.LifecycleManagement;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 using Random = System.Random;
 
 namespace Deepfall.Dungeon
 {
     /// <summary>
-    /// Generates and builds a dungeon when the scene starts: lays out rooms from the templates,
-    /// closes unused doorways, adds some doors, places crates and chests, works out where enemies
-    /// can walk, then places enemies and loose items by room type and danger level, and moves the
-    /// player to the start. Everything placed for a seed comes from that seed, so a seed always
-    /// gives the same dungeon at the same danger level.
+    /// Runs an expedition. When the scene starts it brings in what the player carried from the hub,
+    /// then generates and builds a dungeon: lays out rooms from the templates, closes unused
+    /// doorways, adds some doors, places crates and chests, works out where enemies can walk, then
+    /// places enemies and loose items by room type and danger level, and moves the player to the
+    /// start. During the run the danger level rises over time and brings reinforcements. Extracting
+    /// returns to the hub with everything; dying returns with only the protected pouch.
     /// </summary>
-        // Statics are reset when play mode starts, even without a domain reload.
-    [AutoStaticsCleanup]
-[RequireComponent(typeof(NavMeshSurface))]
-    public sealed partial class DungeonRunner : MonoBehaviour
+    [RequireComponent(typeof(NavMeshSurface))]
+    public sealed class DungeonRunner : MonoBehaviour
     {
         [Header("Rooms")]
         [SerializeField] private RoomTemplate[] templates = new RoomTemplate[0];
@@ -31,9 +33,18 @@ namespace Deepfall.Dungeon
         [SerializeField] private NavMeshSurface navigation;
 
         [Header("Run")]
+        [Tooltip("Starting danger when this scene is played directly. From the hub, the chosen expedition sets it.")]
         [SerializeField, Range(DungeonPopulation.MinDanger, DungeonPopulation.MaxDanger)] private int dangerLevel = 1;
         [Tooltip("0 picks a new random seed each time. Set a number to play the same dungeon again.")]
         [SerializeField] private int fixedSeed;
+        [Tooltip("Seconds before the danger level rises by one.")]
+        [SerializeField, Min(10f)] private float secondsPerDangerLevel = 240f;
+        [Tooltip("Seconds the player must stay on the extraction point without being hit.")]
+        [SerializeField, Min(0.5f)] private float extractionTime = 5f;
+        [SerializeField, Min(0.5f)] private float extractionRadius = 2.2f;
+        [SerializeField, Min(0f)] private float deathDelay = 3f;
+        [SerializeField] private string hubScene = "Hub";
+        [SerializeField] private ItemCatalogue catalogue;
 
         [Header("Contents")]
         [SerializeField] private EnemyController enemyPrefab;
@@ -47,35 +58,251 @@ namespace Deepfall.Dungeon
         [SerializeField] private Material itemMaterial;
         [SerializeField, Range(0f, 1f)] private float doorChance = 0.4f;
 
-        // Kept across restarts after death, so testing a danger level doesn't reset it.
-        private static int s_dangerOverride;
-
         private readonly List<RoomBlueprint> _blueprints = new List<RoomBlueprint>();
+        private readonly List<RoomTemplate> _rooms = new List<RoomTemplate>();
         private Transform _root;
         private string _notice;
         private float _noticeTime;
+
+        private SaveData _save;
+        private DangerClock _clock;
+        private ExtractionModel _extraction;
+        private PlayerInventory _inventory;
+        private Health _playerHealth;
+        private bool _runOver;
+        private int _reinforcementWave;
 
         public int Seed { get; private set; }
         public int DangerLevel => dangerLevel;
         public DungeonLayout Layout { get; private set; }
         public Vector3 StartPosition { get; private set; }
         public Vector3 ExitPosition { get; private set; }
+        public bool IsExtracting => _extraction != null && _extraction.IsRunning;
+        public float ExtractionTime => extractionTime;
         public event Action Generated;
-
-        private void Awake()
-        {
-            if (s_dangerOverride > 0)
-            {
-                dangerLevel = s_dangerOverride;
-            }
-        }
 
         private void Start()
         {
+            BeginRun();
             Generate(fixedSeed != 0 ? fixedSeed : NewSeed());
         }
 
+        private void OnDestroy()
+        {
+            if (_playerHealth != null)
+            {
+                _playerHealth.Model.Died -= OnPlayerDied;
+                _playerHealth.DamageTaken -= OnPlayerHit;
+            }
+        }
+
         private void Update()
+        {
+            if (_runOver || _clock == null)
+            {
+                return;
+            }
+
+            HandleTestingKeys();
+
+            if (_clock.Tick(Time.deltaTime))
+            {
+                RaiseDanger();
+            }
+
+            UpdateExtraction();
+        }
+
+        // ------------------------------------------------------------ The run
+
+        /// <summary>Loads the save, gives the player what they carried in, and starts the danger clock.</summary>
+        private void BeginRun()
+        {
+            _save = SaveSystem.Load();
+            if (_save.inExpedition)
+            {
+                dangerLevel = DungeonPopulation.ClampDanger(_save.expeditionDanger);
+            }
+            else
+            {
+                // Played directly rather than from the hub: start an expedition now.
+                _save.inExpedition = true;
+                _save.expeditionDanger = dangerLevel;
+                _save.expeditions++;
+                SaveSystem.Save(_save);
+            }
+
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player != null)
+            {
+                _inventory = player.GetComponent<PlayerInventory>();
+                _playerHealth = player.GetComponent<Health>();
+                if (player.TryGetComponent(out PlayerDeath death))
+                {
+                    death.RestartScene = false;
+                }
+
+                _playerHealth.Model.Died += OnPlayerDied;
+                _playerHealth.DamageTaken += OnPlayerHit;
+                InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
+            }
+
+            _clock = new DangerClock(dangerLevel, secondsPerDangerLevel);
+            _extraction = new ExtractionModel(extractionTime);
+        }
+
+        public void BeginExtraction()
+        {
+            if (_runOver || _extraction == null)
+            {
+                return;
+            }
+
+            _extraction.Begin();
+            ShowNotice("Extracting: stay on the pad and don't get hit.");
+        }
+
+        private void UpdateExtraction()
+        {
+            if (!_extraction.IsRunning || _inventory == null)
+            {
+                return;
+            }
+
+            Vector3 offset = _inventory.transform.position - ExitPosition;
+            offset.y = 0f;
+            if (_extraction.Tick(Time.deltaTime, offset.magnitude <= extractionRadius))
+            {
+                CompleteExtraction();
+            }
+            else if (_extraction.State == ExtractionState.Interrupted)
+            {
+                ShowNotice("Extraction interrupted: you left the pad.");
+            }
+        }
+
+        private void OnPlayerHit(DamageInfo info)
+        {
+            if (info.Amount > 0f && IsExtracting)
+            {
+                _extraction.Interrupt();
+                ShowNotice("Extraction interrupted: you were hit.");
+            }
+        }
+
+        private void CompleteExtraction()
+        {
+            _runOver = true;
+            int value = _inventory.AtRiskValue + _inventory.Pouch.TotalValue;
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.inExpedition = false;
+            _save.extractions++;
+            _save.lastRunMessage = $"You escaped the dungeon with {value} silver worth of goods.";
+            SaveSystem.Save(_save);
+            SceneManager.LoadScene(hubScene);
+        }
+
+        private void OnPlayerDied()
+        {
+            if (_runOver)
+            {
+                return;
+            }
+
+            _runOver = true;
+            _extraction.Interrupt();
+            int lost = _inventory.AtRiskValue;
+            _inventory.ClearCarried(includePouch: false);
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.inExpedition = false;
+            _save.deaths++;
+            _save.lastRunMessage = $"You died in the dungeon and lost {lost} silver worth of gear. Your pouch was kept.";
+            SaveSystem.Save(_save);
+            StartCoroutine(ReturnToHub(deathDelay));
+        }
+
+        private IEnumerator ReturnToHub(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            SceneManager.LoadScene(hubScene);
+        }
+
+        // ------------------------------------------------------------ Rising danger
+
+        private void RaiseDanger()
+        {
+            dangerLevel = _clock.Level;
+            _reinforcementWave++;
+            int spawned = SpawnReinforcements();
+
+            // Containers nobody has opened yet now hold more.
+            foreach (LootContainer container in _root.GetComponentsInChildren<LootContainer>())
+            {
+                if (!container.HasBeenOpened && container.GetComponentInParent<EnemyController>() == null)
+                {
+                    container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12);
+                }
+            }
+
+            ShowNotice(spawned > 0
+                ? $"The dungeon stirs. Danger {dangerLevel}: something else is moving down here."
+                : $"The dungeon stirs. Danger {dangerLevel}.");
+        }
+
+        /// <summary>New enemies at spots the player can't see, away from the room they're in. Returns how many.</summary>
+        private int SpawnReinforcements()
+        {
+            var random = new Random(Seed * 31 + _reinforcementWave * 977);
+            Camera view = Camera.main;
+            var spots = new List<Transform>();
+            foreach (RoomTemplate room in _rooms)
+            {
+                if (room.Category == RoomCategory.Start || (_inventory != null && Contains(room, _inventory.transform.position)))
+                {
+                    continue;
+                }
+
+                foreach (RoomMarker marker in room.Markers(MarkerKind.Enemy))
+                {
+                    if (!CanBeSeen(view, marker.transform.position))
+                    {
+                        spots.Add(marker.transform);
+                    }
+                }
+            }
+
+            Shuffle(spots, random);
+            int count = Math.Min(DungeonPopulation.ReinforcementCount(dangerLevel), spots.Count);
+            float roamChance = DungeonPopulation.RoamChance(dangerLevel);
+            for (int i = 0; i < count; i++)
+            {
+                SpawnEnemy(spots[i], $"Reinforcement_{_reinforcementWave}_{i}", random.NextDouble() < roamChance);
+            }
+
+            return count;
+        }
+
+        private static bool Contains(RoomTemplate room, Vector3 position)
+        {
+            Vector3 local = room.transform.InverseTransformPoint(position);
+            return local.x >= 0f && local.z >= 0f && local.x <= room.Width * RoomTemplate.CellSize && local.z <= room.Depth * RoomTemplate.CellSize;
+        }
+
+        private static bool CanBeSeen(Camera view, Vector3 spot)
+        {
+            if (view == null)
+            {
+                return false;
+            }
+
+            Vector3 eye = view.transform.position;
+            Vector3 target = spot + Vector3.up * 1.5f;
+            return !Physics.Linecast(eye, target, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        // ------------------------------------------------------------ Testing keys
+
+        private void HandleTestingKeys()
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
@@ -95,22 +322,21 @@ namespace Deepfall.Dungeon
             {
                 SetDanger(dangerLevel + 1);
             }
+            else if (keyboard.f8Key.wasPressedThisFrame && _clock.SkipToNextLevel())
+            {
+                RaiseDanger();
+            }
         }
 
-        /// <summary>Changes the danger level and rebuilds the same layout with it.</summary>
+        /// <summary>Changes the danger level and rebuilds the same layout with it (testing).</summary>
         public void SetDanger(int danger)
         {
             dangerLevel = DungeonPopulation.ClampDanger(danger);
-            s_dangerOverride = dangerLevel;
+            _clock?.Restart(dangerLevel);
             Generate(Seed);
         }
 
-        /// <summary>Placeholder until extraction (step 6): a fresh dungeon, keeping what the player carries.</summary>
-        public void ExitReached()
-        {
-            Generate(NewSeed());
-            ShowNotice("You found the way out. A new dungeon awaits (extraction comes later).");
-        }
+        // ------------------------------------------------------------ Building
 
         public void Generate(int seed)
         {
@@ -132,6 +358,8 @@ namespace Deepfall.Dungeon
             _root.SetParent(transform, false);
 
             List<RoomTemplate> rooms = BuildRooms(Layout, _root);
+            _rooms.Clear();
+            _rooms.AddRange(rooms);
             PlaceDoors(Layout, random);
             foreach (RoomTemplate room in rooms)
             {
@@ -226,14 +454,16 @@ namespace Deepfall.Dungeon
             {
                 if (random.NextDouble() < crateChance)
                 {
-                    Instantiate(cratePrefab, marker.transform.position, marker.transform.rotation, _root);
+                    LootContainer crate = Instantiate(cratePrefab, marker.transform.position, marker.transform.rotation, _root);
+                    crate.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: false);
                 }
             }
 
             // Chest spots are always filled: they are what treasure rooms are for.
             foreach (RoomMarker marker in room.Markers(MarkerKind.Chest))
             {
-                Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
+                LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
+                chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true);
             }
         }
 
@@ -245,11 +475,15 @@ namespace Deepfall.Dungeon
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {
-                Transform spot = spots[i].transform;
-                EnemyController enemy = Instantiate(enemyPrefab, spot.position, spot.rotation, _root);
-                enemy.name = $"{enemyPrefab.name}_{room.name}_{i}";
-                enemy.Roaming = random.NextDouble() < roamChance;
+                SpawnEnemy(spots[i].transform, $"{enemyPrefab.name}_{room.name}_{i}", random.NextDouble() < roamChance);
             }
+        }
+
+        private void SpawnEnemy(Transform spot, string name, bool roaming)
+        {
+            EnemyController enemy = Instantiate(enemyPrefab, spot.position, spot.rotation, _root);
+            enemy.name = name;
+            enemy.Roaming = roaming;
         }
 
         private void PlaceLooseItems(RoomTemplate room, Random random)
@@ -335,7 +569,15 @@ namespace Deepfall.Dungeon
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 14 };
             _style.normal.textColor = new Color(0.85f, 0.82f, 0.75f);
             var area = new Rect(Screen.width - 420f, 10f, 410f, 80f);
-            GUI.Label(area, $"Seed {Seed}   Danger {dangerLevel}\nF5 new dungeon   F6 / F7 danger down / up", _style);
+            string rise = _clock == null || _clock.AtMaximum ? "maximum" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
+            GUI.Label(area, $"Danger {dangerLevel} ({rise})   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now", _style);
+
+            if (IsExtracting)
+            {
+                var extractStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter, fontSize = 26 };
+                extractStyle.normal.textColor = new Color(0.55f, 1f, 0.6f);
+                GUI.Label(new Rect(0f, Screen.height * 0.36f, Screen.width, 40f), $"Extracting... {_extraction.Remaining:0.0}", extractStyle);
+            }
 
             if (!string.IsNullOrEmpty(_notice) && Time.time < _noticeTime)
             {

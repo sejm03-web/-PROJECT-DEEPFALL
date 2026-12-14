@@ -46,6 +46,16 @@ namespace Deepfall.Dungeon
         /// <summary>Chance an enemy is wandering rather than standing at its post: 10% at danger 1, 70% at danger 5.</summary>
         public static float RoamChance(int danger) => 0.1f + 0.15f * (ClampDanger(danger) - 1);
 
+        /// <summary>Extra loot rolls for crates and chests: deeper danger, better pickings.</summary>
+        public static int ExtraLootRolls(int danger, bool chest)
+        {
+            danger = ClampDanger(danger);
+            return chest ? (danger >= 4 ? 1 : 0) : (danger - 1) / 2;
+        }
+
+        /// <summary>Reinforcements that arrive when the danger level rises.</summary>
+        public static int ReinforcementCount(int newDanger) => 1 + ClampDanger(newDanger) / 2;
+
         public static float CrateChance(RoomCategory category)
         {
             switch (category)

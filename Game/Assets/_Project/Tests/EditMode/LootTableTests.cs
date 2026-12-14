@@ -82,10 +82,10 @@ namespace Deepfall.Tests
             Assert.That(_table.Roll(), Is.Empty);
         }
 
-        [TestCase("Crate", 4, 3)]
-        [TestCase("Chest", 6, 5)]
-        [TestCase("Hollow", 4, 3)]
-        public void TheLevelsLootAlwaysFitsItsContainer(string tableName, int width, int height)
+        [TestCase("Crate", 4, 3, 2)]
+        [TestCase("Chest", 6, 5, 1)]
+        [TestCase("Hollow", 4, 3, 0)]
+        public void TheLevelsLootAlwaysFitsItsContainer(string tableName, int width, int height, int extraRolls)
         {
             var table = AssetDatabase.LoadAssetAtPath<LootTable>($"Assets/_Project/Data/Loot/{tableName}.asset");
             Assume.That(table, Is.Not.Null);
@@ -93,7 +93,7 @@ namespace Deepfall.Tests
             for (int i = 0; i < 1000; i++)
             {
                 var grid = new InventoryGrid(width, height);
-                Assert.That(grid.TryAddAll(table.Roll()), Is.True, $"{tableName}: rolled loot didn't fit a {width}x{height} container");
+                Assert.That(grid.TryAddAll(table.Roll(extraRolls)), Is.True, $"{tableName}: rolled loot didn't fit a {width}x{height} container");
             }
         }
     }

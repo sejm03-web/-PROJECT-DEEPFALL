@@ -6,15 +6,17 @@ using UnityEngine.SceneManagement;
 namespace Deepfall.Player
 {
     /// <summary>
-    /// Temporary death handling for testing: on death, controls stop and the scene restarts
-    /// after a short delay. Replaced by the real death and extraction flow (return to hub,
-    /// lose carried items) in a later step.
+    /// On death, controls stop. In test scenes the scene then restarts after a short delay; in the
+    /// dungeon the expedition handles death instead (losing what was carried and returning to the hub).
     /// </summary>
     public sealed class PlayerDeath : MonoBehaviour
     {
         [SerializeField] private Health health;
         [SerializeField] private PlayerInputHandler input;
         [SerializeField, Min(0f)] private float restartDelay = 3f;
+
+        /// <summary>Restart the scene after death. Turned off by scenes that handle death themselves.</summary>
+        public bool RestartScene { get; set; } = true;
 
         private void OnEnable()
         {
@@ -29,7 +31,10 @@ namespace Deepfall.Player
         private void OnDied()
         {
             input.ControlsEnabled = false;
-            StartCoroutine(RestartAfterDelay());
+            if (RestartScene)
+            {
+                StartCoroutine(RestartAfterDelay());
+            }
         }
 
         private IEnumerator RestartAfterDelay()

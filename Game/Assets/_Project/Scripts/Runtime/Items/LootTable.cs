@@ -26,8 +26,9 @@ namespace Deepfall.Items
         [Min(0)] public int maxRolls = 3;
         public LootEntry[] entries = new LootEntry[0];
 
-        /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).</summary>
-        public List<ItemStack> Roll(Func<float> random)
+        /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).
+        /// <paramref name="extraRolls"/> adds rolls on top, for deeper or more dangerous places.</summary>
+        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0)
         {
             var result = new List<ItemStack>();
             float total = 0f;
@@ -45,6 +46,7 @@ namespace Deepfall.Items
             }
 
             int rolls = RandomRange(minRolls, Mathf.Max(minRolls, maxRolls), random);
+            rolls += Mathf.Max(0, extraRolls);
             for (int i = 0; i < rolls; i++)
             {
                 LootEntry entry = Pick(total, random());
@@ -58,7 +60,7 @@ namespace Deepfall.Items
             return result;
         }
 
-        public List<ItemStack> Roll() => Roll(() => UnityEngine.Random.value * 0.99999f);
+        public List<ItemStack> Roll(int extraRolls = 0) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls);
 
         private LootEntry Pick(float total, float roll)
         {

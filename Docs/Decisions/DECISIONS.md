@@ -13,6 +13,17 @@ Record of design and technical decisions. Newest first. Add an entry whenever a 
 
 ## Decisions
 
+### 2026-12-14: The loop: extraction, death, rising danger and the hub
+- Decision: An expedition ends one of two ways. Extracting means using the exit pad, then staying on it for 5 seconds without being hit; you return to the hub with everything. Dying loses the backpack and equipment; only a small 2 by 2 pouch is kept. The danger level rises by one every 4 minutes (tunable, up to 5), bringing reinforcements in rooms out of sight and more loot in unopened containers. The hub has a 10 by 8 stash, a sell box that turns valuables into silver, and two expedition gates: Shallow (starts at danger 1) and Deep (starts at danger 3).
+- Reason: Makes staying longer a real risk and reward choice, which is the escalating twist. The countdown makes extraction tense rather than instant. The pouch follows GDD section 10 ("selected items survive") in its simplest form.
+- Detail: Quitting mid-expedition counts as a death the next time the hub loads, so closing the game is not a way to keep gear. Items cannot be dropped on the floor in the hub, since they would not be saved.
+- Alternatives considered: Keeping nothing on death (harsher; the pouch can be removed later if it proves too forgiving). A menu-only hub (see the walkable hub decision).
+
+### 2026-12-14: Saving by item ID
+- Decision: The save is a JSON file in Unity's persistent data folder, written to a temporary file and then moved into place. Items are saved by ID (the item asset's name), looked up through an item catalogue that the level builder rebuilds from the items folder. Unknown IDs are skipped; an unreadable save is set aside as `.broken` and a fresh one started.
+- Reason: Readable, simple, and safe against crashes mid-write. IDs keep saves valid as item data is tuned.
+- Note: Renaming an item asset changes its ID, so saved copies of it are lost. Fine during prototyping; a fixed ID field can come later.
+
 ### 2026-12-14: Perfect block and bleeding
 - Decision: Raising the guard just before an attack lands (within a per-weapon window, 0.25 seconds to start) is a perfect block: no damage and no stamina cost, with a brief freeze and a "PERFECT BLOCK" message. It counts from the moment block is pressed, even before the guard is fully up, and still only works facing the attack. Ordinary blocks are unchanged. Separately, an unblocked hit from an attacker has an 8% chance to start bleeding, which drains 0.75 health a second until treated and never stops on its own. Healing items (the bandage) stop bleeding and can be used at full health while bleeding.
 - Reason: Owner request after playtesting. Rewards reading enemy wind-ups (GDD section 6, potential mechanics: parrying) and adds a reason to carry bandages (GDD section 11 consumables). The perfect block doesn't stagger the enemy for now; that can be added if blocking alone doesn't feel rewarding enough.

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &830403609
+--- !u!1 &770534655
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 830403612}
-  - component: {fileID: 830403611}
-  - component: {fileID: 830403610}
+  - component: {fileID: 770534658}
+  - component: {fileID: 770534657}
+  - component: {fileID: 770534656}
   m_Layer: 0
   m_Name: Dungeon
   m_TagString: Untagged
@@ -137,13 +137,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &830403610
+--- !u!114 &770534656
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 830403609}
+  m_GameObject: {fileID: 770534655}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
@@ -163,9 +163,15 @@ MonoBehaviour:
     maxBranches: 3
     maxBranchLength: 2
     loopChance: 0.35
-  navigation: {fileID: 830403611}
+  navigation: {fileID: 770534657}
   dangerLevel: 1
   fixedSeed: 0
+  secondsPerDangerLevel: 240
+  extractionTime: 5
+  extractionRadius: 2.2
+  deathDelay: 3
+  hubScene: Hub
+  catalogue: {fileID: 11400000, guid: d7b45484a15dfc7489103511fae3de5b, type: 2}
   enemyPrefab: {fileID: 1563965611222926792, guid: 91cc4fbcc66803a4fa67f02c0c1a6f00, type: 3}
   cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
   chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
@@ -174,13 +180,13 @@ MonoBehaviour:
   starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
   itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
   doorChance: 0.4
---- !u!114 &830403611
+--- !u!114 &770534657
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 830403609}
+  m_GameObject: {fileID: 770534655}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
@@ -206,13 +212,13 @@ MonoBehaviour:
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 0}
   m_BuildHeightMesh: 0
---- !u!4 &830403612
+--- !u!4 &770534658
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 830403609}
+  m_GameObject: {fileID: 770534655}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -221,7 +227,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &911464980
+--- !u!1001 &2137726875
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -282,5 +288,5 @@ PrefabInstance:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 830403612}
-  - {fileID: 911464980}
+  - {fileID: 770534658}
+  - {fileID: 2137726875}

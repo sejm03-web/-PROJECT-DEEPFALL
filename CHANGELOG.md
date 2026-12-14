@@ -48,8 +48,17 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - Perfect block: raising the guard just before an attack lands (within a quarter of a second, per weapon) stops all the damage at no stamina cost. "PERFECT BLOCK", "Blocked" and "Guard broken" messages show under the crosshair.
 - Bleeding: an unblocked enemy hit has a small chance (8%) to cause bleeding, which drains 0.75 health a second until a bandage stops it; the health bar pulses and says so.
 
+- The loop: an extraction point with a 5 second countdown (leaving the pad or being hit interrupts it), death that loses everything except a protected 2 by 2 pouch, and a return to the hub either way.
+- Danger rises the longer an expedition lasts: one level every 4 minutes, with reinforcements spawning out of sight and unopened containers holding more. F8 raises it immediately for testing.
+- Greybox hub scene: stash (10 by 8), sell box with a sell button, and Shallow and Deep expedition gates. Silver and run statistics are shown; Shift + F9 wipes the save for testing.
+- Save and load: what you carry, the stash, the sell box, silver and run statistics, saved by item ID through a new item catalogue.
+- Inventory screen: the pouch panel, an action button under containers (used by the sell box), and the value at risk if you die.
+- EditMode tests for saving and loading, the loadout and death, extraction, the danger clock and the hub scene.
+- Loop test checklist in `Tests/`.
+
 ### Changed
 - The club is now an item that is picked up into the backpack and equipped, replacing the temporary weapon pickup.
+- The hub is now the first scene in the build. The dungeon's exit pad starts extraction instead of generating a new dungeon, and death in the dungeon returns to the hub instead of restarting the scene.
 
 ### Fixed
 - Silenced new Unity 6.7 warnings about static fields by marking how each should behave when play mode starts.

@@ -11,6 +11,10 @@ namespace Deepfall.Items
     public sealed class LootContainer : MonoBehaviour, IInteractable
     {
         [SerializeField] private string displayName = "Chest";
+        [Tooltip("Verb in the prompt: Search a chest, Open the stash.")]
+        [SerializeField] private string actionVerb = "Search";
+        [Tooltip("Optional: rolled the first time it is opened. Leave empty for storage like the stash.")]
+        [Optional]
         [SerializeField] private LootTable lootTable;
         [SerializeField, Range(1, 10)] private int width = 6;
         [SerializeField, Range(1, 10)] private int height = 4;
@@ -22,6 +26,11 @@ namespace Deepfall.Items
         private bool _filled;
 
         public string DisplayName => displayName;
+        public int Width => width;
+        public int Height => height;
+
+        /// <summary>Extra loot table rolls when first opened (set by the dungeon from the danger level).</summary>
+        public int ExtraRolls { get; set; }
 
         public InventoryGrid Contents
         {
@@ -38,9 +47,12 @@ namespace Deepfall.Items
             }
         }
 
+        /// <summary>True once its contents have been rolled (it has been opened, or looked into).</summary>
+        public bool HasBeenOpened => _filled;
+
         public bool IsAvailable => requireDead == null || requireDead.IsDead;
 
-        public string GetPrompt(PlayerInteractor interactor) => $"Search {displayName}";
+        public string GetPrompt(PlayerInteractor interactor) => $"{actionVerb} {displayName}";
 
         public bool CanInteract(PlayerInteractor interactor) => IsAvailable;
 
@@ -53,6 +65,13 @@ namespace Deepfall.Items
             }
         }
 
+        /// <summary>Uses an existing grid as the contents (such as the stash, loaded from the save) instead of rolling loot.</summary>
+        public void UseGrid(InventoryGrid grid)
+        {
+            _contents = grid;
+            _filled = true;
+        }
+
         private void Fill()
         {
             if (lootTable == null)
@@ -61,7 +80,7 @@ namespace Deepfall.Items
             }
 
             // Anything that doesn't fit is lost; tables and containers are sized so it always fits (tested).
-            _contents.TryAddAll(lootTable.Roll());
+            _contents.TryAddAll(lootTable.Roll(ExtraRolls));
         }
     }
 }

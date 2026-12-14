@@ -19,6 +19,8 @@ namespace Deepfall.UI
     {
         private const float Cell = 60f;
         private const float SlotSize = 100f;
+        private const float PanelTop = 250f;
+        private const float ContainerLeft = 320f;
 
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerInputHandler input;
@@ -31,6 +33,10 @@ namespace Deepfall.UI
         private RectTransform _root;
         private GridView _backpackView;
         private GridView _containerView;
+        private GridView _pouchView;
+        private RectTransform _actionButton;
+        private Text _actionLabel;
+        private IContainerAction _action;
         private Text _containerTitle;
         private Text _valueText;
         private Text _tooltip;
@@ -155,6 +161,15 @@ namespace Deepfall.UI
         {
             _containerView.SetGrid(container != null ? container.Contents : null);
             _containerTitle.text = container != null ? container.DisplayName : string.Empty;
+
+            // An action button (such as Sell) sits under the container.
+            _action = container != null ? container.GetComponent<IContainerAction>() : null;
+            _actionButton.gameObject.SetActive(_action != null);
+            if (_action != null)
+            {
+                InventoryGrid grid = container.Contents;
+                Place(_actionButton, new Vector2(ContainerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
+            }
         }
 
         private void OnEquipmentChanged(EquipSlot slot)
@@ -198,6 +213,13 @@ namespace Deepfall.UI
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
+                if (_action != null && _action.CanAct && RectTransformUtility.RectangleContainsScreenPoint(_actionButton, pointer))
+                {
+                    _action.Act();
+                    _containerView.MarkDirty();
+                    return;
+                }
+
                 BeginDrag(pointer);
             }
             else if (mouse.rightButton.wasPressedThisFrame)
@@ -308,7 +330,7 @@ namespace Deepfall.UI
             }
 
             // Onto a panel but nowhere valid: put it back. Outside every panel: drop it on the floor.
-            if (OverAnyPanel(pointer))
+            if (OverAnyPanel(pointer) || !inventory.CanDrop)
             {
                 Return(drag);
             }
@@ -375,6 +397,19 @@ namespace Deepfall.UI
                 return;
             }
 
+            if (_pouchView.TryGetCell(pointer, out x, out y))
+            {
+                GridItem item = _pouchView.Grid.GetItemAt(x, y);
+                if (item != null && !inventory.Use(item, _pouchView.Grid))
+                {
+                    // Nothing to use: move it into the backpack.
+                    _backpackView.Grid.TryAdd(item.Stack);
+                    _pouchView.Grid.NotifyChanged();
+                }
+
+                return;
+            }
+
             if (_containerView.TryGetCell(pointer, out x, out y))
             {
                 GridItem item = _containerView.Grid.GetItemAt(x, y);
@@ -401,6 +436,7 @@ namespace Deepfall.UI
         private IEnumerable<GridView> GridViews()
         {
             yield return _backpackView;
+            yield return _pouchView;
             if (_containerView.Grid != null)
             {
                 yield return _containerView;
@@ -433,6 +469,7 @@ namespace Deepfall.UI
         private void Refresh()
         {
             _backpackView.Refresh(font);
+            _pouchView.Refresh(font);
             _containerView.Refresh(font);
             foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
             {
@@ -440,7 +477,12 @@ namespace Deepfall.UI
             }
 
             float protection = inventory.Equipment.TotalProtection;
-            _valueText.text = $"Carrying {inventory.Backpack.TotalValue} silver of loot    Armour {Mathf.RoundToInt(protection * 100f)}%";
+            _valueText.text = $"At risk if you die: {inventory.AtRiskValue} silver    Armour {Mathf.RoundToInt(protection * 100f)}%";
+            if (_action != null)
+            {
+                _actionLabel.text = _action.ActionLabel;
+                _actionLabel.color = _action.CanAct ? new Color(0.95f, 0.85f, 0.55f) : new Color(0.5f, 0.48f, 0.44f);
+            }
         }
 
         private void ShowGhost(bool show)
@@ -553,12 +595,22 @@ namespace Deepfall.UI
             dim.color = new Color(0f, 0f, 0f, 0.55f);
             dim.raycastTarget = false;
 
-            _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, 250f), CellColour);
+            _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, PanelTop), CellColour);
             _backpackView.SetGrid(inventory.Backpack);
             Title(_root, "Backpack", new Vector2(0f, 280f));
 
-            _containerView = new GridView(_root, "Container", new Vector2(320f, 250f), CellColour);
+            _pouchView = new GridView(_root, "Pouch", new Vector2(-240f, -185f), new Color(0.12f, 0.1f, 0.05f, 0.9f));
+            _pouchView.SetGrid(inventory.Pouch);
+            Title(_root, "Pouch  <size=16>(kept if you die)</size>", new Vector2(0f, -155f));
+
+            _containerView = new GridView(_root, "Container", new Vector2(ContainerLeft, PanelTop), CellColour);
             _containerTitle = Title(_root, string.Empty, new Vector2(500f, 280f));
+
+            _actionButton = NewRect("ActionButton", _root);
+            _actionButton.gameObject.AddComponent<Image>().color = new Color(0.25f, 0.2f, 0.12f, 0.95f);
+            _actionLabel = MakeText(_actionButton, "Label", 22, TextAnchor.MiddleCenter);
+            Stretch(_actionLabel.rectTransform);
+            _actionButton.gameObject.SetActive(false);
 
             Title(_root, "Equipment", new Vector2(-560f, 280f));
             for (int i = 0; i < Equipment.Slots.Length; i++)
@@ -569,16 +621,16 @@ namespace Deepfall.UI
             }
 
             _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
-            Place(_valueText.rectTransform, new Vector2(0f, -150f), new Vector2(1000f, 30f));
+            Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
 
             _tooltip = MakeText(_root, "Tooltip", 20, TextAnchor.UpperCenter);
-            Place(_tooltip.rectTransform, new Vector2(0f, -230f), new Vector2(1100f, 110f));
+            Place(_tooltip.rectTransform, new Vector2(0f, -400f), new Vector2(1100f, 90f));
 
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             hint.color = new Color(0.7f, 0.66f, 0.58f);
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
-            Place(hint.rectTransform, new Vector2(0f, -350f), new Vector2(1300f, 50f));
+            Place(hint.rectTransform, new Vector2(0f, -490f), new Vector2(1300f, 50f));
 
             _ghost = NewRect("DragGhost", _root);
             _ghost.anchorMin = _ghost.anchorMax = new Vector2(0.5f, 0.5f);

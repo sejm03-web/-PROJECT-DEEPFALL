@@ -1,0 +1,111 @@
+using Deepfall.Combat;
+using Deepfall.Hub;
+using Deepfall.Items;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Deepfall.EditorTools
+{
+    /// <summary>
+    /// Builds the item catalogue and the greybox hub: a small room with the stash, the sell box and
+    /// two expedition gates (Shallow and Deep).
+    /// </summary>
+    public static partial class PlayerTestLevelBuilder
+    {
+        private const string HubScenePath = Root + "/Scenes/Hub.unity";
+        private const string CataloguePath = Root + "/Data/ItemCatalogue.asset";
+
+        /// <summary>The catalogue lists every item asset; it is rebuilt each time, since it only mirrors the items folder.</summary>
+        private static ItemCatalogue LoadOrCreateCatalogue()
+        {
+            var catalogue = AssetDatabase.LoadAssetAtPath<ItemCatalogue>(CataloguePath);
+            if (catalogue == null)
+            {
+                catalogue = ScriptableObject.CreateInstance<ItemCatalogue>();
+                AssetDatabase.CreateAsset(catalogue, CataloguePath);
+            }
+
+            var items = new System.Collections.Generic.List<ItemDefinition>();
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { ItemsFolder }))
+            {
+                items.Add(AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            items.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            catalogue.SetItems(items.ToArray());
+            EditorUtility.SetDirty(catalogue);
+            return catalogue;
+        }
+
+        private static void BuildHubScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            ConfigureLighting();
+
+            var m = new LevelMaterials();
+            WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
+            LoadOrCreateItems(club);
+            ItemCatalogue catalogue = LoadOrCreateCatalogue();
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+
+            // Room: interior x[-8,8] z[-6,6], 4 m high.
+            Transform hub = new GameObject("Hub").transform;
+            Transform structure = Group("Structure", hub);
+            Block("Floor", structure, new Vector3(-8.5f, -0.5f, -6.5f), new Vector3(8.5f, 0f, 6.5f), m.Floor);
+            Block("Ceiling", structure, new Vector3(-8.5f, 4f, -6.5f), new Vector3(8.5f, 4.3f, 6.5f), m.Wall);
+            Block("Wall_S", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(8.5f, 4f, -6f), m.Wall);
+            Block("Wall_N", structure, new Vector3(-8.5f, 0f, 6f), new Vector3(8.5f, 4f, 6.5f), m.Wall);
+            Block("Wall_W", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(-8f, 4f, 6.5f), m.Wall);
+            Block("Wall_E", structure, new Vector3(8f, 0f, -6.5f), new Vector3(8.5f, 4f, 6.5f), m.Wall);
+            CreatePointLight("Light_S", structure, new Vector3(0f, 3.3f, -2.5f), 12f, 2.5f);
+            CreatePointLight("Light_N", structure, new Vector3(0f, 3.3f, 3.5f), 12f, 2f);
+
+            var controllerObject = new GameObject("HubController");
+            controllerObject.transform.SetParent(hub, false);
+            var controller = controllerObject.AddComponent<HubController>();
+
+            // Stash: a large chest against the west wall.
+            GameObject stashBox = Block("Stash", hub, new Vector3(-7.9f, 0f, -1.4f), new Vector3(-6.7f, 1f, 1.4f), m.Metal);
+            LootContainer stash = stashBox.AddComponent<LootContainer>();
+            ConfigureContainer(stash, "Stash", null, 10, 8, "Open");
+
+            // Sell box: a counter against the east wall.
+            GameObject counter = Block("SellCounter", hub, new Vector3(6.7f, 0f, -1.2f), new Vector3(7.9f, 0.95f, 1.2f), m.Wood);
+            LootContainer sellBox = counter.AddComponent<LootContainer>();
+            ConfigureContainer(sellBox, "Sell box", null, 6, 4, "Use");
+            var sellPoint = counter.AddComponent<SellPoint>();
+            Assign(sellPoint, "hub", controller);
+            Assign(sellPoint, "box", sellBox);
+
+            // Expedition gates in the north wall.
+            CreateGate(hub, controller, "Shallow", 1, -3.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
+            CreateGate(hub, controller, "Deep", 3, 3.5f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
+
+            Assign(controller, "catalogue", catalogue);
+            Assign(controller, "stash", stash);
+            Assign(controller, "sellBox", sellBox);
+
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
+            player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -4f), Quaternion.identity);
+
+            EditorSceneManager.SaveScene(scene, HubScenePath);
+            AddSceneToBuildSettings(HubScenePath);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log($"DEEPFALL: built {HubScenePath}.");
+        }
+
+        private static void CreateGate(Transform parent, HubController controller, string name, int danger, float x, Material portalMaterial, Color glow, LevelMaterials m)
+        {
+            Transform gate = Group($"Gate_{name}", parent);
+            Block("Pillar_L", gate, new Vector3(x - 1.5f, 0f, 5.4f), new Vector3(x - 1.1f, 3f, 6f), m.Wall);
+            Block("Pillar_R", gate, new Vector3(x + 1.1f, 0f, 5.4f), new Vector3(x + 1.5f, 3f, 6f), m.Wall);
+            Block("Lintel", gate, new Vector3(x - 1.5f, 3f, 5.4f), new Vector3(x + 1.5f, 3.4f, 6f), m.Wall);
+            GameObject portal = Block("Portal", gate, new Vector3(x - 1.1f, 0f, 5.8f), new Vector3(x + 1.1f, 3f, 6f), portalMaterial);
+            portal.AddComponent<ExpeditionGate>().Configure(controller, name, danger);
+            Light light = CreatePointLight("Glow", gate, new Vector3(x, 1.5f, 5f), 5f, 2f);
+            light.color = glow;
+        }
+    }
+}
