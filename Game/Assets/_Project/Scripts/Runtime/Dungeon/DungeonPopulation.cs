@@ -1,0 +1,72 @@
+using System;
+
+namespace Deepfall.Dungeon
+{
+    /// <summary>
+    /// How many enemies, containers and items a room gets. The danger level (1 to 5) is the dial
+    /// for the escalating difficulty: more enemies, and more of them already awake and roaming.
+    /// Kept free of Unity objects so the rules can be tested directly.
+    /// </summary>
+    public static class DungeonPopulation
+    {
+        public const int MinDanger = 1;
+        public const int MaxDanger = 5;
+
+        public static int ClampDanger(int danger) => Math.Max(MinDanger, Math.Min(MaxDanger, danger));
+
+        /// <summary>Enemies for a room, never more than it has spots for.</summary>
+        public static int EnemyCount(RoomCategory category, int spots, int danger, Random random)
+        {
+            danger = ClampDanger(danger);
+            int count;
+            switch (category)
+            {
+                case RoomCategory.Combat:
+                    // Danger 1: 1-2, danger 3: 2-3, danger 5: 3-4.
+                    count = 1 + (danger - 1) / 2 + random.Next(2);
+                    break;
+                case RoomCategory.Corridor:
+                    count = random.NextDouble() < 0.12 * danger ? 1 : 0;
+                    break;
+                case RoomCategory.Treasure:
+                    // Always guarded.
+                    count = danger >= 4 ? 2 : 1;
+                    break;
+                case RoomCategory.Exit:
+                    count = danger >= 3 ? 1 : 0;
+                    break;
+                default:
+                    count = 0;
+                    break;
+            }
+
+            return Math.Max(0, Math.Min(count, spots));
+        }
+
+        /// <summary>Chance an enemy is wandering rather than standing at its post: 10% at danger 1, 70% at danger 5.</summary>
+        public static float RoamChance(int danger) => 0.1f + 0.15f * (ClampDanger(danger) - 1);
+
+        public static float CrateChance(RoomCategory category)
+        {
+            switch (category)
+            {
+                case RoomCategory.Start: return 1f;
+                case RoomCategory.Combat: return 0.5f;
+                case RoomCategory.Treasure: return 0.5f;
+                case RoomCategory.Corridor: return 0.3f;
+                default: return 0f;
+            }
+        }
+
+        public static float LooseItemChance(RoomCategory category)
+        {
+            switch (category)
+            {
+                case RoomCategory.Treasure: return 0.8f;
+                case RoomCategory.Combat: return 0.35f;
+                case RoomCategory.Corridor: return 0.35f;
+                default: return 0f;
+            }
+        }
+    }
+}

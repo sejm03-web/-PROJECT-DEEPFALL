@@ -24,8 +24,9 @@ namespace Deepfall.EditorTools
     /// Generates the player prefab and the greybox test level from code, so both can be rebuilt
     /// identically at any time (menu: DEEPFALL > Build Player Test Level). Movement tuning lives in
     /// the settings asset, which is created once and never overwritten.
+    /// It also builds the room templates and the Dungeon scene (PlayerTestLevelBuilder.Dungeon.cs).
     /// </summary>
-    public static class PlayerTestLevelBuilder
+    public static partial class PlayerTestLevelBuilder
     {
         private const string Root = "Assets/_Project";
         private const string ScenePath = Root + "/Scenes/PlayerTestLevel.unity";
@@ -101,6 +102,9 @@ namespace Deepfall.EditorTools
             AssetDatabase.SaveAssets();
 
             Debug.Log($"DEEPFALL: built {ScenePath} and {PrefabPath}.");
+
+            // The dungeon scene shares the prefabs and data made above.
+            BuildDungeonScene();
         }
 
         // ---------------------------------------------------------------- Assets
@@ -731,12 +735,16 @@ namespace Deepfall.EditorTools
             // After combat, so blocking reduces a hit before armour does.
             var inventory = root.AddComponent<PlayerInventory>();
             Assign(inventory, "combat", combat);
+            var bleeding = root.AddComponent<Bleeding>();
+            Assign(bleeding, "health", health);
+
             Assign(inventory, "health", health);
+            Assign(inventory, "bleeding", bleeding);
             Assign(inventory, "dropOrigin", cameraObject.transform);
             Assign(inventory, "itemMaterial", materials.Feature);
 
             BuildViewmodel(cameraObject, combat, materials);
-            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory);
+            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -782,7 +790,7 @@ namespace Deepfall.EditorTools
             return part;
         }
 
-        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory)
+        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory, Bleeding bleeding)
         {
             var hudObject = new GameObject("HUD", typeof(RectTransform));
             hudObject.transform.SetParent(parent, false);
@@ -805,7 +813,7 @@ namespace Deepfall.EditorTools
             damageFlash.rectTransform.offsetMin = Vector2.zero;
             damageFlash.rectTransform.offsetMax = Vector2.zero;
 
-            RectTransform healthFill = CreateBar(hud, "HealthBar", new Vector2(40f, 66f), new Color(0.62f, 0.1f, 0.08f), font, out _, out Text healthText);
+            RectTransform healthFill = CreateBar(hud, "HealthBar", new Vector2(40f, 66f), new Color(0.62f, 0.1f, 0.08f), font, out Image healthImage, out Text healthText);
             RectTransform staminaFill = CreateBar(hud, "StaminaBar", new Vector2(40f, 40f), new Color(0.78f, 0.66f, 0.3f), font, out Image staminaImage, out Text staminaText);
             RectTransform guardFill = CreateBar(hud, "GuardBar", new Vector2(40f, 92f), new Color(0.55f, 0.65f, 0.75f), font, out Image guardImage, out Text guardText);
             GameObject guardBar = guardFill.parent.gameObject;
@@ -816,6 +824,10 @@ namespace Deepfall.EditorTools
 
             Text prompt = CreateText(hud, "InteractPrompt", font, 26, new Color(0.92f, 0.87f, 0.76f));
             Place(prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 40f));
+
+            // "Blocked" / "PERFECT BLOCK", just under the crosshair.
+            Text block = CreateText(hud, "BlockMessage", font, 30, new Color(1f, 1f, 1f, 0f));
+            Place(block.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(800f, 50f));
 
             Text weapon = CreateText(hud, "WeaponName", font, 24, new Color(0.85f, 0.8f, 0.7f));
             weapon.alignment = TextAnchor.LowerRight;
@@ -835,6 +847,9 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "interactor", interactor);
             Assign(playerHud, "input", input);
             Assign(playerHud, "combat", combat);
+            Assign(playerHud, "bleeding", bleeding);
+            Assign(playerHud, "healthFillGraphic", healthImage);
+            Assign(playerHud, "blockText", block);
             Assign(playerHud, "weaponText", weapon);
             Assign(playerHud, "damageFlash", damageFlash);
             Assign(playerHud, "healthFill", healthFill);
@@ -1141,7 +1156,7 @@ namespace Deepfall.EditorTools
             return cube;
         }
 
-        private static void CreateDoor(string name, Transform parent, Vector3 hingePosition, Quaternion rotation, float width, Material material)
+        private static Transform CreateDoor(string name, Transform parent, Vector3 hingePosition, Quaternion rotation, float width, Material material)
         {
             Transform hinge = new GameObject(name).transform;
             hinge.SetParent(parent, false);
@@ -1159,6 +1174,7 @@ namespace Deepfall.EditorTools
             obstacle.size = Vector3.one;
             obstacle.carving = true;
             obstacle.carveOnlyStationary = true;
+            return hinge;
         }
 
         private static void CreateZone<T>(string name, Transform parent, Vector3 min, Vector3 max, Material material) where T : Component

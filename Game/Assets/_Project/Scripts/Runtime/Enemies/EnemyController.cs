@@ -43,6 +43,10 @@ namespace Deepfall.Enemies
         [Optional]
         [SerializeField] private Collider corpse;
 
+        [Tooltip("Wanders around its post instead of standing still. The dungeon sets this from the danger level.")]
+        [SerializeField] private bool roaming;
+        [SerializeField, Min(1f)] private float roamRadius = 8f;
+
         private const float ChaseStoppingDistance = 1.1f;
         private const float AttackFacingAngle = 35f;
         private const float EngagedSightMultiplier = 1.5f;
@@ -71,10 +75,17 @@ namespace Deepfall.Enemies
         private WeaponPose _lastSwingPose;
         private WeaponPose _recoveryFrom;
         private bool _endedEarly;
+        private float _roamWait;
 
         public EnemyDefinition Definition => definition;
         public Health Health => health;
         public Transform Eyes => eyes;
+        public bool Roaming
+        {
+            get => roaming;
+            set => roaming = value;
+        }
+
         public EnemyState State { get; private set; }
         public float StateTime { get; private set; }
         public bool CanSeeTarget { get; private set; }
@@ -162,8 +173,16 @@ namespace Deepfall.Enemies
             switch (State)
             {
                 case EnemyState.Idle:
-                    Halt();
-                    TurnTowards(transform.position + _homeRotation * Vector3.forward, definition.turnSpeed * 0.5f);
+                    if (roaming)
+                    {
+                        Roam(dt);
+                    }
+                    else
+                    {
+                        Halt();
+                        TurnTowards(transform.position + _homeRotation * Vector3.forward, definition.turnSpeed * 0.5f);
+                    }
+
                     if (CanSeeTarget)
                     {
                         Enter(EnemyState.Noticing);
@@ -453,6 +472,32 @@ namespace Deepfall.Enemies
             {
                 agent.SetDestination(destination);
                 _lastDestination = destination;
+            }
+        }
+
+        /// <summary>Walks to random spots near its post, pausing at each.</summary>
+        private void Roam(float dt)
+        {
+            bool arrived = !agent.isOnNavMesh || agent.isStopped || (!agent.pathPending && (!agent.hasPath || agent.remainingDistance <= 0.3f));
+            if (!arrived)
+            {
+                FaceMovement();
+                return;
+            }
+
+            Halt();
+            _roamWait -= dt;
+            if (_roamWait > 0f)
+            {
+                return;
+            }
+
+            _roamWait = Random.Range(1.5f, 4f);
+            Vector2 offset = Random.insideUnitCircle * roamRadius;
+            Vector3 point = _home + new Vector3(offset.x, 0f, offset.y);
+            if (NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            {
+                MoveTo(hit.position, definition.walkSpeed, 0.1f);
             }
         }
 

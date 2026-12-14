@@ -66,6 +66,13 @@ Automated tests: **Window > General > Test Runner > EditMode > Run All**.
 ### Death
 - [ ] Dying with the inventory open closes it, and the level restarts as before (losing items on death comes in step 6).
 
+### Bleeding (added in step 5)
+- [ ] Now and then (about 1 hit in 12), a Hollow hit that isn't blocked starts bleeding: the health bar pulses bright red and reads "(bleeding: use a bandage)".
+- [ ] Bleeding drains health slowly and steadily, without the red screen flash, and doesn't stop on its own.
+- [ ] Left alone, bleeding eventually kills you.
+- [ ] Using a bandage stops the bleeding (even at full health) and heals as before.
+- [ ] The damage floor and blocked hits never cause bleeding.
+
 ## Notes
 
 Record anything that doesn't work, or feels awkward to use.

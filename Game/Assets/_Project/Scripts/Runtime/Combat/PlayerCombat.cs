@@ -60,6 +60,7 @@ namespace Deepfall.Combat
         private float _guardBrokenTimer;
         private bool _endedEarly;
         private bool _awaitBlockRelease;
+        private float _guardRaisedAt = -1f;
         private AttackPhase _lastPhase;
         private WeaponPose _lastSwingPose;
         private WeaponPose _recoveryFrom;
@@ -81,6 +82,9 @@ namespace Deepfall.Combat
         public StaminaModel GuardMeter => _guard ??= CreateGuardMeter(CurrentWeapon);
 
         public bool IsBlocking => _state == State.Blocking;
+
+        /// <summary>Raised after each attack that reaches the guard: blocked, perfectly blocked or guard broken.</summary>
+        public event System.Action<BlockOutcome> BlockResolved;
 
         public event Action<WeaponDefinition> WeaponChanged;
 
@@ -165,6 +169,7 @@ namespace Deepfall.Combat
                     if (input.BlockHeld && !_awaitBlockRelease && TryRaiseGuard())
                     {
                         _state = State.Blocking;
+                        _guardRaisedAt = Time.time;
                     }
                     else if (_bufferTimer > 0f)
                     {
@@ -324,21 +329,29 @@ namespace Deepfall.Combat
 
         void IDamageFilter.Filter(ref DamageInfo info)
         {
-            if (!IsGuardRaised)
+            // A perfect block counts from the moment block is pressed, even while the guard is still coming up.
+            WeaponDefinition weapon = CurrentWeapon;
+            bool perfect = _state == State.Blocking && BlockRules.IsPerfectTiming(Time.time - _guardRaisedAt, weapon.perfectBlockWindow);
+            if (!IsGuardRaised && !perfect)
             {
                 return;
             }
 
-            WeaponDefinition weapon = CurrentWeapon;
             BlockOutcome outcome = BlockRules.Resolve(
                 ref info,
                 transform.forward,
                 blockAngle,
                 weapon.blockDamageReduction,
                 weapon.blockStaminaPerDamage,
-                stamina.Model);
+                stamina.Model,
+                perfect);
 
-            if (outcome == BlockOutcome.Blocked)
+            if (outcome == BlockOutcome.PerfectBlock)
+            {
+                hitStop.Trigger(0.09f);
+                cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));
+            }
+            else if (outcome == BlockOutcome.Blocked)
             {
                 hitStop.Trigger(0.04f);
                 cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
@@ -348,6 +361,11 @@ namespace Deepfall.Combat
                 _state = State.GuardBroken;
                 _guardBrokenTimer = guardBreakDuration;
                 cameraKick.Kick(new Vector3(-4f, Random.Range(-2f, 2f), 0f));
+            }
+
+            if (outcome != BlockOutcome.NotBlocked)
+            {
+                BlockResolved?.Invoke(outcome);
             }
         }
 

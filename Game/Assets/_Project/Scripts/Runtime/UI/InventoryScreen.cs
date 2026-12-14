@@ -519,7 +519,7 @@ namespace Deepfall.UI
 
             if (d.healAmount > 0f)
             {
-                text.Append($"Restores {d.healAmount:0} health.  ");
+                text.Append($"Restores {d.healAmount:0} health and stops bleeding.  ");
             }
 
             if (!string.IsNullOrEmpty(d.description))

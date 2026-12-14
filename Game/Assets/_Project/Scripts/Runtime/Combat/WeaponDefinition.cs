@@ -74,6 +74,8 @@ namespace Deepfall.Combat
         [Range(0f, 1f)] public float blockMoveSpeedMultiplier = 0.5f;
         [Tooltip("Seconds to raise the guard before it protects.")]
         [Min(0f)] public float guardRaiseTime = 0.12f;
+        [Tooltip("A hit landing within this many seconds of raising the guard is a perfect block: no damage, no stamina cost.")]
+        [Range(0f, 0.6f)] public float perfectBlockWindow = 0.25f;
 
         [Header("Guard bar (drains while blocking)")]
         [Tooltip("Seconds of continuous blocking that empty a full guard bar.")]

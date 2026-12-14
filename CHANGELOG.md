@@ -38,10 +38,20 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - EditMode tests for the inventory grid, equipment, loot tables, and that rolled loot always fits its container.
 - Items test checklist in `Tests/`.
 - HUD: health, stamina and guard bars show their values (for example "Health 76 / 100", "Guard 65%").
+- Procedural dungeon (`Scenes/Dungeon`): six greybox room templates (starting chamber, exit chamber, pillared hall, alcove room, corridor junction, treasure room) assembled by a seeded generator. A main route runs from start to exit, with side branches ending in treasure rooms and occasional loops; unused doorways are walled off and some doorways get doors.
+- Danger level (1 to 5): more enemies at higher danger, and more of them roaming rather than standing guard. Treasure rooms always have a chest and a guard; the starting chamber always holds a club.
+- Enemies can roam around their post.
+- Prototype exit: leaving through the exit chamber starts a fresh dungeon, keeping what you carry (extraction comes in step 6).
+- Testing keys in the dungeon: F5 new dungeon, F6 / F7 lower or raise the danger level; the seed and danger level are shown in the corner.
+- EditMode tests that generate thousands of layouts, check the population rules, and build real dungeons to check the exit and every treasure room can be reached on foot.
+- Dungeon test checklist in `Tests/`.
+- Perfect block: raising the guard just before an attack lands (within a quarter of a second, per weapon) stops all the damage at no stamina cost. "PERFECT BLOCK", "Blocked" and "Guard broken" messages show under the crosshair.
+- Bleeding: an unblocked enemy hit has a small chance (8%) to cause bleeding, which drains 0.75 health a second until a bandage stops it; the health bar pulses and says so.
 
 ### Changed
 - The club is now an item that is picked up into the backpack and equipped, replacing the temporary weapon pickup.
 
 ### Fixed
+- Silenced new Unity 6.7 warnings about static fields by marking how each should behave when play mode starts.
 - Container loot could occasionally fail to fit (and be lost): items are now packed biggest first, and chests are 6 by 5.
 - Objects below eye level (such as the club on the table) could only be targeted while crouching, because the interaction check hit the player's own body.

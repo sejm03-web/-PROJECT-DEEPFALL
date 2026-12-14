@@ -32,6 +32,17 @@ namespace Deepfall.Player
         /// <summary>When true (mid-attack, blocking), the player cannot sprint or jump.</summary>
         public bool ActionLocked { get; set; }
 
+        /// <summary>Moves the player instantly, for example to the start of a new dungeon.</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            _controller ??= GetComponent<CharacterController>();
+            _controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            _controller.enabled = true;
+            _horizontalVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+        }
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();

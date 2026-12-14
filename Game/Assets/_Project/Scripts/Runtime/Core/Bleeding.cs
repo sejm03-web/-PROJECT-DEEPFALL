@@ -1,0 +1,57 @@
+using UnityEngine;
+
+namespace Deepfall.Core
+{
+    /// <summary>
+    /// Lets attacks cause bleeding: each unblocked hit from an attacker has a small chance to open a
+    /// wound that slowly drains health until a bandage (or other healing item) stops it. Left alone it
+    /// will eventually kill. The drain bypasses the hurt flash, so it reads as a steady loss.
+    /// </summary>
+    [RequireComponent(typeof(Health))]
+    public sealed class Bleeding : MonoBehaviour
+    {
+        [SerializeField] private Health health;
+        [Tooltip("Chance (0 to 1) that an unblocked hit from an attacker starts bleeding.")]
+        [SerializeField, Range(0f, 1f)] private float chancePerHit = 0.08f;
+        [Tooltip("Health lost per second while bleeding. 0.75 takes a full 100 health in a little over two minutes.")]
+        [SerializeField, Min(0f)] private float damagePerSecond = 0.75f;
+
+        private BleedModel _model;
+
+        public BleedModel Model => _model ??= new BleedModel(chancePerHit, damagePerSecond);
+        public bool IsBleeding => Model.IsBleeding;
+
+        private void OnEnable()
+        {
+            health.DamageTaken += OnDamageTaken;
+        }
+
+        private void OnDisable()
+        {
+            health.DamageTaken -= OnDamageTaken;
+        }
+
+        private void Update()
+        {
+            if (health.IsDead)
+            {
+                Model.Stop();
+                return;
+            }
+
+            float damage = Model.Tick(Time.deltaTime);
+            if (damage > 0f)
+            {
+                health.Model.ApplyDamage(damage);
+            }
+        }
+
+        /// <summary>Treats the wound. Returns true if it was bleeding.</summary>
+        public bool Stop() => Model.Stop();
+
+        private void OnDamageTaken(DamageInfo info)
+        {
+            Model.OnHit(info, Random.value);
+        }
+    }
+}

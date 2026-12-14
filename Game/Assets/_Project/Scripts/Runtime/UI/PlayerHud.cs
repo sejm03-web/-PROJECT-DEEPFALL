@@ -20,9 +20,11 @@ namespace Deepfall.UI
         [SerializeField] private PlayerInteractor interactor;
         [SerializeField] private PlayerInputHandler input;
         [SerializeField] private PlayerCombat combat;
+        [SerializeField] private Bleeding bleeding;
 
         [Header("Elements")]
         [SerializeField] private RectTransform healthFill;
+        [SerializeField] private Graphic healthFillGraphic;
         [SerializeField] private RectTransform staminaFill;
         [SerializeField] private Graphic staminaFillGraphic;
         [Tooltip("Shown only while blocking or refilling.")]
@@ -37,15 +39,24 @@ namespace Deepfall.UI
         [SerializeField] private Text weaponText;
         [SerializeField] private Graphic damageFlash;
         [SerializeField] private GameObject deathMessage;
+        [Tooltip("Shown briefly in the middle of the screen when an attack is blocked.")]
+        [SerializeField] private Text blockText;
 
         [Header("Colours")]
         [SerializeField] private Color staminaColour = new Color(0.78f, 0.66f, 0.3f);
         [SerializeField] private Color staminaExhaustedColour = new Color(0.38f, 0.3f, 0.14f);
         [SerializeField] private Color guardColour = new Color(0.55f, 0.65f, 0.75f);
         [SerializeField] private Color guardExhaustedColour = new Color(0.28f, 0.32f, 0.38f);
+        [SerializeField] private Color healthColour = new Color(0.62f, 0.1f, 0.08f);
+        [SerializeField] private Color bleedingColour = new Color(0.9f, 0.05f, 0.05f);
+        [SerializeField] private Color perfectBlockColour = new Color(1f, 0.86f, 0.45f);
+        [SerializeField] private Color blockedColour = new Color(0.75f, 0.78f, 0.82f);
+        [SerializeField] private Color guardBrokenColour = new Color(0.85f, 0.25f, 0.2f);
         [SerializeField, Range(0f, 1f)] private float maxFlashAlpha = 0.45f;
 
         private float _flash;
+        private float _blockTextTime = -10f;
+        private bool _shownBleeding;
         private int _shownHealth = -1;
         private int _shownMaxHealth = -1;
         private int _shownStamina = -1;
@@ -57,16 +68,22 @@ namespace Deepfall.UI
         private void OnEnable()
         {
             health.DamageTaken += OnDamageTaken;
+            combat.BlockResolved += OnBlockResolved;
         }
 
         private void OnDisable()
         {
             health.DamageTaken -= OnDamageTaken;
+            combat.BlockResolved -= OnBlockResolved;
         }
 
         private void Update()
         {
             SetFill(healthFill, health.Model.Normalised);
+            // A bleeding health bar pulses brighter red.
+            healthFillGraphic.color = bleeding.IsBleeding
+                ? Color.Lerp(healthColour, bleedingColour, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f))
+                : healthColour;
             SetFill(staminaFill, stamina.Model.Normalised);
             staminaFillGraphic.color = stamina.Model.IsExhausted ? staminaExhaustedColour : staminaColour;
 
@@ -98,6 +115,12 @@ namespace Deepfall.UI
             flashColour.a = _flash;
             damageFlash.color = flashColour;
 
+            // Block message: holds, then fades.
+            float blockAge = Time.unscaledTime - _blockTextTime;
+            Color blockColour = blockText.color;
+            blockColour.a = Mathf.Clamp01(1f - (blockAge - 0.5f) / 0.4f);
+            blockText.color = blockColour;
+
             if (deathMessage.activeSelf != health.IsDead)
             {
                 deathMessage.SetActive(health.IsDead);
@@ -110,11 +133,13 @@ namespace Deepfall.UI
             // Rounded up, so any health left never reads as 0.
             int current = Mathf.CeilToInt(health.Model.Current);
             int max = Mathf.RoundToInt(health.Model.Max);
-            if (current != _shownHealth || max != _shownMaxHealth)
+            bool bleedingNow = bleeding.IsBleeding;
+            if (current != _shownHealth || max != _shownMaxHealth || bleedingNow != _shownBleeding)
             {
                 _shownHealth = current;
                 _shownMaxHealth = max;
-                healthText.text = $"Health  {current} / {max}";
+                _shownBleeding = bleedingNow;
+                healthText.text = bleedingNow ? $"Health  {current} / {max}  (bleeding: use a bandage)" : $"Health  {current} / {max}";
             }
 
             int energy = Mathf.FloorToInt(stamina.Model.Current);
@@ -144,6 +169,30 @@ namespace Deepfall.UI
             {
                 _flash = Mathf.Min(maxFlashAlpha, Mathf.Max(_flash, 0.12f + info.Amount / 60f));
             }
+        }
+
+        private void OnBlockResolved(BlockOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case BlockOutcome.PerfectBlock:
+                    ShowBlockText("PERFECT BLOCK", perfectBlockColour, 34);
+                    break;
+                case BlockOutcome.Blocked:
+                    ShowBlockText("Blocked", blockedColour, 24);
+                    break;
+                case BlockOutcome.GuardBroken:
+                    ShowBlockText("Guard broken", guardBrokenColour, 26);
+                    break;
+            }
+        }
+
+        private void ShowBlockText(string text, Color colour, int size)
+        {
+            blockText.text = text;
+            blockText.fontSize = size;
+            blockText.color = colour;
+            _blockTextTime = Time.unscaledTime;
         }
 
         private static void SetFill(RectTransform fill, float amount)

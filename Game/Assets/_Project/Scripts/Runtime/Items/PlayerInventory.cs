@@ -15,6 +15,7 @@ namespace Deepfall.Items
     {
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private Health health;
+        [SerializeField] private Bleeding bleeding;
         [Tooltip("Dropped items appear in front of this (the camera).")]
         [SerializeField] private Transform dropOrigin;
         [Tooltip("Material for the placeholder shapes of dropped items.")]
@@ -126,7 +127,8 @@ namespace Deepfall.Items
 
         /// <summary>
         /// Right-click action for an item in a grid: consumables are used, equipment is put on.
-        /// Returns false if the item has no use (or using it would do nothing, like healing at full health).
+        /// Returns false if the item has no use (or using it would do nothing, like healing at full health
+    /// when not bleeding). Healing items also stop bleeding.
         /// </summary>
         public bool Use(GridItem item, InventoryGrid from)
         {
@@ -134,12 +136,14 @@ namespace Deepfall.Items
 
             if (definition.IsUsable)
             {
-                if (health.Model.Current >= health.Model.Max)
+                bool hurt = health.Model.Current < health.Model.Max;
+                if (!hurt && !bleeding.IsBleeding)
                 {
                     return false;
                 }
 
                 health.Heal(definition.healAmount);
+                bleeding.Stop();
                 item.Stack.Count--;
                 from.NotifyChanged();
                 return true;

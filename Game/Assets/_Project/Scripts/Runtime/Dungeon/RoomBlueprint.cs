@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Deepfall.Dungeon
+{
+    /// <summary>The kinds of room from GDD section 8 that exist so far. More slot in later.</summary>
+    public enum RoomCategory
+    {
+        Start,
+        Exit,
+        Combat,
+        Corridor,
+        Treasure,
+    }
+
+    /// <summary>Compass sides of a grid cell. North is +Z, east is +X.</summary>
+    public enum Direction
+    {
+        North,
+        East,
+        South,
+        West,
+    }
+
+    public static class DirectionUtil
+    {
+        public static Vector2Int Offset(this Direction direction)
+        {
+            switch (direction)
+            {
+                case Direction.North: return new Vector2Int(0, 1);
+                case Direction.East: return new Vector2Int(1, 0);
+                case Direction.South: return new Vector2Int(0, -1);
+                default: return new Vector2Int(-1, 0);
+            }
+        }
+
+        public static Direction Opposite(this Direction direction) => (Direction)(((int)direction + 2) % 4);
+    }
+
+    /// <summary>A possible doorway: on the given side of one of the room's cells.</summary>
+    [Serializable]
+    public struct SocketInfo
+    {
+        public Vector2Int cell;
+        public Direction side;
+
+        public SocketInfo(Vector2Int cell, Direction side)
+        {
+            this.cell = cell;
+            this.side = side;
+        }
+    }
+
+    /// <summary>
+    /// The shape of a room as the layout generator sees it: its category, how many grid cells it
+    /// covers, where its possible doorways are, and how often to pick it. Free of Unity objects so
+    /// layouts can be generated and tested without building anything.
+    /// </summary>
+    public sealed class RoomBlueprint
+    {
+        public RoomBlueprint(string name, RoomCategory category, int width, int depth, IReadOnlyList<SocketInfo> sockets,
+            float weight = 1f, int maxConnections = 4, object source = null)
+        {
+            Name = name;
+            Category = category;
+            Width = Mathf.Max(1, width);
+            Depth = Mathf.Max(1, depth);
+            Sockets = sockets;
+            Weight = weight;
+            MaxConnections = Mathf.Max(1, maxConnections);
+            Source = source;
+        }
+
+        public string Name { get; }
+        public RoomCategory Category { get; }
+        /// <summary>Cells along X.</summary>
+        public int Width { get; }
+        /// <summary>Cells along Z.</summary>
+        public int Depth { get; }
+        public IReadOnlyList<SocketInfo> Sockets { get; }
+        public float Weight { get; }
+        /// <summary>Most doorways this room can have in use. 1 makes a dead end.</summary>
+        public int MaxConnections { get; }
+        /// <summary>What to build for this room (its template). Not used by the generator.</summary>
+        public object Source { get; }
+
+        /// <summary>A socket must sit on the outside edge of the room, facing out.</summary>
+        public bool IsValidSocket(SocketInfo socket)
+        {
+            Vector2Int c = socket.cell;
+            if (c.x < 0 || c.y < 0 || c.x >= Width || c.y >= Depth)
+            {
+                return false;
+            }
+
+            switch (socket.side)
+            {
+                case Direction.North: return c.y == Depth - 1;
+                case Direction.South: return c.y == 0;
+                case Direction.East: return c.x == Width - 1;
+                default: return c.x == 0;
+            }
+        }
+
+        /// <summary>Every edge socket of a rectangular room: one per side of each outside cell.</summary>
+        public static List<SocketInfo> AllEdgeSockets(int width, int depth)
+        {
+            var sockets = new List<SocketInfo>();
+            for (int x = 0; x < width; x++)
+            {
+                sockets.Add(new SocketInfo(new Vector2Int(x, depth - 1), Direction.North));
+                sockets.Add(new SocketInfo(new Vector2Int(x, 0), Direction.South));
+            }
+
+            for (int z = 0; z < depth; z++)
+            {
+                sockets.Add(new SocketInfo(new Vector2Int(width - 1, z), Direction.East));
+                sockets.Add(new SocketInfo(new Vector2Int(0, z), Direction.West));
+            }
+
+            return sockets;
+        }
+    }
+}

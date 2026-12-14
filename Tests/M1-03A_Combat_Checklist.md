@@ -57,6 +57,12 @@ Automated tests: **Window > General > Test Runner > EditMode > Run All**.
 - [ ] The bar refills shortly after you lower your guard and hides once full.
 - [ ] Blocking with too little stamina breaks the guard: full damage, the HUD shows "guard broken", stamina empties, and you briefly cannot attack or block.
 
+### Perfect block (added in step 5)
+- [ ] Against a Hollow, raise your guard just as its swing is about to land (within about a quarter of a second): "PERFECT BLOCK" appears in gold under the crosshair, you take no damage and lose no stamina, and the game freezes for a moment.
+- [ ] Holding block well before the swing lands gives an ordinary block: "Blocked" in grey, reduced damage and a stamina cost.
+- [ ] Running out of stamina while blocking shows "Guard broken" in red.
+- [ ] A perfect block still only works facing the attack.
+
 ## Notes
 
 Record anything that feels wrong (too slow, too floaty, hits that should or shouldn't land) below, with the weapon and attack.
