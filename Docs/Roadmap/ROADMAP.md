@@ -8,11 +8,11 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 
 - [x] First-person movement
 - [x] Basic interaction
-- [ ] Fist combat
-- [ ] One melee weapon
-- [ ] One flintlock firearm
-- [ ] One throwable
-- [ ] Two enemy types
+- [x] Fist combat
+- [x] One melee weapon
+- [x] One flintlock firearm
+- [x] One throwable
+- [x] Two enemy types
 - [x] Basic health and stamina
 - [x] Loot containers
 - [x] Enemy loot drops
@@ -30,11 +30,11 @@ Each step leaves the project playable.
 2. Player: movement (walk, sprint, crouch, jump), health, stamina, interaction, basic HUD, greybox test level. **Done** (`Tests/M1-02_Player_Checklist.md`).
 3. Combat core, in two parts:
    - A. Player combat: fists and a club, light and heavy attacks, traced swings, blocking, stamina costs, hit feel, weapon pickup, training dummies and a sparring post. **Done** (`Tests/M1-03A_Combat_Checklist.md`).
-   - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Built; awaiting playtest** (`Tests/M1-03B_Enemy_Checklist.md`).
+   - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Done** (`Tests/M1-03B_Enemy_Checklist.md`).
 4. Items: data-driven item definitions, loot containers and loot tables, grid inventory and inventory screen, equipment slots with armour, consumables, Hollow drops (brought forward from step 7). **Done** (`Tests/M1-04_Items_Checklist.md`).
 5. Dungeon: six greybox room templates assembled by a seeded generator with a guaranteed route, side branches and loops; enemies and loot placed by room type and danger level (`Scenes/Dungeon`). **Done**.
 6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load. **Done**.
-7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops). **Built; awaiting playtest** (`Tests/M1-07_Firearms_Checklist.md`).
+7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops). **Done** (`Tests/M1-07_Firearms_Checklist.md`).
 
 ### Minimal hub (proposed addition to the section 18 scope)
 
