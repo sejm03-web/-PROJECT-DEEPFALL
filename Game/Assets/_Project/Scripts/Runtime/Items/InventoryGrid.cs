@@ -43,8 +43,8 @@ namespace Deepfall.Items
             Height = height;
         }
 
-        public int Width { get; }
-        public int Height { get; }
+        public int Width { get; private set; }
+        public int Height { get; private set; }
         public IReadOnlyList<GridItem> Items => _items;
 
         public int TotalValue
@@ -62,6 +62,40 @@ namespace Deepfall.Items
         }
 
         public event Action Changed;
+
+        /// <summary>
+        /// Changes the grid's size, keeping items where they are. Items that no longer fit (only when
+        /// shrinking) are removed and returned.
+        /// </summary>
+        public List<ItemStack> Resize(int width, int height)
+        {
+            if (width < 1 || height < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width), "A grid needs at least one cell.");
+            }
+
+            var removed = new List<ItemStack>();
+            if (width == Width && height == Height)
+            {
+                return removed;
+            }
+
+            Width = width;
+            Height = height;
+            _items.RemoveAll(item =>
+            {
+                bool outside = item.X + item.Width > width || item.Y + item.Height > height;
+                if (outside)
+                {
+                    removed.Add(item.Stack);
+                }
+
+                return outside;
+            });
+
+            Changed?.Invoke();
+            return removed;
+        }
 
         public GridItem GetItemAt(int x, int y)
         {

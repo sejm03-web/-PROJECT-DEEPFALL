@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &593122093
+--- !u!1001 &330589744
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -176,7 +176,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 89f2d3d4142f7134b8195c2e8dfb002c, type: 3}
---- !u!1 &1716120357
+--- !u!1 &444384988
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -184,9 +184,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1716120360}
-  - component: {fileID: 1716120359}
-  - component: {fileID: 1716120358}
+  - component: {fileID: 444384991}
+  - component: {fileID: 444384990}
+  - component: {fileID: 444384989}
   m_Layer: 0
   m_Name: Dungeon
   m_TagString: Untagged
@@ -194,13 +194,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1716120358
+--- !u!114 &444384989
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716120357}
+  m_GameObject: {fileID: 444384988}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
@@ -220,7 +220,7 @@ MonoBehaviour:
     maxBranches: 3
     maxBranchLength: 2
     loopChance: 0.35
-  navigation: {fileID: 1716120359}
+  navigation: {fileID: 444384990}
   dangerLevel: 1
   fixedSeed: 0
   secondsPerDangerLevel: 240
@@ -233,18 +233,19 @@ MonoBehaviour:
   brigandPrefab: {fileID: 4732961634747257770, guid: 7bbe355bc7b0cf444adcae363826ef1b, type: 3}
   cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
   chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
+  relic: {fileID: 11400000, guid: 54973a44071ad0a4eb2057d2cb16725c, type: 2}
   doorPrefab: {fileID: 8597503657904306538, guid: 83a525a367285714cb8086fd1fb20c05, type: 3}
   looseLoot: {fileID: 11400000, guid: e777f6d8200021640a11ac861dc7eb37, type: 2}
   starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
   itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
   doorChance: 0.4
---- !u!114 &1716120359
+--- !u!114 &444384990
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716120357}
+  m_GameObject: {fileID: 444384988}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
@@ -270,13 +271,13 @@ MonoBehaviour:
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 0}
   m_BuildHeightMesh: 0
---- !u!4 &1716120360
+--- !u!4 &444384991
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716120357}
+  m_GameObject: {fileID: 444384988}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -289,5 +290,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1716120360}
-  - {fileID: 593122093}
+  - {fileID: 444384991}
+  - {fileID: 330589744}

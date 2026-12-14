@@ -319,7 +319,7 @@ namespace Deepfall.EditorTools
         private sealed class ItemSet
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
-            public ItemDefinition Copper, Gold;
+            public ItemDefinition Copper, Gold, Relic;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
         }
@@ -343,6 +343,7 @@ namespace Deepfall.EditorTools
                 Coins = Item("Silver Coins", "Worn and clipped, but silver all the same.", ItemCategory.Valuable, 1, 1, 20, 1, new Color(0.75f, 0.76f, 0.8f)),
                 Copper = Item("Copper Coins", "Small change. A hundred make a silver.", ItemCategory.Valuable, 1, 1, 100, 1, new Color(0.72f, 0.42f, 0.22f)),
                 Gold = Item("Gold Coins", "Heavy, bright and rare. Each is worth a hundred silver.", ItemCategory.Valuable, 1, 1, 100, Money.CopperPerGold, new Color(0.95f, 0.78f, 0.2f)),
+                Relic = Item("Ancient Relic", "Older than the dungeon around it. The trainer prizes these above gold; they turn up only deep down.", ItemCategory.Artefact, 1, 1, 5, 2500, new Color(0.3f, 0.75f, 0.7f)),
                 Ring = Item("Gold Ring", "Engraved with a name nobody remembers.", ItemCategory.Valuable, 1, 1, 1, 40, new Color(0.9f, 0.72f, 0.2f)),
                 Candlestick = Item("Brass Candlestick", "Heavy, tarnished, sellable.", ItemCategory.Valuable, 1, 2, 1, 18, new Color(0.7f, 0.55f, 0.25f)),
                 Chalice = Item("Silver Chalice", "A temple's pride, once.", ItemCategory.Valuable, 2, 2, 1, 55, new Color(0.82f, 0.84f, 0.9f)),
@@ -789,6 +790,7 @@ namespace Deepfall.EditorTools
             Transform muzzle = BuildViewmodel(cameraObject, combat, materials);
 
             var firearm = root.AddComponent<PlayerFirearm>();
+            var upgrades = root.AddComponent<Deepfall.Progression.PlayerUpgrades>();
             Assign(firearm, "input", input);
             Assign(firearm, "combat", combat);
             Assign(firearm, "inventory", inventory);
@@ -806,6 +808,12 @@ namespace Deepfall.EditorTools
             Assign(throwing, "viewOrigin", cameraObject.transform);
             Assign(throwing, "cameraKick", cameraKick);
             Assign(throwing, "effectMaterial", materials.Effect);
+
+            Assign(upgrades, "settings", LoadOrCreateUpgradeSettings(items.Relic));
+            Assign(upgrades, "health", health);
+            Assign(upgrades, "stamina", stamina);
+            Assign(upgrades, "firearm", firearm);
+            Assign(upgrades, "inventory", inventory);
 
             var sounds = root.AddComponent<PlayerSounds>();
             Assign(sounds, "motor", motor);

@@ -100,6 +100,29 @@ namespace Deepfall.Items
 
         public LootContainer OpenContainerTarget { get; private set; }
 
+        /// <summary>Raised when the backpack or pouch changes size (from upgrades).</summary>
+        public event Action GridsResized;
+
+        /// <summary>The backpack's size before upgrades.</summary>
+        public Vector2Int BaseBackpackSize => new Vector2Int(backpackWidth, backpackHeight);
+
+        /// <summary>
+        /// Resizes the backpack and pouch (from upgrades), keeping what is in them. Anything that no
+        /// longer fits goes into the other space or onto the floor.
+        /// </summary>
+        public void SetGridSizes(int backpackRows, Vector2Int pouch)
+        {
+            var spilled = new System.Collections.Generic.List<ItemStack>();
+            spilled.AddRange(Backpack.Resize(backpackWidth, Mathf.Max(1, backpackRows)));
+            spilled.AddRange(Pouch.Resize(Mathf.Max(1, pouch.x), Mathf.Max(1, pouch.y)));
+            foreach (ItemStack stack in spilled)
+            {
+                StoreOrDrop(stack, Backpack, -1, -1);
+            }
+
+            GridsResized?.Invoke();
+        }
+
         /// <summary>Raised when a container is opened: the inventory screen shows it beside the backpack.</summary>
         public event Action<LootContainer> ContainerOpened;
         public event Action ContainerClosed;

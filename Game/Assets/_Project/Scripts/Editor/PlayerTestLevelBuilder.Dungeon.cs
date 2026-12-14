@@ -67,6 +67,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "doorPrefab", door);
             Assign(runner, "looseLoot", loot.Crate);
             Assign(runner, "starterItem", items.Club);
+            Assign(runner, "relic", items.Relic);
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
 

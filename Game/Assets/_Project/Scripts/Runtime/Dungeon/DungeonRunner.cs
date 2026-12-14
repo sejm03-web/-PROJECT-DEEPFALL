@@ -53,6 +53,8 @@ namespace Deepfall.Dungeon
         [SerializeField] private EnemyController brigandPrefab;
         [SerializeField] private LootContainer cratePrefab;
         [SerializeField] private LootContainer chestPrefab;
+        [Tooltip("Ancient Relic: found in chests and on Brigands from danger 3.")]
+        [SerializeField] private ItemDefinition relic;
         [SerializeField] private Door doorPrefab;
         [Tooltip("Rolled for items lying on the floor.")]
         [SerializeField] private LootTable looseLoot;
@@ -147,6 +149,11 @@ namespace Deepfall.Dungeon
 
                 _playerHealth.Model.Died += OnPlayerDied;
                 _playerHealth.DamageTaken += OnPlayerHit;
+                if (player.TryGetComponent(out Deepfall.Progression.PlayerUpgrades upgrades))
+                {
+                    upgrades.Apply(_save.upgrades);
+                }
+
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
             }
 
@@ -271,6 +278,10 @@ namespace Deepfall.Dungeon
                 if (!container.HasBeenOpened && container.GetComponentInParent<EnemyController>() == null)
                 {
                     container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12);
+                    if (container.BonusItem != null)
+                    {
+                        container.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
+                    }
                 }
             }
 
@@ -494,6 +505,8 @@ namespace Deepfall.Dungeon
             {
                 LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
                 chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true);
+                chest.BonusItem = relic;
+                chest.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
             }
         }
 
@@ -515,6 +528,15 @@ namespace Deepfall.Dungeon
             EnemyController enemy = Instantiate(prefab, spot.position, spot.rotation, _root);
             enemy.name = name;
             enemy.Roaming = roaming;
+            if (brigand && relic != null)
+            {
+                LootContainer body = enemy.GetComponentInChildren<LootContainer>(true);
+                if (body != null)
+                {
+                    body.BonusItem = relic;
+                    body.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: false);
+                }
+            }
         }
 
         private void PlaceLooseItems(RoomTemplate room, Random random)

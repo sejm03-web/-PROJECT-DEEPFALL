@@ -53,6 +53,25 @@ namespace Deepfall.Dungeon
             return chest ? (danger >= 4 ? 1 : 0) : (danger - 1) / 2;
         }
 
+        /// <summary>Danger from which Ancient Relics can be found.</summary>
+        public const int RelicDanger = 3;
+
+        /// <summary>
+        /// Chance of an Ancient Relic in a chest or on a Brigand: none below danger 3, then rising with
+        /// each level. Chests are the better bet.
+        /// </summary>
+        public static float RelicChance(int danger, bool chest)
+        {
+            danger = ClampDanger(danger);
+            if (danger < RelicDanger)
+            {
+                return 0f;
+            }
+
+            int steps = danger - RelicDanger + 1;
+            return chest ? 0.15f * steps : 0.08f * steps;
+        }
+
         /// <summary>Chance that an enemy is a Brigand rather than a Hollow: none at danger 1, then rising.</summary>
         public static float BrigandChance(int danger)
         {

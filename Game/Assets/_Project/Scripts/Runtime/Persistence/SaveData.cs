@@ -54,6 +54,12 @@ namespace Deepfall.Persistence
 
         /// <summary>The purse, in copper. Safe in the hub.</summary>
         public int copper;
+
+        /// <summary>Rank of each permanent upgrade, indexed by UpgradeTrack.</summary>
+        public int[] upgrades = new int[UpgradeCount];
+
+        /// <summary>Number of upgrade tracks (matches Progression.UpgradeSettings.TrackCount).</summary>
+        public const int UpgradeCount = 5;
         public List<SavedItem> stash = new List<SavedItem>();
         /// <summary>Version 1 only: anything left in the old sell box. Moved to the stash on loading the hub.</summary>
         public List<SavedItem> sellBox = new List<SavedItem>();
@@ -77,6 +83,13 @@ namespace Deepfall.Persistence
             {
                 copper += silver * CopperPerOldSilver;
                 silver = 0;
+            }
+
+            if (upgrades == null || upgrades.Length < UpgradeCount)
+            {
+                var resized = new int[UpgradeCount];
+                upgrades?.CopyTo(resized, 0);
+                upgrades = resized;
             }
 
             version = CurrentVersion;

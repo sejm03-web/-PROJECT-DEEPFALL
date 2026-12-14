@@ -38,6 +38,8 @@ namespace Deepfall.EditorTools
             Price(i.Pistol, ItemRarity.Rare, 600);
             Price(i.Ring, ItemRarity.Rare, 800);
             Price(i.Chalice, ItemRarity.Rare, 1200);
+
+            Price(i.Relic, ItemRarity.Epic, 2500);
         }
 
         private static void Price(ItemDefinition item, ItemRarity rarity, int value, bool coin = false, int maxStack = 0)
@@ -81,6 +83,27 @@ namespace Deepfall.EditorTools
             table.entries = entries.ToArray();
             table.economyVersion = EconomyVersion;
             EditorUtility.SetDirty(table);
+        }
+
+        private const string UpgradeSettingsPath = Root + "/Data/UpgradeSettings.asset";
+
+        /// <summary>Upgrade costs and effects: created once with the defaults, then left for tuning.</summary>
+        private static Deepfall.Progression.UpgradeSettings LoadOrCreateUpgradeSettings(ItemDefinition relic)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<Deepfall.Progression.UpgradeSettings>(UpgradeSettingsPath);
+            if (settings == null)
+            {
+                settings = UnityEngine.ScriptableObject.CreateInstance<Deepfall.Progression.UpgradeSettings>();
+                AssetDatabase.CreateAsset(settings, UpgradeSettingsPath);
+            }
+
+            if (settings.relic == null)
+            {
+                settings.relic = relic;
+                EditorUtility.SetDirty(settings);
+            }
+
+            return settings;
         }
 
         /// <summary>The general merchant's stock: supplies that never run out, and one of each piece of basic gear per visit.</summary>

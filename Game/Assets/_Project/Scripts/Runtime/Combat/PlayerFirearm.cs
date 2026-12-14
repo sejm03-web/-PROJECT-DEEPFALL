@@ -62,6 +62,9 @@ namespace Deepfall.Combat
 
         public event Action Fired;
 
+        /// <summary>Reload speed from upgrades: 1 normally; reload time is divided by this.</summary>
+        public float ReloadSpeed { get; set; } = 1f;
+
         private void OnEnable()
         {
             health.DamageTaken += OnDamageTaken;
@@ -202,7 +205,7 @@ namespace Deepfall.Combat
 
             IsReloading = true;
             int stageBefore = _reload.Stage;
-            if (_reload.Tick(dt))
+            if (_reload.Tick(dt * ReloadSpeed))
             {
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
                 _gun.Loaded = true;

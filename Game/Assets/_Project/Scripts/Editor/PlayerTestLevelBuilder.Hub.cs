@@ -79,6 +79,14 @@ namespace Deepfall.EditorTools
             Assign(merchant, "counter", wares);
             ConfigureMerchant(merchant, items);
 
+            // The trainer: a post against the south wall, west of the start. Sells permanent upgrades.
+            GameObject post = Block("TrainerPost", hub, new Vector3(-5f, 0f, -5.9f), new Vector3(-3.6f, 1.8f, -5.3f), m.Metal);
+            var trainer = post.AddComponent<Trainer>();
+            Assign(trainer, "hub", controller);
+            Assign(trainer, "settings", LoadOrCreateUpgradeSettings(items.Relic));
+            Light trainerLight = CreatePointLight("TrainerLight", hub, new Vector3(-4.3f, 2.4f, -4.8f), 4f, 1.5f);
+            trainerLight.color = new Color(0.55f, 0.8f, 1f);
+
             // Expedition gates in the north wall.
             CreateGate(hub, controller, "Shallow", 1, -3.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
             CreateGate(hub, controller, "Deep", 3, 3.5f, m.Danger, new Color(1f, 0.35f, 0.25f), m);

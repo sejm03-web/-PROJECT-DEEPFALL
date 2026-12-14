@@ -17,7 +17,7 @@ namespace Deepfall.UI
     /// </summary>
     public sealed class InventoryScreen : MonoBehaviour
     {
-        private const float Cell = 60f;
+        private const float Cell = 52f;
         private const float SlotSize = 100f;
         private const float PanelTop = 250f;
         private const float ContainerLeft = 320f;
@@ -41,6 +41,7 @@ namespace Deepfall.UI
         private Text _containerTitle;
         private Text _valueText;
         private Text _tooltip;
+        private Text _pouchTitle;
         private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
 
         private Drag _drag;
@@ -60,6 +61,7 @@ namespace Deepfall.UI
         private void OnEnable()
         {
             inventory.ContainerOpened += OnContainerOpened;
+            inventory.GridsResized += OnGridsResized;
             inventory.ContainerClosed += OnContainerClosed;
             inventory.Equipment.Changed += OnEquipmentChanged;
         }
@@ -67,6 +69,7 @@ namespace Deepfall.UI
         private void OnDisable()
         {
             inventory.ContainerOpened -= OnContainerOpened;
+            inventory.GridsResized -= OnGridsResized;
             inventory.ContainerClosed -= OnContainerClosed;
             inventory.Equipment.Changed -= OnEquipmentChanged;
         }
@@ -134,6 +137,15 @@ namespace Deepfall.UI
             _root.gameObject.SetActive(false);
             input.MenuOpen = false;
             inventory.CloseContainer();
+        }
+
+        private void OnGridsResized()
+        {
+            if (_backpackView != null)
+            {
+                CancelDrag();
+                LayoutPlayerGrids();
+            }
         }
 
         private void OnContainerOpened(LootContainer container)
@@ -667,7 +679,7 @@ namespace Deepfall.UI
 
             _pouchView = new GridView(_root, "Pouch", new Vector2(-240f, -185f), new Color(0.12f, 0.1f, 0.05f, 0.9f));
             _pouchView.SetGrid(inventory.Pouch);
-            Title(_root, "Pouch  <size=16>(kept if you die)</size>", new Vector2(0f, -155f));
+            _pouchTitle = Title(_root, "Pouch  <size=16>(kept if you die)</size>", new Vector2(0f, -155f));
 
             _containerView = new GridView(_root, "Container", new Vector2(ContainerLeft, PanelTop), CellColour);
             _containerTitle = Title(_root, string.Empty, new Vector2(500f, 280f));
@@ -690,13 +702,13 @@ namespace Deepfall.UI
             Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
 
             _tooltip = MakeText(_root, "Tooltip", 20, TextAnchor.UpperCenter);
-            Place(_tooltip.rectTransform, new Vector2(0f, -400f), new Vector2(1100f, 90f));
+            Place(_tooltip.rectTransform, new Vector2(0f, 440f), new Vector2(1300f, 90f));
 
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             hint.color = new Color(0.7f, 0.66f, 0.58f);
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
-            Place(hint.rectTransform, new Vector2(0f, -490f), new Vector2(1300f, 50f));
+            Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
 
             _ghost = NewRect("DragGhost", _root);
             _ghost.anchorMin = _ghost.anchorMax = new Vector2(0.5f, 0.5f);
@@ -706,6 +718,18 @@ namespace Deepfall.UI
             _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.UpperLeft);
             Stretch(_ghostLabel.rectTransform, 4f);
             _ghost.gameObject.SetActive(false);
+            LayoutPlayerGrids();
+        }
+
+        /// <summary>Places the backpack, then the pouch and the value line below it, for their current sizes.</summary>
+        private void LayoutPlayerGrids()
+        {
+            _backpackView.MoveAndRebuild(new Vector2(-240f, PanelTop));
+            float pouchTop = PanelTop - inventory.Backpack.Height * Cell - 65f;
+            _pouchView.MoveAndRebuild(new Vector2(-240f, pouchTop));
+            Place(_pouchTitle.rectTransform, new Vector2(0f, pouchTop + 50f), new Vector2(480f, 34f));
+            float pouchBottom = pouchTop - inventory.Pouch.Height * Cell;
+            Place(_valueText.rectTransform, new Vector2(0f, pouchBottom - 25f), new Vector2(1000f, 30f));
         }
 
         private Text Title(RectTransform parent, string text, Vector2 position)
@@ -775,7 +799,7 @@ namespace Deepfall.UI
         {
             private readonly RectTransform _parent;
             private readonly string _name;
-            private readonly Vector2 _topLeft;
+            private Vector2 _topLeft;
             private readonly Color _cellColour;
             private readonly List<GameObject> _itemViews = new List<GameObject>();
             private bool _dirty = true;
@@ -790,6 +814,15 @@ namespace Deepfall.UI
 
             public InventoryGrid Grid { get; private set; }
             public RectTransform Panel { get; private set; }
+
+            /// <summary>Moves the panel and redraws it, for a grid that has changed size.</summary>
+            public void MoveAndRebuild(Vector2 topLeft)
+            {
+                _topLeft = topLeft;
+                InventoryGrid grid = Grid;
+                SetGrid(null);
+                SetGrid(grid);
+            }
 
             public void SetGrid(InventoryGrid grid)
             {

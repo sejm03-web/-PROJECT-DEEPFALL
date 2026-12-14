@@ -33,6 +33,12 @@ namespace Deepfall.Items
         /// <summary>Extra loot table rolls when first opened (set by the dungeon from the danger level).</summary>
         public int ExtraRolls { get; set; }
 
+        /// <summary>An item that may be added when first opened (set by the dungeon: Ancient Relics deep down).</summary>
+        public ItemDefinition BonusItem { get; set; }
+
+        /// <summary>Chance (0 to 1) of the bonus item.</summary>
+        public float BonusChance { get; set; }
+
         public InventoryGrid Contents
         {
             get
@@ -83,6 +89,10 @@ namespace Deepfall.Items
 
             // Anything that doesn't fit is lost; tables and containers are sized so it always fits (tested).
             _contents.TryAddAll(lootTable.Roll(ExtraRolls));
+            if (BonusItem != null && Random.value < BonusChance)
+            {
+                _contents.TryAdd(new ItemStack(BonusItem));
+            }
         }
     }
 }

@@ -53,6 +53,7 @@ namespace Deepfall.Tests
 
             Assert.That(Find<HubController>().Count, Is.EqualTo(1));
             Assert.That(Find<Merchant>().Count, Is.EqualTo(1));
+            Assert.That(Find<Trainer>().Count, Is.EqualTo(1));
             Assert.That(Find<ExpeditionGate>().Count, Is.EqualTo(2));
         }
 

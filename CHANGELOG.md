@@ -74,8 +74,14 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - The general merchant in the hub: right-click its wares to buy (supplies never run out; one of each piece of gear per visit, restocked after each expedition), and drop or right-click your own items to sell them at their value. Buying costs 2.5 times the value.
 - EditMode tests for coins, change, rarity and prices.
 - Coins and merchant checklist in `Tests/`.
+- Permanent upgrades, bought rank by rank from the trainer in the hub: Vitality (max health), Endurance (max stamina and recovery), Gunsmithing (reload speed), Packing (backpack rows) and Hidden pocket (a bigger protected pouch). Three ranks each; each rank costs gold (1, 3 and 6 gold) and Ancient Relics (1, 2 and 3). Costs and effects are in `Data/UpgradeSettings`.
+- Ancient Relic: an Epic artefact found only from danger 3, in chests and on Brigands, more often the higher the danger.
+- Testing key in the hub: Shift + F10 adds 10 gold and 3 Ancient Relics.
+- EditMode tests for upgrade costs and effects, resizing the backpack and pouch, and relic chances.
+- Upgrades checklist in `Tests/`.
 
 ### Changed
+- Inventory cells are slightly smaller, and the item details line now sits above the panels, so an upgraded backpack and pouch fit on screen.
 - Item values are now in copper and set by rarity; loot tables drop copper, silver and gold coins in place of the old silver coins. Existing saves convert their silver balance to the new purse (20 copper per old silver, matching the new prices).
 - The merchant replaces the sell box. Anything left in the old sell box is moved to the stash.
 - Escape now opens the pause menu instead of only freeing the mouse.

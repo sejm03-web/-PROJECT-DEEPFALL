@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Deepfall.Items;
 using Deepfall.Persistence;
+using Deepfall.Progression;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,7 @@ namespace Deepfall.Hub
 
         private SaveData _save;
         private PlayerInventory _inventory;
+        private PlayerUpgrades _upgrades;
         private float _saveAt = -1f;
         private bool _leaving;
         private string _message;
@@ -31,6 +33,9 @@ namespace Deepfall.Hub
         /// <summary>Money in the purse, in copper.</summary>
         public int Purse => _save?.copper ?? 0;
 
+        /// <summary>Rank of each permanent upgrade.</summary>
+        public int[] UpgradeRanks => _save?.upgrades;
+
         private void Start()
         {
             _save = SaveSystem.Load();
@@ -38,6 +43,8 @@ namespace Deepfall.Hub
             GameObject player = GameObject.FindWithTag("Player");
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
+            _upgrades = player.GetComponent<PlayerUpgrades>();
+            _upgrades?.Apply(_save.upgrades);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
 
             string message = _save.lastRunMessage;
@@ -92,6 +99,11 @@ namespace Deepfall.Hub
             if (keyboard != null && keyboard.f9Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
             {
                 WipeSave();
+            }
+
+            if (keyboard != null && keyboard.f10Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
+            {
+                GrantForTesting();
             }
         }
 
@@ -182,6 +194,50 @@ namespace Deepfall.Hub
             return true;
         }
 
+        /// <summary>How many of an item the player has in the backpack, pouch and stash.</summary>
+        public int CountOwned(ItemDefinition item)
+        {
+            return item == null ? 0 : _inventory.Backpack.CountOf(item) + _inventory.Pouch.CountOf(item) + stash.Contents.CountOf(item);
+        }
+
+        /// <summary>
+        /// Buys the next rank of an upgrade: takes the gold from the purse and the relics from the
+        /// stash first, then the backpack and pouch. Returns false with a message if it can't.
+        /// </summary>
+        public bool TryTrain(UpgradeSettings settings, UpgradeTrack track)
+        {
+            string blocker = UpgradeRules.Blocker(settings, _save.upgrades, track, _save.copper, CountOwned(settings.relic));
+            if (blocker != null)
+            {
+                ShowMessage(blocker + ".");
+                return false;
+            }
+
+            (int copper, int relics) = UpgradeRules.NextCost(settings, _save.upgrades, track);
+            _save.copper -= copper;
+            int taken = stash.Contents.Consume(settings.relic, relics);
+            taken += _inventory.Backpack.Consume(settings.relic, relics - taken);
+            _inventory.Pouch.Consume(settings.relic, relics - taken);
+            _save.upgrades[(int)track]++;
+            _upgrades?.Apply(_save.upgrades);
+            SaveNow();
+            ShowMessage($"Trained {UpgradeRules.Name(track)} to rank {_save.upgrades[(int)track]}: {UpgradeRules.Effect(settings, track, _save.upgrades[(int)track])}.");
+            return true;
+        }
+
+        /// <summary>Testing: Shift + F10 adds 10 gold to the purse and 3 Ancient Relics to the stash.</summary>
+        private void GrantForTesting()
+        {
+            _save.copper += 10 * Money.CopperPerGold;
+            if (_upgrades != null && _upgrades.Settings != null && _upgrades.Settings.relic != null)
+            {
+                stash.Contents.TryAdd(new ItemStack(_upgrades.Settings.relic, 3));
+            }
+
+            SaveNow();
+            ShowMessage("Testing: added 10 gold to your purse and 3 Ancient Relics to your stash.");
+        }
+
         /// <summary>Saves and heads into a new dungeon at the given starting danger.</summary>
         public void BeginExpedition(int danger)
         {
@@ -220,7 +276,7 @@ namespace Deepfall.Hub
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
             _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
             GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}\n<size=12>Shift + F9: wipe save (testing)</size>", _style);
+                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>", _style);
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {
