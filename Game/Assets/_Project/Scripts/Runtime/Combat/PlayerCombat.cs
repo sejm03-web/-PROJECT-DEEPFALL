@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using System;
 using Deepfall.Core;
 using Deepfall.Player;
@@ -322,6 +323,7 @@ namespace Deepfall.Combat
             {
                 _lastSwingPose = attack.startPose;
                 _tracer.Begin(CurrentWeapon.Shape, attack.startPose);
+                GameAudio.Play2D(_isHeavy ? Sound.SwingHeavy : Sound.Swing, 0.6f);
             }
             else if (phase == AttackPhase.Recovery)
             {
@@ -359,6 +361,7 @@ namespace Deepfall.Combat
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
 
             target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
+            GameAudio.PlayAt(_isHeavy ? Sound.HitHard : Sound.HitFlesh, point);
 
             hitStop.Trigger(attack.hitStop);
             float strength = _isHeavy ? 2f : 1f;
@@ -369,6 +372,7 @@ namespace Deepfall.Combat
         {
             _endedEarly = true;
             _timeline.InterruptToRecovery(wallStrikeRecoveryScale);
+            GameAudio.Play2D(Sound.HitWall, 0.8f);
             hitStop.Trigger(0.04f);
             cameraKick.Kick(new Vector3(1.5f, Random.Range(-1f, 1f), 0f));
         }
@@ -402,16 +406,19 @@ namespace Deepfall.Combat
 
             if (outcome == BlockOutcome.PerfectBlock)
             {
+                GameAudio.Play2D(Sound.PerfectBlock);
                 hitStop.Trigger(0.09f);
                 cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));
             }
             else if (outcome == BlockOutcome.Blocked)
             {
+                GameAudio.Play2D(Sound.Block, 0.8f);
                 hitStop.Trigger(0.04f);
                 cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
             }
             else if (outcome == BlockOutcome.GuardBroken)
             {
+                GameAudio.Play2D(Sound.GuardBreak);
                 _state = State.GuardBroken;
                 _guardBrokenTimer = guardBreakDuration;
                 cameraKick.Kick(new Vector3(-4f, Random.Range(-2f, 2f), 0f));

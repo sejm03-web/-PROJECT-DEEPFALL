@@ -1,0 +1,37 @@
+using UnityEngine;
+
+namespace Deepfall.Audio
+{
+    /// <summary>
+    /// Player settings that are kept between sessions (in Unity's PlayerPrefs, separate from the
+    /// save file, so starting a new save keeps them).
+    /// </summary>
+    public static class GameSettings
+    {
+        public const float MinSensitivity = 0.2f;
+        public const float MaxSensitivity = 3f;
+
+        private const string VolumeKey = "deepfall.volume";
+        private const string SensitivityKey = "deepfall.sensitivity";
+
+        /// <summary>Master volume, 0 to 1.</summary>
+        public static float Volume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 0.8f));
+            set
+            {
+                PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(value));
+                AudioListener.volume = Mathf.Clamp01(value);
+            }
+        }
+
+        /// <summary>Mouse sensitivity as a multiple of the default.</summary>
+        public static float Sensitivity
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
+            set => PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, MinSensitivity, MaxSensitivity));
+        }
+
+        public static void Save() => PlayerPrefs.Save();
+    }
+}

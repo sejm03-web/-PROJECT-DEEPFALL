@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using System;
 using Deepfall.Combat;
 using Deepfall.Core;
@@ -493,7 +494,6 @@ namespace Deepfall.Enemies
 
         private void UpdateReloading(float dt, bool targetValid)
         {
-            Halt();
             if (targetValid && CanSeeTarget)
             {
                 TurnTowards(_target.position, definition.turnSpeed * 0.5f);
@@ -506,10 +506,41 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            // Too close for comfort: it backs away while it reloads, still facing the target.
+            if (!(targetValid && BackAway()))
+            {
+                Halt();
+            }
+
             if (TickReload(dt))
             {
                 Enter(targetValid && _timeSinceSeen <= definition.loseInterestTime ? EnemyState.Chasing : EnemyState.Returning);
             }
+        }
+
+        /// <summary>
+        /// Steps away from a target that is too close, if there is room behind. Returns false when it
+        /// is far enough away or has nowhere to go.
+        /// </summary>
+        private bool BackAway()
+        {
+            float distance = FlatDistance(_target.position);
+            if (definition.retreatDistance <= 0f || distance >= definition.retreatDistance)
+            {
+                return false;
+            }
+
+            Vector3 away = transform.position - _target.position;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+            if (!NavMesh.SamplePosition(transform.position + away * 3f, out NavMeshHit hit, 1.5f, NavMesh.AllAreas)
+                || FlatDistance(hit.position) < 1f)
+            {
+                return false;
+            }
+
+            MoveTo(hit.position, definition.retreatSpeed, 0.1f);
+            return true;
         }
 
         /// <summary>Works on reloading. Returns true when the gun is loaded.</summary>
@@ -523,12 +554,14 @@ namespace Deepfall.Enemies
 
             _reloadProgress = 0f;
             _loaded = true;
+            GameAudio.PlayAt(Sound.ReloadDone, transform.position, 0.7f, 15f);
             return true;
         }
 
         private void FireShot()
         {
             Vector3 origin = muzzle != null ? muzzle.position : eyes.position + transform.forward * 0.4f;
+            GameAudio.PlayAt(Sound.Gunshot, origin, 1f, 70f);
             Vector3 aim = TargetAimPoint - origin;
             Vector2 spread = Random.insideUnitCircle * definition.shotSpread;
             Vector3 direction = Quaternion.AngleAxis(spread.x, Vector3.up) * Quaternion.AngleAxis(spread.y, transform.right) * aim.normalized;

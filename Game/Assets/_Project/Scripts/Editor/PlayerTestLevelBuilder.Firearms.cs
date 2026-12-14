@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Deepfall.Audio;
 using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Enemies;
@@ -258,6 +259,7 @@ namespace Deepfall.EditorTools
             Assign(controller, "eyes", eyes);
             Assign(controller, "body", capsule);
             Assign(controller, "muzzle", muzzle);
+            Assign(root.AddComponent<EnemySounds>(), "controller", controller);
             Assign(controller, "effectMaterial", m.Effect);
 
             var corpseObject = new GameObject("Corpse");

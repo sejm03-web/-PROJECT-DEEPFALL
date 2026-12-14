@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using System;
 using System.Collections.Generic;
 using Deepfall.Core;
@@ -109,6 +110,7 @@ namespace Deepfall.Combat
                 }
                 else
                 {
+                    GameAudio.Play2D(Sound.DryFire, 0.7f);
                     ShowNotice(AmmunitionCarried > 0 || _reload.InProgress ? "Not loaded: hold R to reload" : "Not loaded, and no powder and shot");
                 }
             }
@@ -199,12 +201,18 @@ namespace Deepfall.Combat
             }
 
             IsReloading = true;
+            int stageBefore = _reload.Stage;
             if (_reload.Tick(dt))
             {
+                GameAudio.Play2D(Sound.ReloadDone, 0.8f);
                 _gun.Loaded = true;
                 IsReloading = false;
                 ShowNotice("Loaded");
                 cameraKick.Kick(new Vector3(0.6f, 0f, 0f));
+            }
+            else if (_reload.Stage != stageBefore)
+            {
+                GameAudio.Play2D(Sound.ReloadStage, 0.6f);
             }
         }
 
@@ -251,6 +259,7 @@ namespace Deepfall.Combat
 
             cameraKick.Kick(new Vector3(-settings.recoil, Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
+            GameAudio.Play2D(Sound.Gunshot);
             Fired?.Invoke();
         }
 

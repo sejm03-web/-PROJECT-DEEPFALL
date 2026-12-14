@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -31,6 +32,7 @@ namespace Deepfall.Interaction
 
         public void Interact(PlayerInteractor interactor)
         {
+            GameAudio.PlayAt(Sound.Lever, transform.position, 0.8f);
             isOn = !isOn;
             ApplyState();
             toggled.Invoke(isOn);

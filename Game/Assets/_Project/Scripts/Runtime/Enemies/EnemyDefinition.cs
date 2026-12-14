@@ -80,6 +80,10 @@ namespace Deepfall.Enemies
         [Min(0f)] public float shotSpread = 2f;
         [Tooltip("Seconds to reload after a shot: the opening to close in.")]
         [Min(0f)] public float reloadTime = 5f;
+        [Tooltip("While reloading it backs away from a target closer than this. 0 turns retreating off.")]
+        [Min(0f)] public float retreatDistance = 8f;
+        [Tooltip("Speed while backing away.")]
+        [Min(0f)] public float retreatSpeed = 2.4f;
         public WeaponPose aimPose = new WeaponPose(0f, 0f, 0f, 0.6f);
         public WeaponPose reloadPose = new WeaponPose(-20f, 50f, 0f, 0.35f);
 

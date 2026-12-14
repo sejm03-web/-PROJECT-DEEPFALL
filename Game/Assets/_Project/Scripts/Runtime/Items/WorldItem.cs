@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using Deepfall.Interaction;
 using UnityEngine;
 
@@ -42,6 +43,7 @@ namespace Deepfall.Items
             var inventory = interactor.GetComponent<PlayerInventory>();
             if (inventory != null && inventory.TryPickUp(stack) && stack.Count == 0)
             {
+                GameAudio.Play2D(Sound.Pickup, 0.6f);
                 Destroy(gameObject);
             }
         }

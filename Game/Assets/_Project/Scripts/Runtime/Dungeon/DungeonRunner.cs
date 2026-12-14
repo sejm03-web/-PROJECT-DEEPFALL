@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -171,6 +172,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            int secondBefore = Mathf.CeilToInt(_extraction.Remaining);
             Vector3 offset = _inventory.transform.position - ExitPosition;
             offset.y = 0f;
             if (_extraction.Tick(Time.deltaTime, offset.magnitude <= extractionRadius))
@@ -180,6 +182,10 @@ namespace Deepfall.Dungeon
             else if (_extraction.State == ExtractionState.Interrupted)
             {
                 ShowNotice("Extraction interrupted: you left the pad.");
+            }
+            else if (Mathf.CeilToInt(_extraction.Remaining) < secondBefore)
+            {
+                GameAudio.Play2D(Sound.ExtractTick, 0.6f);
             }
         }
 
@@ -199,6 +205,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.extractions++;
+            GameAudio.Play2D(Sound.Extracted);
             _save.lastRunMessage = $"You escaped the dungeon with {value} silver worth of goods.";
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
@@ -211,6 +218,27 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            RecordLoss("You died in the dungeon");
+            StartCoroutine(ReturnToHub(deathDelay));
+        }
+
+        /// <summary>
+        /// Gives up the expedition from the pause menu. It counts as a death: everything carried is
+        /// lost except the pouch, and the player returns to the hub at once.
+        /// </summary>
+        public void Abandon()
+        {
+            if (_runOver)
+            {
+                return;
+            }
+
+            RecordLoss("You abandoned the expedition");
+            SceneManager.LoadScene(hubScene);
+        }
+
+        private void RecordLoss(string what)
+        {
             _runOver = true;
             _extraction.Interrupt();
             int lost = _inventory.AtRiskValue;
@@ -218,9 +246,8 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.deaths++;
-            _save.lastRunMessage = $"You died in the dungeon and lost {lost} silver worth of gear. Your pouch was kept.";
+            _save.lastRunMessage = $"{what} and lost {lost} silver worth of gear. Your pouch was kept.";
             SaveSystem.Save(_save);
-            StartCoroutine(ReturnToHub(deathDelay));
         }
 
         private IEnumerator ReturnToHub(float delay)
@@ -235,6 +262,7 @@ namespace Deepfall.Dungeon
         {
             dangerLevel = _clock.Level;
             _reinforcementWave++;
+            GameAudio.Play2D(Sound.DangerRise);
             int spawned = SpawnReinforcements();
 
             // Containers nobody has opened yet now hold more.

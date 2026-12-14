@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using Deepfall.Items;
 using Deepfall.Player;
 using UnityEngine;
@@ -37,6 +38,7 @@ namespace Deepfall.Combat
 
             ThrowableDefinition throwable = equipped.Definition.throwable;
             inventory.TakeThrowable();
+            GameAudio.Play2D(Sound.Throw, 0.6f);
             _cooldown = throwable.cooldown;
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;

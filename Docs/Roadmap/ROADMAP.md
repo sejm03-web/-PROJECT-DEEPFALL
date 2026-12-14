@@ -46,6 +46,25 @@ A bare-bones hub from the start, because it is foundational to the loop and forc
 - [x] Basic sell point for valuables, with a currency balance
 - [x] Save and load for stash and currency
 
+## Milestone 2: A reason to go back down
+
+Goal: give the loop a purpose. Silver earned on expeditions should buy preparation and, slowly, permanent improvement, so every run is a choice between pushing deeper and extracting to bank the loot (GDD pillars 3 and 6). Functionality first; interface polish comes later.
+
+### Build order
+
+1. Feel and usability: placeholder sounds (footsteps, swings, hits, gunshots, reloads, enemy cues), a pause menu (sensitivity, volume, abandon expedition), and the Brigand backing away while it reloads. **Built; awaiting playtest** (`Tests/M2-01_Feel_Checklist.md`).
+2. Currency and merchant: copper, silver and gold coins (100 of each make one of the next, with change given automatically), item values set by rarity, and a general merchant in the hub that buys and sells.
+3. Permanent upgrades: a training area selling expensive, hard-won upgrades (health, stamina, reload speed, backpack space, pouch size).
+4. Room variety: trap rooms, ambush rooms and secret rooms.
+5. An elite enemy in its own encounter room at higher danger.
+6. Descending: stairs in the exit chamber lead to deeper floors with higher starting danger and better loot.
+
+### Housekeeping (alongside the steps)
+
+- Make a Windows build from time to time to confirm the game runs outside the editor.
+- Replace the temporary on-screen overlays with proper HUD elements when the interface is revisited.
+- Fix the line-ending warnings shown by Git.
+
 ## Later milestones (not yet scheduled)
 
 Drawn from the GDD; ordering and breakdown to be decided.

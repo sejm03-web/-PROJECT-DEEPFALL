@@ -1,0 +1,105 @@
+using Deepfall.Core;
+using Deepfall.Player;
+using UnityEngine;
+
+namespace Deepfall.Audio
+{
+    /// <summary>
+    /// The player's own body sounds: footsteps (by distance travelled, quieter when crouching and
+    /// louder when sprinting), jumping and landing, being hurt, and dying.
+    /// </summary>
+    public sealed class PlayerSounds : MonoBehaviour
+    {
+        [SerializeField] private PlayerMotor motor;
+        [SerializeField] private Health health;
+
+        [Header("Footsteps")]
+        [SerializeField, Min(0.1f)] private float walkStride = 1.7f;
+        [SerializeField, Min(0.1f)] private float sprintStride = 2.3f;
+        [SerializeField, Min(0.1f)] private float crouchStride = 1.2f;
+        [SerializeField, Range(0f, 1f)] private float walkVolume = 0.45f;
+        [SerializeField, Range(0f, 1f)] private float sprintVolume = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float crouchVolume = 0.15f;
+
+        [Tooltip("Falling faster than this (metres per second) when landing makes a landing thud.")]
+        [SerializeField, Min(0f)] private float landingSpeed = 3.5f;
+
+        private float _distance;
+        private bool _wasGrounded = true;
+        private float _fallSpeed;
+
+        private void OnEnable()
+        {
+            if (health != null)
+            {
+                health.DamageTaken += OnDamageTaken;
+                health.Model.Died += OnDied;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (health != null)
+            {
+                health.DamageTaken -= OnDamageTaken;
+                health.Model.Died -= OnDied;
+            }
+        }
+
+        private void Update()
+        {
+            if (motor == null || Time.deltaTime <= 0f)
+            {
+                return;
+            }
+
+            bool grounded = motor.IsGrounded;
+            Vector3 velocity = motor.Velocity;
+
+            if (!grounded)
+            {
+                _fallSpeed = Mathf.Max(_fallSpeed, -velocity.y);
+                if (_wasGrounded && velocity.y > 1f)
+                {
+                    GameAudio.Play2D(Sound.Footstep, walkVolume);
+                }
+            }
+            else if (!_wasGrounded)
+            {
+                if (_fallSpeed >= landingSpeed)
+                {
+                    GameAudio.Play2D(Sound.Land, Mathf.Clamp01(_fallSpeed / 10f + 0.3f));
+                }
+
+                _fallSpeed = 0f;
+                _distance = 0f;
+            }
+
+            _wasGrounded = grounded;
+            if (!grounded)
+            {
+                return;
+            }
+
+            velocity.y = 0f;
+            _distance += velocity.magnitude * Time.deltaTime;
+            float stride = motor.IsCrouching ? crouchStride : motor.IsSprinting ? sprintStride : walkStride;
+            if (_distance >= stride)
+            {
+                _distance -= stride;
+                float volume = motor.IsCrouching ? crouchVolume : motor.IsSprinting ? sprintVolume : walkVolume;
+                GameAudio.Play2D(Sound.Footstep, volume);
+            }
+        }
+
+        private void OnDamageTaken(DamageInfo info)
+        {
+            if (info.Amount > 0f && !health.Model.IsDead)
+            {
+                GameAudio.Play2D(Sound.Hurt, Mathf.Clamp01(0.4f + info.Amount / 50f));
+            }
+        }
+
+        private void OnDied() => GameAudio.Play2D(Sound.Death);
+    }
+}

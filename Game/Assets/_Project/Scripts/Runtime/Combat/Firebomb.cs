@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using UnityEngine;
 
 namespace Deepfall.Combat
@@ -80,6 +81,7 @@ namespace Deepfall.Combat
                 ground = hit.point;
             }
 
+            GameAudio.PlayAt(Sound.Smash, ground);
             FirePatch.Create(_definition, ground, _material);
             Destroy(gameObject);
         }

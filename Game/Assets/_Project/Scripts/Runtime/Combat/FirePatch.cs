@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using System.Collections.Generic;
 using Deepfall.Core;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace Deepfall.Combat
         private float _duration;
         private float _damagePerSecond;
         private float _age;
+        private AudioSource _crackle;
         private float _tick;
         private Light _light;
         private Transform _flames;
@@ -63,6 +65,18 @@ namespace Deepfall.Combat
             fire._light.intensity = 4f;
             fire._light.color = new Color(1f, 0.55f, 0.2f);
             fire._light.shadows = LightShadows.None;
+
+            AudioClip crackle = GameAudio.ClipFor(Sound.FireCrackle);
+            if (crackle != null)
+            {
+                fire._crackle = root.AddComponent<AudioSource>();
+                fire._crackle.clip = crackle;
+                fire._crackle.loop = true;
+                fire._crackle.volume = 0.7f;
+                GameAudio.ConfigureSpatial(fire._crackle, 20f);
+                fire._crackle.Play();
+            }
+
             return fire;
         }
 
@@ -94,6 +108,11 @@ namespace Deepfall.Combat
             // Dies down over the last second.
             float strength = Mathf.Clamp01((_duration - _age) / 1f);
             _light.intensity = (3.5f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 1.5f) * strength;
+            if (_crackle != null)
+            {
+                _crackle.volume = 0.7f * strength;
+            }
+
             transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, strength);
 
             _tick -= dt;

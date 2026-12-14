@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using Deepfall.Core;
 using Deepfall.Interaction;
 using UnityEngine;
@@ -62,6 +63,7 @@ namespace Deepfall.Items
             if (inventory != null)
             {
                 inventory.OpenContainer(this);
+                GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
             }
         }
 

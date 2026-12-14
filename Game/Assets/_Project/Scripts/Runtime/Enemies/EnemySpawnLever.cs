@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using Deepfall.Interaction;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace Deepfall.Enemies
 
         public void Interact(PlayerInteractor interactor)
         {
+            GameAudio.PlayAt(Sound.Lever, transform.position, 0.8f);
             if (spawner.Spawn() != null)
             {
                 _flash = 1f;

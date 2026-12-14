@@ -53,7 +53,10 @@ namespace Deepfall.Player
             }
         }
 
-        private bool Active => ControlsEnabled && _map != null && _map.enabled;
+        /// <summary>Set by the pause menu: while paused, no input reaches the game.</summary>
+        public bool Paused { get; set; }
+
+        private bool Active => ControlsEnabled && !Paused && _map != null && _map.enabled;
         private bool Playing => Active && !_menuOpen;
 
         public Vector2 Move => Active ? _move.ReadValue<Vector2>() : Vector2.zero;
@@ -117,13 +120,8 @@ namespace Deepfall.Player
 
         private void Update()
         {
-            // Escape frees the mouse (e.g. to reach the editor); clicking the game recaptures it.
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !_menuOpen)
-            {
-                SetCursorLocked(false);
-            }
-
+            // Escape opens the pause menu, which frees the mouse. If the mouse is lost some other way
+            // (such as switching windows), clicking the game recaptures it.
             Mouse mouse = Mouse.current;
             if (!CursorLocked && !_menuOpen && ControlsEnabled && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {

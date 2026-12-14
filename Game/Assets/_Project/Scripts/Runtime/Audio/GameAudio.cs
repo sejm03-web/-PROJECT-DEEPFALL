@@ -1,0 +1,153 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Deepfall.Audio
+{
+    /// <summary>
+    /// Plays the game's sounds from a pool of audio sources. Clips are generated on first use by
+    /// <see cref="SoundSynth"/>. One instance is created when first needed and kept across scene
+    /// loads, so a sound started just before a scene change (such as the extraction chime) finishes.
+    /// Does nothing outside Play mode, so edit-mode tests can call code that makes sounds.
+    /// </summary>
+    public sealed class GameAudio : MonoBehaviour
+    {
+        private const int PoolSize = 32;
+
+        /// <summary>How far an ordinary sound carries, in metres.</summary>
+        public const float DefaultRange = 30f;
+
+        private readonly Dictionary<Sound, AudioClip[]> _clips = new Dictionary<Sound, AudioClip[]>();
+        private readonly List<AudioSource> _pool = new List<AudioSource>();
+        private readonly System.Random _random = new System.Random();
+        private int _next;
+
+        /// <summary>Plays a sound at a point in the world, so it is heard from that direction and fades with distance.</summary>
+        public static void PlayAt(Sound sound, Vector3 position, float volume = 1f, float range = DefaultRange)
+        {
+            GameAudio audio = Find();
+            if (audio != null)
+            {
+                audio.Play(sound, position, volume, range, spatial: true, ignorePause: false);
+            }
+        }
+
+        /// <summary>Plays a sound with no position, such as the player's own footsteps or a menu click.</summary>
+        public static void Play2D(Sound sound, float volume = 1f, bool ignorePause = false)
+        {
+            GameAudio audio = Find();
+            if (audio != null)
+            {
+                audio.Play(sound, Vector3.zero, volume, DefaultRange, spatial: false, ignorePause);
+            }
+        }
+
+        /// <summary>A clip for a sound, for things that play it themselves (such as a looping fire).</summary>
+        public static AudioClip ClipFor(Sound sound)
+        {
+            GameAudio audio = Find();
+            return audio != null ? audio.Clip(sound, 0) : null;
+        }
+
+        /// <summary>Sets up an audio source for a sound in the world with the game's distance fall-off.</summary>
+        public static void ConfigureSpatial(AudioSource source, float range = DefaultRange)
+        {
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = Mathf.Min(2f, range * 0.1f);
+            source.maxDistance = range;
+            source.dopplerLevel = 0f;
+        }
+
+        public static GameAudio Find()
+        {
+            if (!Application.isPlaying)
+            {
+                return null;
+            }
+
+            GameAudio audio = FindAnyObjectByType<GameAudio>();
+            if (audio == null)
+            {
+                audio = new GameObject("GameAudio").AddComponent<GameAudio>();
+            }
+
+            return audio;
+        }
+
+        private void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var child = new GameObject($"Voice_{i}");
+                child.transform.SetParent(transform, false);
+                AudioSource source = child.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                _pool.Add(source);
+            }
+
+            AudioListener.volume = GameSettings.Volume;
+        }
+
+        private void Play(Sound sound, Vector3 position, float volume, float range, bool spatial, bool ignorePause)
+        {
+            AudioSource source = NextSource();
+            int variations = SoundSynth.Variations(sound);
+            source.clip = Clip(sound, _random.Next(variations));
+            source.volume = Mathf.Clamp01(volume);
+            source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
+            source.ignoreListenerPause = ignorePause;
+            source.loop = false;
+            if (spatial)
+            {
+                source.transform.position = position;
+                ConfigureSpatial(source, range);
+            }
+            else
+            {
+                source.spatialBlend = 0f;
+            }
+
+            source.Play();
+        }
+
+        private AudioSource NextSource()
+        {
+            // Prefer a free voice; when all are busy, reuse the one started longest ago.
+            for (int i = 0; i < _pool.Count; i++)
+            {
+                AudioSource candidate = _pool[(_next + i) % _pool.Count];
+                if (!candidate.isPlaying)
+                {
+                    _next = (_next + i + 1) % _pool.Count;
+                    return candidate;
+                }
+            }
+
+            AudioSource oldest = _pool[_next];
+            _next = (_next + 1) % _pool.Count;
+            oldest.Stop();
+            return oldest;
+        }
+
+        private AudioClip Clip(Sound sound, int variation)
+        {
+            if (!_clips.TryGetValue(sound, out AudioClip[] variations))
+            {
+                variations = new AudioClip[SoundSynth.Variations(sound)];
+                _clips[sound] = variations;
+            }
+
+            variation = Mathf.Clamp(variation, 0, variations.Length - 1);
+            if (variations[variation] == null)
+            {
+                float[] samples = SoundSynth.Generate(sound, variation);
+                AudioClip clip = AudioClip.Create($"{sound}_{variation}", samples.Length, 1, SoundSynth.SampleRate, false);
+                clip.SetData(samples, 0);
+                variations[variation] = clip;
+            }
+
+            return variations[variation];
+        }
+    }
+}

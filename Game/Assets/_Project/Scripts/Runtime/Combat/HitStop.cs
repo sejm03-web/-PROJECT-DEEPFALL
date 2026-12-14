@@ -16,7 +16,8 @@ namespace Deepfall.Combat
 
         public void Trigger(float duration)
         {
-            if (duration <= 0f)
+            // Never during the pause menu, which stops time itself.
+            if (duration <= 0f || Time.timeScale == 0f)
             {
                 return;
             }
@@ -48,7 +49,10 @@ namespace Deepfall.Combat
         private void Release()
         {
             _active = false;
-            Time.timeScale = 1f;
+            if (Time.timeScale > 0f)
+            {
+                Time.timeScale = 1f;
+            }
         }
     }
 }

@@ -204,6 +204,8 @@ namespace Deepfall.Tests
             Assert.That(brigand.aimTime, Is.GreaterThanOrEqualTo(0.6f), "time to react");
             Assert.That(brigand.reloadTime, Is.GreaterThan(brigand.aimTime * 2f), "an opening to rush it");
             Assert.That(brigand.minShootDistance, Is.GreaterThan(brigand.MaxAttackRange), "it uses its knife up close");
+            Assert.That(brigand.retreatDistance, Is.GreaterThan(brigand.MaxAttackRange), "it backs away to reload before you reach knife range");
+            Assert.That(brigand.retreatSpeed, Is.GreaterThan(0f).And.LessThan(3.2f), "slower than a walking player, so it can be caught");
         }
 
         [Test]

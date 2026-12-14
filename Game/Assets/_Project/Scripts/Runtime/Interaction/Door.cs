@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using UnityEngine;
 
 namespace Deepfall.Interaction
@@ -29,6 +30,7 @@ namespace Deepfall.Interaction
 
         public void Interact(PlayerInteractor interactor)
         {
+            GameAudio.PlayAt(Sound.Door, transform.position + Vector3.up, 0.8f);
             if (IsOpen)
             {
                 IsOpen = false;

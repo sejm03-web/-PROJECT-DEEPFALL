@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Deepfall.Audio;
 using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Enemies;
@@ -554,6 +555,7 @@ namespace Deepfall.EditorTools
             Assign(controller, "health", health);
             Assign(controller, "eyes", eyes);
             Assign(controller, "body", capsule);
+            Assign(root.AddComponent<EnemySounds>(), "controller", controller);
 
             // Once dead it falls backwards; a low collider where the body lies lets it be searched.
             var corpseObject = new GameObject("Corpse");
@@ -796,6 +798,14 @@ namespace Deepfall.EditorTools
             Assign(throwing, "viewOrigin", cameraObject.transform);
             Assign(throwing, "cameraKick", cameraKick);
             Assign(throwing, "effectMaterial", materials.Effect);
+
+            var sounds = root.AddComponent<PlayerSounds>();
+            Assign(sounds, "motor", motor);
+            Assign(sounds, "health", health);
+
+            var pause = root.AddComponent<PauseMenu>();
+            Assign(pause, "input", input);
+            Assign(pause, "look", look);
 
             BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding, firearm, throwing);
 
