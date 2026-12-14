@@ -28,14 +28,58 @@ namespace Deepfall.Items
         [Tooltip("An open container closes when you move further than this from it.")]
         [SerializeField, Min(1f)] private float containerReach = 3f;
 
+        [Header("Coins")]
+        [Tooltip("Coins carried are exchanged automatically: 100 copper make a silver, 100 silver a gold.")]
+        [SerializeField] private ItemDefinition copperCoin;
+        [SerializeField] private ItemDefinition silverCoin;
+        [SerializeField] private ItemDefinition goldCoin;
+
         private InventoryGrid _backpack;
         private InventoryGrid _pouch;
         private Equipment _equipment;
 
-        public InventoryGrid Backpack => _backpack ??= new InventoryGrid(backpackWidth, backpackHeight);
+        public InventoryGrid Backpack => _backpack ??= WatchCoins(new InventoryGrid(backpackWidth, backpackHeight));
 
         /// <summary>Small protected space: its contents are kept when the player dies.</summary>
-        public InventoryGrid Pouch => _pouch ??= new InventoryGrid(pouchWidth, pouchHeight);
+        public InventoryGrid Pouch => _pouch ??= WatchCoins(new InventoryGrid(pouchWidth, pouchHeight));
+
+        private bool _tidyingCoins;
+
+        /// <summary>For tests and the level builder: which items are the coins.</summary>
+        public void SetCoins(ItemDefinition copper, ItemDefinition silver, ItemDefinition gold)
+        {
+            copperCoin = copper;
+            silverCoin = silver;
+            goldCoin = gold;
+        }
+
+        private InventoryGrid WatchCoins(InventoryGrid grid)
+        {
+            grid.Changed += () => TidyCoins(grid);
+            return grid;
+        }
+
+        /// <summary>Exchanges coins for larger ones whenever the grid changes.</summary>
+        private void TidyCoins(InventoryGrid grid)
+        {
+            if (_tidyingCoins)
+            {
+                return;
+            }
+
+            _tidyingCoins = true;
+            try
+            {
+                foreach (ItemStack left in Money.TidyCoins(grid, copperCoin, silverCoin, goldCoin))
+                {
+                    StoreOrDrop(left, grid, -1, -1);
+                }
+            }
+            finally
+            {
+                _tidyingCoins = false;
+            }
+        }
 
         public Equipment Equipment
         {

@@ -47,7 +47,7 @@ namespace Deepfall.Tests
         {
             SaveData data = SaveSystem.Load(_path);
 
-            Assert.That(data.silver, Is.EqualTo(0));
+            Assert.That(data.copper, Is.EqualTo(0));
             Assert.That(data.stash, Is.Empty);
             Assert.That(data.inExpedition, Is.False);
         }
@@ -55,18 +55,30 @@ namespace Deepfall.Tests
         [Test]
         public void WhatIsSavedComesBack()
         {
-            var data = new SaveData { silver = 123, inExpedition = true, expeditionDanger = 3, deaths = 2 };
+            var data = new SaveData { copper = 12345, inExpedition = true, expeditionDanger = 3, deaths = 2 };
             data.stash.Add(new SavedItem { id = "Club", x = 2, y = 1, rotated = true });
             SaveSystem.Save(data, _path);
 
             SaveData loaded = SaveSystem.Load(_path);
 
-            Assert.That(loaded.silver, Is.EqualTo(123));
+            Assert.That(loaded.copper, Is.EqualTo(12345));
             Assert.That(loaded.inExpedition, Is.True);
             Assert.That(loaded.expeditionDanger, Is.EqualTo(3));
             Assert.That(loaded.deaths, Is.EqualTo(2));
             Assert.That(loaded.stash[0].id, Is.EqualTo("Club"));
             Assert.That(loaded.stash[0].rotated, Is.True);
+        }
+
+        [Test]
+        public void AnOldSilverBalanceBecomesCopper()
+        {
+            File.WriteAllText(_path, "{\"version\":1,\"silver\":10}");
+
+            SaveData data = SaveSystem.Load(_path);
+
+            Assert.That(data.copper, Is.EqualTo(10 * SaveData.CopperPerOldSilver));
+            Assert.That(data.silver, Is.EqualTo(0));
+            Assert.That(data.version, Is.EqualTo(SaveData.CurrentVersion));
         }
 
         [Test]
@@ -76,7 +88,7 @@ namespace Deepfall.Tests
 
             SaveData data = SaveSystem.Load(_path);
 
-            Assert.That(data.silver, Is.EqualTo(0));
+            Assert.That(data.copper, Is.EqualTo(0));
             Assert.That(File.Exists(_path + ".broken"), Is.True);
         }
 

@@ -25,6 +25,8 @@ namespace Deepfall.Items
         [Min(0)] public int minRolls = 1;
         [Min(0)] public int maxRolls = 3;
         public LootEntry[] entries = new LootEntry[0];
+        [HideInInspector, Tooltip("Which coin and pricing pass the level builder last applied.")]
+        public int economyVersion;
 
         /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).
         /// <paramref name="extraRolls"/> adds rolls on top, for deeper or more dangerous places.</summary>
@@ -36,7 +38,7 @@ namespace Deepfall.Items
             {
                 if (entry.item != null)
                 {
-                    total += entry.weight;
+                    total += Weight(entry);
                 }
             }
 
@@ -68,13 +70,13 @@ namespace Deepfall.Items
             LootEntry last = null;
             foreach (LootEntry entry in entries)
             {
-                if (entry.item == null || entry.weight <= 0f)
+                if (entry.item == null || Weight(entry) <= 0f)
                 {
                     continue;
                 }
 
                 last = entry;
-                pick -= entry.weight;
+                pick -= Weight(entry);
                 if (pick < 0f)
                 {
                     return entry;
@@ -83,6 +85,9 @@ namespace Deepfall.Items
 
             return last;
         }
+
+        /// <summary>An entry's chance: its weight, made smaller for rarer items.</summary>
+        public static float Weight(LootEntry entry) => entry.item == null ? 0f : entry.weight * Rarity.DropFactor(entry.item.rarity);
 
         /// <summary>A whole number from min to max inclusive.</summary>
         private static int RandomRange(int min, int max, Func<float> random) => Mathf.Min(max, min + Mathf.FloorToInt(random() * (max - min + 1)));

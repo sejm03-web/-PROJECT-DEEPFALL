@@ -206,7 +206,7 @@ namespace Deepfall.Dungeon
             _save.inExpedition = false;
             _save.extractions++;
             GameAudio.Play2D(Sound.Extracted);
-            _save.lastRunMessage = $"You escaped the dungeon with {value} silver worth of goods.";
+            _save.lastRunMessage = $"You escaped the dungeon with {Money.Format(value)} worth of goods.";
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
         }
@@ -246,7 +246,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.deaths++;
-            _save.lastRunMessage = $"{what} and lost {lost} silver worth of gear. Your pouch was kept.";
+            _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.";
             SaveSystem.Save(_save);
         }
 

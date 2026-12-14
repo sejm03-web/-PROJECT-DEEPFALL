@@ -119,116 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1067410510
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1067410513}
-  - component: {fileID: 1067410512}
-  - component: {fileID: 1067410511}
-  m_Layer: 0
-  m_Name: Dungeon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1067410511
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1067410510}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.DungeonRunner
-  templates:
-  - {fileID: 4106321147473138824, guid: 55bb5788c5cb599439c808c0d1ddc290, type: 3}
-  - {fileID: 5074976685594951229, guid: 2627ec5440ced8e42b71c7f65bffab74, type: 3}
-  - {fileID: 9020389157132735579, guid: cb2186a5cdd5c6e4a8041f4c2591320a, type: 3}
-  - {fileID: 1092772685642644188, guid: 1ff95c8dc3418574cb21e58d857dc807, type: 3}
-  - {fileID: 4163876879002526464, guid: 3eef0add225f886489827cdb5de5dc8f, type: 3}
-  - {fileID: 4561474331788746391, guid: 04b33edd39d266f4a98b41e31ef0e0cb, type: 3}
-  settings:
-    minMainRooms: 4
-    maxMainRooms: 6
-    minBranches: 1
-    maxBranches: 3
-    maxBranchLength: 2
-    loopChance: 0.35
-  navigation: {fileID: 1067410512}
-  dangerLevel: 1
-  fixedSeed: 0
-  secondsPerDangerLevel: 240
-  extractionTime: 5
-  extractionRadius: 2.2
-  deathDelay: 3
-  hubScene: Hub
-  catalogue: {fileID: 11400000, guid: d7b45484a15dfc7489103511fae3de5b, type: 2}
-  enemyPrefab: {fileID: 1563965611222926792, guid: 91cc4fbcc66803a4fa67f02c0c1a6f00, type: 3}
-  brigandPrefab: {fileID: 4732961634747257770, guid: 7bbe355bc7b0cf444adcae363826ef1b, type: 3}
-  cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
-  chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
-  doorPrefab: {fileID: 8597503657904306538, guid: 83a525a367285714cb8086fd1fb20c05, type: 3}
-  looseLoot: {fileID: 11400000, guid: e777f6d8200021640a11ac861dc7eb37, type: 2}
-  starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
-  itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
-  doorChance: 0.4
---- !u!114 &1067410512
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1067410510}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 2
-  m_Size: {x: 10, y: 10, z: 10}
-  m_Center: {x: 0, y: 2, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_UseGeometry: 1
-  m_DefaultArea: 0
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 0}
-  m_BuildHeightMesh: 0
---- !u!4 &1067410513
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1067410510}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1252177574
+--- !u!1001 &593122093
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -285,9 +176,118 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 89f2d3d4142f7134b8195c2e8dfb002c, type: 3}
+--- !u!1 &1716120357
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1716120360}
+  - component: {fileID: 1716120359}
+  - component: {fileID: 1716120358}
+  m_Layer: 0
+  m_Name: Dungeon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1716120358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716120357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.DungeonRunner
+  templates:
+  - {fileID: 4106321147473138824, guid: 55bb5788c5cb599439c808c0d1ddc290, type: 3}
+  - {fileID: 5074976685594951229, guid: 2627ec5440ced8e42b71c7f65bffab74, type: 3}
+  - {fileID: 9020389157132735579, guid: cb2186a5cdd5c6e4a8041f4c2591320a, type: 3}
+  - {fileID: 1092772685642644188, guid: 1ff95c8dc3418574cb21e58d857dc807, type: 3}
+  - {fileID: 4163876879002526464, guid: 3eef0add225f886489827cdb5de5dc8f, type: 3}
+  - {fileID: 4561474331788746391, guid: 04b33edd39d266f4a98b41e31ef0e0cb, type: 3}
+  settings:
+    minMainRooms: 4
+    maxMainRooms: 6
+    minBranches: 1
+    maxBranches: 3
+    maxBranchLength: 2
+    loopChance: 0.35
+  navigation: {fileID: 1716120359}
+  dangerLevel: 1
+  fixedSeed: 0
+  secondsPerDangerLevel: 240
+  extractionTime: 5
+  extractionRadius: 2.2
+  deathDelay: 3
+  hubScene: Hub
+  catalogue: {fileID: 11400000, guid: d7b45484a15dfc7489103511fae3de5b, type: 2}
+  enemyPrefab: {fileID: 1563965611222926792, guid: 91cc4fbcc66803a4fa67f02c0c1a6f00, type: 3}
+  brigandPrefab: {fileID: 4732961634747257770, guid: 7bbe355bc7b0cf444adcae363826ef1b, type: 3}
+  cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
+  chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
+  doorPrefab: {fileID: 8597503657904306538, guid: 83a525a367285714cb8086fd1fb20c05, type: 3}
+  looseLoot: {fileID: 11400000, guid: e777f6d8200021640a11ac861dc7eb37, type: 2}
+  starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
+  itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
+  doorChance: 0.4
+--- !u!114 &1716120359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716120357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 2
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.16666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 0}
+  m_BuildHeightMesh: 0
+--- !u!4 &1716120360
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716120357}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1067410513}
-  - {fileID: 1252177574}
+  - {fileID: 1716120360}
+  - {fileID: 593122093}

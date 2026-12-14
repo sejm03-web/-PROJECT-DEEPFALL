@@ -30,6 +30,7 @@ namespace Deepfall.Persistence
                     data.stash ??= new System.Collections.Generic.List<SavedItem>();
                     data.sellBox ??= new System.Collections.Generic.List<SavedItem>();
                     data.loadout ??= new SavedLoadout();
+                    data.Upgrade();
                     return data;
                 }
             }

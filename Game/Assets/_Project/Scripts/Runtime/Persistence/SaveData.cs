@@ -35,18 +35,27 @@ namespace Deepfall.Persistence
     }
 
     /// <summary>
-    /// Everything that persists between sessions: silver, the stash, what the player carries, and
+    /// Everything that persists between sessions: the purse, the stash, what the player carries, and
     /// whether an expedition is under way. Written as JSON.
     /// </summary>
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 1;
+        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver.</summary>
+        public const int CurrentVersion = 2;
+
+        /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
+        public const int CopperPerOldSilver = 20;
 
         public int version = CurrentVersion;
+
+        /// <summary>Version 1 only: the old balance, converted on loading.</summary>
         public int silver;
+
+        /// <summary>The purse, in copper. Safe in the hub.</summary>
+        public int copper;
         public List<SavedItem> stash = new List<SavedItem>();
-        /// <summary>Anything left in the sell box, so it isn't lost.</summary>
+        /// <summary>Version 1 only: anything left in the old sell box. Moved to the stash on loading the hub.</summary>
         public List<SavedItem> sellBox = new List<SavedItem>();
         public SavedLoadout loadout = new SavedLoadout();
 
@@ -60,5 +69,17 @@ namespace Deepfall.Persistence
         public int expeditions;
         public int extractions;
         public int deaths;
+
+        /// <summary>Brings a save from an older version up to date.</summary>
+        public void Upgrade()
+        {
+            if (version < 2)
+            {
+                copper += silver * CopperPerOldSilver;
+                silver = 0;
+            }
+
+            version = CurrentVersion;
+        }
     }
 }

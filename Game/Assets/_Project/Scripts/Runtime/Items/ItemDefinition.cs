@@ -49,8 +49,14 @@ namespace Deepfall.Items
         [Range(1, 6)] public int height = 1;
         [Tooltip("How many fit in one grid space. 1 means it doesn't stack.")]
         [Min(1)] public int maxStack = 1;
-        [Tooltip("Sell value of one item, in silver.")]
+        [Tooltip("Sell value of one item, in copper (100 copper = 1 silver, 100 silver = 1 gold). Keep it within the rarity's price band.")]
         [Min(0)] public int value = 1;
+        [Tooltip("How rare it is: sets its price band, how often it drops and the colour of its name.")]
+        public ItemRarity rarity = ItemRarity.Common;
+        [Tooltip("Coins are money: they merge into larger coins and go into the purse in the hub.")]
+        public bool isCoin;
+        [HideInInspector, Tooltip("Which pricing pass the level builder last applied (prices are set once, then left for tuning).")]
+        public int economyVersion;
         [Tooltip("Placeholder colour for the item's icon and its shape in the world.")]
         public Color colour = new Color(0.6f, 0.6f, 0.6f);
 

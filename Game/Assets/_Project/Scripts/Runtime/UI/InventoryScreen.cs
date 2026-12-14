@@ -37,6 +37,7 @@ namespace Deepfall.UI
         private RectTransform _actionButton;
         private Text _actionLabel;
         private IContainerAction _action;
+        private IMerchant _merchant;
         private Text _containerTitle;
         private Text _valueText;
         private Text _tooltip;
@@ -163,6 +164,7 @@ namespace Deepfall.UI
             _containerTitle.text = container != null ? container.DisplayName : string.Empty;
 
             // An action button (such as Sell) sits under the container.
+            _merchant = container != null ? container.GetComponent<IMerchant>() : null;
             _action = container != null ? container.GetComponent<IContainerAction>() : null;
             _actionButton.gameObject.SetActive(_action != null);
             if (_action != null)
@@ -235,7 +237,7 @@ namespace Deepfall.UI
                 if (view.TryGetCell(pointer, out int x, out int y))
                 {
                     GridItem item = view.Grid.GetItemAt(x, y);
-                    if (item == null)
+                    if (item == null || IsWares(view.Grid))
                     {
                         return;
                     }
@@ -282,6 +284,17 @@ namespace Deepfall.UI
                 if (!view.TryGetCell(pointer, out int x, out int y))
                 {
                     continue;
+                }
+
+                // Onto the merchant's counter: sell it.
+                if (IsWares(view.Grid))
+                {
+                    if (!_merchant.TrySell(drag.Stack))
+                    {
+                        Return(drag);
+                    }
+
+                    return;
                 }
 
                 GridItem under = view.Grid.GetItemAt(x, y);
@@ -381,6 +394,12 @@ namespace Deepfall.UI
             if (_backpackView.TryGetCell(pointer, out int x, out int y))
             {
                 GridItem item = _backpackView.Grid.GetItemAt(x, y);
+                if (item != null && _merchant != null)
+                {
+                    SellFrom(_backpackView.Grid, item);
+                    return;
+                }
+
                 if (item == null || inventory.Use(item, _backpackView.Grid))
                 {
                     return;
@@ -400,6 +419,12 @@ namespace Deepfall.UI
             if (_pouchView.TryGetCell(pointer, out x, out y))
             {
                 GridItem item = _pouchView.Grid.GetItemAt(x, y);
+                if (item != null && _merchant != null)
+                {
+                    SellFrom(_pouchView.Grid, item);
+                    return;
+                }
+
                 if (item != null && !inventory.Use(item, _pouchView.Grid))
                 {
                     // Nothing to use: move it into the backpack.
@@ -413,6 +438,12 @@ namespace Deepfall.UI
             if (_containerView.TryGetCell(pointer, out x, out y))
             {
                 GridItem item = _containerView.Grid.GetItemAt(x, y);
+                if (item != null && _merchant != null)
+                {
+                    _merchant.TryBuyOne(item, inventory);
+                    return;
+                }
+
                 if (item != null)
                 {
                     // Take it: whatever fits goes into the backpack.
@@ -430,6 +461,16 @@ namespace Deepfall.UI
                     inventory.UnequipToBackpack(pair.Key);
                     return;
                 }
+            }
+        }
+
+        private bool IsWares(InventoryGrid grid) => _merchant != null && grid != null && grid == _merchant.Wares;
+
+        private void SellFrom(InventoryGrid grid, GridItem item)
+        {
+            if (_merchant.TrySell(item.Stack))
+            {
+                grid.NotifyChanged();
             }
         }
 
@@ -477,7 +518,7 @@ namespace Deepfall.UI
             }
 
             float protection = inventory.Equipment.TotalProtection;
-            _valueText.text = $"At risk if you die: {inventory.AtRiskValue} silver    Armour {Mathf.RoundToInt(protection * 100f)}%";
+            _valueText.text = $"At risk if you die: {Money.Format(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
             if (_action != null)
             {
                 _actionLabel.text = _action.ActionLabel;
@@ -525,11 +566,13 @@ namespace Deepfall.UI
         private void UpdateTooltip(Vector2 pointer)
         {
             ItemStack stack = null;
+            bool ware = false;
             foreach (GridView view in GridViews())
             {
                 if (view.TryGetCell(pointer, out int x, out int y))
                 {
                     stack = view.Grid.GetItemAt(x, y)?.Stack;
+                    ware = IsWares(view.Grid);
                 }
             }
 
@@ -541,14 +584,16 @@ namespace Deepfall.UI
                 }
             }
 
-            _tooltip.text = stack != null ? Describe(stack) : string.Empty;
+            _tooltip.text = stack != null ? Describe(stack) + Trade(stack, ware) : string.Empty;
         }
 
         private static string Describe(ItemStack stack)
         {
             ItemDefinition d = stack.Definition;
             var text = new StringBuilder();
-            text.Append($"<b>{stack}</b>    <color=#a89f8c>{Category(d.category)} · {d.width}×{d.height} · {d.value} silver each</color>\n");
+            string rarity = ColorUtility.ToHtmlStringRGB(Rarity.Colour(d.rarity));
+            string kind = d.isCoin ? "Coin" : $"{Rarity.Name(d.rarity)} {Category(d.category).ToLowerInvariant()}";
+            text.Append($"<b><color=#{rarity}>{stack}</color></b>    <color=#a89f8c>{kind} · {d.width}×{d.height} · worth {Money.Format(d.value)} each</color>\n");
             if (d.weapon != null)
             {
                 text.Append($"Light {d.weapon.light.damage:0} · Heavy {d.weapon.heavy.damage:0} damage.  ");
@@ -570,6 +615,27 @@ namespace Deepfall.UI
             }
 
             return text.ToString();
+        }
+
+        /// <summary>Price line when the merchant is open: what a ware costs, or what yours sells for.</summary>
+        private string Trade(ItemStack stack, bool ware)
+        {
+            if (_merchant == null)
+            {
+                return string.Empty;
+            }
+
+            ItemDefinition d = stack.Definition;
+            if (ware)
+            {
+                string stock = _merchant.IsUnlimited(d) ? "never runs out" : $"{stack.Count} in stock";
+                return $"\n<color=#f0d890>Buy one for {Money.Format(_merchant.BuyPrice(d))} ({stock}). Right-click to buy.</color>";
+            }
+
+            int each = _merchant.SellPrice(d);
+            return each > 0
+                ? $"\n<color=#f0d890>Sells for {Money.Format(each * stack.Count)}. Drop it on the counter or right-click to sell.</color>"
+                : "\n<color=#a89f8c>The merchant won't buy this.</color>";
         }
 
         private static string Category(ItemCategory category)
@@ -812,6 +878,9 @@ namespace Deepfall.UI
                     colour.a = 0.9f;
                     image.color = colour;
                     image.raycastTarget = false;
+                    Outline border = rect.gameObject.AddComponent<Outline>();
+                    border.effectColor = Rarity.Colour(item.Stack.Definition.rarity);
+                    border.effectDistance = new Vector2(2f, -2f);
 
                     RectTransform labelRect = NewRect("Label", rect);
                     Stretch(labelRect, 4f);

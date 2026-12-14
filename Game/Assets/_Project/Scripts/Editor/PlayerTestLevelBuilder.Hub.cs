@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// Builds the item catalogue and the greybox hub: a small room with the stash, the sell box and
+    /// Builds the item catalogue and the greybox hub: a small room with the stash, the merchant and
     /// two expedition gates (Shallow and Deep).
     /// </summary>
     public static partial class PlayerTestLevelBuilder
@@ -45,7 +45,7 @@ namespace Deepfall.EditorTools
 
             var m = new LevelMaterials();
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
-            LoadOrCreateItems(club);
+            ItemSet items = LoadOrCreateItems(club);
             ItemCatalogue catalogue = LoadOrCreateCatalogue();
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
@@ -70,13 +70,14 @@ namespace Deepfall.EditorTools
             LootContainer stash = stashBox.AddComponent<LootContainer>();
             ConfigureContainer(stash, "Stash", null, 10, 8, "Open");
 
-            // Sell box: a counter against the east wall.
-            GameObject counter = Block("SellCounter", hub, new Vector3(6.7f, 0f, -1.2f), new Vector3(7.9f, 0.95f, 1.2f), m.Wood);
-            LootContainer sellBox = counter.AddComponent<LootContainer>();
-            ConfigureContainer(sellBox, "Sell box", null, 6, 4, "Use");
-            var sellPoint = counter.AddComponent<SellPoint>();
-            Assign(sellPoint, "hub", controller);
-            Assign(sellPoint, "box", sellBox);
+            // The general merchant: a counter against the east wall. Buys anything of value, sells supplies and gear.
+            GameObject counter = Block("MerchantCounter", hub, new Vector3(6.7f, 0f, -1.2f), new Vector3(7.9f, 0.95f, 1.2f), m.Wood);
+            LootContainer wares = counter.AddComponent<LootContainer>();
+            ConfigureContainer(wares, "Merchant", null, 8, 6, "Trade with");
+            var merchant = counter.AddComponent<Merchant>();
+            Assign(merchant, "hub", controller);
+            Assign(merchant, "counter", wares);
+            ConfigureMerchant(merchant, items);
 
             // Expedition gates in the north wall.
             CreateGate(hub, controller, "Shallow", 1, -3.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
@@ -84,7 +85,6 @@ namespace Deepfall.EditorTools
 
             Assign(controller, "catalogue", catalogue);
             Assign(controller, "stash", stash);
-            Assign(controller, "sellBox", sellBox);
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -4f), Quaternion.identity);

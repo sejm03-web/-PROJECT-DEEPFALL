@@ -69,8 +69,15 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - The Brigand backs away while it reloads if you are close, and still draws its knife if you catch it.
 - EditMode tests for the sounds and for pausing.
 - Feel and usability checklist in `Tests/`.
+- Copper, silver and gold coins: 100 of each make one of the next. Coins carried are exchanged automatically (100 copper become a silver), are lost on death unless in the pouch, and go into a safe purse on returning to the hub. Money is held as one copper total, so change is automatic.
+- Item rarity (Common, Uncommon, Rare, Epic, Legendary): each tier has a price band that item values sit within, rarer items drop less often, and names and borders in the inventory show the tier's colour.
+- The general merchant in the hub: right-click its wares to buy (supplies never run out; one of each piece of gear per visit, restocked after each expedition), and drop or right-click your own items to sell them at their value. Buying costs 2.5 times the value.
+- EditMode tests for coins, change, rarity and prices.
+- Coins and merchant checklist in `Tests/`.
 
 ### Changed
+- Item values are now in copper and set by rarity; loot tables drop copper, silver and gold coins in place of the old silver coins. Existing saves convert their silver balance to the new purse (20 copper per old silver, matching the new prices).
+- The merchant replaces the sell box. Anything left in the old sell box is moved to the stash.
 - Escape now opens the pause menu instead of only freeing the mouse.
 - The club is now an item that is picked up into the backpack and equipped, replacing the temporary weapon pickup.
 - The hub is now the first scene in the build. The dungeon's exit pad starts extraction instead of generating a new dungeon, and death in the dungeon returns to the hub instead of restarting the scene.

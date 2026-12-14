@@ -81,7 +81,7 @@ namespace Deepfall.EditorTools
 
             var materials = new LevelMaterials();
 
-            GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials);
+            GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials, items);
             GameObject hollowPrefab = BuildHollowPrefab(hollow, loot.Hollow, materials);
             GameObject brigandPrefab = BuildBrigandPrefab(brigand, loot.Brigand, materials);
             BuildLevel(materials);
@@ -319,6 +319,7 @@ namespace Deepfall.EditorTools
         private sealed class ItemSet
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
+            public ItemDefinition Copper, Gold;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
         }
@@ -340,6 +341,8 @@ namespace Deepfall.EditorTools
                 Bandage = Item("Bandage", "Strips of boiled linen.", ItemCategory.Consumable, 1, 1, 5, 4, new Color(0.85f, 0.82f, 0.72f),
                     d => d.healAmount = 30f),
                 Coins = Item("Silver Coins", "Worn and clipped, but silver all the same.", ItemCategory.Valuable, 1, 1, 20, 1, new Color(0.75f, 0.76f, 0.8f)),
+                Copper = Item("Copper Coins", "Small change. A hundred make a silver.", ItemCategory.Valuable, 1, 1, 100, 1, new Color(0.72f, 0.42f, 0.22f)),
+                Gold = Item("Gold Coins", "Heavy, bright and rare. Each is worth a hundred silver.", ItemCategory.Valuable, 1, 1, 100, Money.CopperPerGold, new Color(0.95f, 0.78f, 0.2f)),
                 Ring = Item("Gold Ring", "Engraved with a name nobody remembers.", ItemCategory.Valuable, 1, 1, 1, 40, new Color(0.9f, 0.72f, 0.2f)),
                 Candlestick = Item("Brass Candlestick", "Heavy, tarnished, sellable.", ItemCategory.Valuable, 1, 2, 1, 18, new Color(0.7f, 0.55f, 0.25f)),
                 Chalice = Item("Silver Chalice", "A temple's pride, once.", ItemCategory.Valuable, 2, 2, 1, 55, new Color(0.82f, 0.84f, 0.9f)),
@@ -360,6 +363,7 @@ namespace Deepfall.EditorTools
             };
 
             LinkAmmunition(pistol, set.Powder);
+            PriceItems(set);
             return set;
         }
 
@@ -424,6 +428,7 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Crate, Entry(i.Powder, 2f, 1, 3), Entry(i.Firebomb, 1f));
             EnsureEntries(tables.Chest, Entry(i.Pistol, 0.7f), Entry(i.Powder, 2f, 2, 5), Entry(i.Firebomb, 1.5f, 1, 2));
             EnsureEntries(tables.Hollow, Entry(i.Powder, 0.5f));
+            MigrateCoinLoot(tables, i);
             return tables;
         }
 
@@ -480,7 +485,7 @@ namespace Deepfall.EditorTools
             Transform group = GameObject.Find("Level/Loot").transform;
             Loose(group, items.Club, 1, new Vector3(2.6f, 0.84f, 1.4f), 70f, m);
             Loose(group, items.Bandage, 2, new Vector3(-2f, 0.04f, 2f), 20f, m);
-            Loose(group, items.Coins, 6, new Vector3(4f, 0.04f, 20f), 0f, m);
+            Loose(group, items.Copper, 60, new Vector3(4f, 0.04f, 20f), 0f, m);
             Loose(group, items.Jerkin, 1, new Vector3(14f, 0.04f, 26f), 10f, m);
             Loose(group, items.Cap, 1, new Vector3(14f, 0.04f, 27.4f), -15f, m);
             Loose(group, items.Pistol, 1, new Vector3(-2.6f, 0.04f, -2f), 30f, m);
@@ -695,7 +700,7 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- Player
 
-        private static GameObject BuildPlayerPrefab(PlayerMovementSettings settings, InputActionAsset inputAsset, WeaponDefinition unarmed, LevelMaterials materials)
+        private static GameObject BuildPlayerPrefab(PlayerMovementSettings settings, InputActionAsset inputAsset, WeaponDefinition unarmed, LevelMaterials materials, ItemSet items)
         {
             var root = new GameObject("Player") { tag = "Player" };
 
@@ -770,6 +775,9 @@ namespace Deepfall.EditorTools
             // After combat, so blocking reduces a hit before armour does.
             var inventory = root.AddComponent<PlayerInventory>();
             Assign(inventory, "combat", combat);
+            Assign(inventory, "copperCoin", items.Copper);
+            Assign(inventory, "silverCoin", items.Coins);
+            Assign(inventory, "goldCoin", items.Gold);
             var bleeding = root.AddComponent<Bleeding>();
             Assign(bleeding, "health", health);
 

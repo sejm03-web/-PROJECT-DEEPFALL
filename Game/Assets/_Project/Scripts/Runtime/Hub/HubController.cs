@@ -1,4 +1,4 @@
-using Deepfall.Core;
+using System.Collections.Generic;
 using Deepfall.Items;
 using Deepfall.Persistence;
 using UnityEngine;
@@ -9,15 +9,14 @@ namespace Deepfall.Hub
 {
     /// <summary>
     /// The safe hub between expeditions. Loads the save when the scene starts (what the player
-    /// carries, the stash and the sell box), saves whenever something changes, and starts
-    /// expeditions. An expedition still marked as under way when the hub loads was abandoned (the
-    /// game was closed mid-run), and counts as a death.
+    /// carries, the stash and the purse), puts any coins brought back into the purse, saves whenever
+    /// something changes, and starts expeditions. An expedition still marked as under way when the
+    /// hub loads was abandoned (the game was closed mid-run), and counts as a death.
     /// </summary>
     public sealed class HubController : MonoBehaviour
     {
         [SerializeField] private ItemCatalogue catalogue;
         [SerializeField] private LootContainer stash;
-        [SerializeField] private LootContainer sellBox;
         [SerializeField] private string dungeonScene = "Dungeon";
         [Tooltip("Seconds to wait after a change before saving, so dragging items around doesn't write constantly.")]
         [SerializeField, Min(0f)] private float saveDelay = 0.5f;
@@ -29,7 +28,8 @@ namespace Deepfall.Hub
         private string _message;
         private float _messageUntil;
 
-        public int Silver => _save?.silver ?? 0;
+        /// <summary>Money in the purse, in copper.</summary>
+        public int Purse => _save?.copper ?? 0;
 
         private void Start()
         {
@@ -50,13 +50,30 @@ namespace Deepfall.Hub
             }
 
             _save.lastRunMessage = null;
-            ShowMessage(message ?? "The hub. Store your things, sell valuables, and pick an expedition when you're ready.");
 
             stash.UseGrid(LoadGrid(_save.stash, stash));
-            sellBox.UseGrid(LoadGrid(_save.sellBox, sellBox));
+
+            // The old sell box is gone: anything left in it goes back to the stash.
+            if (_save.sellBox.Count > 0)
+            {
+                foreach (ItemStack overflow in InventorySaver.Read(_save.sellBox, stash.Contents, catalogue))
+                {
+                    _inventory.Backpack.TryAdd(overflow);
+                }
+
+                _save.sellBox.Clear();
+            }
+
+            int banked = BankCoins(_inventory.Backpack) + BankCoins(_inventory.Pouch) + BankCoins(stash.Contents);
+            if (banked > 0)
+            {
+                _save.copper += banked;
+                message = (message != null ? message + " " : string.Empty) + $"You put {Money.Format(banked)} in your purse.";
+            }
+
+            ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
 
             stash.Contents.Changed += RequestSave;
-            sellBox.Contents.Changed += RequestSave;
             _inventory.Backpack.Changed += RequestSave;
             _inventory.Pouch.Changed += RequestSave;
             _inventory.Equipment.Changed += _ => RequestSave();
@@ -86,7 +103,29 @@ namespace Deepfall.Hub
             }
         }
 
-        private InventoryGrid LoadGrid(System.Collections.Generic.List<SavedItem> saved, LootContainer container)
+        /// <summary>Takes every coin out of a grid. Returns their value in copper.</summary>
+        public static int BankCoins(InventoryGrid grid)
+        {
+            int total = 0;
+            var coins = new List<GridItem>();
+            foreach (GridItem item in grid.Items)
+            {
+                if (item.Stack.Definition.isCoin)
+                {
+                    total += item.Stack.TotalValue;
+                    coins.Add(item);
+                }
+            }
+
+            foreach (GridItem item in coins)
+            {
+                grid.Remove(item);
+            }
+
+            return total;
+        }
+
+        private InventoryGrid LoadGrid(List<SavedItem> saved, LootContainer container)
         {
             var grid = new InventoryGrid(container.Width, container.Height);
             foreach (ItemStack overflow in InventorySaver.Read(saved, grid, catalogue))
@@ -116,15 +155,31 @@ namespace Deepfall.Hub
             _saveAt = -1f;
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.stash = InventorySaver.Write(stash.Contents);
-            _save.sellBox = InventorySaver.Write(sellBox.Contents);
             SaveSystem.Save(_save);
         }
 
-        public void AddSilver(int amount)
+        /// <summary>Adds money to the purse (in copper) and saves.</summary>
+        public void Earn(int copper)
         {
-            _save.silver += amount;
+            if (copper <= 0)
+            {
+                return;
+            }
+
+            _save.copper += copper;
             SaveNow();
-            ShowMessage($"Sold for {amount} silver.");
+        }
+
+        /// <summary>Takes money from the purse (in copper) if there is enough, and saves.</summary>
+        public bool TrySpend(int copper)
+        {
+            if (!Money.TryPay(ref _save.copper, copper))
+            {
+                return false;
+            }
+
+            SaveNow();
+            return true;
         }
 
         /// <summary>Saves and heads into a new dungeon at the given starting danger.</summary>
@@ -147,7 +202,7 @@ namespace Deepfall.Hub
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        private void ShowMessage(string text)
+        public void ShowMessage(string text)
         {
             _message = text;
             _messageUntil = Time.unscaledTime + 8f;
@@ -165,12 +220,12 @@ namespace Deepfall.Hub
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
             _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
             GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Silver: {_save.silver}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}\n<size=12>Shift + F9: wipe save (testing)</size>", _style);
+                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}\n<size=12>Shift + F9: wipe save (testing)</size>", _style);
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {
                 var messageStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter, fontSize = 20, wordWrap = true };
-                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.25f, Screen.width * 0.7f, 60f), _message, messageStyle);
+                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.12f, Screen.width * 0.7f, 60f), _message, messageStyle);
             }
         }
     }
