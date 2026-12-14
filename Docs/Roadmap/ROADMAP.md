@@ -6,14 +6,14 @@ Development proceeds through small, independently testable milestones (GDD secti
 
 Goal: demonstrate the complete basic expedition loop before adding more content. Scope is taken from GDD section 18.
 
-- [ ] First-person movement
-- [ ] Basic interaction
+- [x] First-person movement
+- [x] Basic interaction
 - [ ] Fist combat
 - [ ] One melee weapon
 - [ ] One flintlock firearm
 - [ ] One throwable
 - [ ] Two enemy types
-- [ ] Basic health and stamina
+- [x] Basic health and stamina
 - [ ] Loot containers
 - [ ] Enemy loot drops
 - [ ] Basic inventory
@@ -27,8 +27,10 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 Each step leaves the project playable.
 
 1. Project setup: Unity 6.7 URP project, Git LFS. **Done.**
-2. Player: movement (walk, sprint, crouch, jump), health, stamina, interaction, basic HUD, greybox test level. **Built; awaiting playtest** (`Tests/M1-02_Player_Checklist.md`).
-3. Combat core: fists and one melee weapon, block, stamina costs, one test enemy.
+2. Player: movement (walk, sprint, crouch, jump), health, stamina, interaction, basic HUD, greybox test level. **Done** (`Tests/M1-02_Player_Checklist.md`).
+3. Combat core, in two parts:
+   - A. Player combat: fists and a club, light and heavy attacks, traced swings, blocking, stamina costs, hit feel, weapon pickup, training dummies and a sparring post. **Built; awaiting playtest** (`Tests/M1-03A_Combat_Checklist.md`).
+   - B. Test enemy: navigation, a simple melee enemy with telegraphed attacks and stagger, combat test area.
 4. Items: data-driven item definitions, loot containers, grid inventory, equipment slots.
 5. Dungeon: five to eight greybox rooms assembled by a simple generator with a guaranteed route.
 6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load.

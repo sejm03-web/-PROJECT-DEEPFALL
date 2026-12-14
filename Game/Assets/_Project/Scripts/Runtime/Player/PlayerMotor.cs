@@ -26,6 +26,12 @@ namespace Deepfall.Player
         public bool IsSprinting { get; private set; }
         public Vector3 Velocity => _horizontalVelocity + Vector3.up * _verticalVelocity;
 
+        /// <summary>Scales movement speed, e.g. while attacking or blocking. Set each frame by whoever needs it.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>When true (mid-attack, blocking), the player cannot sprint or jump.</summary>
+        public bool ActionLocked { get; set; }
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
@@ -69,6 +75,7 @@ namespace Deepfall.Player
             bool movingForward = moveInput.y > 0.1f;
             IsSprinting = input.SprintHeld
                 && movingForward
+                && !ActionLocked
                 && !IsCrouching
                 && !stamina.Model.IsExhausted
                 && stamina.Model.Current > 0f;
@@ -84,6 +91,7 @@ namespace Deepfall.Player
             float speed = IsCrouching ? settings.crouchSpeed
                 : IsSprinting ? settings.sprintSpeed
                 : settings.walkSpeed;
+            speed *= SpeedMultiplier;
 
             Vector3 wish = (transform.right * moveInput.x + transform.forward * moveInput.y) * speed;
             bool hasInput = moveInput.sqrMagnitude > 0.0001f;
@@ -105,7 +113,7 @@ namespace Deepfall.Player
                     _verticalVelocity = -settings.groundedStickForce;
                 }
 
-                if (input.JumpPressed && !IsCrouching && stamina.Model.TrySpend(settings.jumpStaminaCost))
+                if (input.JumpPressed && !IsCrouching && !ActionLocked && stamina.Model.TrySpend(settings.jumpStaminaCost))
                 {
                     _verticalVelocity = Mathf.Sqrt(2f * settings.jumpHeight * settings.gravity);
                 }

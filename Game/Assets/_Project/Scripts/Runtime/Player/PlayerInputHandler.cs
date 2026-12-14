@@ -23,6 +23,11 @@ namespace Deepfall.Player
         private InputAction _crouch;
         private InputAction _jump;
         private InputAction _interact;
+        private InputAction _attack;
+        private InputAction _block;
+
+        // The click that recaptures the mouse should not also count as an attack.
+        private int _relockFrame = -1;
 
         /// <summary>When false, every query returns a neutral value (no movement, no presses).</summary>
         public bool ControlsEnabled { get; set; } = true;
@@ -37,6 +42,9 @@ namespace Deepfall.Player
         public bool CrouchHeld => Active && _crouch.IsPressed();
         public bool JumpPressed => Active && _jump.WasPressedThisFrame();
         public bool InteractPressed => Active && CursorLocked && _interact.WasPressedThisFrame();
+        public bool AttackPressed => Active && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
+        public bool AttackHeld => Active && CursorLocked && _attack.IsPressed();
+        public bool BlockHeld => Active && CursorLocked && _block.IsPressed();
 
         /// <summary>Human-readable key for the interact action, e.g. "E".</summary>
         public string InteractBindingDisplay => _interact != null ? _interact.GetBindingDisplayString() : "E";
@@ -62,6 +70,8 @@ namespace Deepfall.Player
             _crouch = _map.FindAction("Crouch", true);
             _jump = _map.FindAction("Jump", true);
             _interact = _map.FindAction("Interact", true);
+            _attack = _map.FindAction("Attack", true);
+            _block = _map.FindAction("Block", true);
         }
 
         private void OnEnable()
@@ -89,6 +99,7 @@ namespace Deepfall.Player
             if (!CursorLocked && ControlsEnabled && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
                 SetCursorLocked(true);
+                _relockFrame = Time.frameCount;
             }
         }
 

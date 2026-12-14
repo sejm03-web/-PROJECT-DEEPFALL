@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Interaction;
 using Deepfall.Player;
@@ -10,6 +12,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Deepfall.EditorTools
 {
@@ -26,6 +29,7 @@ namespace Deepfall.EditorTools
         private const string SettingsPath = Root + "/Settings/PlayerMovementSettings.asset";
         private const string InputPath = Root + "/Input/DeepfallControls.inputactions";
         private const string MaterialsFolder = Root + "/Materials";
+        private const string WeaponsFolder = Root + "/Data/Weapons";
 
         [MenuItem("DEEPFALL/Build Player Test Level")]
         public static void Build()
@@ -39,6 +43,8 @@ namespace Deepfall.EditorTools
             EnsureFolder(Root, "Prefabs");
             EnsureFolder(Root, "Settings");
             EnsureFolder(Root, "Materials");
+            EnsureFolder(Root, "Data");
+            EnsureFolder(Root + "/Data", "Weapons");
 
             // Create the scene first: opening a new scene unloads unreferenced assets, which would
             // invalidate any asset loaded or created before it.
@@ -52,10 +58,14 @@ namespace Deepfall.EditorTools
                 throw new System.InvalidOperationException($"Input actions not found at {InputPath}");
             }
 
+            WeaponDefinition fists = LoadOrCreateWeapon("Fists", ConfigureFists);
+            WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
+
             var materials = new LevelMaterials();
 
-            GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset);
+            GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials);
             BuildLevel(materials);
+            BuildCombatArea(materials, club);
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -3f), Quaternion.identity);
@@ -89,6 +99,111 @@ namespace Deepfall.EditorTools
             return settings;
         }
 
+        /// <summary>Creates a weapon asset with starting values the first time; later tuning is never overwritten.</summary>
+        private static WeaponDefinition LoadOrCreateWeapon(string name, Action<WeaponDefinition> configure)
+        {
+            string path = $"{WeaponsFolder}/{name}.asset";
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+                configure(weapon);
+                AssetDatabase.CreateAsset(weapon, path);
+            }
+
+            return weapon;
+        }
+
+        private static void ConfigureFists(WeaponDefinition w)
+        {
+            w.displayName = "Fists";
+            w.visual = WeaponVisual.Fists;
+            w.twoHanded = false;
+            w.pivotOffset = new Vector3(0.18f, -0.22f, 0f);
+            w.bladeStart = -0.05f;
+            w.bladeEnd = 0.08f;
+            w.traceRadius = 0.1f;
+            w.blockDamageReduction = 0.4f;
+            w.blockStaminaPerDamage = 1.5f;
+            w.blockMoveSpeedMultiplier = 0.6f;
+            w.guardRaiseTime = 0.1f;
+            w.guardDuration = 1.5f;
+            w.guardRaiseCost = 0.1f;
+            w.guardRegenDelay = 0.5f;
+            w.guardRegenTime = 2f;
+            w.guardRecoveryThreshold = 0.4f;
+            w.idlePose = new WeaponPose(8f, 14f, 0f, 0.3f);
+            w.guardPose = new WeaponPose(2f, -10f, 0f, 0.26f);
+
+            // Jab: a quick straight punch.
+            w.light = new AttackDefinition
+            {
+                damage = 6f, staminaCost = 6f, impact = 0.15f,
+                windup = 0.12f, active = 0.09f, recovery = 0.22f,
+                moveSpeedMultiplier = 0.8f, hitStop = 0.03f,
+                startPose = new WeaponPose(10f, 10f, 0f, 0.2f),
+                endPose = new WeaponPose(2f, 2f, 0f, 0.62f),
+            };
+
+            // Hook: slower, swinging in from the right.
+            w.heavy = new AttackDefinition
+            {
+                damage = 14f, staminaCost = 14f, impact = 0.5f,
+                windup = 0.42f, active = 0.12f, recovery = 0.45f,
+                moveSpeedMultiplier = 0.6f, hitStop = 0.06f,
+                startPose = new WeaponPose(45f, 6f, -30f, 0.32f),
+                endPose = new WeaponPose(-25f, 2f, -30f, 0.55f),
+            };
+        }
+
+        private static void ConfigureClub(WeaponDefinition w)
+        {
+            w.displayName = "Club";
+            w.visual = WeaponVisual.Club;
+            w.twoHanded = true;
+            w.pivotOffset = new Vector3(0.1f, -0.32f, 0.05f);
+            w.bladeStart = 0f;
+            w.bladeEnd = 0.82f;
+            w.traceRadius = 0.07f;
+            w.blockDamageReduction = 0.75f;
+            w.blockStaminaPerDamage = 1.2f;
+            w.blockMoveSpeedMultiplier = 0.5f;
+            w.guardRaiseTime = 0.15f;
+            w.guardDuration = 2.5f;
+            w.guardRaiseCost = 0.1f;
+            w.guardRegenDelay = 0.5f;
+            w.guardRegenTime = 2f;
+            w.guardRecoveryThreshold = 0.4f;
+
+            const float grip = 0.14f; // support hand just above the main hand
+
+            // Ready: both hands low on the handle, club angled up and forward over the right shoulder.
+            w.idlePose = new WeaponPose(18f, -50f, 0f, 0.25f, Vector3.zero, grip);
+
+            // Guard: club raised horizontally across the face, support hand slid up near the head.
+            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.1f, new Vector3(0.3f, 0.22f, 0.25f), 0.62f);
+
+            // Horizontal swing from right to left, both hands on the handle.
+            w.light = new AttackDefinition
+            {
+                damage = 20f, staminaCost = 12f, impact = 0.4f,
+                windup = 0.32f, active = 0.16f, recovery = 0.42f,
+                moveSpeedMultiplier = 0.6f, hitStop = 0.05f,
+                startPose = new WeaponPose(75f, -5f, -90f, 0.22f, new Vector3(0.05f, 0.12f, 0f), grip),
+                endPose = new WeaponPose(-70f, 12f, -90f, 0.3f, new Vector3(-0.05f, 0.08f, 0.05f), grip),
+            };
+
+            // Overhead smash: raised high behind the head, brought straight down.
+            w.heavy = new AttackDefinition
+            {
+                damage = 42f, staminaCost = 24f, impact = 1f,
+                windup = 0.62f, active = 0.18f, recovery = 0.65f,
+                moveSpeedMultiplier = 0.4f, hitStop = 0.09f,
+                startPose = new WeaponPose(6f, -82f, 0f, 0.18f, new Vector3(0f, 0.35f, -0.05f), grip),
+                endPose = new WeaponPose(0f, 38f, 0f, 0.3f, new Vector3(-0.02f, 0.1f, 0.12f), grip),
+            };
+        }
+
         private sealed class LevelMaterials
         {
             public readonly Material Floor = Get("Greybox_Floor", new Color(0.24f, 0.23f, 0.22f), 0.15f);
@@ -98,6 +213,8 @@ namespace Deepfall.EditorTools
             public readonly Material Feature = Get("Greybox_Feature", new Color(0.55f, 0.47f, 0.3f), 0.2f);
             public readonly Material Danger = Get("Greybox_Danger", new Color(0.55f, 0.08f, 0.06f), 0.3f);
             public readonly Material Healing = Get("Greybox_Healing", new Color(0.1f, 0.42f, 0.16f), 0.3f);
+            public readonly Material Skin = Get("Greybox_Skin", new Color(0.55f, 0.42f, 0.33f), 0.2f);
+            public readonly Material Dummy = Get("Greybox_Dummy", new Color(0.6f, 0.5f, 0.35f), 0.1f);
 
             private static Material Get(string name, Color colour, float smoothness)
             {
@@ -118,7 +235,7 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- Player
 
-        private static GameObject BuildPlayerPrefab(PlayerMovementSettings settings, InputActionAsset inputAsset)
+        private static GameObject BuildPlayerPrefab(PlayerMovementSettings settings, InputActionAsset inputAsset, WeaponDefinition unarmed, LevelMaterials materials)
         {
             var root = new GameObject("Player") { tag = "Player" };
 
@@ -135,8 +252,13 @@ namespace Deepfall.EditorTools
             pivot.SetParent(root.transform, false);
             pivot.localPosition = new Vector3(0f, settings.standingEyeHeight, 0f);
 
+            // Jolts from hits sit between the look pivot and the camera so they never fight mouse look.
+            var recoil = new GameObject("CameraRecoil").transform;
+            recoil.SetParent(pivot, false);
+            var cameraKick = recoil.gameObject.AddComponent<CameraKick>();
+
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
-            cameraObject.transform.SetParent(pivot, false);
+            cameraObject.transform.SetParent(recoil, false);
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 75f;
             camera.nearClipPlane = 0.05f;
@@ -161,6 +283,8 @@ namespace Deepfall.EditorTools
             var motor = root.AddComponent<PlayerMotor>();
             var interactor = root.AddComponent<PlayerInteractor>();
             var death = root.AddComponent<PlayerDeath>();
+            var hitStop = root.AddComponent<HitStop>();
+            var combat = root.AddComponent<PlayerCombat>();
 
             Assign(input, "actions", inputAsset);
             Assign(look, "input", input);
@@ -174,15 +298,63 @@ namespace Deepfall.EditorTools
             Assign(interactor, "viewOrigin", cameraObject.transform);
             Assign(death, "health", health);
             Assign(death, "input", input);
+            Assign(combat, "input", input);
+            Assign(combat, "motor", motor);
+            Assign(combat, "stamina", stamina);
+            Assign(combat, "health", health);
+            Assign(combat, "viewOrigin", cameraObject.transform);
+            Assign(combat, "cameraKick", cameraKick);
+            Assign(combat, "hitStop", hitStop);
+            Assign(combat, "unarmed", unarmed);
 
-            BuildHud(root.transform, health, stamina, interactor, input);
+            BuildViewmodel(cameraObject, combat, materials);
+            BuildHud(root.transform, health, stamina, interactor, input, combat);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input)
+        /// <summary>Greybox fists and club held in front of the camera. No colliders, no shadows.</summary>
+        private static void BuildViewmodel(GameObject cameraObject, PlayerCombat combat, LevelMaterials m)
+        {
+            Transform pivot = new GameObject("WeaponPivot").transform;
+            pivot.SetParent(cameraObject.transform, false);
+            Transform hand = new GameObject("Hand").transform;
+            hand.SetParent(pivot, false);
+
+            GameObject fist = ViewPart("Fist", hand, Vector3.zero, new Vector3(0.08f, 0.08f, 0.1f), m.Skin);
+
+            Transform club = new GameObject("Club").transform;
+            club.SetParent(hand, false);
+            ViewPart("Grip", club, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
+            ViewPart("Handle", club, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
+            ViewPart("Head", club, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
+            GameObject support = ViewPart("SupportHand", club, new Vector3(0f, 0f, 0.14f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
+
+            GameObject offHand = ViewPart("OffHandFist", cameraObject.transform, new Vector3(-0.2f, -0.24f, 0.34f), new Vector3(0.08f, 0.08f, 0.1f), m.Skin);
+
+            var viewmodel = cameraObject.AddComponent<WeaponViewmodel>();
+            Assign(viewmodel, "combat", combat);
+            Assign(viewmodel, "pivot", pivot);
+            Assign(viewmodel, "hand", hand);
+            Assign(viewmodel, "fistVisual", fist);
+            Assign(viewmodel, "clubVisual", club.gameObject);
+            Assign(viewmodel, "offHandFist", offHand);
+            Assign(viewmodel, "supportHand", support.transform);
+        }
+
+        private static GameObject ViewPart(string name, Transform parent, Vector3 position, Vector3 size, Material material)
+        {
+            GameObject part = Box(name, parent, position, size, Quaternion.identity, material);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return part;
+        }
+
+        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat)
         {
             var hudObject = new GameObject("HUD", typeof(RectTransform));
             hudObject.transform.SetParent(parent, false);
@@ -198,14 +370,31 @@ namespace Deepfall.EditorTools
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             RectTransform hud = hudObject.GetComponent<RectTransform>();
 
+            // Full-screen red flash when hurt; drawn first so everything else sits on top.
+            Image damageFlash = CreateImage(hud, "DamageFlash", new Color(0.6f, 0f, 0f, 0f));
+            damageFlash.rectTransform.anchorMin = Vector2.zero;
+            damageFlash.rectTransform.anchorMax = Vector2.one;
+            damageFlash.rectTransform.offsetMin = Vector2.zero;
+            damageFlash.rectTransform.offsetMax = Vector2.zero;
+
             RectTransform healthFill = CreateBar(hud, "HealthBar", new Vector2(40f, 64f), new Color(0.62f, 0.1f, 0.08f), out _);
             RectTransform staminaFill = CreateBar(hud, "StaminaBar", new Vector2(40f, 40f), new Color(0.78f, 0.66f, 0.3f), out Image staminaImage);
+            RectTransform guardFill = CreateBar(hud, "GuardBar", new Vector2(40f, 88f), new Color(0.55f, 0.65f, 0.75f), out Image guardImage);
+            GameObject guardBar = guardFill.parent.gameObject;
+            guardBar.SetActive(false);
 
             Image crosshair = CreateImage(hud, "Crosshair", new Color(1f, 1f, 1f, 0.6f));
             Place(crosshair.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f));
 
             Text prompt = CreateText(hud, "InteractPrompt", font, 26, new Color(0.92f, 0.87f, 0.76f));
             Place(prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 40f));
+
+            Text weapon = CreateText(hud, "WeaponName", font, 24, new Color(0.85f, 0.8f, 0.7f));
+            weapon.alignment = TextAnchor.LowerRight;
+            weapon.rectTransform.anchorMin = weapon.rectTransform.anchorMax = new Vector2(1f, 0f);
+            weapon.rectTransform.pivot = new Vector2(1f, 0f);
+            weapon.rectTransform.anchoredPosition = new Vector2(-40f, 36f);
+            weapon.rectTransform.sizeDelta = new Vector2(500f, 40f);
 
             Text death = CreateText(hud, "DeathMessage", font, 72, new Color(0.7f, 0.08f, 0.06f));
             death.text = "YOU DIED\n<size=26>Restarting...</size>";
@@ -217,9 +406,15 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "stamina", stamina);
             Assign(playerHud, "interactor", interactor);
             Assign(playerHud, "input", input);
+            Assign(playerHud, "combat", combat);
+            Assign(playerHud, "weaponText", weapon);
+            Assign(playerHud, "damageFlash", damageFlash);
             Assign(playerHud, "healthFill", healthFill);
             Assign(playerHud, "staminaFill", staminaFill);
             Assign(playerHud, "staminaFillGraphic", staminaImage);
+            Assign(playerHud, "guardBar", guardBar);
+            Assign(playerHud, "guardFill", guardFill);
+            Assign(playerHud, "guardFillGraphic", guardImage);
             Assign(playerHud, "promptText", prompt);
             Assign(playerHud, "deathMessage", death.gameObject);
         }
@@ -401,6 +596,90 @@ namespace Deepfall.EditorTools
             var toggle = lever.AddComponent<ToggleSwitch>();
             Assign(toggle, "linkedLights", new Object[] { chandelierSouth, chandelierNorth });
             Assign(toggle, "indicator", lever.GetComponent<Renderer>());
+        }
+
+        /// <summary>A club to pick up in the start room, two training dummies and a sparring post in the hall.</summary>
+        private static void BuildCombatArea(LevelMaterials m, WeaponDefinition club)
+        {
+            Transform area = Group("CombatTest", GameObject.Find("Level").transform);
+
+            // Table in the start room with a club lying on it.
+            Block("Table", area, new Vector3(2f, 0f, 1f), new Vector3(3.2f, 0.8f, 1.8f), m.Wood);
+            var pickup = new GameObject("ClubPickup");
+            pickup.transform.SetParent(area, false);
+            pickup.transform.SetLocalPositionAndRotation(new Vector3(2.6f, 0.86f, 1.4f), Quaternion.Euler(0f, 70f, 0f));
+            var pickupCollider = pickup.AddComponent<BoxCollider>();
+            // Generous so the club is easy to target from standing height.
+            pickupCollider.center = new Vector3(0f, 0.04f, 0.35f);
+            pickupCollider.size = new Vector3(0.22f, 0.2f, 0.95f);
+            ViewPart("Handle", pickup.transform, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
+            ViewPart("Head", pickup.transform, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
+            Assign(pickup.AddComponent<WeaponPickup>(), "weapon", club);
+
+            // Dummies face the hall entrance.
+            CreateDummy("TrainingDummy_West", area, new Vector3(-3f, 0f, 15f), m);
+            CreateDummy("TrainingDummy_East", area, new Vector3(3f, 0f, 15f), m);
+            CreateSparringPost(area, new Vector3(0f, 0f, 19.5f), m);
+        }
+
+        private static void CreateDummy(string name, Transform parent, Vector3 position, LevelMaterials m)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
+
+            Box("Base", root.transform, new Vector3(0f, 0.025f, 0f), new Vector3(0.7f, 0.05f, 0.7f), Quaternion.identity, m.Metal);
+
+            Transform body = new GameObject("Body").transform;
+            body.SetParent(root.transform, false);
+            Box("Post", body, new Vector3(0f, 0.55f, 0f), new Vector3(0.12f, 1f, 0.12f), Quaternion.identity, m.Wood);
+            GameObject torso = Box("Torso", body, new Vector3(0f, 1.35f, 0f), new Vector3(0.5f, 0.7f, 0.3f), Quaternion.identity, m.Dummy);
+            GameObject head = Box("Head", body, new Vector3(0f, 1.9f, 0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, m.Dummy);
+
+            // Readout floating above, facing the hall entrance.
+            var canvasObject = new GameObject("Readout", typeof(RectTransform));
+            canvasObject.transform.SetParent(root.transform, false);
+            canvasObject.transform.localPosition = new Vector3(0f, 2.45f, 0f);
+            canvasObject.transform.rotation = Quaternion.identity;
+            canvasObject.transform.localScale = Vector3.one * 0.005f;
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvasObject.GetComponent<RectTransform>().sizeDelta = new Vector2(400f, 120f);
+            Text readout = CreateText(canvasObject.transform, "Text", Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), 30, new Color(0.95f, 0.9f, 0.8f));
+            readout.rectTransform.anchorMin = Vector2.zero;
+            readout.rectTransform.anchorMax = Vector2.one;
+            readout.rectTransform.offsetMin = Vector2.zero;
+            readout.rectTransform.offsetMax = Vector2.zero;
+
+            var health = root.AddComponent<Health>();
+            var serializedHealth = new SerializedObject(health);
+            serializedHealth.FindProperty("maxHealth").floatValue = 100000f;
+            serializedHealth.ApplyModifiedPropertiesWithoutUndo();
+
+            var dummy = root.AddComponent<TrainingDummy>();
+            Assign(dummy, "body", body);
+            Assign(dummy, "flashRenderers", new Object[] { torso.GetComponent<Renderer>(), head.GetComponent<Renderer>() });
+            Assign(dummy, "readout", readout);
+        }
+
+        private static void CreateSparringPost(Transform parent, Vector3 position, LevelMaterials m)
+        {
+            var root = new GameObject("SparringPost");
+            root.transform.SetParent(parent, false);
+            root.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
+
+            Box("Post", root.transform, new Vector3(0f, 0.8f, 0f), new Vector3(0.3f, 1.6f, 0.3f), Quaternion.identity, m.Metal);
+            GameObject lamp = Box("WarningLamp", root.transform, new Vector3(0f, 1.72f, 0f), new Vector3(0.18f, 0.18f, 0.18f), Quaternion.identity, m.Feature);
+
+            Transform arm = new GameObject("Arm").transform;
+            arm.SetParent(root.transform, false);
+            arm.localPosition = new Vector3(0f, 1.35f, 0.15f);
+            GameObject armBeam = Box("Beam", arm, new Vector3(0f, 0f, 0.55f), new Vector3(0.12f, 0.12f, 1.1f), Quaternion.identity, m.Wood);
+            Object.DestroyImmediate(armBeam.GetComponent<Collider>());
+
+            var post = root.AddComponent<SparringPost>();
+            Assign(post, "arm", arm);
+            Assign(post, "warningLamp", lamp.GetComponent<Renderer>());
         }
 
         private static Transform Group(string name, Transform parent)

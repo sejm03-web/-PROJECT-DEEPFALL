@@ -13,6 +13,42 @@ Record of design and technical decisions. Newest first. Add an entry whenever a 
 
 ## Decisions
 
+### 2026-12-14: Guard bar limits blocking
+- Decision: Blocking has its own guard bar, separate from stamina. It drains while block is held (club: 2.5 seconds from full, fists: 1.5), and each raise costs 10% of it. When it empties the guard drops and can't be raised again until the bar refills to 40% and block is pressed again. It refills 0.5 seconds after lowering, taking 2 seconds from empty to full. Blocked hits still cost stamina as before. All values are per weapon.
+- Reason: Owner request: blocking should reward timing rather than holding the button through every encounter (GDD pillar 3, meaningful risk).
+- Alternatives considered: Draining stamina while blocking (would tangle blocking with sprinting and attacking).
+
+### 2026-12-14: Two-handed club grip ("ready over the shoulder")
+- Decision: The club is held with both hands low on the handle, angled up and forward over the right shoulder. Blocking raises it horizontally across the face, with the support hand sliding up near the head. Weapons record whether they are two-handed and where their movements pivot from, and poses can move the hands (for example up to face height) and position the support hand.
+- Reason: Owner playtest feedback: the one-handed hold looked wrong for a club, and the block should visibly protect the face.
+- Alternatives considered: Club held across the body; upright vertical guard.
+
+### 2026-12-14: Interaction ignores the player's own body and helps with small objects
+- Decision: The interaction check skips the player's own colliders, and if the exact centre of the view misses, a slightly wider sweep (limited to just past the first surface hit) catches small objects.
+- Reason: Playtest found the club could only be picked up while crouching. The cause was the check hitting the player's own body capsule when looking down. Covered by tests that aim through the real player's camera.
+
+### 2026-12-14: Melee combat model
+- Decision: Attacks have wind-up, active and recovery phases, defined per weapon in data assets. Tap for a light attack, hold for a heavy one. During the active phase the weapon's path is traced through the world (several points along the weapon, swept frame to frame), so reach and angle matter; each target is hit at most once per swing, and scenery stops a swing that hasn't connected yet. The same pose drives both the drawn weapon and the trace.
+- Reason: Matches the committed, physical melee of the reference games (Dark and Darker, Hunger) and GDD section 6's "meaningful weapon weight and timing".
+- Alternatives considered: A simple hit-anything-in-front check at a fixed moment (easier, but reach and swing direction would not matter).
+
+### 2026-12-14: Blocking rules
+- Decision: Holding block raises a guard after a short delay. It stops directional hits from within 75 degrees of straight ahead. Blocked damage is reduced by a weapon-specific fraction and costs stamina in proportion to the damage. If stamina can't cover it, the guard breaks: the full hit lands, stamina empties and the player is briefly unable to act. Environmental damage can't be blocked.
+- Reason: Makes stamina the shared resource for attacking and defending (GDD section 6), and makes weapon choice matter for defence as well as offence.
+- Deferred: Parrying and dodging, until basic swings and blocks feel right.
+
+### 2026-12-14: Damage pipeline
+- Decision: Damage is described by a `DamageInfo` (amount, source, direction, point, impact). Components implementing `IDamageFilter` on the target (blocking now, armour later) adjust it before health is reduced, and `Health` reports every hit afterwards, including fully blocked ones.
+- Reason: Gives armour, resistances, stagger and hit reactions one place to plug in.
+
+### 2026-12-14: Hit-stop uses global time scale
+- Decision: The brief freeze on impact sets the global time scale.
+- Reason: Simple and effective for single-player.
+- Note: Co-op (GDD section 17) will need a local alternative that doesn't slow other players.
+
+### 2026-12-14: Temporary weapon pickup
+- Decision: Picking up a weapon equips it immediately, replacing the current one. Until the inventory exists (step 4), the player holds one weapon or fists.
+
 ### 2026-12-14: Player movement set
 - Decision: Walk, sprint (forwards only, costs stamina), crouch (hold) and jump (costs stamina). No leaning for now.
 - Reason: Crouching supports the sneaking and listening feel of the reference games; jumping is expected in first person. Leaning can be added later if wanted.

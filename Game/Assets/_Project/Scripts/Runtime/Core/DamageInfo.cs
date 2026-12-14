@@ -1,0 +1,42 @@
+using UnityEngine;
+
+namespace Deepfall.Core
+{
+    /// <summary>
+    /// Describes one instance of damage. Blocking (and later armour and resistances) can
+    /// change it before it is applied to health.
+    /// </summary>
+    public struct DamageInfo
+    {
+        public float Amount;
+
+        /// <summary>Who or what dealt the damage. Null for environmental damage.</summary>
+        public GameObject Source;
+
+        /// <summary>Horizontal direction the damage travels, from attacker to target. Zero if it has no direction.</summary>
+        public Vector3 Direction;
+
+        public Vector3 Point;
+
+        /// <summary>How hard the hit lands (0 to 1 is typical). Drives flinching and, later, stagger.</summary>
+        public float Impact;
+
+        /// <summary>Set when a block absorbed some or all of the damage.</summary>
+        public bool Blocked;
+
+        public DamageInfo(float amount, GameObject source, Vector3 direction, Vector3 point, float impact)
+        {
+            Amount = amount;
+            Source = source;
+            Direction = direction;
+            Point = point;
+            Impact = impact;
+            Blocked = false;
+        }
+
+        /// <summary>Damage with no attacker or direction, such as hazards. Cannot be blocked.</summary>
+        public static DamageInfo Environmental(float amount) => new DamageInfo(amount, null, Vector3.zero, Vector3.zero, 0f);
+
+        public bool IsDirectional => Direction.sqrMagnitude > 0.0001f;
+    }
+}
