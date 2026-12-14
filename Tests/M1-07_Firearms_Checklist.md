@@ -20,6 +20,7 @@ Automated tests: **Window > General > Test Runner > EditMode > Run All**.
 - [ ] In the start room, pick up the pistol, 6 Powder and Shot and 3 firebombs from the floor, and the club from the table.
 - [ ] Equip the club, then the pistol: the pistol goes into the **Sidearm** slot and the club stays in hand.
 - [ ] Q swaps them, with the new weapon coming up from below; you can't attack until it's up.
+- [ ] Take the club off: the pistol is drawn on its own and still fires. Equipping only the pistol also works.
 - [ ] Equip the firebombs: they go into the **Throwable** slot, shown as "Firebomb x3".
 
 ### The pistol

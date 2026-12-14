@@ -124,6 +124,33 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void AWeaponInEitherSlotIsHeldOnItsOwn()
+        {
+            ItemDefinition club = _data.Make("Club", 1, 3, slot: EquipSlot.Weapon);
+            ItemDefinition pistol = _data.Make("Pistol", 2, 1, slot: EquipSlot.Weapon);
+            var playerObject = new GameObject("Player");
+            try
+            {
+                PlayerInventory inventory = playerObject.AddComponent<PlayerInventory>();
+                inventory.Equipment.Equip(new ItemStack(pistol), EquipSlot.Sidearm);
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(pistol), "only a sidearm: it is in hand");
+                Assert.That(inventory.SwapWeapons(), Is.False, "nothing to swap with");
+
+                inventory.Equipment.Equip(new ItemStack(club), EquipSlot.Weapon);
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(club), "both: the main weapon is in hand");
+                Assert.That(inventory.SwapWeapons(), Is.True);
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(pistol));
+
+                inventory.Equipment.Unequip(EquipSlot.Weapon);
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(club), "the club, now the sidearm, is still usable alone");
+            }
+            finally
+            {
+                Object.DestroyImmediate(playerObject);
+            }
+        }
+
+        [Test]
         public void ThrowingUsesOneFromTheEquippedStack()
         {
             ItemDefinition firebomb = _data.Make("Firebomb", maxStack: 3, slot: EquipSlot.Throwable);

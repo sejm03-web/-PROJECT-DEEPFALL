@@ -139,7 +139,7 @@ namespace Deepfall.Combat
         /// <summary>Notices when the held weapon changes. A reload in progress belongs to the gun it was started on.</summary>
         private void TrackHeldGun()
         {
-            ItemStack held = inventory.Equipment.Get(EquipSlot.Weapon);
+            ItemStack held = inventory.HeldWeapon;
             if (held != null && !(held.Definition.weapon != null && held.Definition.weapon.isFirearm))
             {
                 held = null;

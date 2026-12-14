@@ -55,7 +55,7 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - Inventory screen: the pouch panel, an action button under containers (used by the sell box), and the value at risk if you die.
 - EditMode tests for saving and loading, the loadout and death, extraction, the danger clock and the hub scene.
 - Loop test checklist in `Tests/`.
-- Sidearm and throwable equipment slots; Q swaps the main weapon and sidearm.
+- Sidearm and throwable equipment slots; Q swaps the main weapon and sidearm. A weapon in either slot works on its own; with both, the main weapon is in hand and Q swaps.
 - Flintlock pistol: delayed, high-damage shot with falloff, aiming down the sights, smoke and flash, and a four-stage reload (hold R) that uses Powder and Shot. Gunshots draw enemies within earshot.
 - Firebomb: thrown with G, leaving a patch of fire that burns anything in it.
 - The Brigand: a human enemy that aims visibly, fires an unblockable shot, reloads slowly and fights with a knife up close. Appears in the dungeon from danger 2.

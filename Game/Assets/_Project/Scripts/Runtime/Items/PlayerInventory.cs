@@ -241,10 +241,10 @@ namespace Deepfall.Items
             Drop(stack);
         }
 
-        /// <summary>Swaps the main weapon and the sidearm. Returns false if there is nothing to swap.</summary>
+        /// <summary>Swaps the main weapon and the sidearm. Returns false unless both are carried.</summary>
         public bool SwapWeapons()
         {
-            if (Equipment.Get(EquipSlot.Weapon) == null && Equipment.Get(EquipSlot.Sidearm) == null)
+            if (Equipment.Get(EquipSlot.Weapon) == null || Equipment.Get(EquipSlot.Sidearm) == null)
             {
                 return false;
             }
@@ -292,11 +292,17 @@ namespace Deepfall.Items
             return definition;
         }
 
+        /// <summary>
+        /// The weapon in hand: the main weapon, or the sidearm when there is no main weapon, so either
+        /// works on its own. With both, Q swaps between them.
+        /// </summary>
+        public ItemStack HeldWeapon => Equipment.Get(EquipSlot.Weapon) ?? Equipment.Get(EquipSlot.Sidearm);
+
         private void OnEquipmentChanged(EquipSlot slot)
         {
-            if (slot == EquipSlot.Weapon && combat != null)
+            if ((slot == EquipSlot.Weapon || slot == EquipSlot.Sidearm) && combat != null)
             {
-                ItemStack held = Equipment.Get(EquipSlot.Weapon);
+                ItemStack held = HeldWeapon;
                 combat.Equip(held != null ? held.Definition.weapon : null);
             }
         }
