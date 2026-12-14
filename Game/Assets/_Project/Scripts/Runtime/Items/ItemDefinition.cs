@@ -26,6 +26,9 @@ namespace Deepfall.Items
         Legs,
         Boots,
         Accessory,
+        // Added later: kept at the end so existing assets keep their slots.
+        Sidearm,
+        Throwable,
     }
 
     /// <summary>
@@ -59,6 +62,14 @@ namespace Deepfall.Items
         [Range(0f, 0.5f)] public float protection;
 
         [Header("Use")]
+        [Header("Throwing")]
+        [Tooltip("Throwables: what is thrown when the throw key is pressed.")]
+        public Deepfall.Combat.ThrowableDefinition throwable;
+
+        [Header("Firearms")]
+        [Tooltip("Ammunition: the item a firearm uses up each reload.")]
+        public bool isAmmunition;
+
         [Tooltip("Consumables: health restored when used.")]
         [Min(0f)] public float healAmount;
 

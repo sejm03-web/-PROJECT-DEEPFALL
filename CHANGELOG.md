@@ -55,6 +55,15 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - Inventory screen: the pouch panel, an action button under containers (used by the sell box), and the value at risk if you die.
 - EditMode tests for saving and loading, the loadout and death, extraction, the danger clock and the hub scene.
 - Loop test checklist in `Tests/`.
+- Sidearm and throwable equipment slots; Q swaps the main weapon and sidearm.
+- Flintlock pistol: delayed, high-damage shot with falloff, aiming down the sights, smoke and flash, and a four-stage reload (hold R) that uses Powder and Shot. Gunshots draw enemies within earshot.
+- Firebomb: thrown with G, leaving a patch of fire that burns anything in it.
+- The Brigand: a human enemy that aims visibly, fires an unblockable shot, reloads slowly and fights with a knife up close. Appears in the dungeon from danger 2.
+- New items (Flintlock Pistol, Powder and Shot, Firebomb) in the crate, chest and Hollow loot tables, and a Brigand loot table.
+- Test level: a shooting range with targets at 5, 12 and 22 metres, a lever in the arena that summons a Brigand, and the pistol, ammunition and firebombs in the start room.
+- HUD: the pistol's loaded state, reload stage and ammunition, and the equipped throwable.
+- EditMode tests for reloading, damage falloff, weapon slots, ammunition, throwing and the Brigand.
+- Firearms checklist in `Tests/`.
 
 ### Changed
 - The club is now an item that is picked up into the backpack and equipped, replacing the temporary weapon pickup.

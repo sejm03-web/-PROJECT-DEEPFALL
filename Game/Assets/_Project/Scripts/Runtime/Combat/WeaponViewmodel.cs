@@ -15,6 +15,7 @@ namespace Deepfall.Combat
         [SerializeField] private Transform hand;
         [SerializeField] private GameObject fistVisual;
         [SerializeField] private GameObject clubVisual;
+        [SerializeField] private GameObject pistolVisual;
         [SerializeField] private GameObject offHandFist;
         [Tooltip("The off hand when gripping a two-handed weapon; slides along the weapon.")]
         [SerializeField] private Transform supportHand;
@@ -27,9 +28,9 @@ namespace Deepfall.Combat
         private void LateUpdate()
         {
             WeaponDefinition weapon = combat.CurrentWeapon;
-            bool club = weapon.visual == WeaponVisual.Club;
-            SetActive(clubVisual, club);
-            SetActive(fistVisual, !club);
+            SetActive(clubVisual, weapon.visual == WeaponVisual.Club);
+            SetActive(pistolVisual, weapon.visual == WeaponVisual.Pistol);
+            SetActive(fistVisual, weapon.visual == WeaponVisual.Fists);
             SetActive(offHandFist, !weapon.twoHanded);
             SetActive(supportHand.gameObject, weapon.twoHanded);
 

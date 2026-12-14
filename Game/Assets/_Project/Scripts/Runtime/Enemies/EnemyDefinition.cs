@@ -65,6 +65,24 @@ namespace Deepfall.Enemies
         [Tooltip("Pause after an attack before the next can start; a random extra of up to the same again is added.")]
         [Min(0f)] public float attackCooldown = 0.8f;
 
+        [Header("Firearm (optional)")]
+        [Tooltip("Carries a firearm: shoots from range after a visible aim, then takes a long time to reload.")]
+        public bool hasFirearm;
+        [Min(0f)] public float shotDamage = 35f;
+        [Min(0f)] public float shotImpact = 0.6f;
+        [Tooltip("Shoots at targets it can see within this distance.")]
+        [Min(0f)] public float shootRange = 18f;
+        [Tooltip("Closer than this it fights with its melee attacks instead.")]
+        [Min(0f)] public float minShootDistance = 3f;
+        [Tooltip("The warning: seconds spent aiming, gun raised and glinting, before the shot.")]
+        [Min(0.1f)] public float aimTime = 1.1f;
+        [Tooltip("Inaccuracy of the shot, in degrees.")]
+        [Min(0f)] public float shotSpread = 2f;
+        [Tooltip("Seconds to reload after a shot: the opening to close in.")]
+        [Min(0f)] public float reloadTime = 5f;
+        public WeaponPose aimPose = new WeaponPose(0f, 0f, 0f, 0.6f);
+        public WeaponPose reloadPose = new WeaponPose(-20f, 50f, 0f, 0.35f);
+
         /// <summary>
         /// Picks an attack whose range reaches the target, weighted by each attack's weight.
         /// <paramref name="roll"/> is a random number from 0 to 1. Returns null if none reach.

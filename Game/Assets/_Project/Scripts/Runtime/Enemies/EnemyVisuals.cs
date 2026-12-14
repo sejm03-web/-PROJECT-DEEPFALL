@@ -119,6 +119,10 @@ namespace Deepfall.Enemies
                     break;
                 }
 
+                case EnemyState.Reloading:
+                    rotation = Quaternion.Euler(14f, 0f, 0f);
+                    break;
+
                 case EnemyState.Chasing:
                 case EnemyState.Returning:
                 {
@@ -161,6 +165,13 @@ namespace Deepfall.Enemies
             {
                 case EnemyState.Noticing:
                     return 0.5f + 0.5f * Mathf.Sin(controller.StateTime * 20f);
+                case EnemyState.Aiming:
+                {
+                    // Builds up while aiming, flickering just before the shot.
+                    float t = Mathf.Clamp01(controller.StateTime / Mathf.Max(0.01f, controller.Definition.aimTime));
+                    return t > 0.75f ? 0.7f + 0.3f * Mathf.Sin(controller.StateTime * 40f) : t * 0.8f;
+                }
+
                 case EnemyState.Attacking:
                     switch (controller.AttackPhase)
                     {

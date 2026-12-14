@@ -61,6 +61,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "templates", templates);
             Assign(runner, "navigation", surface);
             Assign(runner, "enemyPrefab", hollowPrefab.GetComponent<EnemyController>());
+            Assign(runner, "brigandPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(BrigandPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "cratePrefab", crate);
             Assign(runner, "chestPrefab", chest);
             Assign(runner, "doorPrefab", door);

@@ -12,6 +12,7 @@ namespace Deepfall.Persistence
         public int x;
         public int y;
         public bool rotated;
+        public bool loaded;
     }
 
     /// <summary>An item in an equipment slot.</summary>
@@ -21,6 +22,7 @@ namespace Deepfall.Persistence
         public string slot;
         public string id;
         public int count = 1;
+        public bool loaded;
     }
 
     /// <summary>What the player is carrying: backpack, protected pouch and equipment.</summary>

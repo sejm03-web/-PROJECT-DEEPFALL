@@ -894,7 +894,7 @@ namespace Deepfall.UI
                 colour.a = stack != null ? 0.9f : 0f;
                 _fill.color = colour;
                 _label.text = stack != null
-                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n{stack.Definition.displayName}"
+                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n{stack}"
                     : $"<color=#8a8270>{_slotName}</color>";
             }
         }

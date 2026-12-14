@@ -60,6 +60,22 @@ namespace Deepfall.Items
         public event Action<LootContainer> ContainerOpened;
         public event Action ContainerClosed;
 
+        private void OnEnable()
+        {
+            if (combat != null)
+            {
+                combat.SwapRequested += SwapWeapons;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (combat != null)
+            {
+                combat.SwapRequested -= SwapWeapons;
+            }
+        }
+
         private void Update()
         {
             if (OpenContainerTarget == null)
@@ -172,6 +188,23 @@ namespace Deepfall.Items
         public void EquipFromGrid(GridItem item, InventoryGrid from)
         {
             EquipSlot slot = item.Stack.Definition.equipSlot;
+
+            // A second weapon goes in the sidearm slot if it is free.
+            if (slot == EquipSlot.Weapon && Equipment.Get(EquipSlot.Weapon) != null && Equipment.Get(EquipSlot.Sidearm) == null)
+            {
+                slot = EquipSlot.Sidearm;
+            }
+
+            // More of the same throwable tops up the stack already equipped.
+            ItemStack current = Equipment.Get(slot);
+            if (current != null && current.CanStackWith(item.Stack))
+            {
+                current.TakeFrom(item.Stack);
+                from.NotifyChanged();
+                Equipment.NotifyChanged(slot);
+                return;
+            }
+
             int x = item.X;
             int y = item.Y;
             from.Remove(item);
@@ -206,6 +239,57 @@ namespace Deepfall.Items
             }
 
             Drop(stack);
+        }
+
+        /// <summary>Swaps the main weapon and the sidearm. Returns false if there is nothing to swap.</summary>
+        public bool SwapWeapons()
+        {
+            if (Equipment.Get(EquipSlot.Weapon) == null && Equipment.Get(EquipSlot.Sidearm) == null)
+            {
+                return false;
+            }
+
+            Equipment.SwapWeapons();
+            return true;
+        }
+
+        /// <summary>How many of an item are in the backpack and pouch together.</summary>
+        public int CountCarried(ItemDefinition definition) => Backpack.CountOf(definition) + Pouch.CountOf(definition);
+
+        /// <summary>Uses up items from the backpack first, then the pouch. Returns false (using none) if there aren't enough.</summary>
+        public bool TryConsumeCarried(ItemDefinition definition, int count)
+        {
+            if (CountCarried(definition) < count)
+            {
+                return false;
+            }
+
+            count -= Backpack.Consume(definition, count);
+            Pouch.Consume(definition, count);
+            return true;
+        }
+
+        /// <summary>Takes one of the equipped throwable. Returns its definition, or null if none is equipped.</summary>
+        public ItemDefinition TakeThrowable()
+        {
+            ItemStack stack = Equipment.Get(EquipSlot.Throwable);
+            if (stack == null)
+            {
+                return null;
+            }
+
+            ItemDefinition definition = stack.Definition;
+            stack.Count--;
+            if (stack.Count <= 0)
+            {
+                Equipment.Unequip(EquipSlot.Throwable);
+            }
+            else
+            {
+                Equipment.NotifyChanged(EquipSlot.Throwable);
+            }
+
+            return definition;
         }
 
         private void OnEquipmentChanged(EquipSlot slot)

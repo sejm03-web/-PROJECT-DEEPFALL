@@ -74,6 +74,7 @@ namespace Deepfall.EditorTools
             WeaponDefinition fists = LoadOrCreateWeapon("Fists", ConfigureFists);
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
             EnemyDefinition hollow = LoadOrCreateEnemy("Hollow", ConfigureHollow);
+            EnemyDefinition brigand = LoadOrCreateEnemy("Brigand", ConfigureBrigand);
             ItemSet items = LoadOrCreateItems(club);
             LootTables loot = LoadOrCreateLootTables(items);
 
@@ -81,9 +82,11 @@ namespace Deepfall.EditorTools
 
             GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials);
             GameObject hollowPrefab = BuildHollowPrefab(hollow, loot.Hollow, materials);
+            GameObject brigandPrefab = BuildBrigandPrefab(brigand, loot.Brigand, materials);
             BuildLevel(materials);
             BuildCombatArea(materials, club);
             BuildArena(materials, hollowPrefab);
+            BuildShootingRange(materials, brigandPrefab);
             PlaceContainers(materials, loot);
 
             // Bake before placing the player, enemies and loose items, so they don't cut holes in the navigation.
@@ -316,17 +319,20 @@ namespace Deepfall.EditorTools
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
+            public ItemDefinition Pistol, Powder, Firebomb;
         }
 
         private sealed class LootTables
         {
-            public LootTable Crate, Chest, Hollow;
+            public LootTable Crate, Chest, Hollow, Brigand;
         }
 
         /// <summary>The starter items. Each is created once with these values; later tuning is never overwritten.</summary>
         private static ItemSet LoadOrCreateItems(WeaponDefinition club)
         {
-            return new ItemSet
+            WeaponDefinition pistol = LoadOrCreateWeapon("FlintlockPistol", ConfigurePistol);
+            ThrowableDefinition firebomb = LoadOrCreateFirebomb();
+            var set = new ItemSet
             {
                 Club = Item("Club", "A heavy length of wood. Crude, but it hits hard.", ItemCategory.Weapon, 1, 3, 1, 15, new Color(0.45f, 0.3f, 0.17f),
                     d => { d.equipSlot = EquipSlot.Weapon; d.weapon = club; }),
@@ -344,7 +350,16 @@ namespace Deepfall.EditorTools
                 Trousers = Armour("Leather Trousers", EquipSlot.Legs, 2, 3, 25, 0.08f, new Color(0.38f, 0.3f, 0.22f)),
                 Boots = Armour("Worn Boots", EquipSlot.Boots, 2, 2, 15, 0.05f, new Color(0.3f, 0.22f, 0.15f)),
                 Charm = Armour("Bone Charm", EquipSlot.Accessory, 1, 1, 30, 0.03f, new Color(0.88f, 0.86f, 0.75f)),
+                Pistol = Item("Flintlock Pistol", "One shot, then a slow reload. Loud enough to wake the dead.", ItemCategory.Weapon, 2, 1, 1, 60, new Color(0.3f, 0.28f, 0.3f),
+                    d => { d.equipSlot = EquipSlot.Weapon; d.weapon = pistol; }),
+                Powder = Item("Powder and Shot", "A paper cartridge: a measure of powder and a lead ball. One per reload.", ItemCategory.Consumable, 1, 1, 10, 3, new Color(0.25f, 0.24f, 0.22f),
+                    d => d.isAmmunition = true),
+                Firebomb = Item("Firebomb", "A flask of lamp oil with a burning rag. Equip it and press G to throw.", ItemCategory.Consumable, 1, 1, 3, 12, new Color(0.7f, 0.35f, 0.12f),
+                    d => { d.equipSlot = EquipSlot.Throwable; d.throwable = firebomb; }),
             };
+
+            LinkAmmunition(pistol, set.Powder);
+            return set;
         }
 
         private static ItemDefinition Armour(string name, EquipSlot slot, int width, int height, int value, float protection, Color colour)
@@ -380,7 +395,7 @@ namespace Deepfall.EditorTools
 
         private static LootTables LoadOrCreateLootTables(ItemSet i)
         {
-            return new LootTables
+            var tables = new LootTables
             {
                 // Common odds and ends.
                 Crate = Loot("Crate", 1, 3,
@@ -397,7 +412,18 @@ namespace Deepfall.EditorTools
                 Hollow = Loot("Hollow", 1, 2,
                     Entry(i.Coins, 3f, 1, 6), Entry(i.Scrap, 2f, 1, 2), Entry(i.Cloth, 2f, 1, 2),
                     Entry(i.Bandage, 1f), Entry(i.Ring, 0.5f), Entry(i.Charm, 0.3f)),
+
+                // A cutthroat's pockets: coin and ammunition.
+                Brigand = Loot("Brigand", 1, 3,
+                    Entry(i.Coins, 3f, 3, 10), Entry(i.Powder, 3f, 2, 4), Entry(i.Bandage, 1.5f),
+                    Entry(i.Firebomb, 0.7f), Entry(i.Pistol, 0.25f), Entry(i.Ring, 0.4f)),
             };
+
+            // Step 7 items, added to tables made before they existed.
+            EnsureEntries(tables.Crate, Entry(i.Powder, 2f, 1, 3), Entry(i.Firebomb, 1f));
+            EnsureEntries(tables.Chest, Entry(i.Pistol, 0.7f), Entry(i.Powder, 2f, 2, 5), Entry(i.Firebomb, 1.5f, 1, 2));
+            EnsureEntries(tables.Hollow, Entry(i.Powder, 0.5f));
+            return tables;
         }
 
         private static LootEntry Entry(ItemDefinition item, float weight, int min = 1, int max = 1) =>
@@ -456,6 +482,9 @@ namespace Deepfall.EditorTools
             Loose(group, items.Coins, 6, new Vector3(4f, 0.04f, 20f), 0f, m);
             Loose(group, items.Jerkin, 1, new Vector3(14f, 0.04f, 26f), 10f, m);
             Loose(group, items.Cap, 1, new Vector3(14f, 0.04f, 27.4f), -15f, m);
+            Loose(group, items.Pistol, 1, new Vector3(-2.6f, 0.04f, -2f), 30f, m);
+            Loose(group, items.Powder, 6, new Vector3(-3.4f, 0.04f, -2.6f), 0f, m);
+            Loose(group, items.Firebomb, 3, new Vector3(-1.8f, 0.04f, -2.8f), 0f, m);
         }
 
         private static void Loose(Transform parent, ItemDefinition item, int count, Vector3 position, float yaw, LevelMaterials m)
@@ -634,6 +663,8 @@ namespace Deepfall.EditorTools
             public readonly Material Hollow = Get("Greybox_Hollow", new Color(0.42f, 0.44f, 0.38f), 0.15f);
             public readonly Material HollowEyes = Get("Greybox_HollowEyes", new Color(0.55f, 0.6f, 0.5f), 0.4f, emissive: true);
             public readonly Material Rust = Get("Greybox_Rust", new Color(0.35f, 0.2f, 0.12f), 0.35f, emissive: true);
+            public readonly Material Brigand = Get("Greybox_Brigand", new Color(0.32f, 0.22f, 0.18f), 0.15f);
+            public readonly Material Effect = Get("Greybox_Effect", new Color(0.9f, 0.9f, 0.9f), 0f, emissive: true);
 
             private static Material Get(string name, Color colour, float smoothness, bool emissive = false)
             {
@@ -745,8 +776,28 @@ namespace Deepfall.EditorTools
             Assign(inventory, "dropOrigin", cameraObject.transform);
             Assign(inventory, "itemMaterial", materials.Feature);
 
-            BuildViewmodel(cameraObject, combat, materials);
-            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding);
+            Transform muzzle = BuildViewmodel(cameraObject, combat, materials);
+
+            var firearm = root.AddComponent<PlayerFirearm>();
+            Assign(firearm, "input", input);
+            Assign(firearm, "combat", combat);
+            Assign(firearm, "inventory", inventory);
+            Assign(firearm, "motor", motor);
+            Assign(firearm, "health", health);
+            Assign(firearm, "viewOrigin", cameraObject.transform);
+            Assign(firearm, "cameraKick", cameraKick);
+            Assign(firearm, "muzzle", muzzle);
+            Assign(firearm, "effectMaterial", materials.Effect);
+
+            var throwing = root.AddComponent<PlayerThrowing>();
+            Assign(throwing, "input", input);
+            Assign(throwing, "combat", combat);
+            Assign(throwing, "inventory", inventory);
+            Assign(throwing, "viewOrigin", cameraObject.transform);
+            Assign(throwing, "cameraKick", cameraKick);
+            Assign(throwing, "effectMaterial", materials.Effect);
+
+            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding, firearm, throwing);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -754,7 +805,7 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>Greybox fists and club held in front of the camera. No colliders, no shadows.</summary>
-        private static void BuildViewmodel(GameObject cameraObject, PlayerCombat combat, LevelMaterials m)
+        private static Transform BuildViewmodel(GameObject cameraObject, PlayerCombat combat, LevelMaterials m)
         {
             Transform pivot = new GameObject("WeaponPivot").transform;
             pivot.SetParent(cameraObject.transform, false);
@@ -770,6 +821,8 @@ namespace Deepfall.EditorTools
             ViewPart("Head", club, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
             GameObject support = ViewPart("SupportHand", club, new Vector3(0f, 0f, 0.14f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
 
+            Transform muzzle = BuildPistolViewmodel(hand, m, out GameObject pistol);
+
             GameObject offHand = ViewPart("OffHandFist", cameraObject.transform, new Vector3(-0.2f, -0.24f, 0.34f), new Vector3(0.08f, 0.08f, 0.1f), m.Skin);
 
             var viewmodel = cameraObject.AddComponent<WeaponViewmodel>();
@@ -780,6 +833,8 @@ namespace Deepfall.EditorTools
             Assign(viewmodel, "clubVisual", club.gameObject);
             Assign(viewmodel, "offHandFist", offHand);
             Assign(viewmodel, "supportHand", support.transform);
+            Assign(viewmodel, "pistolVisual", pistol);
+            return muzzle;
         }
 
         private static GameObject ViewPart(string name, Transform parent, Vector3 position, Vector3 size, Material material)
@@ -792,7 +847,7 @@ namespace Deepfall.EditorTools
             return part;
         }
 
-        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory, Bleeding bleeding)
+        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory, Bleeding bleeding, PlayerFirearm firearm, PlayerThrowing throwing)
         {
             var hudObject = new GameObject("HUD", typeof(RectTransform));
             hudObject.transform.SetParent(parent, false);
@@ -836,7 +891,8 @@ namespace Deepfall.EditorTools
             weapon.rectTransform.anchorMin = weapon.rectTransform.anchorMax = new Vector2(1f, 0f);
             weapon.rectTransform.pivot = new Vector2(1f, 0f);
             weapon.rectTransform.anchoredPosition = new Vector2(-40f, 36f);
-            weapon.rectTransform.sizeDelta = new Vector2(500f, 40f);
+            weapon.rectTransform.sizeDelta = new Vector2(620f, 140f);
+            weapon.supportRichText = true;
 
             Text death = CreateText(hud, "DeathMessage", font, 72, new Color(0.7f, 0.08f, 0.06f));
             death.text = "YOU DIED";
@@ -850,6 +906,8 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "input", input);
             Assign(playerHud, "combat", combat);
             Assign(playerHud, "bleeding", bleeding);
+            Assign(playerHud, "firearm", firearm);
+            Assign(playerHud, "throwing", throwing);
             Assign(playerHud, "healthFillGraphic", healthImage);
             Assign(playerHud, "blockText", block);
             Assign(playerHud, "weaponText", weapon);

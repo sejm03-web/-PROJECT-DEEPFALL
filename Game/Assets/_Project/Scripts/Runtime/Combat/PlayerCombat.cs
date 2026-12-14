@@ -22,6 +22,8 @@ namespace Deepfall.Combat
             Attacking,
             Blocking,
             GuardBroken,
+            /// <summary>Changing weapons: the new one is coming up and can't be used yet.</summary>
+            Switching,
         }
 
         [Header("References")]
@@ -46,6 +48,8 @@ namespace Deepfall.Combat
         [SerializeField, Min(0f)] private float guardBreakDuration = 0.8f;
         [Tooltip("Recovery is this much longer when a swing is stopped by a wall.")]
         [SerializeField, Min(1f)] private float wallStrikeRecoveryScale = 1.4f;
+        [Tooltip("Seconds to bring up the other weapon after swapping.")]
+        [SerializeField, Min(0f)] private float switchDuration = 0.45f;
 
         private readonly AttackTimeline _timeline = new AttackTimeline();
         private SwingTracer _tracer;
@@ -64,6 +68,7 @@ namespace Deepfall.Combat
         private AttackPhase _lastPhase;
         private WeaponPose _lastSwingPose;
         private WeaponPose _recoveryFrom;
+        private float _switchTimer;
 
         public WeaponDefinition CurrentWeapon => _equipped != null ? _equipped : unarmed;
         public bool HasWeaponEquipped => _equipped != null;
@@ -82,6 +87,16 @@ namespace Deepfall.Combat
         public StaminaModel GuardMeter => _guard ??= CreateGuardMeter(CurrentWeapon);
 
         public bool IsBlocking => _state == State.Blocking;
+        public bool IsSwitching => _state == State.Switching;
+
+        /// <summary>Set by the firearm while aiming down the sights; raises the gun like a guard raises a club.</summary>
+        public bool FirearmAiming { get; set; }
+
+        /// <summary>Set by the firearm: recoil and reloading movements added to the held pose.</summary>
+        public WeaponPose FirearmPoseOffset { get; set; }
+
+        /// <summary>Asked when the swap key is pressed. Returns true if the weapons were swapped.</summary>
+        public event Func<bool> SwapRequested;
 
         /// <summary>Raised after each attack that reaches the guard: blocked, perfectly blocked or guard broken.</summary>
         public event System.Action<BlockOutcome> BlockResolved;
@@ -141,14 +156,34 @@ namespace Deepfall.Combat
             }
             else
             {
-                _bufferTimer = input.AttackPressed ? attackBufferTime : Mathf.Max(0f, _bufferTimer - dt);
-                UpdateState(dt);
+                TrySwap();
+                if (_state == State.Switching)
+                {
+                    _switchTimer -= dt;
+                    if (_switchTimer <= 0f)
+                    {
+                        _state = State.Idle;
+                    }
+                }
+                else if (CurrentWeapon.isFirearm)
+                {
+                    // Firearms fire and aim through PlayerFirearm; there is no melee or blocking.
+                    if (_state != State.Idle)
+                    {
+                        ResetState();
+                    }
+                }
+                else
+                {
+                    _bufferTimer = input.AttackPressed ? attackBufferTime : Mathf.Max(0f, _bufferTimer - dt);
+                    UpdateState(dt);
+                }
             }
 
             // Draining while blocking resets the refill delay each frame, so it only refills once lowered.
             GuardMeter.Tick(dt);
 
-            float guardTarget = _state == State.Blocking ? 1f : 0f;
+            float guardTarget = _state == State.Blocking || (CurrentWeapon.isFirearm && FirearmAiming && _state != State.Switching) ? 1f : 0f;
             float raiseRate = 1f / Mathf.Max(0.01f, CurrentWeapon.guardRaiseTime);
             _blockBlend = Mathf.MoveTowards(_blockBlend, guardTarget, raiseRate * dt);
 
@@ -235,6 +270,19 @@ namespace Deepfall.Combat
 
                     break;
             }
+        }
+
+        private void TrySwap()
+        {
+            bool free = _state == State.Idle || (CurrentWeapon.isFirearm && _state != State.Switching);
+            if (!free || !input.SwapWeaponPressed || SwapRequested == null || !SwapRequested.Invoke())
+            {
+                return;
+            }
+
+            // The swap equips the other weapon (which resets the state), then it is brought up.
+            _state = State.Switching;
+            _switchTimer = switchDuration;
         }
 
         /// <summary>Raising the guard costs a little of the bar, and is refused while it is recovering from empty.</summary>
@@ -329,6 +377,12 @@ namespace Deepfall.Combat
 
         void IDamageFilter.Filter(ref DamageInfo info)
         {
+            // Bullets can't be blocked.
+            if (info.Unblockable)
+            {
+                return;
+            }
+
             // A perfect block counts from the moment block is pressed, even while the guard is still coming up.
             WeaponDefinition weapon = CurrentWeapon;
             bool perfect = _state == State.Blocking && BlockRules.IsPerfectTiming(Time.time - _guardRaisedAt, weapon.perfectBlockWindow);
@@ -403,6 +457,9 @@ namespace Deepfall.Combat
                 case State.Readying:
                     speed = 0.9f;
                     break;
+                case State.Switching:
+                    speed = 0.85f;
+                    break;
                 default:
                     locked = false;
                     break;
@@ -422,6 +479,21 @@ namespace Deepfall.Combat
                 WeaponPose lowered = weapon.idlePose;
                 lowered.pitch += 30f;
                 return lowered;
+            }
+
+            if (_state == State.Switching)
+            {
+                WeaponPose lowered = weapon.idlePose;
+                lowered.pitch += 70f;
+                lowered.offset += new Vector3(0f, -0.15f, 0f);
+                float raised = 1f - Mathf.Clamp01(_switchTimer / Mathf.Max(0.01f, switchDuration));
+                return WeaponPose.Lerp(lowered, weapon.idlePose, Ease(raised));
+            }
+
+            if (weapon.isFirearm)
+            {
+                WeaponPose offset = FirearmPoseOffset;
+                return new WeaponPose(rest.yaw + offset.yaw, rest.pitch + offset.pitch, rest.roll + offset.roll, rest.extension + offset.extension, rest.offset + offset.offset, rest.supportHand);
             }
 
             if (_state != State.Attacking || !_timeline.IsRunning)

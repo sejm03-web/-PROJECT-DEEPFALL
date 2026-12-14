@@ -34,7 +34,7 @@ Each step leaves the project playable.
 4. Items: data-driven item definitions, loot containers and loot tables, grid inventory and inventory screen, equipment slots with armour, consumables, Hollow drops (brought forward from step 7). **Done** (`Tests/M1-04_Items_Checklist.md`).
 5. Dungeon: six greybox room templates assembled by a seeded generator with a guaranteed route, side branches and loops; enemies and loot placed by room type and danger level (`Scenes/Dungeon`). **Done**.
 6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load. **Done**.
-7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops).
+7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops). **Built; awaiting playtest** (`Tests/M1-07_Firearms_Checklist.md`).
 
 ### Minimal hub (proposed addition to the section 18 scope)
 

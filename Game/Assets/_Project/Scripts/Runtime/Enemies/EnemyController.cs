@@ -20,6 +20,10 @@ namespace Deepfall.Enemies
         /// <summary>Lost its target and is walking back to its post.</summary>
         Returning,
         Dead,
+        /// <summary>Firearm raised and glinting: about to shoot.</summary>
+        Aiming,
+        /// <summary>Reloading its firearm after a shot: slow and exposed.</summary>
+        Reloading,
     }
 
     /// <summary>
@@ -43,6 +47,13 @@ namespace Deepfall.Enemies
         [Optional]
         [SerializeField] private Collider corpse;
 
+        [Tooltip("Optional: where its gunshots come from.")]
+        [Optional]
+        [SerializeField] private Transform muzzle;
+        [Tooltip("Optional: placeholder material for gunshot smoke and flashes.")]
+        [Optional]
+        [SerializeField] private Material effectMaterial;
+
         [Tooltip("Wanders around its post instead of standing still. The dungeon sets this from the danger level.")]
         [SerializeField] private bool roaming;
         [SerializeField, Min(1f)] private float roamRadius = 8f;
@@ -52,6 +63,8 @@ namespace Deepfall.Enemies
         private const float EngagedSightMultiplier = 1.5f;
         private const float KnockbackTime = 0.25f;
         private const float WallStrikeRecoveryScale = 1.4f;
+        private const float NoiseInvestigateTime = 12f;
+        private const float AimLostGrace = 0.4f;
 
         private readonly AttackTimeline _timeline = new AttackTimeline();
         private SwingTracer _tracer;
@@ -76,6 +89,10 @@ namespace Deepfall.Enemies
         private WeaponPose _recoveryFrom;
         private bool _endedEarly;
         private float _roamWait;
+        private bool _loaded;
+        private float _reloadProgress;
+        private float _aimLostTimer;
+        private readonly RaycastHit[] _shotHits = new RaycastHit[8];
 
         public EnemyDefinition Definition => definition;
         public Health Health => health;
@@ -89,6 +106,8 @@ namespace Deepfall.Enemies
         public EnemyState State { get; private set; }
         public float StateTime { get; private set; }
         public bool CanSeeTarget { get; private set; }
+        public bool IsLoaded => _loaded;
+        public float ReloadProgress => definition.reloadTime > 0f ? _reloadProgress / definition.reloadTime : 1f;
 
         public PoiseModel Poise => _poise ??= new PoiseModel(definition.maxPoise, definition.poiseRegenDelay, definition.poiseRegenPerSecond);
 
@@ -111,6 +130,7 @@ namespace Deepfall.Enemies
             };
             _timeline.PhaseChanged += OnPhaseChanged;
             CurrentPose = definition.idlePose;
+            _loaded = definition.hasFirearm;
         }
 
         private void OnEnable()
@@ -170,6 +190,12 @@ namespace Deepfall.Enemies
                 _timeSinceSeen += dt;
             }
 
+            // An empty gun is reloaded while there is nothing else to do.
+            if (definition.hasFirearm && !_loaded && (State == EnemyState.Idle || State == EnemyState.Returning))
+            {
+                TickReload(dt);
+            }
+
             switch (State)
             {
                 case EnemyState.Idle:
@@ -226,6 +252,14 @@ namespace Deepfall.Enemies
                         Enter(targetValid ? EnemyState.Chasing : EnemyState.Returning);
                     }
 
+                    break;
+
+                case EnemyState.Aiming:
+                    UpdateAiming(dt, targetValid);
+                    break;
+
+                case EnemyState.Reloading:
+                    UpdateReloading(dt, targetValid);
                     break;
 
                 case EnemyState.Returning:
@@ -291,9 +325,14 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            float distance = FlatDistance(_target.position);
+            if (definition.hasFirearm && RangedChase(distance))
+            {
+                return;
+            }
+
             MoveTo(_lastKnownPosition, definition.chaseSpeed, ChaseStoppingDistance);
 
-            float distance = FlatDistance(_target.position);
             if (CanSeeTarget && distance < 4f)
             {
                 TurnTowards(_target.position, definition.turnSpeed);
@@ -394,6 +433,165 @@ namespace Deepfall.Enemies
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
             target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
+        }
+
+        // ------------------------------------------------------------ Firearm
+
+        /// <summary>Ranged choices while chasing. Returns true if it decided what to do this frame.</summary>
+        private bool RangedChase(float distance)
+        {
+            bool close = distance <= definition.MaxAttackRange + 1.2f;
+            if (!_loaded)
+            {
+                // Out of reach of its knife, it stops to reload; close up, it fights.
+                if (!close)
+                {
+                    Enter(EnemyState.Reloading);
+                    return true;
+                }
+
+                return false;
+            }
+
+            if (CanSeeTarget && _cooldown <= 0f && distance <= definition.shootRange && distance >= definition.minShootDistance)
+            {
+                _aimLostTimer = 0f;
+                Enter(EnemyState.Aiming);
+                return true;
+            }
+
+            return false;
+        }
+
+        private void UpdateAiming(float dt, bool targetValid)
+        {
+            Halt();
+            if (!targetValid)
+            {
+                Enter(EnemyState.Returning);
+                return;
+            }
+
+            TurnTowards(_target.position, definition.attackTurnSpeed * 1.5f);
+            _aimLostTimer = CanSeeTarget ? 0f : _aimLostTimer + dt;
+            if (_aimLostTimer > AimLostGrace)
+            {
+                // Lost its shot: go after the target again, still loaded.
+                Enter(EnemyState.Chasing);
+                return;
+            }
+
+            if (StateTime >= definition.aimTime)
+            {
+                FireShot();
+                _loaded = false;
+                _reloadProgress = 0f;
+                _cooldown = definition.attackCooldown;
+                Enter(EnemyState.Reloading);
+            }
+        }
+
+        private void UpdateReloading(float dt, bool targetValid)
+        {
+            Halt();
+            if (targetValid && CanSeeTarget)
+            {
+                TurnTowards(_target.position, definition.turnSpeed * 0.5f);
+            }
+
+            // Rushed while reloading: it drops the reload (keeping its progress) and draws the knife.
+            if (targetValid && FlatDistance(_target.position) <= definition.MaxAttackRange + 1.2f)
+            {
+                Enter(EnemyState.Chasing);
+                return;
+            }
+
+            if (TickReload(dt))
+            {
+                Enter(targetValid && _timeSinceSeen <= definition.loseInterestTime ? EnemyState.Chasing : EnemyState.Returning);
+            }
+        }
+
+        /// <summary>Works on reloading. Returns true when the gun is loaded.</summary>
+        private bool TickReload(float dt)
+        {
+            _reloadProgress += dt;
+            if (_reloadProgress < definition.reloadTime)
+            {
+                return false;
+            }
+
+            _reloadProgress = 0f;
+            _loaded = true;
+            return true;
+        }
+
+        private void FireShot()
+        {
+            Vector3 origin = muzzle != null ? muzzle.position : eyes.position + transform.forward * 0.4f;
+            Vector3 aim = TargetAimPoint - origin;
+            Vector2 spread = Random.insideUnitCircle * definition.shotSpread;
+            Vector3 direction = Quaternion.AngleAxis(spread.x, Vector3.up) * Quaternion.AngleAxis(spread.y, transform.right) * aim.normalized;
+            float range = definition.shootRange * 1.5f;
+
+            Vector3 end = origin + direction * range;
+            int count = Physics.RaycastNonAlloc(origin, direction, _shotHits, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            RaycastHit nearest = default;
+            for (int i = 0; i < count; i++)
+            {
+                if (_shotHits[i].distance < best && !_shotHits[i].collider.transform.IsChildOf(transform))
+                {
+                    best = _shotHits[i].distance;
+                    nearest = _shotHits[i];
+                }
+            }
+
+            if (best < float.MaxValue)
+            {
+                end = nearest.point;
+                IDamageable target = nearest.collider.GetComponentInParent<IDamageable>();
+                bool friendly = target is Component component && component.GetComponent<EnemyController>() != null;
+                if (target != null && !friendly)
+                {
+                    Vector3 flat = direction;
+                    flat.y = 0f;
+                    var info = new DamageInfo(definition.shotDamage, gameObject, flat.normalized, nearest.point, definition.shotImpact) { Unblockable = true };
+                    target.ApplyDamage(info);
+                }
+
+                ShotEffects.Impact(nearest.point, nearest.normal, effectMaterial);
+            }
+
+            ShotEffects.MuzzleBlast(origin, direction, effectMaterial);
+            ShotEffects.Tracer(origin, end, effectMaterial);
+        }
+
+        /// <summary>
+        /// Hears a loud noise and goes to look, unless already fighting. Returns true if it reacts.
+        /// </summary>
+        public bool HearNoise(Vector3 position)
+        {
+            if (State == EnemyState.Dead)
+            {
+                return false;
+            }
+
+            bool busy = State == EnemyState.Attacking || State == EnemyState.Aiming || State == EnemyState.Staggered || State == EnemyState.Reloading;
+            if (busy || (State == EnemyState.Chasing && CanSeeTarget))
+            {
+                return false;
+            }
+
+            // Goes to where the noise came from, and keeps looking for a while longer than usual.
+            _lastKnownPosition = position;
+            _timeSinceSeen = -NoiseInvestigateTime;
+            if (State != EnemyState.Chasing)
+            {
+                Enter(EnemyState.Chasing);
+            }
+
+            return true;
         }
 
         // ------------------------------------------------------------ Being hit
@@ -557,6 +755,18 @@ namespace Deepfall.Enemies
             {
                 idle.pitch += 30f;
                 return idle;
+            }
+
+            if (State == EnemyState.Aiming)
+            {
+                return WeaponPose.Lerp(idle, definition.aimPose, Ease(StateTime / 0.3f));
+            }
+
+            if (State == EnemyState.Reloading)
+            {
+                WeaponPose reload = definition.reloadPose;
+                reload.pitch += Mathf.Sin(StateTime * 7f) * 6f;
+                return WeaponPose.Lerp(idle, reload, Ease(StateTime / 0.4f));
             }
 
             if (State != EnemyState.Attacking || !_timeline.IsRunning)

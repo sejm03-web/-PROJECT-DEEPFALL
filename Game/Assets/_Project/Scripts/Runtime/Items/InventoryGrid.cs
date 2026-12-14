@@ -244,6 +244,33 @@ namespace Deepfall.Items
             return total;
         }
 
+        /// <summary>Uses up to <paramref name="count"/> of a kind of item from this grid. Returns how many were used.</summary>
+        public int Consume(ItemDefinition definition, int count)
+        {
+            int used = 0;
+            foreach (GridItem item in _items)
+            {
+                if (used >= count)
+                {
+                    break;
+                }
+
+                if (item.Stack.Definition == definition)
+                {
+                    int take = Math.Min(count - used, item.Stack.Count);
+                    item.Stack.Count -= take;
+                    used += take;
+                }
+            }
+
+            if (used > 0)
+            {
+                NotifyChanged();
+            }
+
+            return used;
+        }
+
         /// <summary>Call after changing a stack's count directly (e.g. using one item).</summary>
         public void NotifyChanged()
         {

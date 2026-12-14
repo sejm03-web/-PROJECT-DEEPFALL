@@ -53,6 +53,13 @@ namespace Deepfall.Dungeon
             return chest ? (danger >= 4 ? 1 : 0) : (danger - 1) / 2;
         }
 
+        /// <summary>Chance that an enemy is a Brigand rather than a Hollow: none at danger 1, then rising.</summary>
+        public static float BrigandChance(int danger)
+        {
+            danger = ClampDanger(danger);
+            return danger <= 1 ? 0f : 0.1f * danger;
+        }
+
         /// <summary>Reinforcements that arrive when the danger level rises.</summary>
         public static int ReinforcementCount(int newDanger) => 1 + ClampDanger(newDanger) / 2;
 

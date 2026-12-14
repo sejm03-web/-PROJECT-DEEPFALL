@@ -26,6 +26,9 @@ namespace Deepfall.Player
         private InputAction _attack;
         private InputAction _block;
         private InputAction _inventory;
+        private InputAction _reload;
+        private InputAction _swapWeapon;
+        private InputAction _throw;
         private bool _menuOpen;
 
         // The click that recaptures the mouse should not also count as an attack.
@@ -62,6 +65,9 @@ namespace Deepfall.Player
         public bool AttackPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
         public bool AttackHeld => Playing && CursorLocked && _attack.IsPressed();
         public bool BlockHeld => Playing && CursorLocked && _block.IsPressed();
+        public bool ReloadHeld => Playing && CursorLocked && _reload.IsPressed();
+        public bool SwapWeaponPressed => Playing && CursorLocked && _swapWeapon.WasPressedThisFrame();
+        public bool ThrowPressed => Playing && CursorLocked && _throw.WasPressedThisFrame();
         public bool InventoryPressed => Active && _inventory.WasPressedThisFrame();
         public bool InteractPressedInMenu => Active && _menuOpen && _interact.WasPressedThisFrame();
 
@@ -92,6 +98,9 @@ namespace Deepfall.Player
             _attack = _map.FindAction("Attack", true);
             _block = _map.FindAction("Block", true);
             _inventory = _map.FindAction("Inventory", true);
+            _reload = _map.FindAction("Reload", true);
+            _swapWeapon = _map.FindAction("SwapWeapon", true);
+            _throw = _map.FindAction("Throw", true);
         }
 
         private void OnEnable()

@@ -48,6 +48,8 @@ namespace Deepfall.Dungeon
 
         [Header("Contents")]
         [SerializeField] private EnemyController enemyPrefab;
+        [Tooltip("Mixed in from danger 2, more often as danger rises.")]
+        [SerializeField] private EnemyController brigandPrefab;
         [SerializeField] private LootContainer cratePrefab;
         [SerializeField] private LootContainer chestPrefab;
         [SerializeField] private Door doorPrefab;
@@ -276,7 +278,7 @@ namespace Deepfall.Dungeon
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {
-                SpawnEnemy(spots[i], $"Reinforcement_{_reinforcementWave}_{i}", random.NextDouble() < roamChance);
+                SpawnEnemy(spots[i], $"Reinforcement_{_reinforcementWave}_{i}", random.NextDouble() < roamChance, random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel));
             }
 
             return count;
@@ -475,13 +477,14 @@ namespace Deepfall.Dungeon
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {
-                SpawnEnemy(spots[i].transform, $"{enemyPrefab.name}_{room.name}_{i}", random.NextDouble() < roamChance);
+                SpawnEnemy(spots[i].transform, $"Enemy_{room.name}_{i}", random.NextDouble() < roamChance, random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel));
             }
         }
 
-        private void SpawnEnemy(Transform spot, string name, bool roaming)
+        private void SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false)
         {
-            EnemyController enemy = Instantiate(enemyPrefab, spot.position, spot.rotation, _root);
+            EnemyController prefab = brigand && brigandPrefab != null ? brigandPrefab : enemyPrefab;
+            EnemyController enemy = Instantiate(prefab, spot.position, spot.rotation, _root);
             enemy.name = name;
             enemy.Roaming = roaming;
         }

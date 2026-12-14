@@ -23,6 +23,8 @@ namespace Deepfall.Core
 
         /// <summary>Set when a block absorbed some or all of the damage.</summary>
         public bool Blocked;
+        /// <summary>Can't be blocked, such as a bullet.</summary>
+        public bool Unblockable;
 
         public DamageInfo(float amount, GameObject source, Vector3 direction, Vector3 point, float impact)
         {
@@ -32,6 +34,7 @@ namespace Deepfall.Core
             Point = point;
             Impact = impact;
             Blocked = false;
+            Unblockable = false;
         }
 
         /// <summary>Damage with no attacker or direction, such as hazards. Cannot be blocked.</summary>

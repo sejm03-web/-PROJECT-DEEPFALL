@@ -12,7 +12,7 @@ namespace Deepfall.Items
 
         public static readonly EquipSlot[] Slots =
         {
-            EquipSlot.Weapon, EquipSlot.Head, EquipSlot.Chest, EquipSlot.Hands, EquipSlot.Legs, EquipSlot.Boots, EquipSlot.Accessory,
+            EquipSlot.Weapon, EquipSlot.Sidearm, EquipSlot.Throwable, EquipSlot.Head, EquipSlot.Chest, EquipSlot.Hands, EquipSlot.Legs, EquipSlot.Boots, EquipSlot.Accessory,
         };
 
         private readonly Dictionary<EquipSlot, ItemStack> _equipped = new Dictionary<EquipSlot, ItemStack>();
@@ -21,7 +21,21 @@ namespace Deepfall.Items
 
         public ItemStack Get(EquipSlot slot) => _equipped.TryGetValue(slot, out ItemStack stack) ? stack : null;
 
-        public static bool Fits(ItemDefinition definition, EquipSlot slot) => definition != null && slot != EquipSlot.None && definition.equipSlot == slot;
+        /// <summary>Whether an item can go in a slot. Weapons can be carried in either weapon slot.</summary>
+        public static bool Fits(ItemDefinition definition, EquipSlot slot)
+        {
+            if (definition == null || slot == EquipSlot.None)
+            {
+                return false;
+            }
+
+            if (slot == EquipSlot.Sidearm)
+            {
+                return definition.equipSlot == EquipSlot.Weapon;
+            }
+
+            return definition.equipSlot == slot;
+        }
 
         /// <summary>Puts an item in its slot. Returns what was there before (or null). Throws if it doesn't belong in that slot.</summary>
         public ItemStack Equip(ItemStack stack, EquipSlot slot)
@@ -35,6 +49,32 @@ namespace Deepfall.Items
             _equipped[slot] = stack;
             Changed?.Invoke(slot);
             return previous;
+        }
+
+        /// <summary>Swaps the main weapon and sidearm slots (either may be empty).</summary>
+        public void SwapWeapons()
+        {
+            ItemStack main = Get(EquipSlot.Weapon);
+            ItemStack side = Get(EquipSlot.Sidearm);
+            Set(EquipSlot.Weapon, side);
+            Set(EquipSlot.Sidearm, main);
+            Changed?.Invoke(EquipSlot.Sidearm);
+            Changed?.Invoke(EquipSlot.Weapon);
+        }
+
+        /// <summary>Tells listeners a slot's stack changed in place (such as its count).</summary>
+        public void NotifyChanged(EquipSlot slot) => Changed?.Invoke(slot);
+
+        private void Set(EquipSlot slot, ItemStack stack)
+        {
+            if (stack == null)
+            {
+                _equipped.Remove(slot);
+            }
+            else
+            {
+                _equipped[slot] = stack;
+            }
         }
 
         public ItemStack Unequip(EquipSlot slot)

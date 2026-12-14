@@ -9,6 +9,8 @@ namespace Deepfall.Items
     {
         [SerializeField] private ItemDefinition definition;
         [SerializeField, Min(1)] private int count = 1;
+        [Tooltip("Firearms: whether it is loaded and ready to fire.")]
+        [SerializeField] private bool loaded;
 
         public ItemStack(ItemDefinition definition, int count = 1)
         {
@@ -22,6 +24,13 @@ namespace Deepfall.Items
         {
             get => count;
             set => count = Mathf.Clamp(value, 0, definition.maxStack);
+        }
+
+        /// <summary>Firearms: loaded and ready to fire. Kept with the item, so a loaded gun stays loaded when swapped or stored.</summary>
+        public bool Loaded
+        {
+            get => loaded;
+            set => loaded = value;
         }
 
         public int SpaceLeft => definition.maxStack - count;

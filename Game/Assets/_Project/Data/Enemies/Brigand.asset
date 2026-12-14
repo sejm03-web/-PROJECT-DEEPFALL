@@ -1,0 +1,118 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83f027969c6c14d468a53b65af207700, type: 3}
+  m_Name: Brigand
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyDefinition
+  displayName: Brigand
+  maxHealth: 80
+  maxPoise: 1
+  poiseRegenDelay: 1.5
+  poiseRegenPerSecond: 0.6
+  staggerDuration: 1
+  staggerKnockback: 0.5
+  walkSpeed: 1.5
+  chaseSpeed: 3
+  turnSpeed: 300
+  attackTurnSpeed: 120
+  sightRange: 18
+  sightAngle: 70
+  closeAwarenessRange: 3
+  noticeTime: 0.5
+  loseInterestTime: 8
+  weapon:
+    pivotOffset: {x: 0.3, y: -0.25, z: 0}
+    bladeStart: 0.1
+    bladeEnd: 0.6
+    radius: 0.08
+  idlePose:
+    yaw: 15
+    pitch: 40
+    roll: 0
+    extension: 0.55
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  attacks:
+  - name: Stab
+    range: 1.6
+    weight: 2
+    attack:
+      damage: 12
+      staminaCost: 0
+      impact: 0.3
+      windup: 0.4
+      active: 0.12
+      recovery: 0.5
+      moveSpeedMultiplier: 0.6
+      hitStop: 0
+      startPose:
+        yaw: 10
+        pitch: 10
+        roll: 0
+        extension: 0.3
+        offset: {x: 0, y: 0, z: 0}
+        supportHand: 0
+      endPose:
+        yaw: 0
+        pitch: 5
+        roll: 0
+        extension: 0.75
+        offset: {x: 0, y: 0, z: 0}
+        supportHand: 0
+  - name: Slash
+    range: 1.5
+    weight: 1
+    attack:
+      damage: 15
+      staminaCost: 0
+      impact: 0.4
+      windup: 0.5
+      active: 0.15
+      recovery: 0.6
+      moveSpeedMultiplier: 0.5
+      hitStop: 0
+      startPose:
+        yaw: 70
+        pitch: 10
+        roll: -90
+        extension: 0.55
+        offset: {x: 0, y: 0, z: 0}
+        supportHand: 0
+      endPose:
+        yaw: -60
+        pitch: 15
+        roll: -90
+        extension: 0.55
+        offset: {x: 0, y: 0, z: 0}
+        supportHand: 0
+  attackCooldown: 0.7
+  hasFirearm: 1
+  shotDamage: 35
+  shotImpact: 0.6
+  shootRange: 18
+  minShootDistance: 3
+  aimTime: 1.1
+  shotSpread: 2
+  reloadTime: 5
+  aimPose:
+    yaw: -8
+    pitch: 4
+    roll: 0
+    extension: 0.6
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  reloadPose:
+    yaw: -35
+    pitch: 55
+    roll: 0
+    extension: 0.3
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0

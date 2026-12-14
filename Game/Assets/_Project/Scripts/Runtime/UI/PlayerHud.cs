@@ -21,6 +21,10 @@ namespace Deepfall.UI
         [SerializeField] private PlayerInputHandler input;
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private Bleeding bleeding;
+        [Optional]
+        [SerializeField] private PlayerFirearm firearm;
+        [Optional]
+        [SerializeField] private PlayerThrowing throwing;
 
         [Header("Elements")]
         [SerializeField] private RectTransform healthFill;
@@ -108,7 +112,7 @@ namespace Deepfall.UI
                 weaponName += "  (guard broken)";
             }
 
-            weaponText.text = weaponName;
+            weaponText.text = weaponName + FirearmStatus() + ThrowableStatus();
 
             _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 1.5f);
             Color flashColour = damageFlash.color;
@@ -128,6 +132,39 @@ namespace Deepfall.UI
         }
 
         // Text is only rebuilt when a shown number changes, to avoid making garbage every frame.
+        private string FirearmStatus()
+        {
+            if (firearm == null || !firearm.Active)
+            {
+                return string.Empty;
+            }
+
+            string state;
+            if (firearm.IsLoaded)
+            {
+                state = "<color=#b8e08a>Loaded</color>";
+            }
+            else if (firearm.CurrentStageName != null && (firearm.IsReloading || firearm.Reload.InProgress))
+            {
+                int stage = firearm.Reload.Stage + 1;
+                state = $"<color=#e0c88a>{firearm.CurrentStageName} ({stage}/{firearm.Reload.StageCount})</color>";
+            }
+            else
+            {
+                state = "<color=#e08a7a>Empty: hold R to reload</color>";
+            }
+
+            string line = $"\n<size=18>{state}    Powder and shot: {firearm.AmmunitionCarried}</size>";
+            string notice = firearm.Notice;
+            return notice != null ? line + $"\n<size=18>{notice}</size>" : line;
+        }
+
+        private string ThrowableStatus()
+        {
+            Deepfall.Items.ItemStack equipped = throwing != null ? throwing.Equipped : null;
+            return equipped != null ? $"\n<size=18>{equipped.Definition.displayName} x{equipped.Count}  [G]</size>" : string.Empty;
+        }
+
         private void UpdateNumbers()
         {
             // Rounded up, so any health left never reads as 0.

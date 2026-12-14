@@ -7,6 +7,65 @@ namespace Deepfall.Combat
     {
         Fists,
         Club,
+        Pistol,
+    }
+
+    /// <summary>One step of a firearm's reload.</summary>
+    [Serializable]
+    public sealed class ReloadStage
+    {
+        public string name = "Reloading";
+        [Min(0.05f)] public float duration = 1f;
+    }
+
+    /// <summary>What makes a weapon a firearm: one powerful shot, then a slow reload that uses ammunition.</summary>
+    [Serializable]
+    public sealed class FirearmSettings
+    {
+        [Tooltip("Damage up close, before falling off with distance.")]
+        [Min(0f)] public float damage = 90f;
+        [Tooltip("Full damage out to this distance (metres).")]
+        [Min(0f)] public float falloffStart = 8f;
+        [Tooltip("Damage is lowest from this distance on.")]
+        [Min(0f)] public float falloffEnd = 30f;
+        [Tooltip("Damage at long range, as a fraction of full damage.")]
+        [Range(0f, 1f)] public float minDamageFraction = 0.4f;
+        [Min(1f)] public float range = 60f;
+        [Tooltip("How hard the shot lands: high enough to stagger most enemies.")]
+        [Min(0f)] public float impact = 1.5f;
+
+        [Header("Firing")]
+        [Tooltip("The pause between pulling the trigger and the shot: the flint striking the pan.")]
+        [Min(0f)] public float fireDelay = 0.12f;
+        [Tooltip("Spread when fired from the hip, in degrees.")]
+        [Min(0f)] public float hipSpread = 3f;
+        [Tooltip("Spread when aimed down the sights, in degrees.")]
+        [Min(0f)] public float aimSpread = 0.3f;
+        [Tooltip("Seconds to raise the sights.")]
+        [Min(0.01f)] public float aimTime = 0.2f;
+        [Range(0f, 1f)] public float aimMoveSpeedMultiplier = 0.6f;
+        [Tooltip("Upward kick of the view on firing, in degrees.")]
+        [Min(0f)] public float recoil = 7f;
+        [Tooltip("Enemies within this distance hear the shot and come to look.")]
+        [Min(0f)] public float noiseRadius = 35f;
+
+        [Header("Reloading (hold the reload key)")]
+        [Tooltip("Used up at the start of each reload.")]
+        public Deepfall.Items.ItemDefinition ammunition;
+        public ReloadStage[] reloadStages = new ReloadStage[0];
+        [Range(0f, 1f)] public float reloadMoveSpeedMultiplier = 0.4f;
+
+        /// <summary>Damage at a distance: full up close, falling to the minimum at long range.</summary>
+        public float DamageAt(float distance)
+        {
+            if (distance <= falloffStart || falloffEnd <= falloffStart)
+            {
+                return distance <= falloffStart ? damage : damage * minDamageFraction;
+            }
+
+            float t = Mathf.Clamp01((distance - falloffStart) / (falloffEnd - falloffStart));
+            return damage * Mathf.Lerp(1f, minDamageFraction, t);
+        }
     }
 
     /// <summary>One attack: how long each part of the swing lasts, what it costs and how hard it hits.</summary>
@@ -65,6 +124,11 @@ namespace Deepfall.Combat
 
         /// <summary>The weapon's shape for hit tracing.</summary>
         public SwingShape Shape => new SwingShape(pivotOffset, bladeStart, bladeEnd, traceRadius);
+
+        [Header("Firearm (leave off for melee weapons)")]
+        [Tooltip("A firearm: left click fires, right click aims instead of blocking, hold R to reload.")]
+        public bool isFirearm;
+        public FirearmSettings firearm = new FirearmSettings();
 
         [Header("Blocking")]
         [Tooltip("Fraction of blocked damage that is stopped.")]

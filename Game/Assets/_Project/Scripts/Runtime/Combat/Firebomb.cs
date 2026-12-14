@@ -1,0 +1,87 @@
+using UnityEngine;
+
+namespace Deepfall.Combat
+{
+    /// <summary>A thrown flask in flight. Breaks on the first thing it hits and leaves a patch of fire.</summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class Firebomb : MonoBehaviour
+    {
+        private ThrowableDefinition _definition;
+        private Material _material;
+        private float _age;
+        private bool _broken;
+
+        /// <summary>Creates a flask and throws it. The thrower's colliders are ignored.</summary>
+        public static Firebomb Throw(ThrowableDefinition definition, Vector3 position, Vector3 velocity, Collider[] ignore, Material material)
+        {
+            GameObject flask = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flask.name = definition.displayName;
+            flask.transform.position = position;
+            flask.transform.localScale = Vector3.one * 0.16f;
+            var renderer = flask.GetComponent<MeshRenderer>();
+            if (material != null)
+            {
+                renderer.sharedMaterial = material;
+            }
+
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", definition.colour);
+            block.SetColor("_EmissionColor", definition.colour * 0.6f);
+            renderer.SetPropertyBlock(block);
+
+            Collider own = flask.GetComponent<Collider>();
+            foreach (Collider other in ignore)
+            {
+                if (other != null)
+                {
+                    Physics.IgnoreCollision(own, other);
+                }
+            }
+
+            var body = flask.AddComponent<Rigidbody>();
+            body.mass = 0.5f;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.linearVelocity = velocity;
+            body.angularVelocity = Random.insideUnitSphere * 10f;
+
+            var bomb = flask.AddComponent<Firebomb>();
+            bomb._definition = definition;
+            bomb._material = material;
+            return bomb;
+        }
+
+        private void Update()
+        {
+            _age += Time.deltaTime;
+            if (_age >= _definition.maxFlightTime)
+            {
+                Break(transform.position);
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            Break(collision.GetContact(0).point);
+        }
+
+        private void Break(Vector3 point)
+        {
+            if (_broken)
+            {
+                return;
+            }
+
+            _broken = true;
+
+            // The fire spreads over the floor beneath where it broke.
+            Vector3 ground = point;
+            if (Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                ground = hit.point;
+            }
+
+            FirePatch.Create(_definition, ground, _material);
+            Destroy(gameObject);
+        }
+    }
+}

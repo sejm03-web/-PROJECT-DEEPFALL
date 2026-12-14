@@ -19,6 +19,7 @@ namespace Deepfall.Persistence
                     x = item.X,
                     y = item.Y,
                     rotated = item.Rotated,
+                    loaded = item.Stack.Loaded,
                 });
             }
 
@@ -46,6 +47,7 @@ namespace Deepfall.Persistence
                 }
 
                 var stack = new ItemStack(definition, entry.count);
+                stack.Loaded = entry.loaded;
                 if (grid.Place(stack, entry.x, entry.y, entry.rotated) == null && !grid.TryAdd(stack))
                 {
                     leftOver.Add(stack);
@@ -68,7 +70,7 @@ namespace Deepfall.Persistence
                 ItemStack stack = inventory.Equipment.Get(slot);
                 if (stack != null)
                 {
-                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count });
+                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count, loaded = stack.Loaded });
                 }
             }
 
@@ -91,7 +93,8 @@ namespace Deepfall.Persistence
                 ItemDefinition definition = catalogue.Find(entry.id);
                 if (definition != null && Enum.TryParse(entry.slot, out EquipSlot slot) && Equipment.Fits(definition, slot))
                 {
-                    inventory.Equipment.Equip(new ItemStack(definition, Math.Max(1, entry.count)), slot);
+                    var stack = new ItemStack(definition, Math.Max(1, entry.count)) { Loaded = entry.loaded };
+                    inventory.Equipment.Equip(stack, slot);
                 }
             }
         }
