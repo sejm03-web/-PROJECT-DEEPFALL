@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using Deepfall.Combat;
 using Deepfall.Core;
+using Deepfall.Enemies;
 using Deepfall.Interaction;
 using Deepfall.Player;
 using Deepfall.UI;
 using Deepfall.World;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
@@ -30,6 +33,9 @@ namespace Deepfall.EditorTools
         private const string InputPath = Root + "/Input/DeepfallControls.inputactions";
         private const string MaterialsFolder = Root + "/Materials";
         private const string WeaponsFolder = Root + "/Data/Weapons";
+        private const string EnemiesFolder = Root + "/Data/Enemies";
+        private const string HollowPrefabPath = Root + "/Prefabs/Hollow.prefab";
+        private const string NavMeshPath = Root + "/Scenes/PlayerTestLevel_NavMesh.asset";
 
         [MenuItem("DEEPFALL/Build Player Test Level")]
         public static void Build()
@@ -45,6 +51,7 @@ namespace Deepfall.EditorTools
             EnsureFolder(Root, "Materials");
             EnsureFolder(Root, "Data");
             EnsureFolder(Root + "/Data", "Weapons");
+            EnsureFolder(Root + "/Data", "Enemies");
 
             // Create the scene first: opening a new scene unloads unreferenced assets, which would
             // invalidate any asset loaded or created before it.
@@ -60,15 +67,25 @@ namespace Deepfall.EditorTools
 
             WeaponDefinition fists = LoadOrCreateWeapon("Fists", ConfigureFists);
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
+            EnemyDefinition hollow = LoadOrCreateEnemy("Hollow", ConfigureHollow);
 
             var materials = new LevelMaterials();
 
             GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials);
+            GameObject hollowPrefab = BuildHollowPrefab(hollow, materials);
             BuildLevel(materials);
             BuildCombatArea(materials, club);
+            BuildArena(materials, hollowPrefab);
+
+            // Bake before placing the player and enemies, so their colliders don't cut holes in the navigation.
+            BakeNavigation();
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -3f), Quaternion.identity);
+
+            var enemy = (GameObject)PrefabUtility.InstantiatePrefab(hollowPrefab);
+            enemy.name = "Hollow";
+            enemy.transform.SetPositionAndRotation(new Vector3(0f, 0f, 46f), Quaternion.Euler(0f, 180f, 0f));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettings(ScenePath);
@@ -204,6 +221,224 @@ namespace Deepfall.EditorTools
             };
         }
 
+        /// <summary>Creates an enemy asset with starting values the first time; later tuning is never overwritten.</summary>
+        private static EnemyDefinition LoadOrCreateEnemy(string name, Action<EnemyDefinition> configure)
+        {
+            string path = $"{EnemiesFolder}/{name}.asset";
+            var enemy = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(path);
+            if (enemy == null)
+            {
+                enemy = ScriptableObject.CreateInstance<EnemyDefinition>();
+                configure(enemy);
+                AssetDatabase.CreateAsset(enemy, path);
+            }
+
+            return enemy;
+        }
+
+        /// <summary>The Hollow: a slow, relentless undead shambler with a rusted cleaver.</summary>
+        private static void ConfigureHollow(EnemyDefinition d)
+        {
+            d.displayName = "Hollow";
+
+            d.maxHealth = 100f;
+            d.maxPoise = 1.2f;          // a heavy smash plus a light swing, or three light swings
+            d.poiseRegenDelay = 1.5f;
+            d.poiseRegenPerSecond = 0.6f;
+            d.staggerDuration = 1.2f;
+            d.staggerKnockback = 0.6f;
+
+            d.walkSpeed = 1.3f;
+            d.chaseSpeed = 2.6f;        // slower than the player walks (3.2), so backing off works
+            d.turnSpeed = 240f;
+            d.attackTurnSpeed = 90f;
+
+            d.sightRange = 14f;
+            d.sightAngle = 60f;
+            d.closeAwarenessRange = 2.5f;
+            d.noticeTime = 0.6f;
+            d.loseInterestTime = 6f;
+
+            // Right shoulder, relative to the eyes. The whole cleaver (handle and blade) can hit.
+            d.weapon = new SwingShape(new Vector3(0.3f, -0.25f, 0f), 0.1f, 0.86f, 0.1f);
+            d.idlePose = new WeaponPose(15f, 55f, 0f, 0.6f);
+            d.attackCooldown = 0.8f;
+
+            d.attacks = new[]
+            {
+                // The signature attack: raised high with a long, obvious wind-up, then brought straight down.
+                new EnemyAttack
+                {
+                    name = "Overhead chop", range = 1.7f, weight = 2f,
+                    attack = new AttackDefinition
+                    {
+                        damage = 26f, staminaCost = 0f, impact = 0.7f,
+                        windup = 0.85f, active = 0.2f, recovery = 1f,
+                        moveSpeedMultiplier = 0.35f, hitStop = 0f,
+                        startPose = new WeaponPose(-5f, -75f, 0f, 0.6f, new Vector3(-0.1f, 0.15f, -0.05f), 0f),
+                        endPose = new WeaponPose(-8f, 35f, 0f, 0.6f, new Vector3(-0.12f, 0f, 0.1f), 0f),
+                    },
+                },
+
+                // Quicker and weaker: a sideways swipe from right to left.
+                new EnemyAttack
+                {
+                    name = "Swipe", range = 1.6f, weight = 1f,
+                    attack = new AttackDefinition
+                    {
+                        damage = 16f, staminaCost = 0f, impact = 0.4f,
+                        windup = 0.6f, active = 0.18f, recovery = 0.75f,
+                        moveSpeedMultiplier = 0.5f, hitStop = 0f,
+                        startPose = new WeaponPose(75f, 12f, -90f, 0.6f, new Vector3(0.05f, 0.05f, 0f), 0f),
+                        endPose = new WeaponPose(-65f, 15f, -90f, 0.6f, new Vector3(-0.1f, 0f, 0.1f), 0f),
+                    },
+                },
+            };
+        }
+
+        // ---------------------------------------------------------------- Enemies
+
+        /// <summary>A hunched greybox humanoid with a cleaver in its right hand.</summary>
+        private static GameObject BuildHollowPrefab(EnemyDefinition definition, LevelMaterials m)
+        {
+            var root = new GameObject("Hollow");
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.4f;
+            agent.height = 1.8f;
+            agent.speed = definition.chaseSpeed;
+            agent.acceleration = 10f;
+            agent.angularSpeed = 0f; // turning is handled by the controller
+            agent.stoppingDistance = 1.1f;
+
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.height = 1.8f;
+            capsule.radius = 0.35f;
+            capsule.center = new Vector3(0f, 0.9f, 0f);
+
+            var health = root.AddComponent<Health>();
+            var serializedHealth = new SerializedObject(health);
+            serializedHealth.FindProperty("maxHealth").floatValue = definition.maxHealth;
+            serializedHealth.ApplyModifiedPropertiesWithoutUndo();
+
+            // Visual body, pivoting at the feet so it can reel and fall.
+            Transform body = new GameObject("Body").transform;
+            body.SetParent(root.transform, false);
+            var flesh = new List<Object>
+            {
+                Part("Leg_L", body, new Vector3(-0.13f, 0.42f, 0f), new Vector3(0.15f, 0.84f, 0.17f), Quaternion.identity, m.Hollow),
+                Part("Leg_R", body, new Vector3(0.13f, 0.42f, 0f), new Vector3(0.15f, 0.84f, 0.17f), Quaternion.identity, m.Hollow),
+                Part("Torso", body, new Vector3(0f, 1.15f, 0.04f), new Vector3(0.48f, 0.62f, 0.26f), Quaternion.Euler(12f, 0f, 0f), m.Hollow),
+                Part("Head", body, new Vector3(0f, 1.6f, 0.08f), new Vector3(0.24f, 0.27f, 0.25f), Quaternion.Euler(8f, 0f, 0f), m.Hollow),
+                Part("Arm_L", body, new Vector3(-0.32f, 1.05f, 0.08f), new Vector3(0.1f, 0.62f, 0.1f), Quaternion.Euler(-12f, 0f, 4f), m.Hollow),
+            };
+
+            Transform eyes = new GameObject("Eyes").transform;
+            eyes.SetParent(body, false);
+            eyes.localPosition = new Vector3(0f, 1.62f, 0f);
+            var warning = new List<Object>
+            {
+                Part("Eye_L", eyes, new Vector3(-0.055f, 0.01f, 0.205f), new Vector3(0.05f, 0.03f, 0.02f), Quaternion.identity, m.HollowEyes),
+                Part("Eye_R", eyes, new Vector3(0.055f, 0.01f, 0.205f), new Vector3(0.05f, 0.03f, 0.02f), Quaternion.identity, m.HollowEyes),
+            };
+
+            // Weapon arm: rotates around the right shoulder, following the traced pose.
+            Transform weaponPivot = new GameObject("WeaponPivot").transform;
+            weaponPivot.SetParent(eyes, false);
+            flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.1f, 0.1f, 0.6f), Quaternion.identity, m.Hollow));
+            Transform hand = new GameObject("Hand").transform;
+            hand.SetParent(weaponPivot, false);
+            Part("Handle", hand, new Vector3(0f, 0f, 0.22f), new Vector3(0.04f, 0.04f, 0.45f), Quaternion.identity, m.Wood);
+            warning.Add(Part("Blade", hand, new Vector3(0f, 0.05f, 0.65f), new Vector3(0.025f, 0.18f, 0.42f), Quaternion.identity, m.Rust));
+
+            var controller = root.AddComponent<EnemyController>();
+            Assign(controller, "definition", definition);
+            Assign(controller, "agent", agent);
+            Assign(controller, "health", health);
+            Assign(controller, "eyes", eyes);
+            Assign(controller, "body", capsule);
+
+            var visuals = root.AddComponent<EnemyVisuals>();
+            Assign(visuals, "controller", controller);
+            Assign(visuals, "bodyRoot", body);
+            Assign(visuals, "weaponPivot", weaponPivot);
+            Assign(visuals, "hand", hand);
+            Assign(visuals, "warningRenderers", warning.ToArray());
+            Assign(visuals, "fleshRenderers", flesh.ToArray());
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, HollowPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        /// <summary>A visible shape with no collider (the enemy's capsule handles hits). Returns its renderer.</summary>
+        private static Renderer Part(string name, Transform parent, Vector3 position, Vector3 size, Quaternion rotation, Material material)
+        {
+            GameObject part = Box(name, parent, position, size, rotation, material);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            return part.GetComponent<Renderer>();
+        }
+
+        /// <summary>A room north of the hall with a Hollow guarding it, and a lever in the hall that summons more.</summary>
+        private static void BuildArena(LevelMaterials m, GameObject hollowPrefab)
+        {
+            Transform level = GameObject.Find("Level").transform;
+            Transform structure = level.Find("Structure");
+            Transform arena = Group("Arena", level);
+
+            // Doorway through the middle of the hall's north wall.
+            Object.DestroyImmediate(structure.Find("Hall_North").gameObject);
+            Block("Hall_North_W", structure, new Vector3(-12.5f, 0f, 35f), new Vector3(-1f, 6f, 35.5f), m.Wall);
+            Block("Hall_North_E", structure, new Vector3(1f, 0f, 35f), new Vector3(12.5f, 6f, 35.5f), m.Wall);
+            Block("Hall_North_Lintel", structure, new Vector3(-1f, 2.6f, 35f), new Vector3(1f, 6f, 35.5f), m.Wall);
+
+            // Arena: interior x[-8,8] z[35.5,49], 4 m high, with two pillars to path around.
+            Block("Arena_Floor", arena, new Vector3(-8.5f, -0.5f, 35.5f), new Vector3(8.5f, 0f, 49.5f), m.Floor);
+            Block("Arena_West", arena, new Vector3(-8.5f, 0f, 35.5f), new Vector3(-8f, 4f, 49.5f), m.Wall);
+            Block("Arena_East", arena, new Vector3(8f, 0f, 35.5f), new Vector3(8.5f, 4f, 49.5f), m.Wall);
+            Block("Arena_North", arena, new Vector3(-8.5f, 0f, 49f), new Vector3(8.5f, 4f, 49.5f), m.Wall);
+            Block("Arena_Ceiling", arena, new Vector3(-8.5f, 4f, 35.5f), new Vector3(8.5f, 4.3f, 49.5f), m.Wall);
+            Block("Arena_Pillar_W", arena, new Vector3(-3.5f, 0f, 41f), new Vector3(-2.5f, 4f, 42f), m.Wall);
+            Block("Arena_Pillar_E", arena, new Vector3(2.5f, 0f, 41f), new Vector3(3.5f, 4f, 42f), m.Wall);
+            Block("Arena_Crates", arena, new Vector3(5f, 0f, 45.5f), new Vector3(6.2f, 1f, 46.7f), m.Wood);
+            CreatePointLight("Arena_Light", arena, new Vector3(0f, 3.4f, 43f), 14f, 2f);
+
+            // Spawner at the back of the arena, lever in the hall beside the doorway.
+            var spawnPoint = new GameObject("SpawnPoint").transform;
+            spawnPoint.SetParent(arena, false);
+            spawnPoint.SetLocalPositionAndRotation(new Vector3(0f, 0f, 47.5f), Quaternion.Euler(0f, 180f, 0f));
+            var spawner = new GameObject("HollowSpawner").AddComponent<EnemySpawner>();
+            spawner.transform.SetParent(arena, false);
+            Assign(spawner, "prefab", hollowPrefab.GetComponent<EnemyController>());
+            Assign(spawner, "spawnPoint", spawnPoint);
+
+            Block("SummonLeverPost", arena, new Vector3(2.2f, 0f, 34.2f), new Vector3(2.5f, 1.2f, 34.5f), m.Metal);
+            GameObject lever = Box("SummonLever", arena, new Vector3(2.35f, 1.35f, 34.35f), new Vector3(0.15f, 0.3f, 0.15f), Quaternion.identity, m.Danger);
+            var summon = lever.AddComponent<EnemySpawnLever>();
+            Assign(summon, "spawner", spawner);
+            Assign(summon, "indicator", lever.GetComponent<Renderer>());
+        }
+
+        /// <summary>
+        /// Bakes where enemies can walk, from the level's colliders, and saves it beside the scene.
+        /// Doors are left out of the bake; instead each door panel cuts itself out while closed.
+        /// </summary>
+        private static void BakeNavigation()
+        {
+            var navigation = new GameObject("Navigation");
+            var surface = navigation.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.All;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            surface.BuildNavMesh();
+
+            if (AssetDatabase.LoadAssetAtPath<NavMeshData>(NavMeshPath) != null)
+            {
+                AssetDatabase.DeleteAsset(NavMeshPath);
+            }
+
+            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+        }
+
         private sealed class LevelMaterials
         {
             public readonly Material Floor = Get("Greybox_Floor", new Color(0.24f, 0.23f, 0.22f), 0.15f);
@@ -215,8 +450,11 @@ namespace Deepfall.EditorTools
             public readonly Material Healing = Get("Greybox_Healing", new Color(0.1f, 0.42f, 0.16f), 0.3f);
             public readonly Material Skin = Get("Greybox_Skin", new Color(0.55f, 0.42f, 0.33f), 0.2f);
             public readonly Material Dummy = Get("Greybox_Dummy", new Color(0.6f, 0.5f, 0.35f), 0.1f);
+            public readonly Material Hollow = Get("Greybox_Hollow", new Color(0.42f, 0.44f, 0.38f), 0.15f);
+            public readonly Material HollowEyes = Get("Greybox_HollowEyes", new Color(0.55f, 0.6f, 0.5f), 0.4f, emissive: true);
+            public readonly Material Rust = Get("Greybox_Rust", new Color(0.35f, 0.2f, 0.12f), 0.35f, emissive: true);
 
-            private static Material Get(string name, Color colour, float smoothness)
+            private static Material Get(string name, Color colour, float smoothness, bool emissive = false)
             {
                 string path = $"{MaterialsFolder}/{name}.mat";
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -228,6 +466,14 @@ namespace Deepfall.EditorTools
 
                 material.SetColor("_BaseColor", colour);
                 material.SetFloat("_Smoothness", smoothness);
+                if (emissive)
+                {
+                    // Glow is set per object at runtime (warning colours); dark by default.
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", Color.black);
+                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                }
+
                 EditorUtility.SetDirty(material);
                 return material;
             }
@@ -713,8 +959,17 @@ namespace Deepfall.EditorTools
             hinge.SetLocalPositionAndRotation(hingePosition, rotation);
 
             const float height = 2.45f;
-            Box("Panel", hinge, new Vector3(width * 0.5f, height * 0.5f, 0f), new Vector3(width, height, 0.08f), Quaternion.identity, material);
+            GameObject panel = Box("Panel", hinge, new Vector3(width * 0.5f, height * 0.5f, 0f), new Vector3(width, height, 0.08f), Quaternion.identity, material);
             hinge.gameObject.AddComponent<Door>();
+
+            // Left out of the navigation bake; the panel blocks enemies only while it is in the way.
+            hinge.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            var obstacle = panel.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.center = Vector3.zero;
+            obstacle.size = Vector3.one;
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = true;
         }
 
         private static void CreateZone<T>(string name, Transform parent, Vector3 min, Vector3 max, Material material) where T : Component
@@ -736,6 +991,7 @@ namespace Deepfall.EditorTools
             body.isKinematic = true;
             body.useGravity = false;
             trigger.AddComponent<T>();
+            trigger.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
         private static Light CreatePointLight(string name, Transform parent, Vector3 position, float range, float intensity)

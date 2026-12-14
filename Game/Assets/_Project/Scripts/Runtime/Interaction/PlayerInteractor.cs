@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using Deepfall.Core;
 using Deepfall.Player;
 using UnityEngine;
 
@@ -57,7 +57,7 @@ namespace Deepfall.Interaction
             // (especially looking down), so gather every hit and skip the player's own colliders.
             float limit = reach;
             int lineCount = Physics.RaycastNonAlloc(origin, direction, buffer, reach, layers, QueryTriggerInteraction.Ignore);
-            Array.Sort(buffer, 0, lineCount, HitDistanceComparer.Instance);
+            Array.Sort(buffer, 0, lineCount, RaycastHitDistanceComparer.Instance);
             for (int i = 0; i < lineCount; i++)
             {
                 RaycastHit hit = buffer[i];
@@ -85,7 +85,7 @@ namespace Deepfall.Interaction
             }
 
             int count = Physics.SphereCastNonAlloc(origin, assistRadius, direction, buffer, limit, layers, QueryTriggerInteraction.Ignore);
-            Array.Sort(buffer, 0, count, HitDistanceComparer.Instance);
+            Array.Sort(buffer, 0, count, RaycastHitDistanceComparer.Instance);
 
             for (int i = 0; i < count; i++)
             {
@@ -114,13 +114,6 @@ namespace Deepfall.Interaction
             }
 
             return interactor == null || interactable.CanInteract(interactor) ? interactable : null;
-        }
-
-        private sealed class HitDistanceComparer : IComparer<RaycastHit>
-        {
-            public static readonly HitDistanceComparer Instance = new HitDistanceComparer();
-
-            public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
         }
     }
 }

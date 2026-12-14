@@ -13,6 +13,21 @@ Record of design and technical decisions. Newest first. Add an entry whenever a 
 
 ## Decisions
 
+### 2026-12-14: First enemy (the Hollow) and how enemies are built
+- Decision: The first enemy type is the Hollow, a slow undead shambler with a cleaver: an overhead chop with a long, glowing wind-up and a quicker swipe. Enemy types are data (`EnemyDefinition`: health, poise, speeds, senses, attacks), with shared behaviour code. Enemy swings use the same swing tracing and damage pipeline as the player's, so blocking, guard breaks and walls work identically. Enemies don't damage each other.
+- Reason: GDD section 7: difficulty from behaviour and readable attacks rather than inflated health; new enemy types should be cheap to add. A contrasting ranged human enemy is planned for the second type.
+- Alternatives considered: A human brigand first; separate, simpler hit detection for enemies.
+
+### 2026-12-14: Poise and stagger
+- Decision: Enemies have hidden poise. Each hit wears it down by its impact (club light swing 0.4, overhead smash 1.0); the Hollow has 1.2, so a smash plus a light swing, or three light swings, stagger it. A stagger interrupts anything, including an attack, shoves it back and leaves it helpless for 1.2 seconds. Poise recovers after 1.5 seconds without being hit. Ordinary hits don't interrupt enemy attacks.
+- Reason: Gives heavy attacks a purpose and rewards pressing an advantage, without letting fast jabs stun-lock everything.
+- Alternatives considered: Every hit interrupting (trivialises enemies); stagger on heavy attacks only.
+
+### 2026-12-14: Enemy navigation baked by the level builder
+- Decision: Unity's AI Navigation package. The level builder bakes the walkable area from the level's colliders and saves it beside the scene. Doors are left out of the bake; each door panel cuts itself out of the walkable area while it stands in the way, so closed doors stop enemies and open ones don't.
+- Reason: Generated rooms (milestone step 5) will need the same runtime-friendly approach, and keeping the bake in the builder keeps the level reproducible.
+- Alternatives considered: Baking by hand in the editor; enemies that move in straight lines.
+
 ### 2026-12-14: Guard bar limits blocking
 - Decision: Blocking has its own guard bar, separate from stamina. It drains while block is held (club: 2.5 seconds from full, fists: 1.5), and each raise costs 10% of it. When it empties the guard drops and can't be raised again until the bar refills to 40% and block is pressed again. It refills 0.5 seconds after lowering, taking 2 seconds from empty to full. Blocked hits still cost stamina as before. All values are per weapon.
 - Reason: Owner request: blocking should reward timing rather than holding the button through every encounter (GDD pillar 3, meaningful risk).

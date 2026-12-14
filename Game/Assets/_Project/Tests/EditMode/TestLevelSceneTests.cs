@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
 namespace Deepfall.Tests
@@ -60,6 +61,9 @@ namespace Deepfall.Tests
         [TestCase("TrainingDummy", 2)]
         [TestCase("SparringPost", 1)]
         [TestCase("Door", 2)]
+        [TestCase("EnemyController", 1)]
+        [TestCase("EnemySpawner", 1)]
+        [TestCase("EnemySpawnLever", 1)]
         public void ContainsExpectedTestObjects(string typeName, int expected)
         {
             int count = 0;
@@ -72,6 +76,25 @@ namespace Deepfall.Tests
             }
 
             Assert.That(count, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void EnemiesCanWalkFromTheArenaIntoTheHall()
+        {
+            Assert.That(NavMesh.SamplePosition(new Vector3(0f, 0f, 46f), out NavMeshHit start, 1f, NavMesh.AllAreas), Is.True, "no navigation under the Hollow");
+            Assert.That(NavMesh.SamplePosition(new Vector3(0f, 0f, 12f), out NavMeshHit end, 1f, NavMesh.AllAreas), Is.True, "no navigation in the hall");
+
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
+
+            Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
+        }
+
+        [Test]
+        public void EnemiesCannotWalkThroughTheCrawlspace()
+        {
+            // The crawlspace roof is lower than an enemy is tall: a place to escape to.
+            Assert.That(NavMesh.SamplePosition(new Vector3(0f, 0f, 27f), out _, 0.3f, NavMesh.AllAreas), Is.False);
         }
 
         // Standing eye height is 1.65 m; positions are around the table in the start room.

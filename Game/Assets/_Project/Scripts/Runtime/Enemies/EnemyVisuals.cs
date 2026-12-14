@@ -1,0 +1,181 @@
+using Deepfall.Combat;
+using Deepfall.Core;
+using UnityEngine;
+
+namespace Deepfall.Enemies
+{
+    /// <summary>
+    /// Makes an enemy readable: draws its weapon in the same pose that is traced for hits, makes
+    /// its eyes and weapon glow while winding up an attack, flashes when hit, reels when
+    /// staggered and collapses on death. Placeholder greybox shapes until real models exist.
+    /// </summary>
+    public sealed class EnemyVisuals : MonoBehaviour
+    {
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        [SerializeField] private EnemyController controller;
+        [Tooltip("Visual root, pivoting at the feet. Tilted when staggered, laid down on death.")]
+        [SerializeField] private Transform bodyRoot;
+        [Tooltip("Child of the eyes; rotates around the shoulder.")]
+        [SerializeField] private Transform weaponPivot;
+        [Tooltip("Child of the weapon pivot, moved out to the pose's extension.")]
+        [SerializeField] private Transform hand;
+        [Tooltip("Glow while noticing a target and winding up an attack.")]
+        [SerializeField] private Renderer[] warningRenderers = new Renderer[0];
+        [Tooltip("Flash when hit.")]
+        [SerializeField] private Renderer[] fleshRenderers = new Renderer[0];
+
+        [SerializeField] private Color eyeColour = new Color(0.55f, 0.6f, 0.5f);
+        [SerializeField] private Color warningColour = new Color(1f, 0.12f, 0.04f);
+        [SerializeField, Min(0f)] private float warningIntensity = 3f;
+        [SerializeField] private Color fleshColour = new Color(0.42f, 0.44f, 0.38f);
+        [SerializeField] private Color flashColour = new Color(1f, 0.95f, 0.85f);
+        [SerializeField, Min(1f)] private float followSharpness = 25f;
+
+        private const float DeathFallTime = 0.7f;
+
+        private MaterialPropertyBlock _block;
+        private WeaponPose _shown;
+        private bool _initialised;
+        private float _flash;
+        private float _deathTime;
+        private Color[] _warningBase;
+
+        private void Awake()
+        {
+            _block = new MaterialPropertyBlock();
+            _warningBase = new Color[warningRenderers.Length];
+            for (int i = 0; i < warningRenderers.Length; i++)
+            {
+                _warningBase[i] = warningRenderers[i].sharedMaterial.GetColor(BaseColorId);
+            }
+        }
+
+        private void OnEnable()
+        {
+            controller.Health.DamageTaken += OnDamageTaken;
+        }
+
+        private void OnDisable()
+        {
+            controller.Health.DamageTaken -= OnDamageTaken;
+        }
+
+        private void OnDamageTaken(DamageInfo info)
+        {
+            _flash = 1f;
+        }
+
+        private void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            _flash = Mathf.MoveTowards(_flash, 0f, dt * 6f);
+
+            UpdateWeapon(dt);
+            UpdateBody(dt);
+            UpdateColours();
+        }
+
+        private void UpdateWeapon(float dt)
+        {
+            WeaponPose target = controller.CurrentPose;
+            if (!_initialised)
+            {
+                _shown = target;
+                _initialised = true;
+            }
+            else if (controller.State != EnemyState.Dead)
+            {
+                _shown = WeaponPose.Lerp(_shown, target, 1f - Mathf.Exp(-followSharpness * dt));
+            }
+
+            weaponPivot.localPosition = controller.Definition.weapon.pivotOffset + _shown.offset;
+            weaponPivot.localRotation = Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
+            hand.localPosition = new Vector3(0f, 0f, _shown.extension);
+        }
+
+        private void UpdateBody(float dt)
+        {
+            Quaternion rotation = Quaternion.identity;
+
+            switch (controller.State)
+            {
+                case EnemyState.Staggered:
+                {
+                    // Reels back, then sways while recovering.
+                    float t = controller.StateTime;
+                    float duration = Mathf.Max(0.01f, controller.Definition.staggerDuration);
+                    float reel = Mathf.Sin(Mathf.Clamp01(t / duration) * Mathf.PI);
+                    rotation = Quaternion.Euler(-20f * reel, 0f, Mathf.Sin(t * 9f) * 6f * reel);
+                    break;
+                }
+
+                case EnemyState.Dead:
+                {
+                    _deathTime += dt;
+                    float t = Mathf.Clamp01(_deathTime / DeathFallTime);
+                    rotation = Quaternion.Euler(-85f * t * t, 0f, 8f * t);
+                    break;
+                }
+
+                case EnemyState.Chasing:
+                case EnemyState.Returning:
+                {
+                    // Shambling lurch from side to side.
+                    float lurch = Mathf.Sin(Time.time * 5f) * 4f;
+                    rotation = Quaternion.Euler(6f, 0f, lurch);
+                    break;
+                }
+            }
+
+            bodyRoot.localRotation = Quaternion.Slerp(bodyRoot.localRotation, rotation, 1f - Mathf.Exp(-12f * dt));
+        }
+
+        private void UpdateColours()
+        {
+            float warning = WarningAmount();
+            for (int i = 0; i < warningRenderers.Length; i++)
+            {
+                Renderer target = warningRenderers[i];
+                target.GetPropertyBlock(_block);
+                Color glow = controller.State == EnemyState.Dead ? Color.black : Color.Lerp(eyeColour * 0.4f, warningColour * warningIntensity, warning);
+                _block.SetColor(BaseColorId, Color.Lerp(_warningBase[i], warningColour, warning));
+                _block.SetColor(EmissionColorId, glow);
+                target.SetPropertyBlock(_block);
+            }
+
+            Color flesh = Color.Lerp(fleshColour, flashColour, _flash);
+            foreach (Renderer target in fleshRenderers)
+            {
+                target.GetPropertyBlock(_block);
+                _block.SetColor(BaseColorId, flesh);
+                target.SetPropertyBlock(_block);
+            }
+        }
+
+        /// <summary>0 to 1: how strongly to show the warning glow.</summary>
+        private float WarningAmount()
+        {
+            switch (controller.State)
+            {
+                case EnemyState.Noticing:
+                    return 0.5f + 0.5f * Mathf.Sin(controller.StateTime * 20f);
+                case EnemyState.Attacking:
+                    switch (controller.AttackPhase)
+                    {
+                        case AttackPhase.Windup:
+                            return controller.AttackPhaseProgress;
+                        case AttackPhase.Active:
+                            return 1f;
+                        case AttackPhase.Recovery:
+                            return 1f - controller.AttackPhaseProgress;
+                    }
+
+                    return 0f;
+                default:
+                    return 0f;
+            }
+        }
+    }
+}

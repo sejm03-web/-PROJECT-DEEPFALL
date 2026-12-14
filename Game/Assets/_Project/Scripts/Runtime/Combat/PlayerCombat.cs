@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using Deepfall.Core;
 using Deepfall.Player;
 using UnityEngine;
-using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace Deepfall.Combat
@@ -25,8 +23,6 @@ namespace Deepfall.Combat
             Blocking,
             GuardBroken,
         }
-
-        private const int SampleCount = 5;
 
         [Header("References")]
         [SerializeField] private PlayerInputHandler input;
@@ -52,10 +48,7 @@ namespace Deepfall.Combat
         [SerializeField, Min(1f)] private float wallStrikeRecoveryScale = 1.4f;
 
         private readonly AttackTimeline _timeline = new AttackTimeline();
-        private readonly Vector3[] _previousSamples = new Vector3[SampleCount];
-        private readonly Vector3[] _currentSamples = new Vector3[SampleCount];
-        private readonly RaycastHit[] _hits = new RaycastHit[16];
-        private readonly HashSet<Object> _struck = new HashSet<Object>();
+        private SwingTracer _tracer;
 
         private WeaponDefinition _equipped;
         private StaminaModel _guard;
@@ -94,6 +87,7 @@ namespace Deepfall.Combat
         private void Awake()
         {
             _timeline.PhaseChanged += OnPhaseChanged;
+            _tracer = new SwingTracer(transform, viewOrigin, Strike);
             CurrentPose = CurrentWeapon.idlePose;
         }
 
@@ -256,7 +250,6 @@ namespace Deepfall.Combat
 
             _isHeavy = heavy;
             _endedEarly = false;
-            _struck.Clear();
             _state = State.Attacking;
             _timeline.Start(attack);
         }
@@ -275,7 +268,7 @@ namespace Deepfall.Combat
             if (phase == AttackPhase.Active)
             {
                 _lastSwingPose = attack.startPose;
-                ComputeSamples(attack.startPose, _previousSamples);
+                _tracer.Begin(CurrentWeapon.Shape, attack.startPose);
             }
             else if (phase == AttackPhase.Recovery)
             {
@@ -298,77 +291,19 @@ namespace Deepfall.Combat
             AttackDefinition attack = _timeline.Attack;
             WeaponPose pose = WeaponPose.Lerp(attack.startPose, attack.endPose, Ease(progress));
             _lastSwingPose = pose;
-            ComputeSamples(pose, _currentSamples);
-
-            for (int i = 0; i < SampleCount; i++)
+            if (_tracer.SweepTo(CurrentWeapon.Shape, pose))
             {
-                if (SweepSegment(_previousSamples[i], _currentSamples[i]))
-                {
-                    return;
-                }
+                StrikeEnvironment();
             }
-
-            Array.Copy(_currentSamples, _previousSamples, SampleCount);
         }
 
-        /// <summary>Returns true if the swing was stopped by the environment.</summary>
-        private bool SweepSegment(Vector3 from, Vector3 to)
-        {
-            Vector3 delta = to - from;
-            float distance = delta.magnitude;
-            if (distance < 0.0001f)
-            {
-                return false;
-            }
-
-            int count = Physics.SphereCastNonAlloc(from, CurrentWeapon.traceRadius, delta / distance, _hits, distance, ~0, QueryTriggerInteraction.Ignore);
-            if (count == 0)
-            {
-                return false;
-            }
-
-            Array.Sort(_hits, 0, count, HitDistanceComparer.Instance);
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit hit = _hits[i];
-                if (hit.collider.transform.IsChildOf(transform))
-                {
-                    continue;
-                }
-
-                IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-                if (target != null)
-                {
-                    if (target is Object key && _struck.Add(key))
-                    {
-                        Strike(target, hit, from);
-                    }
-
-                    continue;
-                }
-
-                // Solid scenery: stops the swing, unless it already connected with something.
-                if (_struck.Count == 0)
-                {
-                    StrikeEnvironment();
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private void Strike(IDamageable target, RaycastHit hit, Vector3 from)
+        private void Strike(IDamageable target, Collider collider, Vector3 point)
         {
             AttackDefinition attack = _timeline.Attack;
 
             Vector3 direction = ((Component)target).transform.position - transform.position;
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
-
-            // Casts that start inside a collider report no point; use the nearest surface instead.
-            Vector3 point = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(from);
 
             target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
 
@@ -383,20 +318,6 @@ namespace Deepfall.Combat
             _timeline.InterruptToRecovery(wallStrikeRecoveryScale);
             hitStop.Trigger(0.04f);
             cameraKick.Kick(new Vector3(1.5f, Random.Range(-1f, 1f), 0f));
-        }
-
-        private void ComputeSamples(WeaponPose pose, Vector3[] into)
-        {
-            WeaponDefinition weapon = CurrentWeapon;
-            Vector3 pivot = viewOrigin.TransformPoint(weapon.pivotOffset + pose.offset);
-            Vector3 along = viewOrigin.rotation * Quaternion.Euler(pose.pitch, pose.yaw, 0f) * Vector3.forward;
-            Vector3 hand = pivot + along * pose.extension;
-
-            for (int i = 0; i < SampleCount; i++)
-            {
-                float t = i / (float)(SampleCount - 1);
-                into[i] = hand + along * Mathf.Lerp(weapon.bladeStart, weapon.bladeEnd, t);
-            }
         }
 
         // ------------------------------------------------------------ Blocking
@@ -509,13 +430,6 @@ namespace Deepfall.Combat
         {
             t = Mathf.Clamp01(t);
             return t * t * (3f - 2f * t);
-        }
-
-        private sealed class HitDistanceComparer : IComparer<RaycastHit>
-        {
-            public static readonly HitDistanceComparer Instance = new HitDistanceComparer();
-
-            public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
         }
     }
 }

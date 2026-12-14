@@ -29,8 +29,8 @@ Each step leaves the project playable.
 1. Project setup: Unity 6.7 URP project, Git LFS. **Done.**
 2. Player: movement (walk, sprint, crouch, jump), health, stamina, interaction, basic HUD, greybox test level. **Done** (`Tests/M1-02_Player_Checklist.md`).
 3. Combat core, in two parts:
-   - A. Player combat: fists and a club, light and heavy attacks, traced swings, blocking, stamina costs, hit feel, weapon pickup, training dummies and a sparring post. **Built; awaiting playtest** (`Tests/M1-03A_Combat_Checklist.md`).
-   - B. Test enemy: navigation, a simple melee enemy with telegraphed attacks and stagger, combat test area.
+   - A. Player combat: fists and a club, light and heavy attacks, traced swings, blocking, stamina costs, hit feel, weapon pickup, training dummies and a sparring post. **Done** (`Tests/M1-03A_Combat_Checklist.md`).
+   - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Built; awaiting playtest** (`Tests/M1-03B_Enemy_Checklist.md`).
 4. Items: data-driven item definitions, loot containers, grid inventory, equipment slots.
 5. Dungeon: five to eight greybox rooms assembled by a simple generator with a guaranteed route.
 6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load.

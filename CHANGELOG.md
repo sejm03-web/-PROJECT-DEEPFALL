@@ -23,6 +23,12 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - Combat test checklist in `Tests/`.
 - Two-handed club grip, with a block that raises the club across the face.
 - Guard bar: blocking drains it over time and each raise costs a little; when empty the guard drops until it partly refills. Shown on the HUD while blocking or refilling.
+- Navigation package; the level builder bakes where enemies can walk, and closed doors block them.
+- The Hollow: an undead melee enemy, defined as data, that notices, chases, attacks with a glowing wind-up, staggers when its poise breaks, gives up and returns home, and dies.
+- Swing tracing shared by the player and enemies, so blocking and walls work the same against both.
+- Arena north of the hall with a Hollow guarding it, and a lever in the hall that summons up to three more.
+- EditMode tests for swing tracing, poise, enemy senses, attack choice and reach, and enemy navigation in the test level.
+- Enemy test checklist in `Tests/`.
 
 ### Fixed
 - Objects below eye level (such as the club on the table) could only be targeted while crouching, because the interaction check hit the player's own body.

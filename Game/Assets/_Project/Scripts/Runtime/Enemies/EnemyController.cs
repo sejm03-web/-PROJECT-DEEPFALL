@@ -1,0 +1,538 @@
+using System;
+using Deepfall.Combat;
+using Deepfall.Core;
+using UnityEngine;
+using UnityEngine.AI;
+using Random = UnityEngine.Random;
+
+namespace Deepfall.Enemies
+{
+    public enum EnemyState
+    {
+        /// <summary>Standing at its post, watching.</summary>
+        Idle,
+        /// <summary>Has just spotted a target: stops and turns to face it before giving chase.</summary>
+        Noticing,
+        Chasing,
+        Attacking,
+        /// <summary>Poise broken: helpless for a moment.</summary>
+        Staggered,
+        /// <summary>Lost its target and is walking back to its post.</summary>
+        Returning,
+        Dead,
+    }
+
+    /// <summary>
+    /// A melee enemy's behaviour: notices a target it can see, chases it around obstacles,
+    /// attacks with a readable wind-up, staggers when its poise breaks, gives up and returns home
+    /// after losing sight of its target, and dies. Swings use the same tracing and damage rules
+    /// as the player's, so blocking and walls work the same way against it.
+    /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    [RequireComponent(typeof(Health))]
+    public sealed class EnemyController : MonoBehaviour
+    {
+        [SerializeField] private EnemyDefinition definition;
+        [SerializeField] private NavMeshAgent agent;
+        [SerializeField] private Health health;
+        [Tooltip("Sight starts here, and attack poses are relative to it.")]
+        [SerializeField] private Transform eyes;
+        [Tooltip("The collider that gets hit. Switched off on death so the body doesn't block.")]
+        [SerializeField] private Collider body;
+
+        private const float ChaseStoppingDistance = 1.1f;
+        private const float AttackFacingAngle = 35f;
+        private const float EngagedSightMultiplier = 1.5f;
+        private const float KnockbackTime = 0.25f;
+        private const float WallStrikeRecoveryScale = 1.4f;
+
+        private readonly AttackTimeline _timeline = new AttackTimeline();
+        private SwingTracer _tracer;
+        private PoiseModel _poise;
+
+        private Transform _target;
+        private Health _targetHealth;
+        private Collider _targetCollider;
+        private float _findTargetTimer;
+
+        private Vector3 _home;
+        private Quaternion _homeRotation;
+        private Vector3 _lastKnownPosition;
+        private Vector3 _lastDestination;
+        private float _timeSinceSeen;
+        private float _cooldown;
+        private Vector3 _knockback;
+
+        private EnemyAttack _currentAttack;
+        private AttackPhase _lastPhase;
+        private WeaponPose _lastSwingPose;
+        private WeaponPose _recoveryFrom;
+        private bool _endedEarly;
+
+        public EnemyDefinition Definition => definition;
+        public Health Health => health;
+        public Transform Eyes => eyes;
+        public EnemyState State { get; private set; }
+        public float StateTime { get; private set; }
+        public bool CanSeeTarget { get; private set; }
+
+        public PoiseModel Poise => _poise ??= new PoiseModel(definition.maxPoise, definition.poiseRegenDelay, definition.poiseRegenPerSecond);
+
+        /// <summary>The weapon's current pose, relative to the eyes. Drawn by <see cref="EnemyVisuals"/> and used for hit tracing.</summary>
+        public WeaponPose CurrentPose { get; private set; }
+
+        public AttackPhase AttackPhase => State == EnemyState.Attacking ? _timeline.Phase : AttackPhase.None;
+        public float AttackPhaseProgress => _timeline.PhaseProgress;
+
+        public event Action<EnemyState> StateChanged;
+
+        private void Awake()
+        {
+            health.Model.SetMax(definition.maxHealth, true);
+            agent.updateRotation = false;
+            _tracer = new SwingTracer(transform, eyes, Strike)
+            {
+                // Enemies don't hurt each other.
+                CanHit = target => !(target is Component component && component.GetComponent<EnemyController>() != null),
+            };
+            _timeline.PhaseChanged += OnPhaseChanged;
+            CurrentPose = definition.idlePose;
+        }
+
+        private void OnEnable()
+        {
+            health.DamageTaken += OnDamageTaken;
+            health.Model.Died += OnDied;
+        }
+
+        private void OnDisable()
+        {
+            health.DamageTaken -= OnDamageTaken;
+            health.Model.Died -= OnDied;
+        }
+
+        private void Start()
+        {
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+            }
+
+            _home = transform.position;
+            _homeRotation = transform.rotation;
+            FindTarget();
+        }
+
+        private void Update()
+        {
+            if (State == EnemyState.Dead)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            StateTime += dt;
+            _cooldown -= dt;
+            Poise.Tick(dt);
+
+            if (_target == null)
+            {
+                _findTargetTimer -= dt;
+                if (_findTargetTimer <= 0f)
+                {
+                    FindTarget();
+                }
+            }
+
+            bool targetValid = TargetIsValid;
+            CanSeeTarget = targetValid && CanSee();
+            if (CanSeeTarget)
+            {
+                _lastKnownPosition = _target.position;
+                _timeSinceSeen = 0f;
+            }
+            else
+            {
+                _timeSinceSeen += dt;
+            }
+
+            switch (State)
+            {
+                case EnemyState.Idle:
+                    Halt();
+                    TurnTowards(transform.position + _homeRotation * Vector3.forward, definition.turnSpeed * 0.5f);
+                    if (CanSeeTarget)
+                    {
+                        Enter(EnemyState.Noticing);
+                    }
+
+                    break;
+
+                case EnemyState.Noticing:
+                    Halt();
+                    if (!targetValid)
+                    {
+                        Enter(EnemyState.Returning);
+                        break;
+                    }
+
+                    TurnTowards(_lastKnownPosition, definition.turnSpeed);
+                    if (StateTime >= definition.noticeTime)
+                    {
+                        Enter(EnemyState.Chasing);
+                    }
+
+                    break;
+
+                case EnemyState.Chasing:
+                    UpdateChase(targetValid);
+                    break;
+
+                case EnemyState.Attacking:
+                    UpdateAttack(dt, targetValid);
+                    break;
+
+                case EnemyState.Staggered:
+                    Halt();
+                    if (StateTime <= KnockbackTime && agent.isOnNavMesh)
+                    {
+                        agent.Move(_knockback * (dt / KnockbackTime));
+                    }
+
+                    if (StateTime >= definition.staggerDuration)
+                    {
+                        Enter(targetValid ? EnemyState.Chasing : EnemyState.Returning);
+                    }
+
+                    break;
+
+                case EnemyState.Returning:
+                    MoveTo(_home, definition.walkSpeed, 0.1f);
+                    FaceMovement();
+                    if (CanSeeTarget)
+                    {
+                        Enter(EnemyState.Noticing);
+                    }
+                    else if (agent.isOnNavMesh && !agent.pathPending && agent.remainingDistance <= 0.2f)
+                    {
+                        Enter(EnemyState.Idle);
+                    }
+
+                    break;
+            }
+
+            CurrentPose = ComputePose();
+        }
+
+        // ------------------------------------------------------------ Target and senses
+
+        private bool TargetIsValid => _target != null && _targetHealth != null && !_targetHealth.IsDead;
+
+        private void FindTarget()
+        {
+            _findTargetTimer = 1f;
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player == null)
+            {
+                return;
+            }
+
+            _target = player.transform;
+            _targetHealth = player.GetComponent<Health>();
+            _targetCollider = player.GetComponent<Collider>();
+        }
+
+        private Vector3 TargetAimPoint => _targetCollider != null ? _targetCollider.bounds.center : _target.position + Vector3.up;
+
+        private bool CanSee()
+        {
+            Vector3 eye = eyes.position;
+            Vector3 point = TargetAimPoint;
+
+            // Once engaged it is focused on its target: no field-of-view limit, and a longer reach.
+            bool engaged = State == EnemyState.Noticing || State == EnemyState.Chasing ||
+                           State == EnemyState.Attacking || State == EnemyState.Staggered;
+            bool sensed = engaged
+                ? (point - eye).sqrMagnitude <= Sqr(definition.sightRange * EngagedSightMultiplier)
+                : EnemyPerception.IsWithinSenses(eye, transform.forward, point, definition.sightRange, definition.sightAngle, definition.closeAwarenessRange);
+
+            return sensed && EnemyPerception.HasLineOfSight(eye, point, transform, _target);
+        }
+
+        // ------------------------------------------------------------ Chasing and attacking
+
+        private void UpdateChase(bool targetValid)
+        {
+            if (!targetValid || _timeSinceSeen > definition.loseInterestTime)
+            {
+                Enter(EnemyState.Returning);
+                return;
+            }
+
+            MoveTo(_lastKnownPosition, definition.chaseSpeed, ChaseStoppingDistance);
+
+            float distance = FlatDistance(_target.position);
+            if (CanSeeTarget && distance < 4f)
+            {
+                TurnTowards(_target.position, definition.turnSpeed);
+            }
+            else
+            {
+                FaceMovement();
+            }
+
+            if (!CanSeeTarget || _cooldown > 0f || FacingAngle(_target.position) > AttackFacingAngle)
+            {
+                return;
+            }
+
+            EnemyAttack attack = definition.ChooseAttack(distance, Random.value);
+            if (attack != null)
+            {
+                StartAttack(attack);
+            }
+        }
+
+        private void StartAttack(EnemyAttack attack)
+        {
+            _currentAttack = attack;
+            _endedEarly = false;
+            _lastPhase = AttackPhase.None;
+            Enter(EnemyState.Attacking);
+            _timeline.Start(attack.attack);
+        }
+
+        private void UpdateAttack(float dt, bool targetValid)
+        {
+            _timeline.Tick(dt);
+
+            if (_timeline.Phase == AttackPhase.Windup && targetValid)
+            {
+                // Tracks the target slowly while winding up, and keeps stepping in.
+                TurnTowards(_target.position, definition.attackTurnSpeed);
+                MoveTo(_target.position, definition.chaseSpeed * _currentAttack.attack.moveSpeedMultiplier, 0.9f);
+            }
+            else
+            {
+                Halt();
+            }
+
+            if (_timeline.Phase == AttackPhase.Active)
+            {
+                SweepTo(_timeline.PhaseProgress);
+            }
+
+            if (!_timeline.IsRunning)
+            {
+                _cooldown = definition.attackCooldown * (1f + Random.value);
+                Enter(EnemyState.Chasing);
+            }
+        }
+
+        private void OnPhaseChanged(AttackPhase phase)
+        {
+            AttackDefinition attack = _timeline.Attack;
+
+            if (phase == AttackPhase.Active)
+            {
+                _lastSwingPose = attack.startPose;
+                _tracer.Begin(definition.weapon, attack.startPose);
+            }
+            else if (phase == AttackPhase.Recovery)
+            {
+                // Finish the sweep if a long frame skipped past the end of the swing.
+                if (_lastPhase == AttackPhase.Active && !_endedEarly)
+                {
+                    SweepTo(1f);
+                }
+
+                _recoveryFrom = _endedEarly ? _lastSwingPose : attack.endPose;
+            }
+
+            _lastPhase = phase;
+        }
+
+        private void SweepTo(float progress)
+        {
+            AttackDefinition attack = _timeline.Attack;
+            WeaponPose pose = WeaponPose.Lerp(attack.startPose, attack.endPose, Ease(progress));
+            _lastSwingPose = pose;
+            if (_tracer.SweepTo(definition.weapon, pose))
+            {
+                // Struck a wall: the swing stops dead and recovery takes longer.
+                _endedEarly = true;
+                _timeline.InterruptToRecovery(WallStrikeRecoveryScale);
+            }
+        }
+
+        private void Strike(IDamageable target, Collider collider, Vector3 point)
+        {
+            AttackDefinition attack = _timeline.Attack;
+            Vector3 direction = ((Component)target).transform.position - transform.position;
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
+            target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
+        }
+
+        // ------------------------------------------------------------ Being hit
+
+        private void OnDamageTaken(DamageInfo info)
+        {
+            if (State == EnemyState.Dead)
+            {
+                return;
+            }
+
+            // Being hit always gets its attention, and skips the noticing pause.
+            if (State == EnemyState.Idle || State == EnemyState.Noticing || State == EnemyState.Returning)
+            {
+                if (info.Source != null)
+                {
+                    _lastKnownPosition = info.Source.transform.position;
+                }
+
+                _timeSinceSeen = 0f;
+                Enter(EnemyState.Chasing);
+            }
+
+            if (Poise.ApplyImpact(info.Impact))
+            {
+                Stagger(info);
+            }
+        }
+
+        private void Stagger(DamageInfo info)
+        {
+            _timeline.Cancel();
+            Vector3 push = info.IsDirectional ? info.Direction : -transform.forward;
+            push.y = 0f;
+            _knockback = push.normalized * definition.staggerKnockback;
+            Enter(EnemyState.Staggered);
+        }
+
+        private void OnDied()
+        {
+            _timeline.Cancel();
+            Enter(EnemyState.Dead);
+            if (agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+            }
+
+            agent.enabled = false;
+            body.enabled = false;
+        }
+
+        // ------------------------------------------------------------ Movement helpers
+
+        private void Enter(EnemyState state)
+        {
+            State = state;
+            StateTime = 0f;
+            StateChanged?.Invoke(state);
+        }
+
+        private void MoveTo(Vector3 destination, float speed, float stoppingDistance)
+        {
+            if (!agent.isOnNavMesh)
+            {
+                return;
+            }
+
+            agent.isStopped = false;
+            agent.speed = speed;
+            agent.stoppingDistance = stoppingDistance;
+            if (!agent.hasPath || (destination - _lastDestination).sqrMagnitude > 0.0625f)
+            {
+                agent.SetDestination(destination);
+                _lastDestination = destination;
+            }
+        }
+
+        private void Halt()
+        {
+            if (agent.isOnNavMesh && !agent.isStopped)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
+        }
+
+        private void FaceMovement()
+        {
+            Vector3 velocity = agent.velocity;
+            velocity.y = 0f;
+            if (velocity.sqrMagnitude > 0.01f)
+            {
+                TurnTowards(transform.position + velocity, definition.turnSpeed);
+            }
+        }
+
+        private void TurnTowards(Vector3 point, float degreesPerSecond)
+        {
+            Vector3 direction = point - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            Quaternion target = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, degreesPerSecond * Time.deltaTime);
+        }
+
+        private float FlatDistance(Vector3 point)
+        {
+            Vector3 delta = point - transform.position;
+            delta.y = 0f;
+            return delta.magnitude;
+        }
+
+        private float FacingAngle(Vector3 point)
+        {
+            Vector3 direction = point - transform.position;
+            direction.y = 0f;
+            return direction.sqrMagnitude < 0.0001f ? 0f : Vector3.Angle(transform.forward, direction);
+        }
+
+        // ------------------------------------------------------------ Pose
+
+        private WeaponPose ComputePose()
+        {
+            WeaponPose idle = definition.idlePose;
+
+            if (State == EnemyState.Staggered)
+            {
+                idle.pitch += 30f;
+                return idle;
+            }
+
+            if (State != EnemyState.Attacking || !_timeline.IsRunning)
+            {
+                return idle;
+            }
+
+            AttackDefinition attack = _timeline.Attack;
+            float t = Ease(_timeline.PhaseProgress);
+            switch (_timeline.Phase)
+            {
+                case AttackPhase.Windup:
+                    return WeaponPose.Lerp(idle, attack.startPose, t);
+                case AttackPhase.Active:
+                    return WeaponPose.Lerp(attack.startPose, attack.endPose, t);
+                case AttackPhase.Recovery:
+                    return WeaponPose.Lerp(_recoveryFrom, idle, t);
+                default:
+                    return idle;
+            }
+        }
+
+        private static float Ease(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
+        }
+
+        private static float Sqr(float value) => value * value;
+    }
+}

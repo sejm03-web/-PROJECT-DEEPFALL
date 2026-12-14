@@ -63,6 +63,9 @@ namespace Deepfall.Combat
         [Tooltip("Thickness of the traced swing.")]
         [Min(0.01f)] public float traceRadius = 0.08f;
 
+        /// <summary>The weapon's shape for hit tracing.</summary>
+        public SwingShape Shape => new SwingShape(pivotOffset, bladeStart, bladeEnd, traceRadius);
+
         [Header("Blocking")]
         [Tooltip("Fraction of blocked damage that is stopped.")]
         [Range(0f, 1f)] public float blockDamageReduction = 0.5f;
