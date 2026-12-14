@@ -29,6 +29,10 @@ namespace Deepfall.UI
         [SerializeField] private GameObject guardBar;
         [SerializeField] private RectTransform guardFill;
         [SerializeField] private Graphic guardFillGraphic;
+        [Tooltip("Numbers written over each bar.")]
+        [SerializeField] private Text healthText;
+        [SerializeField] private Text staminaText;
+        [SerializeField] private Text guardText;
         [SerializeField] private Text promptText;
         [SerializeField] private Text weaponText;
         [SerializeField] private Graphic damageFlash;
@@ -42,6 +46,13 @@ namespace Deepfall.UI
         [SerializeField, Range(0f, 1f)] private float maxFlashAlpha = 0.45f;
 
         private float _flash;
+        private int _shownHealth = -1;
+        private int _shownMaxHealth = -1;
+        private int _shownStamina = -1;
+        private int _shownMaxStamina = -1;
+        private bool _shownExhausted;
+        private int _shownGuard = -1;
+        private bool _shownGuardExhausted;
 
         private void OnEnable()
         {
@@ -69,6 +80,8 @@ namespace Deepfall.UI
             SetFill(guardFill, guard);
             guardFillGraphic.color = combat.GuardMeter.IsExhausted ? guardExhaustedColour : guardColour;
 
+            UpdateNumbers();
+
             string prompt = interactor.CurrentPrompt;
             promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : $"{prompt}  [{input.InteractBindingDisplay}]";
 
@@ -88,6 +101,40 @@ namespace Deepfall.UI
             if (deathMessage.activeSelf != health.IsDead)
             {
                 deathMessage.SetActive(health.IsDead);
+            }
+        }
+
+        // Text is only rebuilt when a shown number changes, to avoid making garbage every frame.
+        private void UpdateNumbers()
+        {
+            // Rounded up, so any health left never reads as 0.
+            int current = Mathf.CeilToInt(health.Model.Current);
+            int max = Mathf.RoundToInt(health.Model.Max);
+            if (current != _shownHealth || max != _shownMaxHealth)
+            {
+                _shownHealth = current;
+                _shownMaxHealth = max;
+                healthText.text = $"Health  {current} / {max}";
+            }
+
+            int energy = Mathf.FloorToInt(stamina.Model.Current);
+            int maxEnergy = Mathf.RoundToInt(stamina.Model.Max);
+            bool exhausted = stamina.Model.IsExhausted;
+            if (energy != _shownStamina || maxEnergy != _shownMaxStamina || exhausted != _shownExhausted)
+            {
+                _shownStamina = energy;
+                _shownMaxStamina = maxEnergy;
+                _shownExhausted = exhausted;
+                staminaText.text = exhausted ? $"Stamina  {energy} / {maxEnergy}  (exhausted)" : $"Stamina  {energy} / {maxEnergy}";
+            }
+
+            int guard = Mathf.FloorToInt(combat.GuardMeter.Normalised * 100f);
+            bool guardExhausted = combat.GuardMeter.IsExhausted;
+            if (guard != _shownGuard || guardExhausted != _shownGuardExhausted)
+            {
+                _shownGuard = guard;
+                _shownGuardExhausted = guardExhausted;
+                guardText.text = guardExhausted ? $"Guard  {guard}%  (recovering)" : $"Guard  {guard}%";
             }
         }
 

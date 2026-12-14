@@ -26,7 +26,7 @@ namespace Deepfall.Interaction
 
         private void Update()
         {
-            CurrentTarget = input.ControlsEnabled
+            CurrentTarget = input.ControlsEnabled && !input.MenuOpen
                 ? FindInteractable(viewOrigin.position, viewOrigin.forward, reach, aimAssistRadius, layers, transform, this, _hits)
                 : null;
 

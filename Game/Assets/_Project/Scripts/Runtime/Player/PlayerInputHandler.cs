@@ -25,6 +25,8 @@ namespace Deepfall.Player
         private InputAction _interact;
         private InputAction _attack;
         private InputAction _block;
+        private InputAction _inventory;
+        private bool _menuOpen;
 
         // The click that recaptures the mouse should not also count as an attack.
         private int _relockFrame = -1;
@@ -34,17 +36,34 @@ namespace Deepfall.Player
 
         public bool CursorLocked => Cursor.lockState == CursorLockMode.Locked;
 
+        /// <summary>
+        /// While a menu (such as the inventory) is open the cursor is free: the player can still walk,
+        /// but not look around, sprint, jump, fight or interact.
+        /// </summary>
+        public bool MenuOpen
+        {
+            get => _menuOpen;
+            set
+            {
+                _menuOpen = value;
+                SetCursorLocked(!value);
+            }
+        }
+
         private bool Active => ControlsEnabled && _map != null && _map.enabled;
+        private bool Playing => Active && !_menuOpen;
 
         public Vector2 Move => Active ? _move.ReadValue<Vector2>() : Vector2.zero;
-        public Vector2 Look => Active && CursorLocked ? _look.ReadValue<Vector2>() : Vector2.zero;
-        public bool SprintHeld => Active && _sprint.IsPressed();
+        public Vector2 Look => Playing && CursorLocked ? _look.ReadValue<Vector2>() : Vector2.zero;
+        public bool SprintHeld => Playing && _sprint.IsPressed();
         public bool CrouchHeld => Active && _crouch.IsPressed();
-        public bool JumpPressed => Active && _jump.WasPressedThisFrame();
-        public bool InteractPressed => Active && CursorLocked && _interact.WasPressedThisFrame();
-        public bool AttackPressed => Active && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
-        public bool AttackHeld => Active && CursorLocked && _attack.IsPressed();
-        public bool BlockHeld => Active && CursorLocked && _block.IsPressed();
+        public bool JumpPressed => Playing && _jump.WasPressedThisFrame();
+        public bool InteractPressed => Playing && CursorLocked && _interact.WasPressedThisFrame();
+        public bool AttackPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
+        public bool AttackHeld => Playing && CursorLocked && _attack.IsPressed();
+        public bool BlockHeld => Playing && CursorLocked && _block.IsPressed();
+        public bool InventoryPressed => Active && _inventory.WasPressedThisFrame();
+        public bool InteractPressedInMenu => Active && _menuOpen && _interact.WasPressedThisFrame();
 
         /// <summary>Human-readable key for the interact action, e.g. "E".</summary>
         public string InteractBindingDisplay => _interact != null ? _interact.GetBindingDisplayString() : "E";
@@ -72,6 +91,7 @@ namespace Deepfall.Player
             _interact = _map.FindAction("Interact", true);
             _attack = _map.FindAction("Attack", true);
             _block = _map.FindAction("Block", true);
+            _inventory = _map.FindAction("Inventory", true);
         }
 
         private void OnEnable()
@@ -90,13 +110,13 @@ namespace Deepfall.Player
         {
             // Escape frees the mouse (e.g. to reach the editor); clicking the game recaptures it.
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !_menuOpen)
             {
                 SetCursorLocked(false);
             }
 
             Mouse mouse = Mouse.current;
-            if (!CursorLocked && ControlsEnabled && mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (!CursorLocked && !_menuOpen && ControlsEnabled && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
                 SetCursorLocked(true);
                 _relockFrame = Time.frameCount;

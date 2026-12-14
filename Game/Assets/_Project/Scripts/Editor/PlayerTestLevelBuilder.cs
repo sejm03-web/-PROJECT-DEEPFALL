@@ -4,6 +4,7 @@ using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Interaction;
+using Deepfall.Items;
 using Deepfall.Player;
 using Deepfall.UI;
 using Deepfall.World;
@@ -34,6 +35,8 @@ namespace Deepfall.EditorTools
         private const string MaterialsFolder = Root + "/Materials";
         private const string WeaponsFolder = Root + "/Data/Weapons";
         private const string EnemiesFolder = Root + "/Data/Enemies";
+        private const string ItemsFolder = Root + "/Data/Items";
+        private const string LootFolder = Root + "/Data/Loot";
         private const string HollowPrefabPath = Root + "/Prefabs/Hollow.prefab";
         private const string NavMeshPath = Root + "/Scenes/PlayerTestLevel_NavMesh.asset";
 
@@ -52,6 +55,8 @@ namespace Deepfall.EditorTools
             EnsureFolder(Root, "Data");
             EnsureFolder(Root + "/Data", "Weapons");
             EnsureFolder(Root + "/Data", "Enemies");
+            EnsureFolder(Root + "/Data", "Items");
+            EnsureFolder(Root + "/Data", "Loot");
 
             // Create the scene first: opening a new scene unloads unreferenced assets, which would
             // invalidate any asset loaded or created before it.
@@ -68,17 +73,21 @@ namespace Deepfall.EditorTools
             WeaponDefinition fists = LoadOrCreateWeapon("Fists", ConfigureFists);
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
             EnemyDefinition hollow = LoadOrCreateEnemy("Hollow", ConfigureHollow);
+            ItemSet items = LoadOrCreateItems(club);
+            LootTables loot = LoadOrCreateLootTables(items);
 
             var materials = new LevelMaterials();
 
             GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials);
-            GameObject hollowPrefab = BuildHollowPrefab(hollow, materials);
+            GameObject hollowPrefab = BuildHollowPrefab(hollow, loot.Hollow, materials);
             BuildLevel(materials);
             BuildCombatArea(materials, club);
             BuildArena(materials, hollowPrefab);
+            PlaceContainers(materials, loot);
 
-            // Bake before placing the player and enemies, so their colliders don't cut holes in the navigation.
+            // Bake before placing the player, enemies and loose items, so they don't cut holes in the navigation.
             BakeNavigation();
+            PlaceLooseItems(materials, items);
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -3f), Quaternion.identity);
@@ -296,10 +305,163 @@ namespace Deepfall.EditorTools
             };
         }
 
+        // ---------------------------------------------------------------- Items and loot
+
+        private sealed class ItemSet
+        {
+            public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
+            public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
+        }
+
+        private sealed class LootTables
+        {
+            public LootTable Crate, Chest, Hollow;
+        }
+
+        /// <summary>The starter items. Each is created once with these values; later tuning is never overwritten.</summary>
+        private static ItemSet LoadOrCreateItems(WeaponDefinition club)
+        {
+            return new ItemSet
+            {
+                Club = Item("Club", "A heavy length of wood. Crude, but it hits hard.", ItemCategory.Weapon, 1, 3, 1, 15, new Color(0.45f, 0.3f, 0.17f),
+                    d => { d.equipSlot = EquipSlot.Weapon; d.weapon = club; }),
+                Bandage = Item("Bandage", "Strips of boiled linen.", ItemCategory.Consumable, 1, 1, 5, 4, new Color(0.85f, 0.82f, 0.72f),
+                    d => d.healAmount = 30f),
+                Coins = Item("Silver Coins", "Worn and clipped, but silver all the same.", ItemCategory.Valuable, 1, 1, 20, 1, new Color(0.75f, 0.76f, 0.8f)),
+                Ring = Item("Gold Ring", "Engraved with a name nobody remembers.", ItemCategory.Valuable, 1, 1, 1, 40, new Color(0.9f, 0.72f, 0.2f)),
+                Candlestick = Item("Brass Candlestick", "Heavy, tarnished, sellable.", ItemCategory.Valuable, 1, 2, 1, 18, new Color(0.7f, 0.55f, 0.25f)),
+                Chalice = Item("Silver Chalice", "A temple's pride, once.", ItemCategory.Valuable, 2, 2, 1, 55, new Color(0.82f, 0.84f, 0.9f)),
+                Scrap = Item("Scrap Metal", "Bent nails, rivets and rust.", ItemCategory.CraftingMaterial, 1, 1, 10, 3, new Color(0.42f, 0.4f, 0.4f)),
+                Cloth = Item("Cloth", "Rags that might be useful.", ItemCategory.CraftingMaterial, 1, 1, 10, 2, new Color(0.6f, 0.5f, 0.4f)),
+                Cap = Armour("Leather Cap", EquipSlot.Head, 2, 2, 20, 0.06f, new Color(0.45f, 0.32f, 0.2f)),
+                Jerkin = Armour("Padded Jerkin", EquipSlot.Chest, 2, 3, 35, 0.14f, new Color(0.5f, 0.42f, 0.3f)),
+                Gloves = Armour("Leather Gloves", EquipSlot.Hands, 1, 2, 15, 0.04f, new Color(0.4f, 0.28f, 0.18f)),
+                Trousers = Armour("Leather Trousers", EquipSlot.Legs, 2, 3, 25, 0.08f, new Color(0.38f, 0.3f, 0.22f)),
+                Boots = Armour("Worn Boots", EquipSlot.Boots, 2, 2, 15, 0.05f, new Color(0.3f, 0.22f, 0.15f)),
+                Charm = Armour("Bone Charm", EquipSlot.Accessory, 1, 1, 30, 0.03f, new Color(0.88f, 0.86f, 0.75f)),
+            };
+        }
+
+        private static ItemDefinition Armour(string name, EquipSlot slot, int width, int height, int value, float protection, Color colour)
+        {
+            return Item(name, null, ItemCategory.Armour, width, height, 1, value, colour, d =>
+            {
+                d.equipSlot = slot;
+                d.protection = protection;
+            });
+        }
+
+        private static ItemDefinition Item(string name, string description, ItemCategory category, int width, int height, int maxStack, int value, Color colour, Action<ItemDefinition> extra = null)
+        {
+            string path = $"{ItemsFolder}/{name.Replace(" ", string.Empty)}.asset";
+            var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+            if (item == null)
+            {
+                item = ScriptableObject.CreateInstance<ItemDefinition>();
+                item.displayName = name;
+                item.description = description;
+                item.category = category;
+                item.width = width;
+                item.height = height;
+                item.maxStack = maxStack;
+                item.value = value;
+                item.colour = colour;
+                extra?.Invoke(item);
+                AssetDatabase.CreateAsset(item, path);
+            }
+
+            return item;
+        }
+
+        private static LootTables LoadOrCreateLootTables(ItemSet i)
+        {
+            return new LootTables
+            {
+                // Common odds and ends.
+                Crate = Loot("Crate", 1, 3,
+                    Entry(i.Coins, 3f, 1, 8), Entry(i.Scrap, 3f, 1, 3), Entry(i.Cloth, 3f, 1, 3),
+                    Entry(i.Bandage, 2f, 1, 2), Entry(i.Candlestick, 1f)),
+
+                // Better: valuables and armour.
+                Chest = Loot("Chest", 2, 4,
+                    Entry(i.Coins, 3f, 5, 15), Entry(i.Ring, 1f), Entry(i.Candlestick, 2f), Entry(i.Chalice, 1f),
+                    Entry(i.Bandage, 2f, 1, 3), Entry(i.Cap, 1f), Entry(i.Jerkin, 1f), Entry(i.Gloves, 1f),
+                    Entry(i.Trousers, 1f), Entry(i.Boots, 1f), Entry(i.Charm, 0.5f)),
+
+                // What a Hollow carried in life.
+                Hollow = Loot("Hollow", 1, 2,
+                    Entry(i.Coins, 3f, 1, 6), Entry(i.Scrap, 2f, 1, 2), Entry(i.Cloth, 2f, 1, 2),
+                    Entry(i.Bandage, 1f), Entry(i.Ring, 0.5f), Entry(i.Charm, 0.3f)),
+            };
+        }
+
+        private static LootEntry Entry(ItemDefinition item, float weight, int min = 1, int max = 1) =>
+            new LootEntry { item = item, weight = weight, minCount = min, maxCount = max };
+
+        private static LootTable Loot(string name, int minRolls, int maxRolls, params LootEntry[] entries)
+        {
+            string path = $"{LootFolder}/{name}.asset";
+            var table = AssetDatabase.LoadAssetAtPath<LootTable>(path);
+            if (table == null)
+            {
+                table = ScriptableObject.CreateInstance<LootTable>();
+                table.minRolls = minRolls;
+                table.maxRolls = maxRolls;
+                table.entries = entries;
+                AssetDatabase.CreateAsset(table, path);
+            }
+
+            return table;
+        }
+
+        private static void ConfigureContainer(LootContainer container, string displayName, LootTable loot, int width, int height)
+        {
+            var serialized = new SerializedObject(container);
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("lootTable").objectReferenceValue = loot;
+            serialized.FindProperty("width").intValue = width;
+            serialized.FindProperty("height").intValue = height;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void CreateContainer(string name, Transform parent, Vector3 min, Vector3 max, Material material, string displayName, LootTable loot, int width, int height)
+        {
+            GameObject box = Block(name, parent, min, max, material);
+            ConfigureContainer(box.AddComponent<LootContainer>(), displayName, loot, width, height);
+        }
+
+        /// <summary>Crates and chests around the level. Placed before the navigation bake: enemies walk around them.</summary>
+        private static void PlaceContainers(LevelMaterials m, LootTables loot)
+        {
+            Transform group = Group("Loot", GameObject.Find("Level").transform);
+            CreateContainer("Crate_StartRoom", group, new Vector3(-4.6f, 0f, 3.6f), new Vector3(-3.6f, 0.8f, 4.6f), m.Wood, "Crate", loot.Crate, 4, 3);
+            CreateContainer("Crate_HallEntrance", group, new Vector3(10.5f, 0f, 6f), new Vector3(11.6f, 0.8f, 7f), m.Wood, "Crate", loot.Crate, 4, 3);
+            CreateContainer("Crate_StairsTop", group, new Vector3(-11.6f, 2f, 16.4f), new Vector3(-10.6f, 2.8f, 17.4f), m.Wood, "Crate", loot.Crate, 4, 3);
+            CreateContainer("Chest_SideRoom", group, new Vector3(15.5f, 0f, 23.4f), new Vector3(16.7f, 0.7f, 24.2f), m.Metal, "Chest", loot.Chest, 6, 5);
+            CreateContainer("Chest_Arena", group, new Vector3(-7.6f, 0f, 47.6f), new Vector3(-6.4f, 0.7f, 48.6f), m.Metal, "Chest", loot.Chest, 6, 5);
+        }
+
+        /// <summary>Items lying around to pick up. Placed after the navigation bake, since they can be moved.</summary>
+        private static void PlaceLooseItems(LevelMaterials m, ItemSet items)
+        {
+            Transform group = GameObject.Find("Level/Loot").transform;
+            Loose(group, items.Club, 1, new Vector3(2.6f, 0.84f, 1.4f), 70f, m);
+            Loose(group, items.Bandage, 2, new Vector3(-2f, 0.04f, 2f), 20f, m);
+            Loose(group, items.Coins, 6, new Vector3(4f, 0.04f, 20f), 0f, m);
+            Loose(group, items.Jerkin, 1, new Vector3(14f, 0.04f, 26f), 10f, m);
+            Loose(group, items.Cap, 1, new Vector3(14f, 0.04f, 27.4f), -15f, m);
+        }
+
+        private static void Loose(Transform parent, ItemDefinition item, int count, Vector3 position, float yaw, LevelMaterials m)
+        {
+            WorldItem placed = WorldItem.Create(new ItemStack(item, count), position, Quaternion.Euler(0f, yaw, 0f), m.Feature);
+            placed.transform.SetParent(parent, true);
+        }
+
         // ---------------------------------------------------------------- Enemies
 
         /// <summary>A hunched greybox humanoid with a cleaver in its right hand.</summary>
-        private static GameObject BuildHollowPrefab(EnemyDefinition definition, LevelMaterials m)
+        private static GameObject BuildHollowPrefab(EnemyDefinition definition, LootTable loot, LevelMaterials m)
         {
             var root = new GameObject("Hollow");
 
@@ -357,6 +519,19 @@ namespace Deepfall.EditorTools
             Assign(controller, "health", health);
             Assign(controller, "eyes", eyes);
             Assign(controller, "body", capsule);
+
+            // Once dead it falls backwards; a low collider where the body lies lets it be searched.
+            var corpseObject = new GameObject("Corpse");
+            corpseObject.transform.SetParent(root.transform, false);
+            var corpse = corpseObject.AddComponent<BoxCollider>();
+            corpse.center = new Vector3(0f, 0.15f, -0.85f);
+            corpse.size = new Vector3(0.6f, 0.3f, 1.8f);
+            corpse.enabled = false;
+            Assign(controller, "corpse", corpse);
+
+            var drops = root.AddComponent<LootContainer>();
+            ConfigureContainer(drops, "Hollow", loot, 4, 3);
+            Assign(drops, "requireDead", health);
 
             var visuals = root.AddComponent<EnemyVisuals>();
             Assign(visuals, "controller", controller);
@@ -553,8 +728,15 @@ namespace Deepfall.EditorTools
             Assign(combat, "hitStop", hitStop);
             Assign(combat, "unarmed", unarmed);
 
+            // After combat, so blocking reduces a hit before armour does.
+            var inventory = root.AddComponent<PlayerInventory>();
+            Assign(inventory, "combat", combat);
+            Assign(inventory, "health", health);
+            Assign(inventory, "dropOrigin", cameraObject.transform);
+            Assign(inventory, "itemMaterial", materials.Feature);
+
             BuildViewmodel(cameraObject, combat, materials);
-            BuildHud(root.transform, health, stamina, interactor, input, combat);
+            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -600,7 +782,7 @@ namespace Deepfall.EditorTools
             return part;
         }
 
-        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat)
+        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory)
         {
             var hudObject = new GameObject("HUD", typeof(RectTransform));
             hudObject.transform.SetParent(parent, false);
@@ -623,9 +805,9 @@ namespace Deepfall.EditorTools
             damageFlash.rectTransform.offsetMin = Vector2.zero;
             damageFlash.rectTransform.offsetMax = Vector2.zero;
 
-            RectTransform healthFill = CreateBar(hud, "HealthBar", new Vector2(40f, 64f), new Color(0.62f, 0.1f, 0.08f), out _);
-            RectTransform staminaFill = CreateBar(hud, "StaminaBar", new Vector2(40f, 40f), new Color(0.78f, 0.66f, 0.3f), out Image staminaImage);
-            RectTransform guardFill = CreateBar(hud, "GuardBar", new Vector2(40f, 88f), new Color(0.55f, 0.65f, 0.75f), out Image guardImage);
+            RectTransform healthFill = CreateBar(hud, "HealthBar", new Vector2(40f, 66f), new Color(0.62f, 0.1f, 0.08f), font, out _, out Text healthText);
+            RectTransform staminaFill = CreateBar(hud, "StaminaBar", new Vector2(40f, 40f), new Color(0.78f, 0.66f, 0.3f), font, out Image staminaImage, out Text staminaText);
+            RectTransform guardFill = CreateBar(hud, "GuardBar", new Vector2(40f, 92f), new Color(0.55f, 0.65f, 0.75f), font, out Image guardImage, out Text guardText);
             GameObject guardBar = guardFill.parent.gameObject;
             guardBar.SetActive(false);
 
@@ -661,18 +843,27 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "guardBar", guardBar);
             Assign(playerHud, "guardFill", guardFill);
             Assign(playerHud, "guardFillGraphic", guardImage);
+            Assign(playerHud, "healthText", healthText);
+            Assign(playerHud, "staminaText", staminaText);
+            Assign(playerHud, "guardText", guardText);
             Assign(playerHud, "promptText", prompt);
             Assign(playerHud, "deathMessage", death.gameObject);
+
+            // Inventory screen: builds its own panels when the game starts.
+            var inventoryScreen = hudObject.AddComponent<InventoryScreen>();
+            Assign(inventoryScreen, "inventory", inventory);
+            Assign(inventoryScreen, "input", input);
+            Assign(inventoryScreen, "font", font);
         }
 
-        private static RectTransform CreateBar(RectTransform parent, string name, Vector2 position, Color fillColour, out Image fillImage)
+        private static RectTransform CreateBar(RectTransform parent, string name, Vector2 position, Color fillColour, Font font, out Image fillImage, out Text label)
         {
             Image background = CreateImage(parent, name, new Color(0f, 0f, 0f, 0.6f));
             RectTransform bg = background.rectTransform;
             bg.anchorMin = bg.anchorMax = Vector2.zero;
             bg.pivot = Vector2.zero;
             bg.anchoredPosition = position;
-            bg.sizeDelta = new Vector2(360f, 14f);
+            bg.sizeDelta = new Vector2(360f, 20f);
 
             fillImage = CreateImage(bg, "Fill", fillColour);
             RectTransform fill = fillImage.rectTransform;
@@ -680,6 +871,14 @@ namespace Deepfall.EditorTools
             fill.anchorMax = Vector2.one;
             fill.offsetMin = Vector2.zero;
             fill.offsetMax = Vector2.zero;
+
+            // The numbers, written over the bar (after the fill so they draw on top).
+            label = CreateText(bg, "Value", font, 14, new Color(0.95f, 0.92f, 0.85f));
+            label.alignment = TextAnchor.MiddleLeft;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(6f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-6f, 0f);
             return fill;
         }
 
@@ -849,18 +1048,8 @@ namespace Deepfall.EditorTools
         {
             Transform area = Group("CombatTest", GameObject.Find("Level").transform);
 
-            // Table in the start room with a club lying on it.
+            // Table in the start room; the club is placed on it with the other loose items.
             Block("Table", area, new Vector3(2f, 0f, 1f), new Vector3(3.2f, 0.8f, 1.8f), m.Wood);
-            var pickup = new GameObject("ClubPickup");
-            pickup.transform.SetParent(area, false);
-            pickup.transform.SetLocalPositionAndRotation(new Vector3(2.6f, 0.86f, 1.4f), Quaternion.Euler(0f, 70f, 0f));
-            var pickupCollider = pickup.AddComponent<BoxCollider>();
-            // Generous so the club is easy to target from standing height.
-            pickupCollider.center = new Vector3(0f, 0.04f, 0.35f);
-            pickupCollider.size = new Vector3(0.22f, 0.2f, 0.95f);
-            ViewPart("Handle", pickup.transform, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
-            ViewPart("Head", pickup.transform, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
-            Assign(pickup.AddComponent<WeaponPickup>(), "weapon", club);
 
             // Dummies face the hall entrance.
             CreateDummy("TrainingDummy_West", area, new Vector3(-3f, 0f, 15f), m);

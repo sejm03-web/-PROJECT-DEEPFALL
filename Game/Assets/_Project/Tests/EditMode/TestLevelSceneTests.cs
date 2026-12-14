@@ -37,27 +37,12 @@ namespace Deepfall.Tests
             foreach (MonoBehaviour component in Components())
             {
                 Assert.That(component, Is.Not.Null, "Scene contains a missing script.");
-
-                string ns = component.GetType().Namespace;
-                if (ns == null || !ns.StartsWith("Deepfall"))
-                {
-                    continue;
-                }
-
-                var serialized = new SerializedObject(component);
-                SerializedProperty property = serialized.GetIterator();
-                while (property.NextVisible(true))
-                {
-                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
-                    {
-                        Assert.That(property.objectReferenceValue, Is.Not.Null,
-                            $"{component.GetType().Name}.{property.propertyPath} on '{component.name}' is not assigned.");
-                    }
-                }
+                ReferenceChecks.AssertAssigned(component, "test level");
             }
         }
 
-        [TestCase("WeaponPickup", 1)]
+        [TestCase("WorldItem", 5)]
+        [TestCase("LootContainer", 6)]
         [TestCase("TrainingDummy", 2)]
         [TestCase("SparringPost", 1)]
         [TestCase("Door", 2)]
@@ -111,14 +96,7 @@ namespace Deepfall.Tests
         public void ClubCanBeTargetedFromStandingHeight([ValueSource(nameof(StandingViewpoints))] Vector3 eye)
         {
             Physics.SyncTransforms();
-            Deepfall.Combat.WeaponPickup pickup = null;
-            foreach (MonoBehaviour component in Components())
-            {
-                if (component is Deepfall.Combat.WeaponPickup found)
-                {
-                    pickup = found;
-                }
-            }
+            Deepfall.Items.WorldItem pickup = FindClub();
 
             Assume.That(pickup, Is.Not.Null);
             Vector3 target = pickup.GetComponent<Collider>().bounds.center;
@@ -145,15 +123,11 @@ namespace Deepfall.Tests
         [Test]
         public void ClubCanBeTargetedThroughThePlayersCamera([ValueSource(nameof(PlayerStandingSpots))] Vector3 feet)
         {
-            Deepfall.Combat.WeaponPickup pickup = null;
+            Deepfall.Items.WorldItem pickup = FindClub();
             Deepfall.Interaction.PlayerInteractor interactor = null;
             foreach (MonoBehaviour component in Components())
             {
-                if (component is Deepfall.Combat.WeaponPickup foundPickup)
-                {
-                    pickup = foundPickup;
-                }
-                else if (component is Deepfall.Interaction.PlayerInteractor foundInteractor)
+                if (component is Deepfall.Interaction.PlayerInteractor foundInteractor)
                 {
                     interactor = foundInteractor;
                 }
@@ -187,6 +161,19 @@ namespace Deepfall.Tests
                 player.position = originalPosition;
                 Physics.SyncTransforms();
             }
+        }
+
+        private Deepfall.Items.WorldItem FindClub()
+        {
+            foreach (MonoBehaviour component in Components())
+            {
+                if (component is Deepfall.Items.WorldItem item && item.Stack.Definition.displayName == "Club")
+                {
+                    return item;
+                }
+            }
+
+            return null;
         }
 
         private IEnumerable<MonoBehaviour> Components()

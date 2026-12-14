@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+
+namespace Deepfall.Items
+{
+    /// <summary>An item placed in a grid: its top-left cell and whether it is turned sideways.</summary>
+    public sealed class GridItem
+    {
+        internal GridItem(ItemStack stack, int x, int y, bool rotated)
+        {
+            Stack = stack;
+            X = x;
+            Y = y;
+            Rotated = rotated;
+        }
+
+        public ItemStack Stack { get; }
+        public int X { get; internal set; }
+        public int Y { get; internal set; }
+        public bool Rotated { get; internal set; }
+        public int Width => Rotated ? Stack.Definition.height : Stack.Definition.width;
+        public int Height => Rotated ? Stack.Definition.width : Stack.Definition.height;
+
+        public bool Covers(int x, int y) => x >= X && x < X + Width && y >= Y && y < Y + Height;
+    }
+
+    /// <summary>
+    /// A grid inventory (backpack, chest, corpse) where items take up as many cells as their size.
+    /// Cell (0, 0) is the top-left. Free of Unity components so the rules can be unit tested.
+    /// </summary>
+    public sealed class InventoryGrid
+    {
+        private readonly List<GridItem> _items = new List<GridItem>();
+
+        public InventoryGrid(int width, int height)
+        {
+            if (width < 1 || height < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width), "A grid needs at least one cell.");
+            }
+
+            Width = width;
+            Height = height;
+        }
+
+        public int Width { get; }
+        public int Height { get; }
+        public IReadOnlyList<GridItem> Items => _items;
+
+        public int TotalValue
+        {
+            get
+            {
+                int total = 0;
+                foreach (GridItem item in _items)
+                {
+                    total += item.Stack.TotalValue;
+                }
+
+                return total;
+            }
+        }
+
+        public event Action Changed;
+
+        public GridItem GetItemAt(int x, int y)
+        {
+            foreach (GridItem item in _items)
+            {
+                if (item.Covers(x, y))
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>True if an item of this size fits with its top-left at (x, y). <paramref name="ignore"/> is treated as not there (for moves).</summary>
+        public bool CanPlace(ItemDefinition definition, int x, int y, bool rotated, GridItem ignore = null)
+        {
+            int width = rotated ? definition.height : definition.width;
+            int height = rotated ? definition.width : definition.height;
+            if (x < 0 || y < 0 || x + width > Width || y + height > Height)
+            {
+                return false;
+            }
+
+            foreach (GridItem item in _items)
+            {
+                if (item == ignore)
+                {
+                    continue;
+                }
+
+                bool overlaps = x < item.X + item.Width && item.X < x + width &&
+                                y < item.Y + item.Height && item.Y < y + height;
+                if (overlaps)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Places a stack at a position. Returns null if it doesn't fit there.</summary>
+        public GridItem Place(ItemStack stack, int x, int y, bool rotated)
+        {
+            if (stack == null || stack.Count <= 0 || !CanPlace(stack.Definition, x, y, rotated))
+            {
+                return null;
+            }
+
+            var item = new GridItem(stack, x, y, rotated);
+            _items.Add(item);
+            Changed?.Invoke();
+            return item;
+        }
+
+        /// <summary>Moves an item already in this grid. Returns false (and leaves it) if it doesn't fit there.</summary>
+        public bool Move(GridItem item, int x, int y, bool rotated)
+        {
+            if (!_items.Contains(item) || !CanPlace(item.Stack.Definition, x, y, rotated, item))
+            {
+                return false;
+            }
+
+            item.X = x;
+            item.Y = y;
+            item.Rotated = rotated;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool Remove(GridItem item)
+        {
+            if (!_items.Remove(item))
+            {
+                return false;
+            }
+
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Finds the first free position for an item, scanning row by row, upright first then sideways.</summary>
+        public bool TryFindSpace(ItemDefinition definition, out int x, out int y, out bool rotated)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                rotated = pass == 1;
+                if (rotated && definition.width == definition.height)
+                {
+                    break;
+                }
+
+                for (y = 0; y < Height; y++)
+                {
+                    for (x = 0; x < Width; x++)
+                    {
+                        if (CanPlace(definition, x, y, rotated))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            x = y = 0;
+            rotated = false;
+            return false;
+        }
+
+        /// <summary>
+        /// Adds a stack wherever it fits: topping up matching stacks first, then into free space.
+        /// The stack's count is reduced by however many were added. Returns true if all of it went in.
+        /// </summary>
+        public bool TryAdd(ItemStack stack)
+        {
+            if (stack == null || stack.Count <= 0)
+            {
+                return true;
+            }
+
+            bool changed = false;
+            foreach (GridItem item in _items)
+            {
+                if (item.Stack.TakeFrom(stack) > 0)
+                {
+                    changed = true;
+                }
+
+                if (stack.Count == 0)
+                {
+                    break;
+                }
+            }
+
+            if (stack.Count > 0 && TryFindSpace(stack.Definition, out int x, out int y, out bool rotated))
+            {
+                _items.Add(new GridItem(new ItemStack(stack.Definition, stack.Count), x, y, rotated));
+                stack.Count = 0;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                Changed?.Invoke();
+            }
+
+            return stack.Count == 0;
+        }
+
+        /// <summary>
+        /// Adds several stacks, biggest items first so small ones don't block the space big ones need.
+        /// Returns true if everything fitted.
+        /// </summary>
+        public bool TryAddAll(IEnumerable<ItemStack> stacks)
+        {
+            var ordered = new List<ItemStack>(stacks);
+            ordered.Sort((a, b) => (b.Definition.width * b.Definition.height).CompareTo(a.Definition.width * a.Definition.height));
+            bool all = true;
+            foreach (ItemStack stack in ordered)
+            {
+                all &= TryAdd(stack);
+            }
+
+            return all;
+        }
+
+        /// <summary>Total number of a kind of item in this grid.</summary>
+        public int CountOf(ItemDefinition definition)
+        {
+            int total = 0;
+            foreach (GridItem item in _items)
+            {
+                if (item.Stack.Definition == definition)
+                {
+                    total += item.Stack.Count;
+                }
+            }
+
+            return total;
+        }
+
+        /// <summary>Call after changing a stack's count directly (e.g. using one item).</summary>
+        public void NotifyChanged()
+        {
+            _items.RemoveAll(item => item.Stack.Count <= 0);
+            Changed?.Invoke();
+        }
+
+        public void Clear()
+        {
+            _items.Clear();
+            Changed?.Invoke();
+        }
+    }
+}

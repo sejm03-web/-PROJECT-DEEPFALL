@@ -1,0 +1,219 @@
+using System;
+using Deepfall.Combat;
+using Deepfall.Core;
+using UnityEngine;
+
+namespace Deepfall.Items
+{
+    /// <summary>
+    /// The player's backpack and equipment. Keeps the held weapon in step with combat, lets worn
+    /// armour absorb part of each attack, uses consumables, drops items into the world and keeps
+    /// track of which container is open.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PlayerInventory : MonoBehaviour, IDamageFilter
+    {
+        [SerializeField] private PlayerCombat combat;
+        [SerializeField] private Health health;
+        [Tooltip("Dropped items appear in front of this (the camera).")]
+        [SerializeField] private Transform dropOrigin;
+        [Tooltip("Material for the placeholder shapes of dropped items.")]
+        [SerializeField] private Material itemMaterial;
+        [SerializeField, Range(1, 12)] private int backpackWidth = 8;
+        [SerializeField, Range(1, 12)] private int backpackHeight = 6;
+        [Tooltip("An open container closes when you move further than this from it.")]
+        [SerializeField, Min(1f)] private float containerReach = 3f;
+
+        private InventoryGrid _backpack;
+        private Equipment _equipment;
+
+        public InventoryGrid Backpack => _backpack ??= new InventoryGrid(backpackWidth, backpackHeight);
+
+        public Equipment Equipment
+        {
+            get
+            {
+                if (_equipment == null)
+                {
+                    _equipment = new Equipment();
+                    _equipment.Changed += OnEquipmentChanged;
+                }
+
+                return _equipment;
+            }
+        }
+
+        public LootContainer OpenContainerTarget { get; private set; }
+
+        /// <summary>Raised when a container is opened: the inventory screen shows it beside the backpack.</summary>
+        public event Action<LootContainer> ContainerOpened;
+        public event Action ContainerClosed;
+
+        private void Update()
+        {
+            if (OpenContainerTarget == null)
+            {
+                return;
+            }
+
+            bool gone = !OpenContainerTarget || !OpenContainerTarget.isActiveAndEnabled;
+            if (gone || Vector3.Distance(transform.position, OpenContainerTarget.transform.position) > containerReach)
+            {
+                CloseContainer();
+            }
+        }
+
+        // ------------------------------------------------------------ Containers
+
+        public void OpenContainer(LootContainer container)
+        {
+            OpenContainerTarget = container;
+            ContainerOpened?.Invoke(container);
+        }
+
+        public void CloseContainer()
+        {
+            if (OpenContainerTarget == null)
+            {
+                return;
+            }
+
+            OpenContainerTarget = null;
+            ContainerClosed?.Invoke();
+        }
+
+        // ------------------------------------------------------------ Picking up and dropping
+
+        /// <summary>True if all of the stack would fit in the backpack.</summary>
+        public bool HasRoomFor(ItemStack stack)
+        {
+            int room = 0;
+            foreach (GridItem item in Backpack.Items)
+            {
+                if (item.Stack.CanStackWith(stack))
+                {
+                    room += item.Stack.SpaceLeft;
+                }
+            }
+
+            return room >= stack.Count || Backpack.TryFindSpace(stack.Definition, out _, out _, out _);
+        }
+
+        /// <summary>Puts as much of the stack as fits into the backpack. Returns true if any of it went in.</summary>
+        public bool TryPickUp(ItemStack stack)
+        {
+            int before = stack.Count;
+            Backpack.TryAdd(stack);
+            return stack.Count < before;
+        }
+
+        /// <summary>Drops a stack into the world in front of the player.</summary>
+        public WorldItem Drop(ItemStack stack)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(dropOrigin.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < 0.01f)
+            {
+                forward = transform.forward;
+            }
+
+            Vector3 position = dropOrigin.position + forward * 0.6f - Vector3.up * 0.3f;
+            WorldItem dropped = WorldItem.Create(stack, position, Quaternion.LookRotation(forward), itemMaterial);
+            dropped.GetComponent<Rigidbody>().linearVelocity = forward * 1.5f;
+            return dropped;
+        }
+
+        // ------------------------------------------------------------ Using and equipping
+
+        /// <summary>
+        /// Right-click action for an item in a grid: consumables are used, equipment is put on.
+        /// Returns false if the item has no use (or using it would do nothing, like healing at full health).
+        /// </summary>
+        public bool Use(GridItem item, InventoryGrid from)
+        {
+            ItemDefinition definition = item.Stack.Definition;
+
+            if (definition.IsUsable)
+            {
+                if (health.Model.Current >= health.Model.Max)
+                {
+                    return false;
+                }
+
+                health.Heal(definition.healAmount);
+                item.Stack.Count--;
+                from.NotifyChanged();
+                return true;
+            }
+
+            if (definition.IsEquippable)
+            {
+                EquipFromGrid(item, from);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Equips an item from a grid. Whatever was in that slot goes back where the item was, or anywhere it fits.</summary>
+        public void EquipFromGrid(GridItem item, InventoryGrid from)
+        {
+            EquipSlot slot = item.Stack.Definition.equipSlot;
+            int x = item.X;
+            int y = item.Y;
+            from.Remove(item);
+            ItemStack previous = Equipment.Equip(item.Stack, slot);
+            if (previous != null)
+            {
+                StoreOrDrop(previous, from, x, y);
+            }
+        }
+
+        /// <summary>Takes off whatever is in a slot and puts it in the backpack (or drops it if there's no room).</summary>
+        public void UnequipToBackpack(EquipSlot slot)
+        {
+            ItemStack stack = Equipment.Unequip(slot);
+            if (stack != null)
+            {
+                StoreOrDrop(stack, Backpack, -1, -1);
+            }
+        }
+
+        /// <summary>Puts a stack at a preferred spot in a grid if it fits there, otherwise anywhere in it, otherwise in the backpack, otherwise drops it.</summary>
+        public void StoreOrDrop(ItemStack stack, InventoryGrid grid, int x, int y)
+        {
+            if (x >= 0 && (grid.Place(stack, x, y, false) != null || grid.Place(stack, x, y, true) != null))
+            {
+                return;
+            }
+
+            if (grid.TryAdd(stack) || (grid != Backpack && Backpack.TryAdd(stack)))
+            {
+                return;
+            }
+
+            Drop(stack);
+        }
+
+        private void OnEquipmentChanged(EquipSlot slot)
+        {
+            if (slot == EquipSlot.Weapon)
+            {
+                ItemStack held = Equipment.Get(EquipSlot.Weapon);
+                combat.Equip(held != null ? held.Definition.weapon : null);
+            }
+        }
+
+        // ------------------------------------------------------------ Armour
+
+        void IDamageFilter.Filter(ref DamageInfo info)
+        {
+            // Armour helps against attacks, not hazards like the damage floor.
+            if (info.Source == null || info.Amount <= 0f)
+            {
+                return;
+            }
+
+            info.Amount *= 1f - Equipment.TotalProtection;
+        }
+    }
+}

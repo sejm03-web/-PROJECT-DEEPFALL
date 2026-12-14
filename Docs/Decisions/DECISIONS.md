@@ -13,6 +13,16 @@ Record of design and technical decisions. Newest first. Add an entry whenever a 
 
 ## Decisions
 
+### 2026-12-14: Items, grid inventory and equipment
+- Decision: Items are data assets (category from GDD section 11, grid size, stack size, sell value, and optional weapon, armour or healing stats). The backpack is an 8 by 6 grid where items take up their size and can be rotated; grid space is the carrying limit for now (no weight). Equipment has a weapon slot and the six armour slots from GDD section 6. Armour absorbs a fraction of damage from attacks (not hazards), capped at 60%. The inventory screen is built in code with placeholder visuals, and the game keeps running while it is open: you can walk but not look, fight or interact.
+- Reason: GDD sections 6, 11 and 18. Keeping the rules (grid, equipment, loot tables) free of Unity code makes them easy to test and later to save and sync.
+- Alternatives considered: Slot-based inventory (no spatial decisions); weight limits (more to tune, little extra decision-making yet); pausing the game in menus (removes the risk of looting).
+
+### 2026-12-14: Loot containers, loot tables and enemy drops
+- Decision: Crates, chests and dead enemies are containers with their own grid, filled from a weighted loot table the first time they are opened. Enemy drops were brought forward from step 7 because they reuse the container code. The temporary weapon pickup is replaced by items lying in the world.
+- Reason: GDD section 18 (loot containers, enemy loot drops); makes fighting worth the risk. Loot tables are where the danger level will later push towards better loot.
+- Alternatives considered: Enemies dropping loose items on the floor; searching taking time (polish for later).
+
 ### 2026-12-14: First enemy (the Hollow) and how enemies are built
 - Decision: The first enemy type is the Hollow, a slow undead shambler with a cleaver: an overhead chop with a long, glowing wind-up and a quicker swipe. Enemy types are data (`EnemyDefinition`: health, poise, speeds, senses, attacks), with shared behaviour code. Enemy swings use the same swing tracing and damage pipeline as the player's, so blocking, guard breaks and walls work identically. Enemies don't damage each other.
 - Reason: GDD section 7: difficulty from behaviour and readable attacks rather than inflated health; new enemy types should be cheap to add. A contrasting ranged human enemy is planned for the second type.

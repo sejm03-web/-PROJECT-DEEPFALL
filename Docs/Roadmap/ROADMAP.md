@@ -14,10 +14,10 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 - [ ] One throwable
 - [ ] Two enemy types
 - [x] Basic health and stamina
-- [ ] Loot containers
-- [ ] Enemy loot drops
-- [ ] Basic inventory
-- [ ] Equipment management
+- [x] Loot containers
+- [x] Enemy loot drops
+- [x] Basic inventory
+- [x] Equipment management
 - [ ] Five to eight modular dungeon rooms
 - [ ] A simple extraction point
 - [ ] Death and restart functionality
@@ -31,10 +31,10 @@ Each step leaves the project playable.
 3. Combat core, in two parts:
    - A. Player combat: fists and a club, light and heavy attacks, traced swings, blocking, stamina costs, hit feel, weapon pickup, training dummies and a sparring post. **Done** (`Tests/M1-03A_Combat_Checklist.md`).
    - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Built; awaiting playtest** (`Tests/M1-03B_Enemy_Checklist.md`).
-4. Items: data-driven item definitions, loot containers, grid inventory, equipment slots.
+4. Items: data-driven item definitions, loot containers and loot tables, grid inventory and inventory screen, equipment slots with armour, consumables, Hollow drops (brought forward from step 7). **Done** (`Tests/M1-04_Items_Checklist.md`).
 5. Dungeon: five to eight greybox rooms assembled by a simple generator with a guaranteed route.
 6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load.
-7. Fill out: flintlock with deliberate reload, one throwable, second enemy type, enemy loot drops.
+7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops).
 
 ### Minimal hub (proposed addition to the section 18 scope)
 

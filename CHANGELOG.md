@@ -29,6 +29,19 @@ All notable changes to PROJECT: DEEPFALL are recorded here.
 - Arena north of the hall with a Hollow guarding it, and a lever in the hall that summons up to three more.
 - EditMode tests for swing tracing, poise, enemy senses, attack choice and reach, and enemy navigation in the test level.
 - Enemy test checklist in `Tests/`.
+- Items as data: name, category, grid size, stack size, value, and weapon, armour or healing stats. Fourteen starter items (club, bandage, valuables, crafting materials, six armour pieces).
+- Grid inventory: an 8 by 6 backpack where items take up their size, can be rotated and stack.
+- Equipment slots (weapon, head, chest, hands, legs, boots, accessory); worn armour absorbs part of each attack.
+- Inventory screen (Tab or I): drag and drop, rotate, equip, use, drop on the floor, and take from containers. You can still walk while it is open.
+- Loot containers (crates and chests) filled from weighted loot tables when first opened; dead Hollows can be searched.
+- Items lying in the level to pick up; dropped items fall to the floor.
+- EditMode tests for the inventory grid, equipment, loot tables, and that rolled loot always fits its container.
+- Items test checklist in `Tests/`.
+- HUD: health, stamina and guard bars show their values (for example "Health 76 / 100", "Guard 65%").
+
+### Changed
+- The club is now an item that is picked up into the backpack and equipped, replacing the temporary weapon pickup.
 
 ### Fixed
+- Container loot could occasionally fail to fit (and be lost): items are now packed biggest first, and chests are 6 by 5.
 - Objects below eye level (such as the club on the table) could only be targeted while crouching, because the interaction check hit the player's own body.

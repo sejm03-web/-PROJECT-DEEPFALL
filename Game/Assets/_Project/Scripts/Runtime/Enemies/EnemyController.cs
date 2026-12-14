@@ -39,6 +39,9 @@ namespace Deepfall.Enemies
         [SerializeField] private Transform eyes;
         [Tooltip("The collider that gets hit. Switched off on death so the body doesn't block.")]
         [SerializeField] private Collider body;
+        [Tooltip("Optional: a low collider switched on at death, so the body can be searched.")]
+        [Optional]
+        [SerializeField] private Collider corpse;
 
         private const float ChaseStoppingDistance = 1.1f;
         private const float AttackFacingAngle = 35f;
@@ -421,6 +424,10 @@ namespace Deepfall.Enemies
 
             agent.enabled = false;
             body.enabled = false;
+            if (corpse != null)
+            {
+                corpse.enabled = true;
+            }
         }
 
         // ------------------------------------------------------------ Movement helpers

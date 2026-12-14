@@ -1,0 +1,850 @@
+using System.Collections.Generic;
+using System.Text;
+using Deepfall.Items;
+using Deepfall.Player;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Deepfall.UI
+{
+    /// <summary>
+    /// The inventory screen (Tab): backpack grid, equipment slots and, when searching something,
+    /// the container's grid. Drag items to move them (R rotates while dragging), drop them on a
+    /// slot to equip, or outside the panels to drop them on the floor. Right-click uses or equips,
+    /// takes from a container, or takes off equipment. The game keeps running while it's open.
+    /// Placeholder visuals built in code; real art later.
+    /// </summary>
+    public sealed class InventoryScreen : MonoBehaviour
+    {
+        private const float Cell = 60f;
+        private const float SlotSize = 100f;
+
+        [SerializeField] private PlayerInventory inventory;
+        [SerializeField] private PlayerInputHandler input;
+        [SerializeField] private Font font;
+
+        private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
+        private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
+        private static readonly Color InvalidColour = new Color(0.9f, 0.2f, 0.2f, 0.5f);
+
+        private RectTransform _root;
+        private GridView _backpackView;
+        private GridView _containerView;
+        private Text _containerTitle;
+        private Text _valueText;
+        private Text _tooltip;
+        private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
+
+        private Drag _drag;
+        private RectTransform _ghost;
+        private Image _ghostImage;
+        private Text _ghostLabel;
+        private int _openedFrame = -1;
+
+        public bool IsOpen { get; private set; }
+
+        private void Awake()
+        {
+            BuildLayout();
+            _root.gameObject.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            inventory.ContainerOpened += OnContainerOpened;
+            inventory.ContainerClosed += OnContainerClosed;
+            inventory.Equipment.Changed += OnEquipmentChanged;
+        }
+
+        private void OnDisable()
+        {
+            inventory.ContainerOpened -= OnContainerOpened;
+            inventory.ContainerClosed -= OnContainerClosed;
+            inventory.Equipment.Changed -= OnEquipmentChanged;
+        }
+
+        private void Update()
+        {
+            if (!input.ControlsEnabled)
+            {
+                if (IsOpen)
+                {
+                    Close();
+                }
+
+                return;
+            }
+
+            if (input.InventoryPressed)
+            {
+                if (IsOpen)
+                {
+                    Close();
+                }
+                else
+                {
+                    Open();
+                }
+
+                return;
+            }
+
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            if (escape || (input.InteractPressedInMenu && Time.frameCount != _openedFrame))
+            {
+                Close();
+                return;
+            }
+
+            HandleMouse(keyboard);
+            Refresh();
+        }
+
+        // ------------------------------------------------------------ Opening and closing
+
+        public void Open()
+        {
+            IsOpen = true;
+            _openedFrame = Time.frameCount;
+            _root.gameObject.SetActive(true);
+            input.MenuOpen = true;
+            ShowContainer(inventory.OpenContainerTarget);
+            _backpackView.MarkDirty();
+            Refresh();
+        }
+
+        public void Close()
+        {
+            CancelDrag();
+            IsOpen = false;
+            _root.gameObject.SetActive(false);
+            input.MenuOpen = false;
+            inventory.CloseContainer();
+        }
+
+        private void OnContainerOpened(LootContainer container)
+        {
+            if (!IsOpen)
+            {
+                Open();
+            }
+            else
+            {
+                ShowContainer(container);
+            }
+        }
+
+        private void OnContainerClosed()
+        {
+            if (_drag != null && _drag.SourceGrid == _containerView.Grid)
+            {
+                CancelDrag();
+            }
+
+            ShowContainer(null);
+        }
+
+        private void ShowContainer(LootContainer container)
+        {
+            _containerView.SetGrid(container != null ? container.Contents : null);
+            _containerTitle.text = container != null ? container.DisplayName : string.Empty;
+        }
+
+        private void OnEquipmentChanged(EquipSlot slot)
+        {
+            if (_slots.TryGetValue(slot, out SlotView view))
+            {
+                view.Dirty = true;
+            }
+        }
+
+        // ------------------------------------------------------------ Mouse
+
+        private void HandleMouse(Keyboard keyboard)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null)
+            {
+                return;
+            }
+
+            Vector2 pointer = mouse.position.ReadValue();
+
+            if (_drag != null)
+            {
+                if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+                {
+                    _drag.Rotated = !_drag.Rotated;
+                    _drag.GrabX = _drag.GrabY = 0;
+                }
+
+                UpdateGhost(pointer);
+                if (mouse.leftButton.wasReleasedThisFrame)
+                {
+                    EndDrag(pointer);
+                }
+
+                return;
+            }
+
+            UpdateTooltip(pointer);
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                BeginDrag(pointer);
+            }
+            else if (mouse.rightButton.wasPressedThisFrame)
+            {
+                QuickAction(pointer);
+            }
+        }
+
+        private void BeginDrag(Vector2 pointer)
+        {
+            foreach (GridView view in GridViews())
+            {
+                if (view.TryGetCell(pointer, out int x, out int y))
+                {
+                    GridItem item = view.Grid.GetItemAt(x, y);
+                    if (item == null)
+                    {
+                        return;
+                    }
+
+                    _drag = new Drag
+                    {
+                        Stack = item.Stack,
+                        SourceGrid = view.Grid,
+                        SourceX = item.X,
+                        SourceY = item.Y,
+                        SourceRotated = item.Rotated,
+                        Rotated = item.Rotated,
+                        GrabX = x - item.X,
+                        GrabY = y - item.Y,
+                    };
+                    view.Grid.Remove(item);
+                    ShowGhost(true);
+                    return;
+                }
+            }
+
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                ItemStack stack = inventory.Equipment.Get(pair.Key);
+                if (stack != null && pair.Value.Contains(pointer))
+                {
+                    _drag = new Drag { Stack = stack, SourceSlot = pair.Key };
+                    inventory.Equipment.Unequip(pair.Key);
+                    ShowGhost(true);
+                    return;
+                }
+            }
+        }
+
+        private void EndDrag(Vector2 pointer)
+        {
+            Drag drag = _drag;
+            _drag = null;
+            ShowGhost(false);
+
+            // Onto a grid: stack onto a matching item, or place if there's room.
+            foreach (GridView view in GridViews())
+            {
+                if (!view.TryGetCell(pointer, out int x, out int y))
+                {
+                    continue;
+                }
+
+                GridItem under = view.Grid.GetItemAt(x, y);
+                if (under != null && under.Stack.CanStackWith(drag.Stack))
+                {
+                    under.Stack.TakeFrom(drag.Stack);
+                    view.Grid.NotifyChanged();
+                    if (drag.Stack.Count > 0)
+                    {
+                        Return(drag);
+                    }
+
+                    return;
+                }
+
+                if (view.Grid.Place(drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated) == null)
+                {
+                    Return(drag);
+                }
+
+                return;
+            }
+
+            // Onto an equipment slot.
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                if (!pair.Value.Contains(pointer))
+                {
+                    continue;
+                }
+
+                if (!Equipment.Fits(drag.Stack.Definition, pair.Key))
+                {
+                    Return(drag);
+                    return;
+                }
+
+                ItemStack previous = inventory.Equipment.Equip(drag.Stack, pair.Key);
+                if (previous != null)
+                {
+                    InventoryGrid back = drag.SourceGrid ?? inventory.Backpack;
+                    inventory.StoreOrDrop(previous, back, drag.SourceGrid != null ? drag.SourceX : -1, drag.SourceY);
+                }
+
+                return;
+            }
+
+            // Onto a panel but nowhere valid: put it back. Outside every panel: drop it on the floor.
+            if (OverAnyPanel(pointer))
+            {
+                Return(drag);
+            }
+            else
+            {
+                inventory.Drop(drag.Stack);
+            }
+        }
+
+        private void CancelDrag()
+        {
+            if (_drag == null)
+            {
+                return;
+            }
+
+            Drag drag = _drag;
+            _drag = null;
+            ShowGhost(false);
+            Return(drag);
+        }
+
+        /// <summary>Puts a dragged item back where it came from.</summary>
+        private void Return(Drag drag)
+        {
+            if (drag.SourceSlot != EquipSlot.None)
+            {
+                if (inventory.Equipment.Get(drag.SourceSlot) == null)
+                {
+                    inventory.Equipment.Equip(drag.Stack, drag.SourceSlot);
+                }
+                else
+                {
+                    inventory.StoreOrDrop(drag.Stack, inventory.Backpack, -1, -1);
+                }
+
+                return;
+            }
+
+            if (drag.SourceGrid.Place(drag.Stack, drag.SourceX, drag.SourceY, drag.SourceRotated) == null)
+            {
+                inventory.StoreOrDrop(drag.Stack, drag.SourceGrid, -1, -1);
+            }
+        }
+
+        private void QuickAction(Vector2 pointer)
+        {
+            if (_backpackView.TryGetCell(pointer, out int x, out int y))
+            {
+                GridItem item = _backpackView.Grid.GetItemAt(x, y);
+                if (item == null || inventory.Use(item, _backpackView.Grid))
+                {
+                    return;
+                }
+
+                // Nothing to use: move it into the open container instead, if there is one.
+                InventoryGrid container = _containerView.Grid;
+                if (container != null && container.TryFindSpace(item.Stack.Definition, out int cx, out int cy, out bool rotated))
+                {
+                    _backpackView.Grid.Remove(item);
+                    container.Place(item.Stack, cx, cy, rotated);
+                }
+
+                return;
+            }
+
+            if (_containerView.TryGetCell(pointer, out x, out y))
+            {
+                GridItem item = _containerView.Grid.GetItemAt(x, y);
+                if (item != null)
+                {
+                    // Take it: whatever fits goes into the backpack.
+                    _backpackView.Grid.TryAdd(item.Stack);
+                    _containerView.Grid.NotifyChanged();
+                }
+
+                return;
+            }
+
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                if (pair.Value.Contains(pointer))
+                {
+                    inventory.UnequipToBackpack(pair.Key);
+                    return;
+                }
+            }
+        }
+
+        private IEnumerable<GridView> GridViews()
+        {
+            yield return _backpackView;
+            if (_containerView.Grid != null)
+            {
+                yield return _containerView;
+            }
+        }
+
+        private bool OverAnyPanel(Vector2 pointer)
+        {
+            foreach (GridView view in GridViews())
+            {
+                if (RectTransformUtility.RectangleContainsScreenPoint(view.Panel, pointer))
+                {
+                    return true;
+                }
+            }
+
+            foreach (SlotView slot in _slots.Values)
+            {
+                if (RectTransformUtility.RectangleContainsScreenPoint(slot.Panel, pointer))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // ------------------------------------------------------------ Drawing
+
+        private void Refresh()
+        {
+            _backpackView.Refresh(font);
+            _containerView.Refresh(font);
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                pair.Value.Refresh(inventory.Equipment.Get(pair.Key));
+            }
+
+            float protection = inventory.Equipment.TotalProtection;
+            _valueText.text = $"Carrying {inventory.Backpack.TotalValue} silver of loot    Armour {Mathf.RoundToInt(protection * 100f)}%";
+        }
+
+        private void ShowGhost(bool show)
+        {
+            _ghost.gameObject.SetActive(show);
+            if (show)
+            {
+                _ghost.SetAsLastSibling();
+                _ghostLabel.text = Label(_drag.Stack);
+                _tooltip.text = string.Empty;
+            }
+        }
+
+        private void UpdateGhost(Vector2 pointer)
+        {
+            ItemDefinition definition = _drag.Stack.Definition;
+            int width = _drag.Rotated ? definition.height : definition.width;
+            int height = _drag.Rotated ? definition.width : definition.height;
+            _ghost.sizeDelta = new Vector2(width * Cell - 4f, height * Cell - 4f);
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer, null, out Vector2 local);
+            _ghost.anchoredPosition = local - new Vector2((_drag.GrabX + 0.5f) * Cell, -(_drag.GrabY + 0.5f) * Cell);
+
+            Color colour = definition.colour;
+            foreach (GridView view in GridViews())
+            {
+                if (view.TryGetCell(pointer, out int x, out int y))
+                {
+                    GridItem under = view.Grid.GetItemAt(x, y);
+                    bool valid = (under != null && under.Stack.CanStackWith(_drag.Stack)) ||
+                                 view.Grid.CanPlace(definition, x - _drag.GrabX, y - _drag.GrabY, _drag.Rotated);
+                    colour = Color.Lerp(colour, valid ? ValidColour : InvalidColour, 0.5f);
+                }
+            }
+
+            colour.a = 0.85f;
+            _ghostImage.color = colour;
+        }
+
+        private void UpdateTooltip(Vector2 pointer)
+        {
+            ItemStack stack = null;
+            foreach (GridView view in GridViews())
+            {
+                if (view.TryGetCell(pointer, out int x, out int y))
+                {
+                    stack = view.Grid.GetItemAt(x, y)?.Stack;
+                }
+            }
+
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                if (pair.Value.Contains(pointer))
+                {
+                    stack = inventory.Equipment.Get(pair.Key);
+                }
+            }
+
+            _tooltip.text = stack != null ? Describe(stack) : string.Empty;
+        }
+
+        private static string Describe(ItemStack stack)
+        {
+            ItemDefinition d = stack.Definition;
+            var text = new StringBuilder();
+            text.Append($"<b>{stack}</b>    <color=#a89f8c>{Category(d.category)} · {d.width}×{d.height} · {d.value} silver each</color>\n");
+            if (d.weapon != null)
+            {
+                text.Append($"Light {d.weapon.light.damage:0} · Heavy {d.weapon.heavy.damage:0} damage.  ");
+            }
+
+            if (d.protection > 0f)
+            {
+                text.Append($"Absorbs {Mathf.RoundToInt(d.protection * 100f)}% of attack damage.  ");
+            }
+
+            if (d.healAmount > 0f)
+            {
+                text.Append($"Restores {d.healAmount:0} health.  ");
+            }
+
+            if (!string.IsNullOrEmpty(d.description))
+            {
+                text.Append($"<i>{d.description}</i>");
+            }
+
+            return text.ToString();
+        }
+
+        private static string Category(ItemCategory category)
+        {
+            switch (category)
+            {
+                case ItemCategory.CraftingMaterial: return "Crafting material";
+                case ItemCategory.QuestItem: return "Quest item";
+                default: return category.ToString();
+            }
+        }
+
+        private static string Label(ItemStack stack) => stack.Count > 1 ? $"{stack.Definition.displayName}\n<b>x{stack.Count}</b>" : stack.Definition.displayName;
+
+        // ------------------------------------------------------------ Layout
+
+        private void BuildLayout()
+        {
+            _root = NewRect("Inventory", transform);
+            Stretch(_root);
+            _root.SetAsLastSibling();
+            Image dim = _root.gameObject.AddComponent<Image>();
+            dim.color = new Color(0f, 0f, 0f, 0.55f);
+            dim.raycastTarget = false;
+
+            _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, 250f), CellColour);
+            _backpackView.SetGrid(inventory.Backpack);
+            Title(_root, "Backpack", new Vector2(0f, 280f));
+
+            _containerView = new GridView(_root, "Container", new Vector2(320f, 250f), CellColour);
+            _containerTitle = Title(_root, string.Empty, new Vector2(500f, 280f));
+
+            Title(_root, "Equipment", new Vector2(-560f, 280f));
+            for (int i = 0; i < Equipment.Slots.Length; i++)
+            {
+                EquipSlot slot = Equipment.Slots[i];
+                var position = new Vector2(-660f + (i % 2) * (SlotSize + 10f), 250f - (i / 2) * (SlotSize + 10f));
+                _slots[slot] = new SlotView(_root, slot, position, font);
+            }
+
+            _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
+            Place(_valueText.rectTransform, new Vector2(0f, -150f), new Vector2(1000f, 30f));
+
+            _tooltip = MakeText(_root, "Tooltip", 20, TextAnchor.UpperCenter);
+            Place(_tooltip.rectTransform, new Vector2(0f, -230f), new Vector2(1100f, 110f));
+
+            Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
+            hint.color = new Color(0.7f, 0.66f, 0.58f);
+            hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
+                        "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
+            Place(hint.rectTransform, new Vector2(0f, -350f), new Vector2(1300f, 50f));
+
+            _ghost = NewRect("DragGhost", _root);
+            _ghost.anchorMin = _ghost.anchorMax = new Vector2(0.5f, 0.5f);
+            _ghost.pivot = new Vector2(0f, 1f);
+            _ghostImage = _ghost.gameObject.AddComponent<Image>();
+            _ghostImage.raycastTarget = false;
+            _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.UpperLeft);
+            Stretch(_ghostLabel.rectTransform, 4f);
+            _ghost.gameObject.SetActive(false);
+        }
+
+        private Text Title(RectTransform parent, string text, Vector2 position)
+        {
+            Text title = MakeText(parent, "Title", 24, TextAnchor.LowerLeft);
+            title.text = text;
+            Place(title.rectTransform, position + new Vector2(0f, 20f), new Vector2(480f, 34f));
+            return title;
+        }
+
+        private Text MakeText(Transform parent, string name, int size, TextAnchor alignment)
+        {
+            RectTransform rect = NewRect(name, parent);
+            var text = rect.gameObject.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.alignment = alignment;
+            text.color = new Color(0.92f, 0.87f, 0.76f);
+            text.supportRichText = true;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        private static RectTransform NewRect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        private static void Stretch(RectTransform rect, float inset = 0f)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(inset, inset);
+            rect.offsetMax = new Vector2(-inset, -inset);
+        }
+
+        /// <summary>Positions a rect by its centre, relative to the screen centre.</summary>
+        private static void Place(RectTransform rect, Vector2 centre, Vector2 size)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = centre;
+            rect.sizeDelta = size;
+        }
+
+        // ------------------------------------------------------------ Views
+
+        private sealed class Drag
+        {
+            public ItemStack Stack;
+            public InventoryGrid SourceGrid;
+            public int SourceX;
+            public int SourceY;
+            public bool SourceRotated;
+            public EquipSlot SourceSlot = EquipSlot.None;
+            public bool Rotated;
+            public int GrabX;
+            public int GrabY;
+        }
+
+        /// <summary>Draws one grid: a background cell per square, and a coloured block per item.</summary>
+        private sealed class GridView
+        {
+            private readonly RectTransform _parent;
+            private readonly string _name;
+            private readonly Vector2 _topLeft;
+            private readonly Color _cellColour;
+            private readonly List<GameObject> _itemViews = new List<GameObject>();
+            private bool _dirty = true;
+
+            public GridView(RectTransform parent, string name, Vector2 topLeft, Color cellColour)
+            {
+                _parent = parent;
+                _name = name;
+                _topLeft = topLeft;
+                _cellColour = cellColour;
+            }
+
+            public InventoryGrid Grid { get; private set; }
+            public RectTransform Panel { get; private set; }
+
+            public void SetGrid(InventoryGrid grid)
+            {
+                if (Grid == grid)
+                {
+                    return;
+                }
+
+                if (Grid != null)
+                {
+                    Grid.Changed -= MarkDirty;
+                }
+
+                Grid = grid;
+                if (Panel != null)
+                {
+                    Object.Destroy(Panel.gameObject);
+                    Panel = null;
+                }
+
+                _itemViews.Clear();
+                if (grid == null)
+                {
+                    return;
+                }
+
+                grid.Changed += MarkDirty;
+                Panel = NewRect(_name, _parent);
+                Panel.anchorMin = Panel.anchorMax = new Vector2(0.5f, 0.5f);
+                Panel.pivot = new Vector2(0f, 1f);
+                Panel.anchoredPosition = _topLeft;
+                Panel.sizeDelta = new Vector2(grid.Width * Cell, grid.Height * Cell);
+                Panel.SetSiblingIndex(1);
+
+                for (int y = 0; y < grid.Height; y++)
+                {
+                    for (int x = 0; x < grid.Width; x++)
+                    {
+                        RectTransform cell = NewRect("Cell", Panel);
+                        Box(cell, x * Cell + 1f, y * Cell + 1f, Cell - 2f, Cell - 2f);
+                        var image = cell.gameObject.AddComponent<Image>();
+                        image.color = _cellColour;
+                        image.raycastTarget = false;
+                    }
+                }
+
+                _dirty = true;
+            }
+
+            public void MarkDirty() => _dirty = true;
+
+            public bool TryGetCell(Vector2 pointer, out int x, out int y)
+            {
+                x = y = -1;
+                if (Grid == null || !RectTransformUtility.RectangleContainsScreenPoint(Panel, pointer))
+                {
+                    return false;
+                }
+
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(Panel, pointer, null, out Vector2 local);
+                x = Mathf.FloorToInt(local.x / Cell);
+                y = Mathf.FloorToInt(-local.y / Cell);
+                return x >= 0 && y >= 0 && x < Grid.Width && y < Grid.Height;
+            }
+
+            public void Refresh(Font font)
+            {
+                if (!_dirty || Grid == null)
+                {
+                    return;
+                }
+
+                _dirty = false;
+                foreach (GameObject view in _itemViews)
+                {
+                    Object.Destroy(view);
+                }
+
+                _itemViews.Clear();
+                foreach (GridItem item in Grid.Items)
+                {
+                    RectTransform rect = NewRect("Item", Panel);
+                    Box(rect, item.X * Cell + 2f, item.Y * Cell + 2f, item.Width * Cell - 4f, item.Height * Cell - 4f);
+                    var image = rect.gameObject.AddComponent<Image>();
+                    Color colour = item.Stack.Definition.colour;
+                    colour.a = 0.9f;
+                    image.color = colour;
+                    image.raycastTarget = false;
+
+                    RectTransform labelRect = NewRect("Label", rect);
+                    Stretch(labelRect, 4f);
+                    var label = labelRect.gameObject.AddComponent<Text>();
+                    label.font = font;
+                    label.fontSize = 14;
+                    label.alignment = TextAnchor.UpperLeft;
+                    label.color = Color.white;
+                    label.supportRichText = true;
+                    label.raycastTarget = false;
+                    label.text = Label(item.Stack);
+                    labelRect.gameObject.AddComponent<Shadow>().effectColor = Color.black;
+
+                    _itemViews.Add(rect.gameObject);
+                }
+            }
+
+            /// <summary>Places a child rect by its top-left corner within the panel.</summary>
+            private static void Box(RectTransform rect, float left, float top, float width, float height)
+            {
+                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(left, -top);
+                rect.sizeDelta = new Vector2(width, height);
+            }
+        }
+
+        /// <summary>One equipment slot: a labelled square showing what's in it.</summary>
+        private sealed class SlotView
+        {
+            private readonly Image _fill;
+            private readonly Text _label;
+            private readonly string _slotName;
+            private ItemStack _shown;
+
+            public SlotView(RectTransform parent, EquipSlot slot, Vector2 topLeft, Font font)
+            {
+                _slotName = slot.ToString();
+                Panel = NewRect($"Slot_{slot}", parent);
+                Panel.anchorMin = Panel.anchorMax = new Vector2(0.5f, 0.5f);
+                Panel.pivot = new Vector2(0f, 1f);
+                Panel.anchoredPosition = topLeft;
+                Panel.sizeDelta = new Vector2(SlotSize, SlotSize);
+                var background = Panel.gameObject.AddComponent<Image>();
+                background.color = CellColour;
+                background.raycastTarget = false;
+
+                RectTransform fill = NewRect("Fill", Panel);
+                Stretch(fill, 4f);
+                _fill = fill.gameObject.AddComponent<Image>();
+                _fill.raycastTarget = false;
+
+                RectTransform label = NewRect("Label", Panel);
+                Stretch(label, 6f);
+                _label = label.gameObject.AddComponent<Text>();
+                _label.font = font;
+                _label.fontSize = 14;
+                _label.alignment = TextAnchor.UpperLeft;
+                _label.color = Color.white;
+                _label.supportRichText = true;
+                _label.raycastTarget = false;
+                Dirty = true;
+            }
+
+            public RectTransform Panel { get; }
+            public bool Dirty { get; set; }
+
+            public bool Contains(Vector2 pointer) => RectTransformUtility.RectangleContainsScreenPoint(Panel, pointer);
+
+            public void Refresh(ItemStack stack)
+            {
+                if (!Dirty && stack == _shown)
+                {
+                    return;
+                }
+
+                Dirty = false;
+                _shown = stack;
+                Color colour = stack != null ? stack.Definition.colour : new Color(0f, 0f, 0f, 0f);
+                colour.a = stack != null ? 0.9f : 0f;
+                _fill.color = colour;
+                _label.text = stack != null
+                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n{stack.Definition.displayName}"
+                    : $"<color=#8a8270>{_slotName}</color>";
+            }
+        }
+    }
+}

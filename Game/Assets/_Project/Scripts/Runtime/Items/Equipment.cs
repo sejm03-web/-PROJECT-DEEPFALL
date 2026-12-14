@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Deepfall.Items
+{
+    /// <summary>What the player is wearing and holding: one item per slot. Free of Unity components so it can be unit tested.</summary>
+    public sealed class Equipment
+    {
+        /// <summary>The most damage armour can ever absorb, however much is worn.</summary>
+        public const float MaxProtection = 0.6f;
+
+        public static readonly EquipSlot[] Slots =
+        {
+            EquipSlot.Weapon, EquipSlot.Head, EquipSlot.Chest, EquipSlot.Hands, EquipSlot.Legs, EquipSlot.Boots, EquipSlot.Accessory,
+        };
+
+        private readonly Dictionary<EquipSlot, ItemStack> _equipped = new Dictionary<EquipSlot, ItemStack>();
+
+        public event Action<EquipSlot> Changed;
+
+        public ItemStack Get(EquipSlot slot) => _equipped.TryGetValue(slot, out ItemStack stack) ? stack : null;
+
+        public static bool Fits(ItemDefinition definition, EquipSlot slot) => definition != null && slot != EquipSlot.None && definition.equipSlot == slot;
+
+        /// <summary>Puts an item in its slot. Returns what was there before (or null). Throws if it doesn't belong in that slot.</summary>
+        public ItemStack Equip(ItemStack stack, EquipSlot slot)
+        {
+            if (stack == null || !Fits(stack.Definition, slot))
+            {
+                throw new ArgumentException($"{stack} can't be equipped in the {slot} slot.");
+            }
+
+            ItemStack previous = Get(slot);
+            _equipped[slot] = stack;
+            Changed?.Invoke(slot);
+            return previous;
+        }
+
+        public ItemStack Unequip(EquipSlot slot)
+        {
+            ItemStack previous = Get(slot);
+            if (previous != null)
+            {
+                _equipped.Remove(slot);
+                Changed?.Invoke(slot);
+            }
+
+            return previous;
+        }
+
+        /// <summary>Fraction of attack damage absorbed by everything worn, capped at <see cref="MaxProtection"/>.</summary>
+        public float TotalProtection
+        {
+            get
+            {
+                float total = 0f;
+                foreach (ItemStack stack in _equipped.Values)
+                {
+                    total += stack.Definition.protection;
+                }
+
+                return Mathf.Min(total, MaxProtection);
+            }
+        }
+    }
+}
