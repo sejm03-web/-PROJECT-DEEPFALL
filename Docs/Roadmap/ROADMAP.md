@@ -19,8 +19,8 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 - [x] Basic inventory
 - [x] Equipment management
 - [x] Five to eight modular dungeon rooms
-- [ ] A simple extraction point
-- [ ] Death and restart functionality
+- [x] A simple extraction point
+- [x] Death and restart functionality
 
 ### Build order
 
@@ -33,18 +33,18 @@ Each step leaves the project playable.
    - B. Test enemy: navigation, the Hollow (an undead melee enemy with telegraphed attacks, poise and stagger), an arena and a lever to summon more. **Built; awaiting playtest** (`Tests/M1-03B_Enemy_Checklist.md`).
 4. Items: data-driven item definitions, loot containers and loot tables, grid inventory and inventory screen, equipment slots with armour, consumables, Hollow drops (brought forward from step 7). **Done** (`Tests/M1-04_Items_Checklist.md`).
 5. Dungeon: six greybox room templates assembled by a seeded generator with a guaranteed route, side branches and loops; enemies and loot placed by room type and danger level (`Scenes/Dungeon`). **Done**.
-6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load. **Built; awaiting playtest** (`Tests/M1-06_Loop_Checklist.md`).
+6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load. **Done**.
 7. Fill out: flintlock with deliberate reload, one throwable, second enemy type (and its loot drops).
 
 ### Minimal hub (proposed addition to the section 18 scope)
 
 A bare-bones hub from the start, because it is foundational to the loop and forces persistence to be designed early. Greybox only: no traders, quests or crafting yet. The hub is a small walkable first-person space whose stations open menus.
 
-- [ ] Hub scene as the spawn point, and the return point after extraction or death
-- [ ] Expedition entrance
-- [ ] Basic stash for storing items
-- [ ] Basic sell point for valuables, with a currency balance
-- [ ] Save and load for stash and currency
+- [x] Hub scene as the spawn point, and the return point after extraction or death
+- [x] Expedition entrance
+- [x] Basic stash for storing items
+- [x] Basic sell point for valuables, with a currency balance
+- [x] Save and load for stash and currency
 
 ## Later milestones (not yet scheduled)
 
