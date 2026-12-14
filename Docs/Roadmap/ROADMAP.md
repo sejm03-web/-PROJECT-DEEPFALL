@@ -52,7 +52,7 @@ Goal: give the loop a purpose. Silver earned on expeditions should buy preparati
 
 ### Build order
 
-1. Feel and usability: placeholder sounds (footsteps, swings, hits, gunshots, reloads, enemy cues), a pause menu (sensitivity, volume, abandon expedition), and the Brigand backing away while it reloads. **Built; awaiting playtest** (`Tests/M2-01_Feel_Checklist.md`).
+1. Feel and usability: placeholder sounds (footsteps, swings, hits, gunshots, reloads, enemy cues), a pause menu (sensitivity, volume, abandon expedition), and the Brigand backing away while it reloads. **Done** (`Tests/M2-01_Feel_Checklist.md`).
 2. Currency and merchant: copper, silver and gold coins (100 of each make one of the next, with change given automatically), item values set by rarity, and a general merchant in the hub that buys and sells.
 3. Permanent upgrades: a training area selling expensive, hard-won upgrades (health, stamina, reload speed, backpack space, pouch size).
 4. Room variety: trap rooms, ambush rooms and secret rooms.
