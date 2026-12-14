@@ -24,7 +24,7 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 
 ### Minimal hub (proposed addition to the section 18 scope)
 
-A bare-bones hub from the start, because it is foundational to the loop and forces persistence to be designed early. Greybox only: no traders, quests or crafting yet.
+A bare-bones hub from the start, because it is foundational to the loop and forces persistence to be designed early. Greybox only: no traders, quests or crafting yet. The hub is a small walkable first-person space whose stations open menus.
 
 - [ ] Hub scene as the spawn point, and the return point after extraction or death
 - [ ] Expedition entrance

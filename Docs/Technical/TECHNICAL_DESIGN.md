@@ -5,10 +5,10 @@ Status: stub. Sections below are to be filled in as technical decisions are made
 ## Engine and tooling
 
 - Engine: Unity
-- Unity version: TBD
+- Unity version: Unity 6.7 LTS (6000.7.0f1), project created from the URP Blank template
 - Render pipeline: Universal Render Pipeline (URP)
 - Input system: new Unity Input System package
-- Version control: Git (consider Git LFS for large binary assets)
+- Version control: Git, with Git LFS for large binary assets (see `.gitattributes`)
 
 ## Systems (from GDD)
 
