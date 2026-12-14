@@ -1,0 +1,27 @@
+# CLAUDE.md
+
+Guidance for Claude when working in this repository.
+
+## Project
+
+PROJECT: DEEPFALL is a first-person dark fantasy dungeon survival roguelite for PC, built in Unity. The Game Design Document at `Docs/GameDesign/GDD.md` is the source of truth for design intent.
+
+## Working rules
+
+- **Always ask the owner to review changes before committing.** Show what changed (file list and contents or a diff) and wait for approval. Never commit or push without it.
+- Do not rewrite or reinterpret the GDD without being asked. Propose changes and let the owner decide.
+- Record notable design or technical decisions in `Docs/Decisions/DECISIONS.md`.
+- Update `CHANGELOG.md` for notable changes.
+- Keep to the scope in GDD section 18 for the first prototype; do not add features outside it unprompted.
+- Build in small, independently testable milestones (GDD section 19).
+
+## Structure
+
+- `Docs/` design, technical, roadmap and decision documents
+- `Game/` the Unity project (automated tests live inside it)
+- `Tests/` test plans and playtest notes
+
+## Conventions
+
+- Documents are Markdown, written in British English.
+- Commit messages: short imperative summary line, optional body explaining why.
