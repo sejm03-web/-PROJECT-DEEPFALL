@@ -22,6 +22,18 @@ Goal: demonstrate the complete basic expedition loop before adding more content.
 - [ ] A simple extraction point
 - [ ] Death and restart functionality
 
+### Build order
+
+Each step leaves the project playable.
+
+1. Project setup: Unity 6.7 URP project, Git LFS. **Done.**
+2. Player: movement (walk, sprint, crouch, jump), health, stamina, interaction, basic HUD, greybox test level. **Built; awaiting playtest** (`Tests/M1-02_Player_Checklist.md`).
+3. Combat core: fists and one melee weapon, block, stamina costs, one test enemy.
+4. Items: data-driven item definitions, loot containers, grid inventory, equipment slots.
+5. Dungeon: five to eight greybox rooms assembled by a simple generator with a guaranteed route.
+6. The loop: extraction point, death and restart, minimal hub with stash, sell point and save/load.
+7. Fill out: flintlock with deliberate reload, one throwable, second enemy type, enemy loot drops.
+
 ### Minimal hub (proposed addition to the section 18 scope)
 
 A bare-bones hub from the start, because it is foundational to the loop and forces persistence to be designed early. Greybox only: no traders, quests or crafting yet. The hub is a small walkable first-person space whose stations open menus.
