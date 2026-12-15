@@ -695,7 +695,9 @@ namespace Deepfall.EditorTools
                     // Glow is set per object at runtime (warning colours); dark by default.
                     material.EnableKeyword("_EMISSION");
                     material.SetColor("_EmissionColor", Color.black);
-                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                    // Marked as real-time emissive so URP keeps the emission keyword even while the colour is black;
+                    // otherwise it strips it, and the warning glows would be missing from builds.
+                    material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
                 }
 
                 EditorUtility.SetDirty(material);

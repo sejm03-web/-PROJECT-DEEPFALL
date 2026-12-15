@@ -61,9 +61,9 @@ Goal: give the loop a purpose. Silver earned on expeditions should buy preparati
 
 ### Housekeeping (alongside the steps)
 
+7. Housekeeping: the first shareable Windows build (**DEEPFALL > Build Windows**, with a how-to-play sheet for testers and testing keys off), the game named DEEPFALL by batemade, steady greybox glow materials and no more line-ending warnings (`Tests/M2-07_Build_Checklist.md`). **Built; awaiting playtest**.
 - Make a Windows build from time to time to confirm the game runs outside the editor.
 - Replace the temporary on-screen overlays with proper HUD elements when the interface is revisited.
-- Fix the line-ending warnings shown by Git.
 
 ## Later milestones (not yet scheduled)
 

@@ -11,7 +11,39 @@ namespace Deepfall.Persistence
 
         public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileName);
 
-        public static SaveData Load() => Load(DefaultPath);
+        public static SaveData Load()
+        {
+            MoveOldSave();
+            return Load(DefaultPath);
+        }
+
+        /// <summary>
+        /// Before 0.2.8 the game was "Game" by "DefaultCompany", so saves lived in a different folder.
+        /// Copies such a save across once, so progress isn't lost.
+        /// </summary>
+        private static void MoveOldSave()
+        {
+            try
+            {
+                if (File.Exists(DefaultPath))
+                {
+                    return;
+                }
+
+                DirectoryInfo companyFolder = Directory.GetParent(Application.persistentDataPath);
+                string old = companyFolder?.Parent == null ? null : Path.Combine(companyFolder.Parent.FullName, "DefaultCompany", "Game", FileName);
+                if (old != null && File.Exists(old))
+                {
+                    Directory.CreateDirectory(Application.persistentDataPath);
+                    File.Copy(old, DefaultPath);
+                    Debug.Log($"DEEPFALL: copied the save from {old}.");
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"DEEPFALL: couldn't copy the old save ({exception.Message}).");
+            }
+        }
 
         public static void Save(SaveData data) => Save(data, DefaultPath);
 

@@ -6,7 +6,15 @@ Start with nothing. Scavenge, fight and descend through procedurally generated d
 
 ## Status
 
-Pre-production. The design is being re-established; no playable build yet.
+Early prototype (see the [changelog](CHANGELOG.md) for the current version). The full loop is playable in greybox: hub, procedural dungeons over several floors, melee and flintlock combat, loot, extraction, coins, a merchant and permanent upgrades.
+
+## Playtesting
+
+1. In the Unity editor, choose **DEEPFALL > Build Windows** (or ask Claude to run it with the editor closed).
+2. The build appears in `Builds/DEEPFALL-<version>/`, with a zip of it beside it. `Builds/` is not kept in Git.
+3. Send the zip. Testers unzip it and run `DEEPFALL.exe`; `How to play.txt` inside explains the controls, the goal, what to report and where their save lives.
+
+Testing keys (F5 to F9 in the dungeon, Shift + F9 and Shift + F10 in the hub) only work in the editor, not in builds for testers.
 
 ## At a glance
 

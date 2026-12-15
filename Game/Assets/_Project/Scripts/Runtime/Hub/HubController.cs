@@ -95,7 +95,8 @@ namespace Deepfall.Hub
                 SaveNow();
             }
 
-            Keyboard keyboard = Keyboard.current;
+            // Testing keys only work in the editor and development builds, never in a build for playtesters.
+            Keyboard keyboard = Debug.isDebugBuild ? Keyboard.current : null;
             if (keyboard != null && keyboard.f9Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
             {
                 WipeSave();
@@ -281,7 +282,7 @@ namespace Deepfall.Hub
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
             _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
             GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>", _style);
+                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}{(Debug.isDebugBuild ? "\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>" : string.Empty)}", _style);
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {

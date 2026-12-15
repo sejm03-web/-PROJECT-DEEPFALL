@@ -403,8 +403,9 @@ namespace Deepfall.Dungeon
 
         private void HandleTestingKeys()
         {
+            // Only in the editor and development builds, never in a build for playtesters.
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
+            if (keyboard == null || !Debug.isDebugBuild)
             {
                 return;
             }
@@ -815,7 +816,8 @@ namespace Deepfall.Dungeon
             _style.normal.textColor = new Color(0.85f, 0.82f, 0.75f);
             var area = new Rect(Screen.width - 420f, 10f, 410f, 100f);
             string rise = _clock == null || _clock.AtMaximum ? "maximum" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
-            GUI.Label(area, $"{Descent.FloorLabel(_floor, _maxFloors)}   Danger {dangerLevel} ({rise})   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend", _style);
+            string testing = Debug.isDebugBuild ? $"   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend" : string.Empty;
+            GUI.Label(area, $"{Descent.FloorLabel(_floor, _maxFloors)}   Danger {dangerLevel} ({rise}){testing}", _style);
 
             if (IsExtracting)
             {

@@ -6,6 +6,22 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-15
+
+Milestone 2, step 7: the first shareable build.
+
+### Added
+- **DEEPFALL > Build Windows**: makes a Windows build of the hub and dungeon in `Builds/DEEPFALL-<version>/` with a zip ready to send, and includes `How to play.txt` for testers (controls, goal, gates, what to report, where the save lives). `Builds/` is not kept in Git.
+- A Playtesting section in the README.
+
+### Changed
+- The game is named DEEPFALL, by batemade. Saves now live in `AppData\LocalLow\batemade\DEEPFALL\`; an existing save from the old folder is copied across the first time the game starts.
+- Testing keys and their on-screen hints (F5 to F9 in the dungeon, Shift + F9 and Shift + F10 in the hub) only work in the editor and development builds, not in builds for playtesters.
+
+### Fixed
+- Warning glows (enemy eyes, the Brigand's muzzle glint, rust and effects) could be stripped from builds, because Unity turned off their glow setting while their colour was black. They are now always able to glow, which also stops those materials showing as changed after every rebuild.
+- Git no longer prints line-ending warnings on every commit.
+
 ## [0.2.7] - 2026-12-15
 
 Milestone 2, step 6: descending to deeper floors.
