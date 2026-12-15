@@ -16,6 +16,31 @@ namespace Deepfall.Items
     }
 
     /// <summary>Where an item can be worn or held. None for things that only go in the backpack.</summary>
+    /// <summary>How heavy a piece of armour is. Heavier protects more but slows you and your stamina, and is louder.</summary>
+    public enum ArmourWeight
+    {
+        None,
+        Light,
+        Medium,
+        Heavy,
+    }
+
+    /// <summary>Special rules an accessory brings when worn.</summary>
+    public enum AccessoryEffect
+    {
+        None,
+        /// <summary>Halves the chance of starting to bleed.</summary>
+        BleedResistance,
+        /// <summary>Firearms reload faster.</summary>
+        FasterReload,
+        /// <summary>Beasts take longer to notice you.</summary>
+        BeastWary,
+        /// <summary>Dormant enemies don't wake when you creep past.</summary>
+        QuietPassing,
+        /// <summary>Once per floor, a perfect block tolls the bell and staggers enemies nearby.</summary>
+        Handbell,
+    }
+
     public enum EquipSlot
     {
         None,
@@ -64,8 +89,18 @@ namespace Deepfall.Items
         public EquipSlot equipSlot = EquipSlot.None;
         [Tooltip("Weapons: the combat data used while it is held.")]
         public WeaponDefinition weapon;
+        [Tooltip("Too big for the sidearm slot (a musket): only the main weapon slot takes it.")]
+        public bool mainHandOnly;
         [Tooltip("Armour: fraction of damage from attacks that this piece absorbs (0.1 = 10%).")]
         [Range(0f, 0.5f)] public float protection;
+        public ArmourWeight armourWeight = ArmourWeight.None;
+        public AccessoryEffect effect = AccessoryEffect.None;
+
+        [Header("Condition (weapons and armour)")]
+        [Tooltip("Used to repair it at the blacksmith or armourer.")]
+        public ItemDefinition repairMaterial;
+        [Tooltip("Used to reinforce it.")]
+        public ItemDefinition reinforceMaterial;
 
         [Header("Use")]
         [Header("Throwing")]
@@ -82,5 +117,8 @@ namespace Deepfall.Items
         public bool IsEquippable => equipSlot != EquipSlot.None;
         public bool IsUsable => healAmount > 0f;
         public bool IsStackable => maxStack > 1;
+
+        /// <summary>Weapons and protective armour wear down with use and can be repaired and reinforced.</summary>
+        public bool HasCondition => (weapon != null || protection > 0f) && maxStack <= 1;
     }
 }

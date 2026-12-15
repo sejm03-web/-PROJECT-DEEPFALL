@@ -79,6 +79,8 @@ namespace Deepfall.EditorTools
             Assign(merchant, "hub", controller);
             Assign(merchant, "counter", wares);
             ConfigureMerchant(merchant, items);
+            BuildTraders(hub, controller, items, m);
+            BuildQuestBoard(hub, controller, m);
 
             // The trainer: a post against the south wall, west of the start. Sells permanent upgrades.
             GameObject post = Block("TrainerPost", hub, new Vector3(-5f, 0f, -5.9f), new Vector3(-3.6f, 1.8f, -5.3f), m.Metal);

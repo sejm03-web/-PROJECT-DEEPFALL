@@ -109,13 +109,32 @@ namespace Deepfall.EditorTools
         /// <summary>The general merchant's stock: supplies that never run out, and one of each piece of basic gear per visit.</summary>
         private static void ConfigureMerchant(Merchant merchant, ItemSet i)
         {
-            var wares = new (ItemDefinition item, int stock)[]
+            ConfigureWares(merchant, new (ItemDefinition item, int stock)[]
             {
-                (i.Bandage, 0), (i.Powder, 0), (i.Firebomb, 0),
-                (i.Club, 1), (i.Pistol, 1),
-                (i.Cap, 1), (i.Jerkin, 1), (i.Gloves, 1), (i.Trousers, 1), (i.Boots, 1),
-            };
+                (i.Bandage, 0), (i.Firebomb, 0), (i.GraveSalt, 1), (i.PowderHorn, 1), (i.WolfTooth, 1),
+            });
+            AddWares(merchant, (i.Relic, 1, 4));
+        }
 
+        /// <summary>Adds wares only stocked once reputation with the trader reaches a level.</summary>
+        private static void AddWares(Merchant merchant, params (ItemDefinition item, int stock, int minReputation)[] wares)
+        {
+            var serialized = new SerializedObject(merchant);
+            SerializedProperty list = serialized.FindProperty("wares");
+            foreach ((ItemDefinition item, int stock, int minReputation) in wares)
+            {
+                list.arraySize++;
+                SerializedProperty element = list.GetArrayElementAtIndex(list.arraySize - 1);
+                element.FindPropertyRelative("item").objectReferenceValue = item;
+                element.FindPropertyRelative("stock").intValue = stock;
+                element.FindPropertyRelative("minReputation").intValue = minReputation;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureWares(Merchant merchant, (ItemDefinition item, int stock)[] wares)
+        {
             var serialized = new SerializedObject(merchant);
             SerializedProperty list = serialized.FindProperty("wares");
             list.arraySize = wares.Length;
@@ -124,6 +143,7 @@ namespace Deepfall.EditorTools
                 SerializedProperty element = list.GetArrayElementAtIndex(n);
                 element.FindPropertyRelative("item").objectReferenceValue = wares[n].item;
                 element.FindPropertyRelative("stock").intValue = wares[n].stock;
+                element.FindPropertyRelative("minReputation").intValue = 0;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();

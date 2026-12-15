@@ -8,6 +8,10 @@ namespace Deepfall.Combat
         Fists,
         Club,
         Pistol,
+        Dagger,
+        Cutlass,
+        Hammer,
+        Musket,
     }
 
     /// <summary>One step of a firearm's reload.</summary>
@@ -48,6 +52,9 @@ namespace Deepfall.Combat
         [Min(0f)] public float recoil = 7f;
         [Tooltip("Enemies within this distance hear the shot and come to look.")]
         [Min(0f)] public float noiseRadius = 35f;
+
+        [Tooltip("Shots before it needs reloading. Each reload loads every barrel, one powder and shot each.")]
+        [Range(1, 4)] public int barrels = 1;
 
         [Header("Reloading (hold the reload key)")]
         [Tooltip("Used up at the start of each reload.")]
@@ -90,6 +97,8 @@ namespace Deepfall.Combat
         [Range(0f, 1f)] public float moveSpeedMultiplier = 0.6f;
         [Tooltip("Brief freeze on impact, in seconds.")]
         [Min(0f)] public float hitStop = 0.05f;
+        [Tooltip("Steps the attacker this far forward during the swing (a lunge). 0 for none.")]
+        [Min(0f)] public float lungeDistance;
 
         [Header("Swing path")]
         public WeaponPose startPose;
@@ -124,6 +133,24 @@ namespace Deepfall.Combat
 
         /// <summary>The weapon's shape for hit tracing.</summary>
         public SwingShape Shape => new SwingShape(pivotOffset, bladeStart, bladeEnd, traceRadius);
+
+        [Header("Special rules and traits")]
+        [Tooltip("Shown in the item details, such as \"Serrated: bleeding is twice as likely\".")]
+        public string traitDescription;
+        [Tooltip("Chance (0 to 1) that a hit starts an enemy bleeding, if it can bleed.")]
+        [Range(0f, 1f)] public float bleedChance;
+        [Tooltip("Hits go straight through armour.")]
+        public bool armourPiercing;
+        [Tooltip("Heavy attacks on an enemy that is unaware, staggered or facing away do this many times the damage.")]
+        [Min(1f)] public float backstabMultiplier = 1f;
+        [Tooltip("Attacks cost this fraction of their stamina.")]
+        [Range(0.1f, 2f)] public float staminaCostMultiplier = 1f;
+        [Tooltip("Hits wear down poise this many times as fast.")]
+        [Min(0f)] public float impactMultiplier = 1f;
+        [Tooltip("A perfect block refills the guard bar and gives back stamina.")]
+        public bool perfectBlockRestores;
+        [Tooltip("Damage against the undead is multiplied by this.")]
+        [Min(0f)] public float undeadDamageMultiplier = 1f;
 
         [Header("Firearm (leave off for melee weapons)")]
         [Tooltip("A firearm: left click fires, right click aims instead of blocking, hold R to reload.")]

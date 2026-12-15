@@ -55,7 +55,13 @@ namespace Deepfall.Items
                 if (entry != null)
                 {
                     int count = RandomRange(entry.minCount, Mathf.Max(entry.minCount, entry.maxCount), random);
-                    result.Add(new ItemStack(entry.item, Mathf.Min(count, entry.item.maxStack)));
+                    var stack = new ItemStack(entry.item, Mathf.Min(count, entry.item.maxStack));
+                    if (stack.Definition.HasCondition)
+                    {
+                        stack.Condition = GearRules.FoundCondition(random());
+                    }
+
+                    result.Add(stack);
                 }
             }
 

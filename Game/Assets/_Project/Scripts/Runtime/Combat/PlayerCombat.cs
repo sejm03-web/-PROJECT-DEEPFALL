@@ -1,6 +1,7 @@
 using Deepfall.Audio;
 using System;
 using Deepfall.Core;
+using Deepfall.Enemies;
 using Deepfall.Player;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -36,6 +37,8 @@ namespace Deepfall.Combat
         [SerializeField] private Transform viewOrigin;
         [SerializeField] private CameraKick cameraKick;
         [SerializeField] private HitStop hitStop;
+        [Tooltip("Optional: no attacks while dodging.")]
+        [SerializeField] private PlayerDodge dodge;
         [Tooltip("Used when no weapon is equipped.")]
         [SerializeField] private WeaponDefinition unarmed;
 
@@ -103,6 +106,15 @@ namespace Deepfall.Combat
         public event System.Action<BlockOutcome> BlockResolved;
 
         public event Action<WeaponDefinition> WeaponChanged;
+
+        /// <summary>Raised when a heavy attack lands as a backstab.</summary>
+        public event Action Backstabbed;
+
+        /// <summary>Raised whenever a swing lands on something that can be hurt (for wear).</summary>
+        public event Action HitLanded;
+
+        /// <summary>Set by the inventory from the held weapon's condition and reinforcement.</summary>
+        public float DamageMultiplier { get; set; } = 1f;
 
         private void Awake()
         {
@@ -197,6 +209,11 @@ namespace Deepfall.Combat
             switch (_state)
             {
                 case State.Idle:
+                    if (dodge != null && dodge.Busy)
+                    {
+                        break;
+                    }
+
                     if (!input.BlockHeld)
                     {
                         _awaitBlockRelease = false;
@@ -296,7 +313,7 @@ namespace Deepfall.Combat
         private void StartAttack(bool heavy)
         {
             AttackDefinition attack = heavy ? CurrentWeapon.heavy : CurrentWeapon.light;
-            if (!stamina.Model.TrySpend(attack.staminaCost))
+            if (!stamina.Model.TrySpend(WeaponRules.StaminaCost(CurrentWeapon, attack)))
             {
                 _state = State.Idle;
                 return;
@@ -323,6 +340,11 @@ namespace Deepfall.Combat
             {
                 _lastSwingPose = attack.startPose;
                 _tracer.Begin(CurrentWeapon.Shape, attack.startPose);
+                if (attack.lungeDistance > 0f)
+                {
+                    motor.Push(transform.forward * (attack.lungeDistance / Mathf.Max(0.05f, attack.active)), attack.active);
+                }
+
                 GameAudio.Play2D(_isHeavy ? Sound.SwingHeavy : Sound.Swing, 0.6f);
             }
             else if (phase == AttackPhase.Recovery)
@@ -360,8 +382,28 @@ namespace Deepfall.Combat
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
 
-            target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
-            GameAudio.PlayAt(_isHeavy ? Sound.HitHard : Sound.HitFlesh, point);
+            WeaponDefinition weapon = CurrentWeapon;
+            float damage = attack.damage * DamageMultiplier;
+            bool backstab = false;
+            var enemy = ((Component)target).GetComponentInParent<EnemyController>();
+            if (enemy != null && enemy.Definition != null)
+            {
+                backstab = _isHeavy && weapon.backstabMultiplier > 1f && WeaponRules.IsBackstab(enemy.State, enemy.transform.forward, direction);
+                damage = WeaponRules.DamageAgainst(weapon, damage, _isHeavy, backstab, enemy.Definition.undead);
+            }
+
+            var info = new DamageInfo(damage, gameObject, direction, point, attack.impact * weapon.impactMultiplier)
+            {
+                ArmourPiercing = weapon.armourPiercing,
+                BleedChance = weapon.bleedChance,
+            };
+            target.ApplyDamage(info);
+            HitLanded?.Invoke();
+            GameAudio.PlayAt(backstab || _isHeavy ? Sound.HitHard : Sound.HitFlesh, point);
+            if (backstab)
+            {
+                Backstabbed?.Invoke();
+            }
 
             hitStop.Trigger(attack.hitStop);
             float strength = _isHeavy ? 2f : 1f;
@@ -406,6 +448,12 @@ namespace Deepfall.Combat
 
             if (outcome == BlockOutcome.PerfectBlock)
             {
+                if (weapon.perfectBlockRestores)
+                {
+                    GuardMeter.Restore(1f);
+                    stamina.Model.Restore(WeaponRules.WardedStaminaRefund);
+                }
+
                 GameAudio.Play2D(Sound.PerfectBlock);
                 hitStop.Trigger(0.09f);
                 cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));

@@ -25,6 +25,8 @@ namespace Deepfall.UI
         [SerializeField] private PlayerFirearm firearm;
         [Optional]
         [SerializeField] private PlayerThrowing throwing;
+        [Tooltip("Optional: shows the held weapon's condition and when gear breaks.")]
+        [SerializeField] private Deepfall.Items.PlayerInventory inventory;
 
         [Header("Elements")]
         [SerializeField] private RectTransform healthFill;
@@ -68,17 +70,33 @@ namespace Deepfall.UI
         private bool _shownExhausted;
         private int _shownGuard = -1;
         private bool _shownGuardExhausted;
+        private float _brokeUntil;
+        private string _brokeName;
 
         private void OnEnable()
         {
             health.DamageTaken += OnDamageTaken;
             combat.BlockResolved += OnBlockResolved;
+            if (inventory != null)
+            {
+                inventory.GearBroke += OnGearBroke;
+            }
         }
 
         private void OnDisable()
         {
             health.DamageTaken -= OnDamageTaken;
             combat.BlockResolved -= OnBlockResolved;
+            if (inventory != null)
+            {
+                inventory.GearBroke -= OnGearBroke;
+            }
+        }
+
+        private void OnGearBroke(Deepfall.Items.ItemStack stack)
+        {
+            _brokeName = stack.Definition.displayName;
+            _brokeUntil = Time.time + 4f;
         }
 
         private void Update()
@@ -112,7 +130,18 @@ namespace Deepfall.UI
                 weaponName += "  (guard broken)";
             }
 
-            weaponText.text = weaponName + FirearmStatus() + ThrowableStatus();
+            Deepfall.Items.ItemStack held = inventory != null ? inventory.HeldWeapon : null;
+            if (held != null && held.Broken)
+            {
+                weaponName += "  <color=#e06050>(broken)</color>";
+            }
+            else if (held != null && held.Condition < 0.995f)
+            {
+                weaponName += $"  <size=18>({Mathf.RoundToInt(held.Condition * 100f)}%)</size>";
+            }
+
+            string broke = inventory != null && Time.time < _brokeUntil ? $"\n<size=18><color=#e06050>{_brokeName} broke: have it repaired in the hub</color></size>" : string.Empty;
+            weaponText.text = weaponName + FirearmStatus() + ThrowableStatus() + broke;
 
             _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 1.5f);
             Color flashColour = damageFlash.color;
@@ -142,7 +171,7 @@ namespace Deepfall.UI
             string state;
             if (firearm.IsLoaded)
             {
-                state = "<color=#b8e08a>Loaded</color>";
+                state = firearm.Rounds > 1 ? $"<color=#b8e08a>Loaded ({firearm.Rounds} shots)</color>" : "<color=#b8e08a>Loaded</color>";
             }
             else if (firearm.CurrentStageName != null && (firearm.IsReloading || firearm.Reload.InProgress))
             {

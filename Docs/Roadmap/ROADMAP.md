@@ -65,15 +65,27 @@ Goal: give the loop a purpose. Silver earned on expeditions should buy preparati
 - Make a Windows build from time to time to confirm the game runs outside the editor.
 - Replace the temporary on-screen overlays with proper HUD elements when the interface is revisited.
 
+## Milestone 3: Depth
+
+Goal: more ways to fight, gear worth investing in, a reason to finish an expedition, more variety in what you meet, and longer-term goals in the hub. Every stage should create new decisions, not just bigger numbers. The full design, with numbers and the decisions still open, is in [MILESTONE_3.md](MILESTONE_3.md).
+
+### Build order
+
+1. Arsenal (0.3.1): dagger, cutlass, war hammer and musket; a dodge; weapon traits as rarity; enemies that bleed. **Done** (`Tests/M3-01_Arsenal_Checklist.md`).
+2. Blacksmith and armourer (0.3.2): condition and repairs, reinforcing gear, medium and heavy armour, accessories with effects, iron and hide. **Done** (`Tests/M3-02_Gear_Checklist.md`).
+3. The first boss (0.3.3): the Carrion Abbot at the end of every expedition and every fifth floor of endless descent. **Done** (`Tests/M3-03_Boss_Checklist.md`).
+4. Beasts (0.3.4): Tunnel Hounds and Bloated Crawlers, footstep hearing, a dominant faction per floor. **Done** (`Tests/M3-04_Beasts_Checklist.md`).
+5. Quests and reputation (0.3.5): a quest board, reputation with the merchant, blacksmith and armourer, and what it unlocks. **Done** (`Tests/M3-05_Quests_Checklist.md`).
+6. Feedback and build (0.3.6): playtest reports, fixes, a balance pass and a new shareable build.
+
 ## Later milestones (not yet scheduled)
 
-Drawn from the GDD; ordering and breakdown to be decided.
+Drawn from the GDD; ordering and breakdown to be decided. (Endless survival mode, the basic hub, permanent upgrades and the protected pouch were built in milestone 2; quests, the blacksmith and armourer, and the first boss are planned for milestone 3.)
 
-- Full hub and economy (blacksmith, armourer, general merchant, training area, quest board)
-- Permanent progression
-- Secure storage and death item preservation
-- Quests and trader reputation
-- Boss encounters
-- Endless survival mode
+- Skill branches for permanent progression (combat, firearms, survival, scavenging, crafting), possibly with experience from using and maintaining weapons and gear
+- Expanding secure storage through progression, quests or purchases
+- More bosses, elites and enemy factions (supernatural creatures)
+- More throwables (smoke bombs, poison flasks, grenades) and firearms (blunderbuss, flintlock rifle)
 - Additional dungeon themes
+- Art, audio and proper menus and HUD in place of the greybox and overlays
 - Cooperative multiplayer (stretch goal)

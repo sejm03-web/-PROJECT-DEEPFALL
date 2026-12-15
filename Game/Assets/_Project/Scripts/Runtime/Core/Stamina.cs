@@ -17,6 +17,12 @@ namespace Deepfall.Core
 
         public StaminaModel Model => _model ??= new StaminaModel(maxStamina, regenPerSecond, regenDelay, recoveryThreshold);
 
+        /// <summary>Slows (or speeds) recovery, such as from heavy armour.</summary>
+        public void SetRegenMultiplier(float multiplier)
+        {
+            Model.RegenPerSecond = regenPerSecond * Mathf.Max(0f, multiplier);
+        }
+
         private void Update()
         {
             Model.Tick(Time.deltaTime);

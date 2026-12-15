@@ -70,10 +70,18 @@ namespace Deepfall.Dungeon
         [SerializeField] private ItemDefinition starterItem;
         [SerializeField] private Material itemMaterial;
         [SerializeField, Range(0f, 1f)] private float doorChance = 0.4f;
+        [Tooltip("The boss, placed in the boss chamber on boss floors.")]
+        [SerializeField, Deepfall.Core.Optional] private EnemyController bossPrefab;
+        [Tooltip("The boss's trophy: always on his body the first time he is beaten, and rarely after.")]
+        [SerializeField, Deepfall.Core.Optional] private ItemDefinition bossTrophy;
+        [Tooltip("Beasts: a Tunnel Hound (placed in packs) and a Bloated Crawler.")]
+        [SerializeField, Deepfall.Core.Optional] private EnemyController houndPrefab;
+        [SerializeField, Deepfall.Core.Optional] private EnemyController crawlerPrefab;
 
         private readonly List<RoomBlueprint> _blueprints = new List<RoomBlueprint>();
         private readonly List<RoomTemplate> _rooms = new List<RoomTemplate>();
         private readonly HashSet<LootContainer> _secretChests = new HashSet<LootContainer>();
+        private readonly List<LootContainer> _chests = new List<LootContainer>();
         private Transform _root;
         private string _notice;
         private float _noticeTime;
@@ -87,13 +95,30 @@ namespace Deepfall.Dungeon
         private int _reinforcementWave;
         private int _floor = 1;
         private int _maxFloors = Descent.ExpeditionFloors;
+        private AbbotBoss _boss;
+        private LootContainer _reliquary;
+        private bool _forceBoss;
+        private EnemyFaction _faction;
+        private int _forceFaction = -1;
 
         public int Seed { get; private set; }
         public int DangerLevel => dangerLevel;
         public int Floor => _floor;
         public int MaxFloors => _maxFloors;
         public bool HasStairs => Descent.HasStairs(_floor, _maxFloors);
-        public bool CanDescend => HasStairs && !_runOver && !IsExtracting;
+        public bool CanDescend => HasStairs && !_runOver && !IsExtracting && !BossAlive;
+
+        /// <summary>The boss on this floor, if there is one.</summary>
+        public AbbotBoss Boss => _boss;
+
+        /// <summary>True while this floor's boss lives: the way out behind him stays shut.</summary>
+        public bool BossAlive => _boss != null && _boss.Controller.State != EnemyState.Dead;
+
+        /// <summary>This floor's dominant faction: most of its enemies come from it.</summary>
+        public EnemyFaction Faction => _faction;
+
+        /// <summary>True if this floor has the boss chamber.</summary>
+        public bool IsBossFloor => Layout != null && Layout.Exit != null && Layout.Exit.Blueprint.Category == RoomCategory.Boss;
         public DungeonLayout Layout { get; private set; }
         public Vector3 StartPosition { get; private set; }
         public Vector3 ExitPosition { get; private set; }
@@ -159,6 +184,7 @@ namespace Deepfall.Dungeon
             _floor = Math.Max(1, _save.floor);
             _maxFloors = Math.Max(0, _save.maxFloors);
             _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
+            Deepfall.Progression.QuestRules.RecordFloor(_save, _save.expeditionName, _floor);
             SaveSystem.Save(_save);
 
             GameObject player = GameObject.FindWithTag("Player");
@@ -175,7 +201,7 @@ namespace Deepfall.Dungeon
                 _playerHealth.DamageTaken += OnPlayerHit;
                 if (player.TryGetComponent(out Deepfall.Progression.PlayerUpgrades upgrades))
                 {
-                    upgrades.Apply(_save.upgrades);
+                    upgrades.Apply(_save.upgrades, _save.satchelColumns);
                 }
 
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
@@ -198,7 +224,7 @@ namespace Deepfall.Dungeon
 
         public void BeginExtraction()
         {
-            if (_runOver || _extraction == null)
+            if (_runOver || _extraction == null || BossAlive)
             {
                 return;
             }
@@ -247,6 +273,11 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.extractions++;
+            if (_maxFloors > 0 && _floor >= _maxFloors)
+            {
+                _save.expeditionsCompleted++;
+                Deepfall.Progression.QuestRules.RecordFinished(_save, _save.expeditionName);
+            }
             GameAudio.Play2D(Sound.Extracted);
             _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.";
             SaveSystem.Save(_save);
@@ -410,9 +441,23 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            if (keyboard.f5Key.wasPressedThisFrame)
+            if (keyboard.f5Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
+            {
+                // A boss floor, whatever floor this is.
+                _forceBoss = true;
+                Generate(NewSeed());
+                _forceBoss = false;
+            }
+            else if (keyboard.f5Key.wasPressedThisFrame)
             {
                 Generate(NewSeed());
+            }
+            else if (keyboard.f6Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
+            {
+                // The same floor again with the next dominant faction.
+                _forceFaction = ((int)_faction + 1) % 3;
+                Generate(Seed);
+                _forceFaction = -1;
             }
             else if (keyboard.f6Key.wasPressedThisFrame)
             {
@@ -456,8 +501,12 @@ namespace Deepfall.Dungeon
 
             Seed = seed;
             settings.eliteRoomChance = DungeonPopulation.EliteRoomChance(dangerLevel);
+            settings.bossFloor = _forceBoss || Descent.IsBossFloor(_floor, _maxFloors);
+            _boss = null;
+            _reliquary = null;
             Layout = DungeonGenerator.Generate(_blueprints, settings, seed);
             var random = new Random(seed * 7919 + dangerLevel);
+            _faction = _forceFaction >= 0 ? (EnemyFaction)_forceFaction : DungeonPopulation.RollFaction(dangerLevel, random.NextDouble());
 
             _root = new GameObject($"Dungeon_{seed}").transform;
             _root.SetParent(transform, false);
@@ -466,6 +515,7 @@ namespace Deepfall.Dungeon
             _rooms.Clear();
             _rooms.AddRange(rooms);
             _secretChests.Clear();
+            _chests.Clear();
             PlaceDoors(Layout, random);
             foreach (RoomTemplate room in rooms)
             {
@@ -485,6 +535,10 @@ namespace Deepfall.Dungeon
                 {
                     SetUpElite(rooms[i]);
                 }
+                else if (rooms[i].Category == RoomCategory.Boss)
+                {
+                    SetUpBoss(Layout.Rooms[i], rooms[i], random);
+                }
                 else
                 {
                     PlaceEnemies(rooms[i], random);
@@ -501,7 +555,9 @@ namespace Deepfall.Dungeon
                 stairs.gameObject.SetActive(HasStairs);
             }
 
+            PlaceQuestItems(random);
             Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms.");
+            ShowNotice(DungeonPopulation.FactionHint(_faction));
             Generated?.Invoke();
         }
 
@@ -600,6 +656,7 @@ namespace Deepfall.Dungeon
             {
                 LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
                 chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true) + Descent.DepthLootRolls(_floor);
+                _chests.Add(chest);
                 chest.BonusItem = relic;
                 if (room.Category == RoomCategory.Secret || room.Category == RoomCategory.Elite)
                 {
@@ -608,6 +665,13 @@ namespace Deepfall.Dungeon
                 }
 
                 chest.BonusChance = ChestRelicChance(chest);
+                if (room.Category == RoomCategory.Boss)
+                {
+                    // The reliquary: richer, and sealed until the boss is dead.
+                    chest.ExtraRolls += DungeonPopulation.ReliquaryExtraRolls;
+                    chest.Sealed = true;
+                    _reliquary = chest;
+                }
             }
         }
 
@@ -619,8 +683,49 @@ namespace Deepfall.Dungeon
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {
-                SpawnEnemy(spots[i].transform, $"Enemy_{room.name}_{i}", random.NextDouble() < roamChance, random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel));
+                EnemyKind kind = DungeonPopulation.PickKind(_faction, dangerLevel, random.NextDouble(), random.NextDouble());
+                SpawnKind(spots[i].transform, $"Enemy_{room.name}_{i}", random.NextDouble() < roamChance, kind, random);
             }
+        }
+
+        /// <summary>Retrieve quests: puts each wanted item in a chest on its floor of its expedition.</summary>
+        private void PlaceQuestItems(Random random)
+        {
+            if (_save == null || catalogue == null)
+            {
+                return;
+            }
+
+            List<LootContainer> chests = _chests.FindAll(c => c != null && !c.Sealed);
+            foreach (string id in Deepfall.Progression.QuestRules.RetrieveItems(_save, _save.expeditionName, _floor))
+            {
+                ItemDefinition item = catalogue.Find(id);
+                if (item == null || chests.Count == 0 || (_inventory != null && _inventory.CountCarried(item) > 0))
+                {
+                    continue;
+                }
+
+                chests[random.Next(chests.Count)].AddGuaranteed(item, 1);
+                ShowNotice($"The {item.displayName} is in a chest on this floor.");
+            }
+        }
+
+        /// <summary>Counts kills towards Hunt quests.</summary>
+        private void Track(EnemyController enemy)
+        {
+            if (enemy == null || enemy.Health == null)
+            {
+                return;
+            }
+
+            string id = enemy.Definition != null ? enemy.Definition.name : null;
+            enemy.Health.Model.Died += () =>
+            {
+                if (_save != null && id != null)
+                {
+                    Deepfall.Progression.QuestRules.RecordKill(_save, id);
+                }
+            };
         }
 
         private float ChestRelicChance(LootContainer chest)
@@ -643,6 +748,7 @@ namespace Deepfall.Dungeon
 
             Transform spot = spots[0].transform;
             EnemyController elite = Instantiate(elitePrefab, spot.position, spot.rotation, _root);
+            Track(elite);
             elite.name = $"Elite_{room.name}";
             elite.MakeDormant(lying: false);
             elite.WakeRange = eliteWakeRange;
@@ -682,6 +788,16 @@ namespace Deepfall.Dungeon
                 ambush.AddAmbusher(enemy);
             }
 
+            AddGates(placed, ambush);
+
+            ambush.Changed += sprung => ShowNotice(sprung
+                ? "An ambush! The gates have slammed shut behind you."
+                : "The gates grind open.");
+        }
+
+        /// <summary>Gates over every used doorway of a room, held up until the room locks.</summary>
+        private void AddGates(PlacedRoom placed, AmbushRoom ambush)
+        {
             for (int socket = 0; socket < placed.Blueprint.Sockets.Count; socket++)
             {
                 if (!placed.IsSocketUsed(socket))
@@ -707,16 +823,131 @@ namespace Deepfall.Dungeon
 
                 ambush.AddGate(gate.transform, 2.6f);
             }
+        }
 
+        /// <summary>
+        /// The boss chamber: the boss waits in the nave, the doorway seals behind the player once
+        /// they are in, and the reliquary, the extraction pad and any stairs stay shut until he dies.
+        /// </summary>
+        private void SetUpBoss(PlacedRoom placed, RoomTemplate room, Random random)
+        {
+            List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
+            var ambush = room.GetComponent<AmbushRoom>();
+            if (bossPrefab == null || spots.Count == 0 || ambush == null)
+            {
+                PlaceEnemies(room, random);
+                return;
+            }
+
+            Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
+            ambush.SetArea(new Bounds(room.transform.position + size * 0.5f + Vector3.up * 2f, size + Vector3.up * 4f));
+
+            Transform spot = spots[0].transform;
+            EnemyController boss = Instantiate(bossPrefab, spot.position, spot.rotation, _root);
+            Track(boss);
+            boss.name = $"Boss_{room.name}";
+            boss.MakeDormant(lying: false);
+            _boss = boss.GetComponent<AbbotBoss>();
+            bool deep = BossRules.IsDeep(_save != null ? _save.expeditionName : string.Empty, _floor, _maxFloors);
+            var coffins = new List<Transform>();
+            for (int i = 1; i < spots.Count; i++)
+            {
+                coffins.Add(spots[i].transform);
+            }
+
+            if (_boss != null)
+            {
+                _boss.Configure(deep);
+                int risen = 0;
+                _boss.SetSummoner(point => SpawnEnemy(point, $"Risen_{risen++}", false), coffins);
+                _boss.Announce += ShowNotice;
+                GreatBell bell = room.GetComponentInChildren<GreatBell>(true);
+                if (bell != null)
+                {
+                    bell.Boss = _boss;
+                }
+            }
+
+            LootContainer body = boss.GetComponentInChildren<LootContainer>(true);
+            if (body != null)
+            {
+                if (relic != null)
+                {
+                    body.AddGuaranteed(relic, BossRules.RelicCount(deep));
+                }
+
+                if (bossTrophy != null && (_save == null || _save.bossesDefeated == 0 || random.NextDouble() < 0.1))
+                {
+                    body.AddGuaranteed(bossTrophy, 1);
+                }
+            }
+
+            ambush.AddAmbusher(boss);
+            AddGates(placed, ambush);
             ambush.Changed += sprung => ShowNotice(sprung
-                ? "An ambush! The gates have slammed shut behind you."
-                : "The gates grind open.");
+                ? $"The doors seal behind you. The {boss.Definition.displayName} rises."
+                : $"The {boss.Definition.displayName} falls. The doors grind open.");
+            boss.Health.Model.Died += OnBossDied;
+        }
+
+        private void OnBossDied()
+        {
+            if (_reliquary != null)
+            {
+                _reliquary.Sealed = false;
+            }
+
+            if (_save != null && !_runOver)
+            {
+                _save.bossesDefeated++;
+                SaveSystem.Save(_save);
+            }
+        }
+
+        /// <summary>Places one kind of enemy at a spot: a hound pack is two or three hounds around it, hunting together.</summary>
+        private void SpawnKind(Transform spot, string name, bool roaming, EnemyKind kind, Random random)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Brigand:
+                    SpawnEnemy(spot, name, roaming, true);
+                    break;
+                case EnemyKind.Crawler:
+                    SpawnPrefab(crawlerPrefab, spot.position, spot.rotation, name, roaming);
+                    break;
+                case EnemyKind.HoundPack:
+                    var pack = new EnemyPack();
+                    int size = DungeonPopulation.PackSize(random.NextDouble());
+                    for (int h = 0; h < size; h++)
+                    {
+                        Vector3 position = spot.position + Quaternion.Euler(0f, h * 120f, 0f) * Vector3.forward * 1.2f;
+                        position = UnityEngine.AI.NavMesh.SamplePosition(position, out UnityEngine.AI.NavMeshHit hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : spot.position;
+                        EnemyController hound = SpawnPrefab(houndPrefab, position, spot.rotation, $"{name}_{h}", false);
+                        hound.Pack = pack;
+                        pack.Add(hound);
+                    }
+
+                    break;
+                default:
+                    SpawnEnemy(spot, name, roaming);
+                    break;
+            }
+        }
+
+        private EnemyController SpawnPrefab(EnemyController prefab, Vector3 position, Quaternion rotation, string name, bool roaming)
+        {
+            EnemyController enemy = Instantiate(prefab != null ? prefab : enemyPrefab, position, rotation, _root);
+            Track(enemy);
+            enemy.name = name;
+            enemy.Roaming = roaming;
+            return enemy;
         }
 
         private EnemyController SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false)
         {
             EnemyController prefab = brigand && brigandPrefab != null ? brigandPrefab : enemyPrefab;
             EnemyController enemy = Instantiate(prefab, spot.position, spot.rotation, _root);
+            Track(enemy);
             enemy.name = name;
             enemy.Roaming = roaming;
             if (brigand && relic != null)
@@ -816,7 +1047,7 @@ namespace Deepfall.Dungeon
             _style.normal.textColor = new Color(0.85f, 0.82f, 0.75f);
             var area = new Rect(Screen.width - 420f, 10f, 410f, 100f);
             string rise = _clock == null || _clock.AtMaximum ? "maximum" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
-            string testing = Debug.isDebugBuild ? $"   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend" : string.Empty;
+            string testing = Debug.isDebugBuild ? $"   Seed {Seed}   {_faction}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend\nShift + F5 boss floor   Shift + F6 next faction" : string.Empty;
             GUI.Label(area, $"{Descent.FloorLabel(_floor, _maxFloors)}   Danger {dangerLevel} ({rise}){testing}", _style);
 
             if (IsExtracting)

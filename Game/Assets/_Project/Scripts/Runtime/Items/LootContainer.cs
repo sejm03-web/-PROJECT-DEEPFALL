@@ -39,6 +39,20 @@ namespace Deepfall.Items
         /// <summary>Chance (0 to 1) of the bonus item.</summary>
         public float BonusChance { get; set; }
 
+        /// <summary>Sealed containers can't be opened (the boss's reliquary, until he is dead).</summary>
+        public bool Sealed { get; set; }
+
+        private readonly System.Collections.Generic.List<ItemStack> _guaranteed = new System.Collections.Generic.List<ItemStack>();
+
+        /// <summary>Adds items that are always in it when first opened, on top of what it rolls (a boss's relics).</summary>
+        public void AddGuaranteed(ItemDefinition item, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                _guaranteed.Add(new ItemStack(item));
+            }
+        }
+
         public InventoryGrid Contents
         {
             get
@@ -59,9 +73,9 @@ namespace Deepfall.Items
 
         public bool IsAvailable => requireDead == null || requireDead.IsDead;
 
-        public string GetPrompt(PlayerInteractor interactor) => $"{actionVerb} {displayName}";
+        public string GetPrompt(PlayerInteractor interactor) => Sealed ? $"{displayName} (sealed)" : $"{actionVerb} {displayName}";
 
-        public bool CanInteract(PlayerInteractor interactor) => IsAvailable;
+        public bool CanInteract(PlayerInteractor interactor) => IsAvailable && !Sealed;
 
         public void Interact(PlayerInteractor interactor)
         {
@@ -82,6 +96,12 @@ namespace Deepfall.Items
 
         private void Fill()
         {
+            // Guaranteed items go in first, so they always fit.
+            foreach (ItemStack stack in _guaranteed)
+            {
+                _contents.TryAdd(stack);
+            }
+
             if (lootTable == null)
             {
                 return;

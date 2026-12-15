@@ -39,6 +39,10 @@ namespace Deepfall.Audio
         Extracted,
         DangerRise,
         UiClick,
+        /// <summary>A great bronze bell tolling.</summary>
+        Bell,
+        /// <summary>A rising chime: something is about to ring.</summary>
+        Chime,
     }
 
     /// <summary>
@@ -229,6 +233,18 @@ namespace Deepfall.Audio
                 case Sound.Pickup:
                     b = Buffer(0.15f);
                     Noise(b, random, 2500f, 0f, 0.3f, highPass: 300f);
+                    break;
+                case Sound.Bell:
+                    b = Buffer(2.5f);
+                    Noise(b, random, 3000f, 0.01f, 0.25f);
+                    Tone(b, 150f, 148f, 1.2f, 0.4f);
+                    Tone(b, 362f, 360f, 0.8f, 0.2f);
+                    Tone(b, 600f, 598f, 0.45f, 0.12f);
+                    break;
+                case Sound.Chime:
+                    b = Buffer(1.5f);
+                    Tone(b, 520f, 1040f, 1.2f, 0.22f, vibratoHz: 9f, vibratoDepth: 25f);
+                    Tone(b, 780f, 1560f, 1.2f, 0.1f);
                     break;
                 case Sound.ExtractTick:
                     b = Buffer(0.12f);

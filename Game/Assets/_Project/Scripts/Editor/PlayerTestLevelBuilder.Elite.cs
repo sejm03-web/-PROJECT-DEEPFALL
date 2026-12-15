@@ -112,6 +112,8 @@ namespace Deepfall.EditorTools
                 Entry(i.Copper, 2f, 40, 100), Entry(i.Coins, 4f, 2, 6), Entry(i.Gold, 3f),
                 Entry(i.Ring, 6f), Entry(i.Chalice, 6f), Entry(i.Charm, 6f), Entry(i.Pistol, 3f),
                 Entry(i.Jerkin, 1f), Entry(i.Firebomb, 1f, 1, 2));
+            AddWardenArsenalLoot(table, i);
+            AddWardenGearLoot(table, i);
             return table;
         }
 
@@ -189,7 +191,7 @@ namespace Deepfall.EditorTools
             Assign(controller, "corpse", corpse);
 
             var drops = root.AddComponent<LootContainer>();
-            ConfigureContainer(drops, "Grave Warden", loot, 6, 5);
+            ConfigureContainer(drops, "Grave Warden", loot, 8, 6);
             Assign(drops, "requireDead", health);
 
             var visuals = root.AddComponent<EnemyVisuals>();

@@ -16,6 +16,10 @@ namespace Deepfall.Combat
         [SerializeField] private GameObject fistVisual;
         [SerializeField] private GameObject clubVisual;
         [SerializeField] private GameObject pistolVisual;
+        [SerializeField] private GameObject daggerVisual;
+        [SerializeField] private GameObject cutlassVisual;
+        [SerializeField] private GameObject hammerVisual;
+        [SerializeField] private GameObject musketVisual;
         [SerializeField] private GameObject offHandFist;
         [Tooltip("The off hand when gripping a two-handed weapon; slides along the weapon.")]
         [SerializeField] private Transform supportHand;
@@ -31,6 +35,10 @@ namespace Deepfall.Combat
             SetActive(clubVisual, weapon.visual == WeaponVisual.Club);
             SetActive(pistolVisual, weapon.visual == WeaponVisual.Pistol);
             SetActive(fistVisual, weapon.visual == WeaponVisual.Fists);
+            SetActive(daggerVisual, weapon.visual == WeaponVisual.Dagger);
+            SetActive(cutlassVisual, weapon.visual == WeaponVisual.Cutlass);
+            SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
+            SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
             SetActive(offHandFist, !weapon.twoHanded);
             SetActive(supportHand.gameObject, weapon.twoHanded);
 
@@ -54,7 +62,7 @@ namespace Deepfall.Combat
 
         private static void SetActive(GameObject target, bool active)
         {
-            if (target.activeSelf != active)
+            if (target != null && target.activeSelf != active)
             {
                 target.SetActive(active);
             }

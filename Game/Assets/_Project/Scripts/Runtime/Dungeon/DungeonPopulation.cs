@@ -2,6 +2,15 @@ using System;
 
 namespace Deepfall.Dungeon
 {
+    /// <summary>What can be placed at one enemy spot.</summary>
+    public enum EnemyKind
+    {
+        Hollow,
+        Brigand,
+        HoundPack,
+        Crawler,
+    }
+
     /// <summary>
     /// How many enemies, containers and items a room gets. The danger level (1 to 5) is the dial
     /// for the escalating difficulty: more enemies, and more of them already awake and roaming.
@@ -70,6 +79,9 @@ namespace Deepfall.Dungeon
         /// <summary>Extra loot rolls for the chest in a secret room, on top of the usual.</summary>
         public const int SecretExtraRolls = 1;
 
+        /// <summary>Extra loot rolls in a boss's reliquary.</summary>
+        public const int ReliquaryExtraRolls = 3;
+
         /// <summary>Secret vaults are twice as likely to hold an Ancient Relic as other chests.</summary>
         public const float SecretRelicMultiplier = 2f;
 
@@ -103,6 +115,60 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Chance that an enemy is a Brigand rather than a Hollow: none at danger 1, then rising.</summary>
+        /// <summary>Share of a floor's enemies that come from its dominant faction.</summary>
+        public const float DominantShare = 0.6f;
+
+        /// <summary>Of the beasts placed, the share that are crawlers rather than a hound pack.</summary>
+        public const float CrawlerShare = 0.3f;
+
+        /// <summary>The factions that can appear at a danger level: Brigands only from danger 2.</summary>
+        public static Deepfall.Enemies.EnemyFaction[] Factions(int danger) => ClampDanger(danger) >= 2
+            ? new[] { Deepfall.Enemies.EnemyFaction.Undead, Deepfall.Enemies.EnemyFaction.Brigand, Deepfall.Enemies.EnemyFaction.Beast }
+            : new[] { Deepfall.Enemies.EnemyFaction.Undead, Deepfall.Enemies.EnemyFaction.Beast };
+
+        /// <summary>Rolls a floor's dominant faction.</summary>
+        public static Deepfall.Enemies.EnemyFaction RollFaction(int danger, double roll)
+        {
+            Deepfall.Enemies.EnemyFaction[] factions = Factions(danger);
+            return factions[Math.Min(factions.Length - 1, (int)(roll * factions.Length))];
+        }
+
+        /// <summary>
+        /// What to place at one enemy spot: the dominant faction most of the time, otherwise any faction
+        /// allowed at this danger. Beasts come as a hound pack or a crawler.
+        /// </summary>
+        public static EnemyKind PickKind(Deepfall.Enemies.EnemyFaction dominant, int danger, double factionRoll, double kindRoll)
+        {
+            Deepfall.Enemies.EnemyFaction faction = dominant;
+            if (factionRoll >= DominantShare)
+            {
+                Deepfall.Enemies.EnemyFaction[] factions = Factions(danger);
+                double share = (factionRoll - DominantShare) / (1.0 - DominantShare);
+                faction = factions[Math.Min(factions.Length - 1, (int)(share * factions.Length))];
+            }
+
+            switch (faction)
+            {
+                case Deepfall.Enemies.EnemyFaction.Brigand: return EnemyKind.Brigand;
+                case Deepfall.Enemies.EnemyFaction.Beast: return kindRoll < CrawlerShare ? EnemyKind.Crawler : EnemyKind.HoundPack;
+                default: return EnemyKind.Hollow;
+            }
+        }
+
+        /// <summary>Hounds in a pack: two or three.</summary>
+        public static int PackSize(double roll) => roll < 0.5 ? 2 : 3;
+
+        /// <summary>The hint shown on arriving at a floor.</summary>
+        public static string FactionHint(Deepfall.Enemies.EnemyFaction faction)
+        {
+            switch (faction)
+            {
+                case Deepfall.Enemies.EnemyFaction.Beast: return "Something howls in the dark.";
+                case Deepfall.Enemies.EnemyFaction.Brigand: return "Voices echo ahead: Brigands hold this floor.";
+                default: return "The air is cold and still. The dead walk here.";
+            }
+        }
+
         public static float BrigandChance(int danger)
         {
             danger = ClampDanger(danger);

@@ -34,11 +34,13 @@ namespace Deepfall.Progression
         {
             if (!Applied)
             {
-                Apply(SaveSystem.Load().upgrades);
+                SaveData save = SaveSystem.Load();
+                Apply(save.upgrades, save.satchelColumns);
             }
         }
 
-        public void Apply(int[] ranks)
+        /// <summary>Applies upgrade ranks, plus any backpack columns from the Smuggler's Satchel quest.</summary>
+        public void Apply(int[] ranks, int extraColumns = 0)
         {
             if (!_capturedBase)
             {
@@ -52,7 +54,7 @@ namespace Deepfall.Progression
             stamina.Model.SetMax(UpgradeRules.MaxStamina(settings, ranks, _baseStamina), fillToMax: true);
             stamina.Model.RegenPerSecond = UpgradeRules.StaminaRecovery(settings, ranks, _baseRecovery);
             firearm.ReloadSpeed = UpgradeRules.ReloadSpeed(settings, ranks);
-            inventory.SetGridSizes(UpgradeRules.BackpackRows(settings, ranks, inventory.BaseBackpackSize.y), UpgradeRules.PouchSize(settings, ranks));
+            inventory.SetGridSizes(UpgradeRules.BackpackRows(settings, ranks, inventory.BaseBackpackSize.y), UpgradeRules.PouchSize(settings, ranks), extraColumns);
             Applied = true;
         }
     }

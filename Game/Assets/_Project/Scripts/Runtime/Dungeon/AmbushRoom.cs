@@ -47,6 +47,13 @@ namespace Deepfall.Dungeon
 
         public void Configure(Vector3 triggerSize) => this.triggerSize = triggerSize;
 
+        /// <summary>As above, with how long the gates may stay shut (a boss fight is long).</summary>
+        public void Configure(Vector3 triggerSize, float failsafeTime)
+        {
+            this.triggerSize = triggerSize;
+            this.failsafeTime = failsafeTime;
+        }
+
         /// <summary>Sets the room's area (for working out who is inside).</summary>
         public void SetArea(Bounds room) => _room = room;
 

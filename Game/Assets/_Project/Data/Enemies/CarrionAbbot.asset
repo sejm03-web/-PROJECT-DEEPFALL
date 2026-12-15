@@ -1,0 +1,204 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83f027969c6c14d468a53b65af207700, type: 3}
+  m_Name: CarrionAbbot
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyDefinition
+  displayName: Carrion Abbot
+  undead: 1
+  bleeds: 0
+  maxHealth: 900
+  maxPoise: 4
+  poiseRegenDelay: 2.5
+  poiseRegenPerSecond: 1
+  staggerDuration: 1.2
+  staggerKnockback: 0.2
+  walkSpeed: 1.4
+  chaseSpeed: 2.9
+  turnSpeed: 180
+  attackTurnSpeed: 90
+  sightRange: 30
+  sightAngle: 100
+  closeAwarenessRange: 5
+  noticeTime: 0.4
+  loseInterestTime: 60
+  weapon:
+    pivotOffset: {x: 0.35, y: -0.3, z: 0}
+    bladeStart: 0.2
+    bladeEnd: 1.6
+    radius: 0.14
+  idlePose:
+    yaw: 10
+    pitch: 50
+    roll: 0
+    extension: 0.5
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  attacks:
+  - name: Crozier sweep
+    range: 2.6
+    weight: 2
+    attack:
+      damage: 26
+      staminaCost: 0
+      impact: 0.8
+      windup: 0.9
+      active: 0.3
+      recovery: 0.9
+      moveSpeedMultiplier: 0.3
+      hitStop: 0
+      lungeDistance: 0
+      startPose:
+        yaw: 100
+        pitch: 10
+        roll: -90
+        extension: 0.6
+        offset: {x: 0.05, y: 0.05, z: 0}
+        supportHand: 0
+      endPose:
+        yaw: -100
+        pitch: 15
+        roll: -90
+        extension: 0.6
+        offset: {x: -0.1, y: 0, z: 0.1}
+        supportHand: 0
+    lungeDistance: 0
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+    phase: 1
+    leavesFire: 0
+  - name: Crozier thrust
+    range: 5
+    weight: 1
+    attack:
+      damage: 22
+      staminaCost: 0
+      impact: 0.7
+      windup: 0.8
+      active: 0.3
+      recovery: 1
+      moveSpeedMultiplier: 0
+      hitStop: 0
+      lungeDistance: 0
+      startPose:
+        yaw: 0
+        pitch: 5
+        roll: 0
+        extension: 0.15
+        offset: {x: 0, y: 0, z: -0.2}
+        supportHand: 0
+      endPose:
+        yaw: 0
+        pitch: 5
+        roll: 0
+        extension: 0.9
+        offset: {x: 0, y: 0, z: 0.2}
+        supportHand: 0
+    lungeDistance: 3
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+    phase: 1
+    leavesFire: 0
+  - name: Censer swing
+    range: 2.6
+    weight: 2
+    attack:
+      damage: 22
+      staminaCost: 0
+      impact: 0.7
+      windup: 0.55
+      active: 0.25
+      recovery: 0.5
+      moveSpeedMultiplier: 0.4
+      hitStop: 0
+      lungeDistance: 0
+      startPose:
+        yaw: 100
+        pitch: 10
+        roll: -90
+        extension: 0.6
+        offset: {x: 0.05, y: 0.05, z: 0}
+        supportHand: 0
+      endPose:
+        yaw: -100
+        pitch: 15
+        roll: -90
+        extension: 0.6
+        offset: {x: -0.1, y: 0, z: 0.1}
+        supportHand: 0
+    lungeDistance: 0
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+    phase: 2
+    leavesFire: 0
+  - name: Censer slam
+    range: 2.4
+    weight: 1
+    attack:
+      damage: 30
+      staminaCost: 0
+      impact: 1
+      windup: 1
+      active: 0.2
+      recovery: 1.1
+      moveSpeedMultiplier: 0.2
+      hitStop: 0
+      lungeDistance: 0
+      startPose:
+        yaw: -5
+        pitch: -80
+        roll: 0
+        extension: 0.6
+        offset: {x: -0.1, y: 0.2, z: -0.05}
+        supportHand: 0
+      endPose:
+        yaw: -5
+        pitch: 40
+        roll: 0
+        extension: 0.6
+        offset: {x: -0.1, y: 0, z: 0.15}
+        supportHand: 0
+    lungeDistance: 0
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+    phase: 2
+    leavesFire: 1
+  attackCooldown: 1.2
+  hasFirearm: 0
+  shotDamage: 35
+  shotImpact: 0.6
+  shootRange: 18
+  minShootDistance: 3
+  aimTime: 1.1
+  shotSpread: 2
+  reloadTime: 5
+  retreatDistance: 8
+  retreatSpeed: 2.4
+  aimPose:
+    yaw: 0
+    pitch: 0
+    roll: 0
+    extension: 0.6
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  reloadPose:
+    yaw: -20
+    pitch: 50
+    roll: 0
+    extension: 0.35
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  isElite: 1
+  armour: 0.2
+  exposedDamageMultiplier: 1.5
+  enrageHealthFraction: 0.6
+  enrageSpeedMultiplier: 1.25
+  leashRange: 0

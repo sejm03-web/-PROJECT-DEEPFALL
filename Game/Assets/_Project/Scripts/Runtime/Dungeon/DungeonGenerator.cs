@@ -26,6 +26,8 @@ namespace Deepfall.Dungeon
         [Range(0f, 1f)] public float secretRoomChance = 0.5f;
         [Tooltip("Chance of an elite chamber off the route. The dungeon sets this from the starting danger.")]
         [Range(0f, 1f)] public float eliteRoomChance;
+        [Tooltip("A boss floor: the boss chamber takes the exit chamber's place. The dungeon sets this from the floor.")]
+        public bool bossFloor;
     }
 
     /// <summary>
@@ -59,6 +61,11 @@ namespace Deepfall.Dungeon
             var layout = new DungeonLayout();
             List<RoomBlueprint> starts = Of(blueprints, RoomCategory.Start);
             List<RoomBlueprint> exits = Of(blueprints, RoomCategory.Exit);
+            List<RoomBlueprint> bosses = Of(blueprints, RoomCategory.Boss);
+            if (settings.bossFloor && bosses.Count > 0)
+            {
+                exits = bosses;
+            }
             List<RoomBlueprint> middles = Of(blueprints, RoomCategory.Combat, RoomCategory.Corridor);
             List<RoomBlueprint> treasures = Of(blueprints, RoomCategory.Treasure);
             List<RoomBlueprint> traps = Of(blueprints, RoomCategory.Trap);

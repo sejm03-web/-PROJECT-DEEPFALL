@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Deepfall.Persistence;
+
+namespace Deepfall.Progression
+{
+    /// <summary>A kind of request a trader can post on the quest board.</summary>
+    public sealed class QuestTemplate
+    {
+        public string Id;
+        public Trader Trader;
+        public QuestKind Kind;
+        public string Title;
+        public string Description;
+        public string Target;
+        public int Count = 1;
+        public string Expedition;
+        public int Floor = 1;
+        /// <summary>Only offered once reputation with the trader is at least this.</summary>
+        public int MinLevel;
+        public int RewardCopper;
+        public int RewardReputation;
+        public int SatchelStep;
+    }
+
+    /// <summary>
+    /// The quest board's rules: which requests are posted, accepting them, counting kills and depth
+    /// during expeditions, and when a quest can be handed in. Works on the save, free of Unity objects,
+    /// so it can be tested directly.
+    /// </summary>
+    // The templates are fixed data, never changed while playing, so there is nothing to reset.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public static class QuestRules
+    {
+        public const int OffersShown = 3;
+        public const int MaxAccepted = 3;
+
+        public const string DeepExpedition = "Deep";
+        public const string ShallowExpedition = "Shallow";
+        public const string EndlessExpedition = "Endless descent";
+
+        /// <summary>Every request the traders make. Targets are item or enemy asset names.</summary>
+        public static readonly QuestTemplate[] Templates =
+        {
+            // The merchant: valuables, lost things and depth.
+            new QuestTemplate { Id = "candlesticks", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "Light for the chapel", Description = "Bring me two brass candlesticks.", Target = "BrassCandlestick", Count = 2, RewardCopper = 1500, RewardReputation = 5 },
+            new QuestTemplate { Id = "chalice", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "A silver chalice", Description = "A buyer wants a silver chalice. Bring one back.", Target = "SilverChalice", RewardCopper = 4000, RewardReputation = 7 },
+            new QuestTemplate { Id = "ring", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "A gold ring", Description = "Find me a gold ring, no questions asked.", Target = "GoldRing", MinLevel = 1, RewardCopper = 7000, RewardReputation = 10 },
+            new QuestTemplate { Id = "ledger", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Drowned Ledger", Description = "My old partner's ledger is somewhere on the second floor of a Deep expedition. Look in the chests.", Target = "DrownedLedger", Expedition = DeepExpedition, Floor = 2, MinLevel = 1, RewardCopper = 8000, RewardReputation = 15 },
+            new QuestTemplate { Id = "endless4", Trader = Trader.Merchant, Kind = QuestKind.Delve, Title = "Map the depths", Description = "Reach floor 4 of an Endless descent and come back to tell me about it.", Count = 4, Expedition = EndlessExpedition, RewardCopper = 5000, RewardReputation = 10 },
+
+            // The blacksmith: metal and the undead.
+            new QuestTemplate { Id = "scrap", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Scrap for the forge", Description = "Bring me six scrap metal.", Target = "ScrapMetal", Count = 6, RewardCopper = 800, RewardReputation = 5 },
+            new QuestTemplate { Id = "ingots", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Good iron", Description = "Bring me three iron ingots.", Target = "IronIngot", Count = 3, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
+            new QuestTemplate { Id = "hollows", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "Thin the Hollows", Description = "Put down eight Hollows.", Target = "Hollow", Count = 8, RewardCopper = 1500, RewardReputation = 6 },
+            new QuestTemplate { Id = "warden", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "The Grave Warden", Description = "Kill a Grave Warden. I want to know its armour can be beaten.", Target = "GraveWarden", MinLevel = 1, RewardCopper = 6000, RewardReputation = 12 },
+            new QuestTemplate { Id = "deep", Trader = Trader.Blacksmith, Kind = QuestKind.Delve, Title = "All the way down", Description = "Finish a Deep expedition: escape from its last floor.", Expedition = DeepExpedition, Count = 0, MinLevel = 2, RewardCopper = 7000, RewardReputation = 12 },
+
+            // The armourer: leather, cloth and beasts.
+            new QuestTemplate { Id = "hides", Trader = Trader.Armourer, Kind = QuestKind.Deliver, Title = "Hides for leather", Description = "Bring me three tanned hides.", Target = "TannedHide", Count = 3, RewardCopper = 1200, RewardReputation = 6 },
+            new QuestTemplate { Id = "cloth", Trader = Trader.Armourer, Kind = QuestKind.Deliver, Title = "Cloth for padding", Description = "Bring me six cloth.", Target = "Cloth", Count = 6, RewardCopper = 700, RewardReputation = 5 },
+            new QuestTemplate { Id = "hounds", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The hounds", Description = "Kill five Tunnel Hounds.", Target = "TunnelHound", Count = 5, RewardCopper = 1800, RewardReputation = 7 },
+            new QuestTemplate { Id = "brigands", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "Brigands", Description = "Kill four Brigands.", Target = "Brigand", Count = 4, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
+            new QuestTemplate { Id = "shallow", Trader = Trader.Armourer, Kind = QuestKind.Delve, Title = "A first expedition", Description = "Finish a Shallow expedition: escape from its last floor.", Expedition = ShallowExpedition, Count = 0, RewardCopper = 1500, RewardReputation = 5 },
+            new QuestTemplate { Id = "abbot", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The Carrion Abbot", Description = "Kill the Carrion Abbot.", Target = "CarrionAbbot", MinLevel = 2, RewardCopper = 15000, RewardReputation = 15 },
+        };
+
+        /// <summary>The merchant's two-part quest for a bigger backpack, offered from reputation level 3.</summary>
+        public static readonly QuestTemplate[] Satchel =
+        {
+            new QuestTemplate { Id = "satchel1", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Smuggler's Satchel (1 of 2)", Description = "A smuggler hid a chart on the second floor of a Deep expedition. Bring it to me.", Target = "SmugglersChart", Expedition = DeepExpedition, Floor = 2, MinLevel = 3, RewardCopper = 5000, RewardReputation = 10, SatchelStep = 1 },
+            new QuestTemplate { Id = "satchel2", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Smuggler's Satchel (2 of 2)", Description = "The chart marks floor 4 of an Endless descent. The satchel is in a chest there. Keep it: it adds a column to your backpack for good.", Target = "SmugglersSatchel", Expedition = EndlessExpedition, Floor = 4, MinLevel = 3, RewardReputation = 10, SatchelStep = 2 },
+        };
+
+        public static IEnumerable<QuestTemplate> AllTemplates => Templates.Concat(Satchel);
+
+        public static IEnumerable<SavedQuest> Accepted(SaveData save) => save.quests.Where(q => q.accepted);
+
+        public static IEnumerable<SavedQuest> Offers(SaveData save) => save.quests.Where(q => !q.accepted);
+
+        public static SavedQuest Create(QuestTemplate t, int number) => new SavedQuest
+        {
+            id = $"{t.Id}-{number}",
+            template = t.Id,
+            kind = t.Kind,
+            trader = (int)t.Trader,
+            title = t.Title,
+            description = t.Description,
+            target = t.Target,
+            count = t.Count,
+            expedition = t.Expedition,
+            floor = t.Floor,
+            rewardCopper = t.RewardCopper,
+            rewardReputation = t.RewardReputation,
+            satchelStep = t.SatchelStep,
+        };
+
+        /// <summary>
+        /// Posts new requests: replaces every offer not accepted with up to three new ones from the
+        /// traders, none repeating an accepted quest. The next step of the satchel chain is always
+        /// offered once it is unlocked.
+        /// </summary>
+        public static void Refresh(SaveData save, Random random)
+        {
+            save.quests.RemoveAll(q => !q.accepted);
+            var taken = new HashSet<string>(Accepted(save).Select(q => q.template));
+
+            QuestTemplate satchel = NextSatchelStep(save);
+            if (satchel != null && !taken.Contains(satchel.Id))
+            {
+                save.quests.Add(Create(satchel, ++save.questCounter));
+                taken.Add(satchel.Id);
+            }
+
+            List<QuestTemplate> pool = Templates
+                .Where(t => !taken.Contains(t.Id) && ReputationRules.Level(save.reputation, t.Trader) >= t.MinLevel)
+                .ToList();
+            while (Offers(save).Count() < OffersShown && pool.Count > 0)
+            {
+                int pick = random.Next(pool.Count);
+                save.quests.Add(Create(pool[pick], ++save.questCounter));
+                pool.RemoveAt(pick);
+            }
+
+            save.boardRefreshedAt = save.expeditions;
+        }
+
+        /// <summary>True once an expedition has happened since the board was last filled.</summary>
+        public static bool NeedsRefresh(SaveData save) => save.boardRefreshedAt != save.expeditions || !save.quests.Any();
+
+        public static QuestTemplate NextSatchelStep(SaveData save)
+        {
+            if (ReputationRules.Level(save.reputation, Trader.Merchant) < 3 || save.satchelStep >= Satchel.Length)
+            {
+                return null;
+            }
+
+            return Satchel[save.satchelStep];
+        }
+
+        /// <summary>Returns null if the quest can be accepted, otherwise why not.</summary>
+        public static string AcceptBlocker(SaveData save, SavedQuest quest)
+        {
+            if (quest == null || quest.accepted)
+            {
+                return "Already accepted";
+            }
+
+            return Accepted(save).Count() >= MaxAccepted ? $"You can take on {MaxAccepted} at once" : null;
+        }
+
+        public static bool Accept(SaveData save, SavedQuest quest)
+        {
+            if (AcceptBlocker(save, quest) != null)
+            {
+                return false;
+            }
+
+            quest.accepted = true;
+            quest.progress = 0;
+            return true;
+        }
+
+        /// <summary>An enemy died during an expedition: counts towards Hunt quests for it.</summary>
+        public static void RecordKill(SaveData save, string enemyId)
+        {
+            foreach (SavedQuest quest in Accepted(save))
+            {
+                if (quest.kind == QuestKind.Hunt && quest.target == enemyId)
+                {
+                    quest.progress = Math.Min(quest.count, quest.progress + 1);
+                }
+            }
+        }
+
+        /// <summary>The player reached a floor of an expedition: counts towards Delve quests to reach a floor.</summary>
+        public static void RecordFloor(SaveData save, string expedition, int floor)
+        {
+            foreach (SavedQuest quest in Accepted(save))
+            {
+                if (quest.kind == QuestKind.Delve && quest.count > 0 && quest.expedition == expedition)
+                {
+                    quest.progress = Math.Max(quest.progress, Math.Min(quest.count, floor));
+                }
+            }
+        }
+
+        /// <summary>The player escaped from the last floor of an expedition.</summary>
+        public static void RecordFinished(SaveData save, string expedition)
+        {
+            foreach (SavedQuest quest in Accepted(save))
+            {
+                if (quest.kind == QuestKind.Delve && quest.count == 0 && quest.expedition == expedition)
+                {
+                    quest.progress = 1;
+                }
+            }
+        }
+
+        /// <summary>Items that accepted Retrieve quests have placed in a chest on this floor of this expedition.</summary>
+        public static IEnumerable<string> RetrieveItems(SaveData save, string expedition, int floor) =>
+            Accepted(save).Where(q => q.kind == QuestKind.Retrieve && q.expedition == expedition && q.floor == floor).Select(q => q.target);
+
+        public static bool HandsInItems(SavedQuest quest) =>
+            quest.kind == QuestKind.Deliver || quest.kind == QuestKind.Recover || quest.kind == QuestKind.Retrieve;
+
+        /// <summary>How many are still needed: kills, floors or items. <paramref name="owned"/> is the number of the item owned, for quests that hand items in.</summary>
+        public static bool IsReady(SavedQuest quest, int owned)
+        {
+            if (!quest.accepted)
+            {
+                return false;
+            }
+
+            if (HandsInItems(quest))
+            {
+                return owned >= quest.count;
+            }
+
+            return quest.kind == QuestKind.Delve && quest.count == 0 ? quest.progress >= 1 : quest.progress >= quest.count;
+        }
+
+        public static string ProgressText(SavedQuest quest, int owned)
+        {
+            switch (quest.kind)
+            {
+                case QuestKind.Hunt: return $"{quest.progress} of {quest.count} killed";
+                case QuestKind.Delve: return quest.count == 0 ? (quest.progress >= 1 ? "Done" : "Not yet") : $"Deepest floor {quest.progress} of {quest.count}";
+                default: return $"You have {Math.Min(owned, quest.count)} of {quest.count}";
+            }
+        }
+
+        /// <summary>
+        /// Hands in a finished quest: pays its reward and reputation, advances the satchel chain, and
+        /// removes it. Taking the items is up to the caller. Returns the message to show.
+        /// </summary>
+        public static string Complete(SaveData save, SavedQuest quest)
+        {
+            save.quests.Remove(quest);
+            save.copper += quest.rewardCopper;
+            var trader = (Trader)quest.trader;
+            bool levelled = ReputationRules.Add(save.reputation, trader, quest.rewardReputation);
+            save.questsCompleted++;
+
+            string message = $"{quest.title} done. {ReputationRules.Name(trader)} reputation +{quest.rewardReputation}";
+            if (quest.rewardCopper > 0)
+            {
+                message += $", and {Deepfall.Items.Money.Format(quest.rewardCopper)}";
+            }
+
+            message += ".";
+            if (quest.satchelStep > 0)
+            {
+                save.satchelStep = Math.Max(save.satchelStep, quest.satchelStep);
+                if (quest.satchelStep >= Satchel.Length)
+                {
+                    save.satchelColumns = 1;
+                    message += " Your backpack is a column wider for good.";
+                }
+            }
+
+            if (levelled)
+            {
+                int level = ReputationRules.Level(save.reputation, trader);
+                message += $" {ReputationRules.Name(trader)} reputation is now level {level}: {ReputationRules.Unlock(trader, level)}.";
+            }
+
+            return message;
+        }
+    }
+}

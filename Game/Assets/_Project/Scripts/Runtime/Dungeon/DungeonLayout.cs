@@ -163,9 +163,17 @@ namespace Deepfall.Dungeon
                 return "no start room";
             }
 
-            if (Exit == null || Exit.Blueprint.Category != RoomCategory.Exit)
+            if (Exit == null || (Exit.Blueprint.Category != RoomCategory.Exit && Exit.Blueprint.Category != RoomCategory.Boss))
             {
                 return "no exit room";
+            }
+
+            foreach (PlacedRoom room in _rooms)
+            {
+                if (room.Blueprint.Category == RoomCategory.Boss && room != Exit)
+                {
+                    return "a boss room isn't at the end of the route";
+                }
             }
 
             var seen = new HashSet<Vector2Int>();

@@ -38,13 +38,14 @@ namespace Deepfall.Hub
 
         private void Start()
         {
-            _save = SaveSystem.Load();
+            // Traders may already have read it, for their reputation, if their Start ran first.
+            _save ??= SaveSystem.Load();
 
             GameObject player = GameObject.FindWithTag("Player");
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
             _upgrades = player.GetComponent<PlayerUpgrades>();
-            _upgrades?.Apply(_save.upgrades);
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
 
             string message = _save.lastRunMessage;
@@ -78,6 +79,11 @@ namespace Deepfall.Hub
                 message = (message != null ? message + " " : string.Empty) + $"You put {Money.Format(banked)} in your purse.";
             }
 
+            if (QuestRules.NeedsRefresh(_save))
+            {
+                QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
+            }
+
             ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
 
             stash.Contents.Changed += RequestSave;
@@ -105,6 +111,27 @@ namespace Deepfall.Hub
             if (keyboard != null && keyboard.f10Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
             {
                 GrantForTesting();
+            }
+
+            if (keyboard != null && keyboard.f11Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
+            {
+                // Testing: a reputation level's worth with every trader, to try the unlocks.
+                for (int i = 0; i < ReputationRules.TraderCount; i++)
+                {
+                    var trader = (Trader)i;
+                    int level = ReputationLevel(trader);
+                    int target = level < ReputationRules.MaxLevel ? ReputationRules.Thresholds[level] : ReputationRules.Thresholds[ReputationRules.MaxLevel - 1];
+                    ReputationRules.Add(Data.reputation, trader, target - ReputationPoints(trader));
+                }
+
+                QuestRules.Refresh(Data, new System.Random(Data.questCounter + 17));
+                foreach (Merchant merchant in FindObjectsByType<Merchant>())
+                {
+                    merchant.Restock();
+                }
+
+                ShowMessage($"Testing: reputation raised. Merchant {ReputationLevel(Trader.Merchant)}, Blacksmith {ReputationLevel(Trader.Blacksmith)}, Armourer {ReputationLevel(Trader.Armourer)}.");
+                SaveNow();
             }
         }
 
@@ -195,6 +222,204 @@ namespace Deepfall.Hub
             return true;
         }
 
+        /// <summary>Every weapon or piece of armour the player owns that matches: equipped, carried or in the stash.</summary>
+        public System.Collections.Generic.List<ItemStack> OwnedGear(System.Func<ItemDefinition, bool> match)
+        {
+            var gear = new System.Collections.Generic.List<ItemStack>();
+            foreach (ItemStack stack in _inventory.Equipment.All)
+            {
+                if (stack.Definition.HasCondition && match(stack.Definition))
+                {
+                    gear.Add(stack);
+                }
+            }
+
+            foreach (InventoryGrid grid in new[] { _inventory.Backpack, _inventory.Pouch, stash.Contents })
+            {
+                foreach (GridItem item in grid.Items)
+                {
+                    if (item.Stack.Definition.HasCondition && match(item.Stack.Definition))
+                    {
+                        gear.Add(item.Stack);
+                    }
+                }
+            }
+
+            return gear;
+        }
+
+        /// <summary>Takes items from the stash first, then the backpack and pouch. Only call once <see cref="CountOwned"/> says there are enough.</summary>
+        public void ConsumeOwned(ItemDefinition item, int count)
+        {
+            int taken = stash.Contents.Consume(item, count);
+            taken += _inventory.Backpack.Consume(item, count - taken);
+            _inventory.Pouch.Consume(item, count - taken);
+        }
+
+        /// <summary>Repairs an item fully for coin and its repair material. Returns false with a message if it can't.</summary>
+        public bool TryRepair(ItemStack stack, Trade trade)
+        {
+            float factor = ReputationRules.RepairFactor(ReputationLevel(TraderFor(trade)));
+            string blocker = Workshop.RepairBlocker(stack, Purse, CountOwned(stack.Definition.repairMaterial), factor);
+            if (blocker != null)
+            {
+                ShowMessage(blocker + ".");
+                return false;
+            }
+
+            int materials = GearRules.RepairCost(stack.Definition, stack.Condition).materials;
+            _save.copper -= RepairCopper(stack, trade);
+            if (stack.Definition.repairMaterial != null)
+            {
+                ConsumeOwned(stack.Definition.repairMaterial, materials);
+            }
+            stack.Condition = 1f;
+            AfterGearWork($"Repaired the {stack.Definition.displayName}.");
+            return true;
+        }
+
+        /// <summary>Reinforces an item one level for coin and its reinforcing material.</summary>
+        public bool TryReinforce(ItemStack stack, int maxLevel)
+        {
+            string blocker = Workshop.ReinforceBlocker(stack, maxLevel, Purse, CountOwned(stack.Definition.reinforceMaterial));
+            if (blocker != null)
+            {
+                ShowMessage(blocker + ".");
+                return false;
+            }
+
+            (int copper, int materials) = GearRules.ReinforceCost(stack.Definition, stack.Reinforced);
+            _save.copper -= copper;
+            if (stack.Definition.reinforceMaterial != null)
+            {
+                ConsumeOwned(stack.Definition.reinforceMaterial, materials);
+            }
+            stack.Reinforced++;
+            AfterGearWork($"The {stack.Definition.displayName} is now {GearRules.ReinforcementName(stack.Definition, stack.Reinforced)}.");
+            return true;
+        }
+
+        /// <summary>Turns materials into something else, such as scrap into powder and shot. The result goes to the stash.</summary>
+        public bool TryCraft(ItemDefinition input, int inputCount, ItemDefinition output, int outputCount)
+        {
+            if (input == null || output == null || CountOwned(input) < inputCount)
+            {
+                ShowMessage($"You need {inputCount} {input?.displayName}.");
+                return false;
+            }
+
+            var made = new ItemStack(output, outputCount);
+            if (!stash.Contents.TryAdd(made) && !_inventory.Backpack.TryAdd(made))
+            {
+                ShowMessage("No room in your stash or backpack.");
+                return false;
+            }
+
+            ConsumeOwned(input, inputCount);
+            AfterGearWork($"Made {outputCount} {output.displayName}.");
+            return true;
+        }
+
+        /// <summary>Highest reinforcement a trader's bench will do. Masterwork comes with reputation.</summary>
+        public int MaxReinforcement(Trade trade) => ReputationRules.MaxReinforcement(ReputationLevel(TraderFor(trade)));
+
+        public static Trader TraderFor(Trade trade) => trade == Trade.Blacksmith ? Trader.Blacksmith : Trader.Armourer;
+
+        /// <summary>Reputation level with a trader, 0 to 5.</summary>
+        public int ReputationLevel(Trader trader) => ReputationRules.Level(Data.reputation, trader);
+
+        public int ReputationPoints(Trader trader) => ReputationRules.Points(Data.reputation, trader);
+
+        /// <summary>The save, loaded on first use.</summary>
+        public SaveData Data => _save ??= SaveSystem.Load();
+
+        /// <summary>What a repair costs in coin at a trade's bench, after any reputation discount.</summary>
+        public int RepairCopper(ItemStack stack, Trade trade) =>
+            Mathf.RoundToInt(GearRules.RepairCost(stack.Definition, stack.Condition).copper * ReputationRules.RepairFactor(ReputationLevel(TraderFor(trade))));
+
+        // ------------------------------------------------------------ Quests
+
+        public void AcceptQuest(SavedQuest quest)
+        {
+            string blocker = QuestRules.AcceptBlocker(Data, quest);
+            if (blocker != null)
+            {
+                ShowMessage(blocker + ".");
+                return;
+            }
+
+            QuestRules.Accept(Data, quest);
+            ShowMessage($"Accepted: {quest.title}.");
+            SaveNow();
+        }
+
+        public void AbandonQuest(SavedQuest quest)
+        {
+            Data.quests.Remove(quest);
+            ShowMessage($"Gave up: {quest.title}.");
+            SaveNow();
+        }
+
+        /// <summary>How many of a quest's item the player owns: worn, carried or in the stash.</summary>
+        public int OwnedFor(SavedQuest quest) => QuestRules.HandsInItems(quest) ? CountOwned(catalogue.Find(quest.target)) : 0;
+
+        /// <summary>Hands in a finished quest: takes its items and pays the reward.</summary>
+        public bool TryHandIn(SavedQuest quest)
+        {
+            int owned = OwnedFor(quest);
+            if (!QuestRules.IsReady(quest, owned))
+            {
+                ShowMessage($"Not done yet: {QuestRules.ProgressText(quest, owned)}.");
+                return false;
+            }
+
+            if (QuestRules.HandsInItems(quest))
+            {
+                ConsumeOwned(catalogue.Find(quest.target), quest.count);
+            }
+
+            int levelsBefore = TotalLevels();
+            int columnsBefore = Data.satchelColumns;
+            ShowMessage(QuestRules.Complete(Data, quest));
+            Audio.GameAudio.Play2D(Audio.Sound.Chime, 0.6f);
+            if (Data.satchelColumns != columnsBefore)
+            {
+                _upgrades?.Apply(Data.upgrades, Data.satchelColumns);
+            }
+
+            if (TotalLevels() != levelsBefore)
+            {
+                // A new level can unlock stock.
+                foreach (Merchant merchant in FindObjectsByType<Merchant>())
+                {
+                    merchant.Restock();
+                }
+            }
+
+            SaveNow();
+            return true;
+        }
+
+        private int TotalLevels()
+        {
+            int total = 0;
+            for (int i = 0; i < ReputationRules.TraderCount; i++)
+            {
+                total += ReputationLevel((Trader)i);
+            }
+
+            return total;
+        }
+
+        private void AfterGearWork(string message)
+        {
+            _inventory.ApplyGear();
+            stash.Contents.NotifyChanged();
+            _inventory.Backpack.NotifyChanged();
+            SaveNow();
+            ShowMessage(message);
+        }
+
         /// <summary>How many of an item the player has in the backpack, pouch and stash.</summary>
         public int CountOwned(ItemDefinition item)
         {
@@ -220,7 +445,7 @@ namespace Deepfall.Hub
             taken += _inventory.Backpack.Consume(settings.relic, relics - taken);
             _inventory.Pouch.Consume(settings.relic, relics - taken);
             _save.upgrades[(int)track]++;
-            _upgrades?.Apply(_save.upgrades);
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
             SaveNow();
             ShowMessage($"Trained {UpgradeRules.Name(track)} to rank {_save.upgrades[(int)track]}: {UpgradeRules.Effect(settings, track, _save.upgrades[(int)track])}.");
             return true;
@@ -282,7 +507,7 @@ namespace Deepfall.Hub
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
             _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
             GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}{(Debug.isDebugBuild ? "\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>" : string.Empty)}", _style);
+                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}\nExpeditions completed {_save.expeditionsCompleted}   Bosses defeated {_save.bossesDefeated}{(Debug.isDebugBuild ? "\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics, Shift + F11 raises reputation</size>" : string.Empty)}", _style);
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {

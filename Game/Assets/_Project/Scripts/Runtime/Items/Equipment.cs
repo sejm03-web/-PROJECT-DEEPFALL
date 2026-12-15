@@ -31,7 +31,7 @@ namespace Deepfall.Items
 
             if (slot == EquipSlot.Sidearm)
             {
-                return definition.equipSlot == EquipSlot.Weapon;
+                return definition.equipSlot == EquipSlot.Weapon && !definition.mainHandOnly;
             }
 
             return definition.equipSlot == slot;
@@ -89,6 +89,42 @@ namespace Deepfall.Items
             return previous;
         }
 
+        /// <summary>Movement speed multiplier from the weight of what is worn.</summary>
+        public float SpeedMultiplier => 1f - SumPenalty(GearRules.SpeedPenalty);
+
+        /// <summary>Stamina recovery multiplier from the weight of what is worn.</summary>
+        public float StaminaRegenMultiplier => 1f - SumPenalty(GearRules.StaminaPenalty);
+
+        /// <summary>How much louder footsteps are, from the weight of what is worn (1 is normal).</summary>
+        public float NoiseMultiplier => 1f + SumPenalty(GearRules.NoisePenalty);
+
+        public bool HasEffect(AccessoryEffect effect)
+        {
+            foreach (ItemStack stack in _equipped.Values)
+            {
+                if (stack.Definition.effect == effect && effect != AccessoryEffect.None)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Every item currently equipped.</summary>
+        public System.Collections.Generic.IEnumerable<ItemStack> All => _equipped.Values;
+
+        private float SumPenalty(System.Func<ArmourWeight, float> penalty)
+        {
+            float total = 0f;
+            foreach (ItemStack stack in _equipped.Values)
+            {
+                total += penalty(stack.Definition.armourWeight);
+            }
+
+            return total;
+        }
+
         /// <summary>Fraction of attack damage absorbed by everything worn, capped at <see cref="MaxProtection"/>.</summary>
         public float TotalProtection
         {
@@ -97,7 +133,7 @@ namespace Deepfall.Items
                 float total = 0f;
                 foreach (ItemStack stack in _equipped.Values)
                 {
-                    total += stack.Definition.protection;
+                    total += stack.Definition.protection * GearRules.ProtectionFactor(stack.Condition, stack.Reinforced);
                 }
 
                 return Mathf.Min(total, MaxProtection);

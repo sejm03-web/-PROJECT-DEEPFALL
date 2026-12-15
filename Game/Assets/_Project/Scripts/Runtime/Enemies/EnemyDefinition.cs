@@ -20,6 +20,26 @@ namespace Deepfall.Enemies
         [Tooltip("A shockwave around it as the attack lands, hurting everything in reach; blocking can't stop it (0 for none).")]
         [Min(0f)] public float shockwaveRadius;
         [Min(0f)] public float shockwaveDamage;
+        [Tooltip("Which phase of a two-phase enemy uses this attack (an enemy enters its second phase when it becomes enraged).")]
+        public AttackPhaseRule phase = AttackPhaseRule.Any;
+        [Tooltip("Leaves a patch of fire where the swing ends.")]
+        public bool leavesFire;
+        [Tooltip("Chance (0 to 1) that a hit starts the player bleeding, if higher than their usual chance.")]
+        [Range(0f, 1f)] public float bleedChance;
+    }
+
+    public enum EnemyFaction
+    {
+        Undead,
+        Brigand,
+        Beast,
+    }
+
+    public enum AttackPhaseRule
+    {
+        Any,
+        FirstPhaseOnly,
+        SecondPhaseOnly,
     }
 
     /// <summary>
@@ -30,6 +50,30 @@ namespace Deepfall.Enemies
     public sealed class EnemyDefinition : ScriptableObject
     {
         public string displayName = "Enemy";
+        [Tooltip("Undead: Hallowed weapons do double damage to it.")]
+        public bool undead;
+        [Tooltip("Can bleed from blade wounds. The undead don't.")]
+        public bool bleeds;
+        [Tooltip("Its faction: each floor of the dungeon has a dominant one.")]
+        public EnemyFaction faction;
+
+        [Header("Beasts")]
+        [Tooltip("Hears the player's footsteps, not only loud noises such as gunshots.")]
+        public bool hearsFootsteps;
+        [Tooltip("Won't stand in or cross burning ground.")]
+        public bool fearsFire;
+        [Tooltip("In a pack: circles its prey at this distance and waits its turn to attack (0 for never).")]
+        [Min(0f)] public float circleDistance;
+
+        [Header("Bursting")]
+        [Tooltip("Radius of the poison cloud it bursts into when it reaches its target or dies (0 for none).")]
+        [Min(0f)] public float cloudRadius;
+        [Tooltip("How close to its target it starts to swell.")]
+        [Min(0f)] public float burstTriggerRange = 2f;
+        [Tooltip("Seconds it swells and hisses before it bursts.")]
+        [Min(0f)] public float burstFuse = 1.2f;
+        [Min(0f)] public float cloudDamagePerSecond = 8f;
+        [Min(0f)] public float cloudDuration = 6f;
 
         [Header("Health and poise")]
         [Min(1f)] public float maxHealth = 100f;
@@ -111,12 +155,15 @@ namespace Deepfall.Enemies
         /// Picks an attack whose range reaches the target, weighted by each attack's weight.
         /// <paramref name="roll"/> is a random number from 0 to 1. Returns null if none reach.
         /// </summary>
-        public EnemyAttack ChooseAttack(float distance, float roll)
+        public EnemyAttack ChooseAttack(float distance, float roll) => ChooseAttack(distance, roll, false);
+
+        /// <summary>As above, for a two-phase enemy: <paramref name="secondPhase"/> picks which phase's attacks are allowed.</summary>
+        public EnemyAttack ChooseAttack(float distance, float roll, bool secondPhase)
         {
             float total = 0f;
             foreach (EnemyAttack candidate in attacks)
             {
-                if (candidate != null && candidate.range >= distance)
+                if (candidate != null && candidate.range >= distance && Allowed(candidate, secondPhase))
                 {
                     total += candidate.weight;
                 }
@@ -131,7 +178,7 @@ namespace Deepfall.Enemies
             EnemyAttack last = null;
             foreach (EnemyAttack candidate in attacks)
             {
-                if (candidate == null || candidate.range < distance || candidate.weight <= 0f)
+                if (candidate == null || candidate.range < distance || candidate.weight <= 0f || !Allowed(candidate, secondPhase))
                 {
                     continue;
                 }
@@ -146,6 +193,9 @@ namespace Deepfall.Enemies
 
             return last;
         }
+
+        private static bool Allowed(EnemyAttack attack, bool secondPhase) =>
+            attack.phase == AttackPhaseRule.Any || (attack.phase == AttackPhaseRule.SecondPhaseOnly) == secondPhase;
 
         /// <summary>The longest reach of any attack.</summary>
         public float MaxAttackRange

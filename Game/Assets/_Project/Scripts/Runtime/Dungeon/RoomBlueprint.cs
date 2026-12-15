@@ -20,6 +20,8 @@ namespace Deepfall.Dungeon
         Secret,
         /// <summary>An elite's chamber: an optional dead end at higher danger.</summary>
         Elite,
+        /// <summary>A boss's chamber, in place of the exit chamber on the right floors. The way out is behind the boss.</summary>
+        Boss,
     }
 
     /// <summary>Compass sides of a grid cell. North is +Z, east is +X.</summary>

@@ -14,6 +14,11 @@ namespace Deepfall.Persistence
         public int y;
         public bool rotated;
         public bool loaded;
+        /// <summary>Firearms with more than one barrel: shots loaded beyond the first.</summary>
+        public int extraRounds;
+        /// <summary>Version 3: weapons and armour wear. Older saves have none, so they load as perfect.</summary>
+        public float condition = 1f;
+        public int reinforced;
     }
 
     /// <summary>An item in an equipment slot.</summary>
@@ -24,6 +29,10 @@ namespace Deepfall.Persistence
         public string id;
         public int count = 1;
         public bool loaded;
+        /// <summary>Firearms with more than one barrel: shots loaded beyond the first.</summary>
+        public int extraRounds;
+        public float condition = 1f;
+        public int reinforced;
     }
 
     /// <summary>What the player is carrying: backpack, protected pouch and equipment.</summary>
@@ -43,7 +52,7 @@ namespace Deepfall.Persistence
     public sealed class SaveData
     {
         /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver.</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
         public const int CopperPerOldSilver = 20;
@@ -87,6 +96,23 @@ namespace Deepfall.Persistence
 
         /// <summary>The deepest floor ever reached.</summary>
         public int deepestFloor;
+        /// <summary>Expeditions finished by escaping from their last floor.</summary>
+        public int expeditionsCompleted;
+        public int bossesDefeated;
+
+        /// <summary>Reputation points with each trader, indexed by Progression.Trader.</summary>
+        public int[] reputation = new int[TraderCount];
+        public const int TraderCount = 3;
+
+        /// <summary>Quests on the board and accepted.</summary>
+        public List<SavedQuest> quests = new List<SavedQuest>();
+        /// <summary>The expedition count when the board was last filled: it refreshes after each expedition.</summary>
+        public int boardRefreshedAt = -1;
+        public int questCounter;
+        public int questsCompleted;
+        /// <summary>Steps of the Smuggler's Satchel chain finished (0 to 2), and the extra backpack columns it gave.</summary>
+        public int satchelStep;
+        public int satchelColumns;
 
         /// <summary>Shown once in the hub, then cleared.</summary>
         public string lastRunMessage;
@@ -110,6 +136,15 @@ namespace Deepfall.Persistence
                 upgrades?.CopyTo(resized, 0);
                 upgrades = resized;
             }
+
+            if (reputation == null || reputation.Length < TraderCount)
+            {
+                var resized = new int[TraderCount];
+                reputation?.CopyTo(resized, 0);
+                reputation = resized;
+            }
+
+            quests ??= new List<SavedQuest>();
 
             version = CurrentVersion;
         }

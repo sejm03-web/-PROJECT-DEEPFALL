@@ -6,6 +6,101 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-15
+
+Milestone 3, stage 5: quests and reputation.
+
+### Added
+- A quest board in the hub, on the south wall east of the start. It posts three requests from the merchant, blacksmith and armourer, and you can take on up to three at once. New requests are posted after each expedition; accepted ones stay.
+- Five kinds of quest:
+  - **Deliver:** bring materials, such as three tanned hides.
+  - **Recover:** bring a valuable, such as a silver chalice.
+  - **Hunt:** kill a number of one enemy, such as five Tunnel Hounds or a Grave Warden. Counted during expeditions, even if you die.
+  - **Delve:** reach floor 4 of an Endless descent, or finish a Shallow or Deep expedition.
+  - **Retrieve:** a quest item, such as the Drowned Ledger, is put in a chest on a particular floor of an expedition. Get out with it to hand it in; die and it's lost, so try again.
+  Finished quests are handed in at the board for coin and reputation.
+- Reputation with each trader, from level 0 to 5 (10, 25, 45, 70 and 100 points). The board shows each level and what the next one unlocks:
+  - **Merchant:** level 1 doubles the limited stock; level 2 buys for 10% less and pays 10% more; level 3 offers the Smuggler's Satchel quest; level 4 sells one Ancient Relic per visit.
+  - **Blacksmith:** level 1 sells the musket; level 2 repairs for 10% less; level 3 does Masterwork reinforcing; level 4 sells the double-barrel pistol.
+  - **Armourer:** level 1 sells mail; level 2 repairs for 10% less; level 3 does Masterwork; level 4 sells heavy armour.
+  - Level 5 is a placeholder for later.
+- The Smuggler's Satchel: a two-part quest from the merchant at level 3. It ends with a backpack one column wider, for good.
+- The double-barrel pistol: two shots before reloading, a longer reload that uses two powder and shot. The HUD shows "Loaded (2 shots)".
+- Testing: Shift + F11 in the hub raises every trader by one reputation level.
+
+### Changed
+- Mail moved from the armourer's starting stock to reputation level 1.
+- Quest items can't be sold.
+## [0.3.4] - 2026-12-15
+
+Milestone 3, stage 4: beasts.
+
+### Added
+- The Tunnel Hound: 45 health, staggered by any hit, and faster than you walk (4.6 m/s) though slower than you sprint. Hounds come in packs of two or three that circle you about 3.5 metres out and bite one at a time, each waiting its turn. The lunging bite does 14 damage with a 25% chance to start you bleeding. Hounds bleed, won't cross or stand in fire, and drop tanned hide and hound fangs (a new Common valuable).
+- The Bloated Crawler: slow, 60 health and no attack. Close to you it swells and shudders for 1.2 seconds, then bursts into a poison cloud 4 metres across that lasts 6 seconds and does 8 damage a second to anyone inside, enemies included. Killing it bursts it where it stands, and fire or a trap bursts it at once.
+- Beasts hear footsteps: walking within 6 metres, sprinting within 12, crouching within 2. Medium and heavy armour make footsteps louder. Undead and Brigands still only hear loud noises such as gunshots. The wolf's-tooth charm makes beasts twice as slow to react to you.
+- Each floor has a dominant faction (undead, Brigands or beasts; Brigands only from danger 2). About 60% of a floor's enemies are from it and the rest are mixed. A message on arrival hints at which: "Something howls in the dark" for beasts.
+- Testing: Shift + F6 in the dungeon rebuilds the floor with the next dominant faction. The corner shows the current faction.
+
+### Changed
+- Enemy placement now goes through the floor's faction, so the same seed gives a different mix of enemies than before. Ambush rooms, elite chambers and the boss are unchanged.
+- The player's gunshots are now marked as unblockable, like the Brigands' (it changes nothing in play; the boss's bell uses it to tell a gunshot from a swing).
+## [0.3.3] - 2026-12-15
+
+Milestone 3, stage 3: the first boss.
+
+### Added
+- The Carrion Abbot, an undead priest with 900 health and 20% armour, waiting on the last floor of every Shallow and Deep expedition and on every fifth floor of Endless descent (5, 10, 15 and so on).
+- Phase one, the bell: every few seconds he raises a handbell with a rising chime and a ring on the floor that grows over 1.5 seconds, then tolls an unblockable pulse 6 metres around him (20 damage and a shove; dodging through it works). At 85% and 70% health he calls two Hollows from the coffins along the walls. He fights with a crozier sweep and a lunging thrust.
+- Phase two, the censer, below 60% health: he moves and attacks faster, swings a burning censer, slams it down leaving fire, and lobs burning incense at you from range. He stops calling the dead.
+- The great bell over the nave is his weak spot: shoot it (or break a firebomb on it) and he is stunned for 3 seconds and exposed, once every 45 seconds. Swung weapons don't ring it.
+- The Deep version (a Deep expedition, or Endless descent from floor 10): three Hollows per summon, phase two from 70% and a shorter toll warning. Same health.
+- His nave: a long hall entered only from the south, with coffins, the bell, an altar, and the extraction pad, reliquary chest and (on Endless descent) stairs down behind it. The doorway seals when you are well inside and opens only when he dies; the pad, reliquary and stairs stay shut until then.
+- Rewards: his body always holds 2 Ancient Relics (3 at Deep) plus gold and good gear; the reliquary has three extra loot rolls; the Abbot's Handbell (Epic accessory) is on him the first time you beat him and occasionally after. With the Handbell worn, once a floor a perfect block tolls it and staggers every enemy within 4 metres.
+- The boss health bar shows which phase he is in.
+- Records in the hub: expeditions completed (escaping from an expedition's last floor) and bosses defeated.
+- Bell and chime sounds.
+- Testing: Shift + F5 in the dungeon generates a boss floor.
+
+### Changed
+- Saves record expeditions completed and bosses defeated; older saves start both at 0.
+## [0.3.2] - 2026-12-15
+
+Milestone 3, stage 2: the blacksmith and armourer.
+
+### Added
+- Condition: every weapon and piece of armour wears with use (a weapon loses 1% per hit landed and 2% per hit blocked, a gun 2% per shot, armour 1% per 10 damage it stops). Broken gear is never lost: a broken weapon does half damage, broken armour stops nothing and a broken gun won't fire. Guns below half condition can misfire. Found gear turns up at 40% to 90%; bought gear is perfect.
+- The blacksmith (east wall, north) and armourer (west wall, north) in the hub, each with a counter to trade at and a bench to work at. The benches repair gear for coin and material, and reinforce it once (Honed weapons do 10% more damage; Reinforced armour protects 25% more). A second level, Masterwork, will come with reputation. The anvil also makes 3 powder and shot from 5 scrap metal.
+- Medium armour (mail coif and mail shirt) and heavy armour (iron helm, steel cuirass, plated gauntlets, greaves and iron-shod boots). Each medium piece slows you by 2% and your stamina recovery by 4%; each heavy piece by 4% and 8%. A full heavy set reaches the 60% protection cap but moves a fifth slower.
+- Accessories with effects: grave-salt pouch (halves your chance of starting to bleed), powder horn (firearms reload 10% faster), wolf's-tooth charm (for the beasts to come) and cat's-eye stone (dormant enemies don't wake while you creep past crouched).
+- Iron ingots and tanned hide: new materials for repairs and reinforcing. Scrap metal and cloth are now used too.
+- The HUD shows the held weapon's condition and tells you when something breaks.
+
+### Changed
+- The general merchant now sells bandages, firebombs and accessories; weapons, powder and shot moved to the blacksmith, and armour to the armourer.
+- Chests and the Grave Warden's remains hold 8 by 6 instead of 6 by 5, and Brigands 5 by 3, so the new larger items always fit.
+- Saves are now version 3, recording each item's condition and reinforcement. Older saves load with everything in perfect condition.
+
+### Fixed
+- Adding an item to a grid (picking it up, taking it from a container) no longer forgets whether a gun was loaded.
+## [0.3.1] - 2026-12-15
+
+Milestone 3, stage 1: the arsenal.
+
+### Added
+- Milestone 3 design plan (`Docs/Roadmap/MILESTONE_3.md`): six stages covering new weapons and a dodge, the blacksmith and armourer, the first boss, beasts, quests and reputation, and a feedback round.
+- Dagger: quick and short, with a heavy backstab that does 2.5 times the damage to an enemy that is unaware, staggered or facing away. Can cause bleeding. Weak guard but the widest perfect-block window.
+- Cutlass: a one-handed slash and a heavy thrust that lunges 1.5 m forward. Can cause bleeding.
+- War hammer: two-handed, slow and heavy-hitting; ignores armour and breaks poise fast.
+- Musket: a two-handed firearm with a 160-damage shot that keeps its power to 20 m, and a five-step reload of about six seconds. Main weapon slot only.
+- A dodge on Left Alt: a quick 2.5 m sidestep in the direction you are moving (backwards if standing still), costing 20 stamina. Nothing can hurt you for its first quarter of a second.
+- Named weapons with traits, found in chests and never sold: Serrated Dagger (bleeding twice as likely), Balanced Cutlass (attacks cost a quarter less stamina), Weighted Club (breaks poise faster), Warded Cutlass (a perfect block refills your guard and gives back stamina), Hallowed War Hammer (double damage to the undead) and Quick-loading Pistol (one reload step fewer).
+- Enemies that bleed: Brigands can now be made to bleed by blades. The undead (Hollows and the Grave Warden) can't.
+- The merchant sells the dagger and cutlass. Chests can hold every new weapon, Brigands carry daggers and cutlasses, and the Grave Warden can drop a hammer or musket.
+- A weapon rack along the west wall of the test level's start room with every new weapon and named weapon.
+
+### Changed
+- Item details show a weapon's special rules, a firearm's shot damage, and whether it fits only the main weapon slot.
 ## [0.2.8] - 2026-12-15
 
 Milestone 2, step 7: the first shareable build.

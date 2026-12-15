@@ -215,6 +215,7 @@ namespace Deepfall.EditorTools
             var serializedHealth = new SerializedObject(health);
             serializedHealth.FindProperty("maxHealth").floatValue = definition.maxHealth;
             serializedHealth.ApplyModifiedPropertiesWithoutUndo();
+            AddEnemyBleeding(root, health);
 
             Transform body = new GameObject("Body").transform;
             body.SetParent(root.transform, false);
@@ -271,7 +272,7 @@ namespace Deepfall.EditorTools
             Assign(controller, "corpse", corpse);
 
             var drops = root.AddComponent<LootContainer>();
-            ConfigureContainer(drops, "Brigand", loot, 4, 3);
+            ConfigureContainer(drops, "Brigand", loot, 5, 3);
             Assign(drops, "requireDead", health);
 
             var visuals = root.AddComponent<EnemyVisuals>();

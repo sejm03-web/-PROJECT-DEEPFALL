@@ -25,6 +25,10 @@ namespace Deepfall.Core
         public bool Blocked;
         /// <summary>Can't be blocked, such as a bullet.</summary>
         public bool Unblockable;
+        /// <summary>Goes straight through armour (a war hammer).</summary>
+        public bool ArmourPiercing;
+        /// <summary>Chance (0 to 1) that this hit starts the target bleeding, if it can bleed. The target's own chance applies if higher.</summary>
+        public float BleedChance;
 
         public DamageInfo(float amount, GameObject source, Vector3 direction, Vector3 point, float impact)
         {
@@ -35,6 +39,8 @@ namespace Deepfall.Core
             Impact = impact;
             Blocked = false;
             Unblockable = false;
+            ArmourPiercing = false;
+            BleedChance = 0f;
         }
 
         /// <summary>Damage with no attacker or direction, such as hazards. Cannot be blocked.</summary>

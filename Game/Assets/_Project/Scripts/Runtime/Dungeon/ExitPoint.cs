@@ -14,9 +14,10 @@ namespace Deepfall.Dungeon
         private DungeonRunner Runner => _runner != null ? _runner : _runner = FindAnyObjectByType<DungeonRunner>();
 
         public string GetPrompt(PlayerInteractor interactor) =>
+            Runner != null && Runner.BossAlive ? "Sealed while the boss lives" :
             Runner != null && Runner.IsExtracting ? "Extracting..." : $"Extract (stay on the pad for {Runner?.ExtractionTime ?? 5f:0} seconds)";
 
-        public bool CanInteract(PlayerInteractor interactor) => Runner != null && !Runner.IsExtracting;
+        public bool CanInteract(PlayerInteractor interactor) => Runner != null && !Runner.IsExtracting && !Runner.BossAlive;
 
         public void Interact(PlayerInteractor interactor)
         {

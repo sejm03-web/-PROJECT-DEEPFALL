@@ -41,7 +41,7 @@ namespace Deepfall.Tests
             }
         }
 
-        [TestCase("WorldItem", 8)]
+        [TestCase("WorldItem", 18)]
         [TestCase("LootContainer", 6)]
         [TestCase("TrainingDummy", 5)]
         [TestCase("SparringPost", 1)]

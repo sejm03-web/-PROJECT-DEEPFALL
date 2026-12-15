@@ -22,10 +22,14 @@ namespace Deepfall.Hub
             public ItemDefinition item;
             [Tooltip("How many are in stock each visit. 0 or less: it never runs out.")]
             public int stock;
+            [Tooltip("Only stocked once reputation with this trader reaches this level.")]
+            [Range(0, 5)] public int minReputation;
         }
 
         [SerializeField] private HubController hub;
         [SerializeField] private LootContainer counter;
+        [Tooltip("Whose reputation sets this counter's stock and prices.")]
+        [SerializeField] private Deepfall.Progression.Trader trader = Deepfall.Progression.Trader.Merchant;
         [Tooltip("Buying costs this many times what the merchant pays.")]
         [SerializeField, Min(1f)] private float markup = Money.DefaultMarkup;
         [SerializeField] private Ware[] wares = new Ware[0];
@@ -33,6 +37,10 @@ namespace Deepfall.Hub
         private readonly HashSet<ItemDefinition> _unlimited = new HashSet<ItemDefinition>();
 
         public InventoryGrid Wares => counter.Contents;
+
+        public Deepfall.Progression.Trader Trader => trader;
+
+        private int Level => hub != null ? hub.ReputationLevel(trader) : 0;
 
         private void Start() => Restock();
 
@@ -44,7 +52,7 @@ namespace Deepfall.Hub
             _unlimited.Clear();
             foreach (Ware ware in wares)
             {
-                if (ware.item == null)
+                if (ware.item == null || ware.minReputation > Level)
                 {
                     continue;
                 }
@@ -55,7 +63,7 @@ namespace Deepfall.Hub
                     _unlimited.Add(ware.item);
                 }
 
-                int count = unlimited ? ware.item.maxStack : ware.stock;
+                int count = unlimited ? ware.item.maxStack : ware.stock * Deepfall.Progression.ReputationRules.StockMultiplier(trader, Level);
                 while (count > 0)
                 {
                     int amount = Mathf.Min(count, ware.item.maxStack);
@@ -68,9 +76,9 @@ namespace Deepfall.Hub
             counter.UseGrid(grid);
         }
 
-        public int BuyPrice(ItemDefinition item) => Money.BuyPrice(item.value, markup);
+        public int BuyPrice(ItemDefinition item) => Mathf.Max(1, Mathf.RoundToInt(Money.BuyPrice(item.value, markup) * Deepfall.Progression.ReputationRules.BuyFactor(trader, Level)));
 
-        public int SellPrice(ItemDefinition item) => item.value;
+        public int SellPrice(ItemDefinition item) => Mathf.RoundToInt(item.value * Deepfall.Progression.ReputationRules.SellFactor(trader, Level));
 
         public bool IsUnlimited(ItemDefinition item) => _unlimited.Contains(item);
 

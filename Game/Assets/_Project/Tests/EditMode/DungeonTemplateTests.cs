@@ -51,11 +51,11 @@ namespace Deepfall.Tests
                 categories.Add(template.Category);
             }
 
-            Assert.That(Templates().Count, Is.EqualTo(10), "Run DEEPFALL > Build Player Test Level.");
+            Assert.That(Templates().Count, Is.EqualTo(11), "Run DEEPFALL > Build Player Test Level.");
             Assert.That(categories, Is.EquivalentTo(new[]
             {
                 RoomCategory.Start, RoomCategory.Exit, RoomCategory.Combat, RoomCategory.Corridor, RoomCategory.Treasure,
-                RoomCategory.Trap, RoomCategory.Ambush, RoomCategory.Secret, RoomCategory.Elite,
+                RoomCategory.Trap, RoomCategory.Ambush, RoomCategory.Secret, RoomCategory.Elite, RoomCategory.Boss,
             }));
         }
 

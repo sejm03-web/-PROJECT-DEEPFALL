@@ -29,8 +29,25 @@ namespace Deepfall.Player
         /// <summary>Scales movement speed, e.g. while attacking or blocking. Set each frame by whoever needs it.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>Set by the inventory: heavier armour slows the player.</summary>
+        public float EquipmentSpeedMultiplier { get; set; } = 1f;
+
         /// <summary>When true (mid-attack, blocking), the player cannot sprint or jump.</summary>
         public bool ActionLocked { get; set; }
+
+        private Vector3 _pushVelocity;
+        private float _pushTimer;
+
+        /// <summary>True while a dodge or lunge is moving the player.</summary>
+        public bool IsPushed => _pushTimer > 0f;
+
+        /// <summary>Moves the player at a set horizontal velocity for a short time, overriding normal movement (dodges, lunges).</summary>
+        public void Push(Vector3 velocity, float duration)
+        {
+            velocity.y = 0f;
+            _pushVelocity = velocity;
+            _pushTimer = Mathf.Max(0f, duration);
+        }
 
         /// <summary>Moves the player instantly, for example to the start of a new dungeon.</summary>
         public void Teleport(Vector3 position, Quaternion rotation)
@@ -61,7 +78,15 @@ namespace Deepfall.Player
             UpdateHorizontal(moveInput, grounded, dt);
             UpdateVertical(grounded, dt);
 
-            Vector3 motion = (_horizontalVelocity + Vector3.up * _verticalVelocity) * dt;
+            Vector3 horizontal = _horizontalVelocity;
+            if (_pushTimer > 0f)
+            {
+                _pushTimer -= dt;
+                horizontal = _pushVelocity;
+                _horizontalVelocity = _pushVelocity * 0.3f;
+            }
+
+            Vector3 motion = (horizontal + Vector3.up * _verticalVelocity) * dt;
             CollisionFlags flags = _controller.Move(motion);
 
             if ((flags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
@@ -102,7 +127,7 @@ namespace Deepfall.Player
             float speed = IsCrouching ? settings.crouchSpeed
                 : IsSprinting ? settings.sprintSpeed
                 : settings.walkSpeed;
-            speed *= SpeedMultiplier;
+            speed *= SpeedMultiplier * EquipmentSpeedMultiplier;
 
             Vector3 wish = (transform.right * moveInput.x + transform.forward * moveInput.y) * speed;
             bool hasInput = moveInput.sqrMagnitude > 0.0001f;

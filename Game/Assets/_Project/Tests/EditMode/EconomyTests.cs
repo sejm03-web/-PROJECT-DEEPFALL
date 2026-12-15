@@ -182,6 +182,12 @@ namespace Deepfall.Tests
                     continue;
                 }
 
+                if (item.category == ItemCategory.QuestItem)
+                {
+                    Assert.That(item.value, Is.Zero, $"{item.name}: quest items can't be sold");
+                    continue;
+                }
+
                 (int min, int max) = Rarity.PriceBand(item.rarity);
                 Assert.That(item.value, Is.InRange(min, max), $"{item.name} ({item.rarity})");
             }

@@ -102,6 +102,7 @@ GameObject:
   - component: {fileID: 6054568433768675642}
   - component: {fileID: 5255269992769669328}
   - component: {fileID: 1765995914569855790}
+  - component: {fileID: 5511600169281661445}
   - component: {fileID: 4732961634747257770}
   - component: {fileID: 3694451444709080353}
   - component: {fileID: 5061180570717160515}
@@ -188,6 +189,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Core.Health
   maxHealth: 80
+--- !u!114 &5511600169281661445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 840581316144125055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba094e0f4c60c19459fc2ad0e7cafcfd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Core.Bleeding
+  health: {fileID: 1765995914569855790}
+  chancePerHit: 0
+  damagePerSecond: 2
 --- !u!114 &4732961634747257770
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -241,7 +257,7 @@ MonoBehaviour:
   displayName: Brigand
   actionVerb: Search
   lootTable: {fileID: 11400000, guid: 1795c8eb25d65714690ef4bd06362ede, type: 2}
-  width: 4
+  width: 5
   height: 3
   requireDead: {fileID: 1765995914569855790}
 --- !u!114 &6553028353145169062

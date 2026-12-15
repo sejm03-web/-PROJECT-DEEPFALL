@@ -29,6 +29,8 @@ namespace Deepfall.Combat
         [SerializeField] private CameraKick cameraKick;
         [Tooltip("Where smoke and flash appear: the end of the barrel.")]
         [SerializeField] private Transform muzzle;
+        [Tooltip("Where the musket's shot leaves from.")]
+        [SerializeField] private Transform musketMuzzle;
         [Tooltip("Placeholder material for smoke, sparks and the flash.")]
         [SerializeField] private Material effectMaterial;
 
@@ -44,6 +46,12 @@ namespace Deepfall.Combat
         /// <summary>True while a firearm is held.</summary>
         public bool Active => _gun != null && Settings != null;
         public bool IsLoaded => _gun != null && _gun.Loaded;
+
+        /// <summary>Shots ready to fire.</summary>
+        public int Rounds => _gun != null ? _gun.Rounds : 0;
+
+        /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
+        private int _pendingExtra;
         public bool IsReloading { get; private set; }
         public ReloadModel Reload => _reload;
         public float AimAmount => _aim;
@@ -64,6 +72,9 @@ namespace Deepfall.Combat
 
         /// <summary>Reload speed from upgrades: 1 normally; reload time is divided by this.</summary>
         public float ReloadSpeed { get; set; } = 1f;
+
+        /// <summary>Set by the inventory: a powder horn speeds reloading.</summary>
+        public float EquipmentReloadSpeed { get; set; } = 1f;
 
         private void OnEnable()
         {
@@ -107,7 +118,12 @@ namespace Deepfall.Combat
             }
             else if (controls && input.AttackPressed && !IsReloading)
             {
-                if (_gun.Loaded)
+                if (_gun.Loaded && _gun.Broken)
+                {
+                    GameAudio.Play2D(Sound.DryFire, 0.7f);
+                    ShowNotice("Too badly damaged to fire: have the blacksmith repair it");
+                }
+                else if (_gun.Loaded)
                 {
                     _fireTimer = settings.fireDelay;
                 }
@@ -200,15 +216,23 @@ namespace Deepfall.Combat
                     return;
                 }
 
+                _pendingExtra = 0;
+                while (_pendingExtra < settings.barrels - 1 && (settings.ammunition == null || inventory.TryConsumeCarried(settings.ammunition, 1)))
+                {
+                    _pendingExtra++;
+                }
+
                 _reload.CommitAmmunition();
             }
 
             IsReloading = true;
             int stageBefore = _reload.Stage;
-            if (_reload.Tick(dt * ReloadSpeed))
+            if (_reload.Tick(dt * ReloadSpeed * EquipmentReloadSpeed))
             {
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
                 _gun.Loaded = true;
+                _gun.ExtraRounds = _pendingExtra;
+                _pendingExtra = 0;
                 IsReloading = false;
                 ShowNotice("Loaded");
                 cameraKick.Kick(new Vector3(0.6f, 0f, 0f));
@@ -233,7 +257,15 @@ namespace Deepfall.Combat
 
         private void Shoot(FirearmSettings settings)
         {
-            _gun.Loaded = false;
+            _gun.SpendRound();
+            if (Random.value < Deepfall.Items.GearRules.MisfireChance(_gun.Condition))
+            {
+                // A worn lock: the powder flashes in the pan but the shot doesn't go off.
+                GameAudio.Play2D(Sound.DryFire, 0.9f);
+                ShowNotice("Misfire! The lock is worn: have it repaired");
+                return;
+            }
+
             _recoil = 1f;
 
             float spread = Mathf.Lerp(settings.hipSpread, settings.aimSpread, _aim);
@@ -250,13 +282,14 @@ namespace Deepfall.Combat
                 {
                     Vector3 flat = direction;
                     flat.y = 0f;
-                    target.ApplyDamage(new DamageInfo(settings.DamageAt(hit.distance), gameObject, flat.normalized, hit.point, settings.impact));
+                    target.ApplyDamage(new DamageInfo(settings.DamageAt(hit.distance), gameObject, flat.normalized, hit.point, settings.impact) { Unblockable = true });
                 }
 
                 ShotEffects.Impact(hit.point, hit.normal, effectMaterial);
             }
 
-            Vector3 from = muzzle != null ? muzzle.position : origin;
+            Transform barrel = combat.CurrentWeapon.visual == WeaponVisual.Musket && musketMuzzle != null ? musketMuzzle : muzzle;
+            Vector3 from = barrel != null ? barrel.position : origin;
             ShotEffects.MuzzleBlast(from, direction, effectMaterial);
             ShotEffects.Tracer(from, end, effectMaterial);
 

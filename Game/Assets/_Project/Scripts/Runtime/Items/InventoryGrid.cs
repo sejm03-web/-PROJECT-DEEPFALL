@@ -233,7 +233,9 @@ namespace Deepfall.Items
 
             if (stack.Count > 0 && TryFindSpace(stack.Definition, out int x, out int y, out bool rotated))
             {
-                _items.Add(new GridItem(new ItemStack(stack.Definition, stack.Count), x, y, rotated));
+                var copy = new ItemStack(stack.Definition, stack.Count);
+                copy.CopyStateFrom(stack);
+                _items.Add(new GridItem(copy, x, y, rotated));
                 stack.Count = 0;
                 changed = true;
             }

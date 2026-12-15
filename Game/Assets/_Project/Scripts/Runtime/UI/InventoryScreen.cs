@@ -599,6 +599,19 @@ namespace Deepfall.UI
             _tooltip.text = stack != null ? Describe(stack) + Trade(stack, ware) : string.Empty;
         }
 
+        private static string EffectText(AccessoryEffect effect)
+        {
+            switch (effect)
+            {
+                case AccessoryEffect.BleedResistance: return "Halves your chance of starting to bleed.";
+                case AccessoryEffect.FasterReload: return "Firearms reload 10% faster.";
+                case AccessoryEffect.BeastWary: return "Beasts take longer to notice you.";
+                case AccessoryEffect.QuietPassing: return "Dormant enemies don't wake while you creep past crouched.";
+                case AccessoryEffect.Handbell: return "Once per floor, a perfect block tolls the bell and staggers enemies around you.";
+                default: return string.Empty;
+            }
+        }
+
         private static string Describe(ItemStack stack)
         {
             ItemDefinition d = stack.Definition;
@@ -606,9 +619,40 @@ namespace Deepfall.UI
             string rarity = ColorUtility.ToHtmlStringRGB(Rarity.Colour(d.rarity));
             string kind = d.isCoin ? "Coin" : $"{Rarity.Name(d.rarity)} {Category(d.category).ToLowerInvariant()}";
             text.Append($"<b><color=#{rarity}>{stack}</color></b>    <color=#a89f8c>{kind} · {d.width}×{d.height} · worth {Money.Format(d.value)} each</color>\n");
-            if (d.weapon != null)
+            if (d.weapon != null && d.weapon.isFirearm)
+            {
+                text.Append($"Shot {d.weapon.firearm.damage:0} damage, less beyond {d.weapon.firearm.falloffStart:0} m.  ");
+            }
+            else if (d.weapon != null)
             {
                 text.Append($"Light {d.weapon.light.damage:0} · Heavy {d.weapon.heavy.damage:0} damage.  ");
+            }
+
+            if (d.weapon != null && !string.IsNullOrEmpty(d.weapon.traitDescription))
+            {
+                text.Append($"<color=#d8c47a>{d.weapon.traitDescription}</color>  ");
+            }
+
+            if (d.HasCondition)
+            {
+                string reinforced = GearRules.ReinforcementName(d, stack.Reinforced);
+                string condition = stack.Broken ? "<color=#e06050>Broken</color>" : $"Condition {Mathf.RoundToInt(stack.Condition * 100f)}%";
+                text.Append(reinforced != null ? $"{condition}, {reinforced}.  " : $"{condition}.  ");
+            }
+
+            if (d.armourWeight == ArmourWeight.Medium || d.armourWeight == ArmourWeight.Heavy)
+            {
+                text.Append($"{d.armourWeight} armour: slows you and your stamina recovery.  ");
+            }
+
+            if (d.effect != AccessoryEffect.None)
+            {
+                text.Append($"<color=#d8c47a>{EffectText(d.effect)}</color>  ");
+            }
+
+            if (d.mainHandOnly)
+            {
+                text.Append("Main weapon slot only.  ");
             }
 
             if (d.protection > 0f)

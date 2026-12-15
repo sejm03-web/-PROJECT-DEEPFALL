@@ -16,6 +16,10 @@ namespace Deepfall.Items
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private Health health;
         [SerializeField] private Bleeding bleeding;
+        [Tooltip("Optional: gear weight and effects change movement, stamina recovery and reloading.")]
+        [SerializeField] private Deepfall.Player.PlayerMotor motor;
+        [SerializeField] private Stamina stamina;
+        [SerializeField] private PlayerFirearm firearm;
         [Tooltip("Dropped items appear in front of this (the camera).")]
         [SerializeField] private Transform dropOrigin;
         [Tooltip("Material for the placeholder shapes of dropped items.")]
@@ -110,10 +114,10 @@ namespace Deepfall.Items
         /// Resizes the backpack and pouch (from upgrades), keeping what is in them. Anything that no
         /// longer fits goes into the other space or onto the floor.
         /// </summary>
-        public void SetGridSizes(int backpackRows, Vector2Int pouch)
+        public void SetGridSizes(int backpackRows, Vector2Int pouch, int extraColumns = 0)
         {
             var spilled = new System.Collections.Generic.List<ItemStack>();
-            spilled.AddRange(Backpack.Resize(backpackWidth, Mathf.Max(1, backpackRows)));
+            spilled.AddRange(Backpack.Resize(backpackWidth + Mathf.Max(0, extraColumns), Mathf.Max(1, backpackRows)));
             spilled.AddRange(Pouch.Resize(Mathf.Max(1, pouch.x), Mathf.Max(1, pouch.y)));
             foreach (ItemStack stack in spilled)
             {
@@ -132,7 +136,16 @@ namespace Deepfall.Items
             if (combat != null)
             {
                 combat.SwapRequested += SwapWeapons;
+                combat.HitLanded += OnHitLanded;
+                combat.BlockResolved += OnBlockResolved;
             }
+
+            if (firearm != null)
+            {
+                firearm.Fired += OnFired;
+            }
+
+            ApplyGear();
         }
 
         private void OnDisable()
@@ -140,6 +153,13 @@ namespace Deepfall.Items
             if (combat != null)
             {
                 combat.SwapRequested -= SwapWeapons;
+                combat.HitLanded -= OnHitLanded;
+                combat.BlockResolved -= OnBlockResolved;
+            }
+
+            if (firearm != null)
+            {
+                firearm.Fired -= OnFired;
             }
         }
 
@@ -372,6 +392,103 @@ namespace Deepfall.Items
                 ItemStack held = HeldWeapon;
                 combat.Equip(held != null ? held.Definition.weapon : null);
             }
+
+            ApplyGear();
+        }
+
+        // ------------------------------------------------------------ Condition and gear effects
+
+        /// <summary>Applies what is worn and held: weapon condition, armour weight and accessory effects.</summary>
+        public void ApplyGear()
+        {
+            Equipment equipment = Equipment;
+            ItemStack held = HeldWeapon;
+            if (combat != null)
+            {
+                combat.DamageMultiplier = held != null ? GearRules.WeaponDamageFactor(held.Condition, held.Reinforced) : 1f;
+            }
+
+            if (motor != null)
+            {
+                motor.EquipmentSpeedMultiplier = equipment.SpeedMultiplier;
+            }
+
+            if (stamina != null)
+            {
+                stamina.SetRegenMultiplier(equipment.StaminaRegenMultiplier);
+            }
+
+            if (bleeding != null)
+            {
+                bleeding.Model.Resistance = equipment.HasEffect(AccessoryEffect.BleedResistance) ? 0.5f : 0f;
+            }
+
+            if (firearm != null)
+            {
+                firearm.EquipmentReloadSpeed = equipment.HasEffect(AccessoryEffect.FasterReload) ? 1.1f : 1f;
+            }
+        }
+
+        /// <summary>Wears an item down. Tells the player when something breaks.</summary>
+        public void Wear(ItemStack stack, float amount)
+        {
+            if (stack == null || !stack.Definition.HasCondition || amount <= 0f || stack.Broken)
+            {
+                return;
+            }
+
+            stack.Condition -= amount;
+            if (stack.Broken)
+            {
+                GearBroke?.Invoke(stack);
+            }
+
+            ApplyGear();
+        }
+
+        /// <summary>Raised when a weapon or piece of armour breaks.</summary>
+        public event Action<ItemStack> GearBroke;
+
+        private void OnHitLanded()
+        {
+            Wear(HeldWeapon, GearRules.WeaponWearPerHit);
+        }
+
+        private void OnBlockResolved(BlockOutcome outcome)
+        {
+            if (outcome == BlockOutcome.Blocked || outcome == BlockOutcome.GuardBroken)
+            {
+                Wear(HeldWeapon, GearRules.WeaponWearPerBlock);
+            }
+            else if (outcome == BlockOutcome.PerfectBlock && !_handbellRung && Equipment.HasEffect(AccessoryEffect.Handbell))
+            {
+                RingHandbell();
+            }
+        }
+
+        private bool _handbellRung;
+        private readonly Collider[] _handbellHits = new Collider[32];
+
+        /// <summary>The Abbot's Handbell: once a floor, a perfect block tolls it and staggers every enemy within 4 m.</summary>
+        private void RingHandbell()
+        {
+            _handbellRung = true;
+            Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.Bell, transform.position + Vector3.up, 1f, 30f);
+            int count = Physics.OverlapSphereNonAlloc(transform.position, GearRules.HandbellRadius, _handbellHits, ~0, QueryTriggerInteraction.Ignore);
+            var stunned = new System.Collections.Generic.HashSet<Deepfall.Enemies.EnemyController>();
+            for (int i = 0; i < count; i++)
+            {
+                Deepfall.Enemies.EnemyController enemy = _handbellHits[i].GetComponentInParent<Deepfall.Enemies.EnemyController>();
+                if (enemy != null && stunned.Add(enemy))
+                {
+                    enemy.Stun(enemy.Definition.staggerDuration);
+                }
+            }
+        }
+
+        private void OnFired()
+        {
+            Wear(HeldWeapon, GearRules.FirearmWearPerShot);
         }
 
         // ------------------------------------------------------------ Death
@@ -417,7 +534,25 @@ namespace Deepfall.Items
                 return;
             }
 
+            float before = info.Amount;
             info.Amount *= 1f - Equipment.TotalProtection;
+            float stopped = before - info.Amount;
+            if (stopped > 0f)
+            {
+                var worn = new System.Collections.Generic.List<ItemStack>();
+                foreach (ItemStack piece in Equipment.All)
+                {
+                    if (piece.Definition.protection > 0f && piece.Definition.weapon == null)
+                    {
+                        worn.Add(piece);
+                    }
+                }
+
+                foreach (ItemStack piece in worn)
+                {
+                    Wear(piece, stopped * GearRules.ArmourWearPerDamageStopped);
+                }
+            }
         }
     }
 }

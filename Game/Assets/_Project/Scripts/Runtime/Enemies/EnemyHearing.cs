@@ -20,5 +20,21 @@ namespace Deepfall.Enemies
 
             return heard;
         }
+
+        /// <summary>A footstep: only enemies that hear footsteps (beasts) notice it. Returns how many did.</summary>
+        public static int Footstep(Vector3 position, float radius)
+        {
+            int heard = 0;
+            float radiusSquared = radius * radius;
+            foreach (EnemyController enemy in Object.FindObjectsByType<EnemyController>(FindObjectsInactive.Exclude))
+            {
+                if (enemy.Definition.hearsFootsteps && (enemy.transform.position - position).sqrMagnitude <= radiusSquared && enemy.HearNoise(position))
+                {
+                    heard++;
+                }
+            }
+
+            return heard;
+        }
     }
 }

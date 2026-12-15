@@ -62,6 +62,12 @@ namespace Deepfall.Combat
 
         private void OnCollisionEnter(Collision collision)
         {
+            Deepfall.Enemies.GreatBell bell = collision.collider.GetComponentInParent<Deepfall.Enemies.GreatBell>();
+            if (bell != null)
+            {
+                bell.Strike();
+            }
+
             Break(collision.GetContact(0).point);
         }
 

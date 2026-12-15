@@ -25,6 +25,7 @@ namespace Deepfall.Player
         private InputAction _interact;
         private InputAction _attack;
         private InputAction _block;
+        private InputAction _dodge;
         private InputAction _inventory;
         private InputAction _reload;
         private InputAction _swapWeapon;
@@ -71,6 +72,7 @@ namespace Deepfall.Player
         public bool ReloadHeld => Playing && CursorLocked && _reload.IsPressed();
         public bool SwapWeaponPressed => Playing && CursorLocked && _swapWeapon.WasPressedThisFrame();
         public bool ThrowPressed => Playing && CursorLocked && _throw.WasPressedThisFrame();
+        public bool DodgePressed => Playing && CursorLocked && _dodge != null && _dodge.WasPressedThisFrame();
         public bool InventoryPressed => Active && _inventory.WasPressedThisFrame();
         public bool InteractPressedInMenu => Active && _menuOpen && _interact.WasPressedThisFrame();
 
@@ -104,6 +106,7 @@ namespace Deepfall.Player
             _reload = _map.FindAction("Reload", true);
             _swapWeapon = _map.FindAction("SwapWeapon", true);
             _throw = _map.FindAction("Throw", true);
+            _dodge = _map.FindAction("Dodge", false);
         }
 
         private void OnEnable()

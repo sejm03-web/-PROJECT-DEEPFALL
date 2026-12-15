@@ -76,7 +76,11 @@ namespace Deepfall.UI
             const float width = 600f;
             float x = (Screen.width - width) / 2f;
             float fraction = Mathf.Clamp01(_shown.Health.Model.Current / _shown.Health.Model.Max);
-            string name = _shown.Definition.displayName + (_shown.Enraged ? "  <color=#ff5040>(enraged)</color>" : string.Empty);
+            AbbotBoss boss = _shown.GetComponent<AbbotBoss>();
+            string state = boss != null
+                ? (boss.Phase == 2 ? "  <color=#ff8040>(phase two: the censer)</color>" : "  (phase one: the bell)")
+                : _shown.Enraged ? "  <color=#ff5040>(enraged)</color>" : string.Empty;
+            string name = _shown.Definition.displayName + state;
             GUI.Label(new Rect(x, 34f, width, 28f), name, _style);
 
             GUI.color = new Color(0f, 0f, 0f, 0.7f);

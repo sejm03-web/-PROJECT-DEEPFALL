@@ -27,6 +27,8 @@ namespace Deepfall.Enemies
         Reloading,
         /// <summary>Lying still or hiding until an ambush springs: blind and deaf until woken.</summary>
         Dormant,
+        /// <summary>Swelling and hissing: about to burst into a poison cloud.</summary>
+        Bursting,
     }
 
     /// <summary>
@@ -98,6 +100,10 @@ namespace Deepfall.Enemies
         private readonly RaycastHit[] _shotHits = new RaycastHit[8];
         private readonly Collider[] _shockHits = new Collider[16];
         private bool _enraged;
+        private float _stunTime;
+        private bool _burst;
+        private float _fireScan;
+        private FirePatch[] _fires = new FirePatch[0];
         private bool _leashed;
 
         public EnemyDefinition Definition => definition;
@@ -141,6 +147,18 @@ namespace Deepfall.Enemies
         public float AttackPhaseProgress => _timeline.PhaseProgress;
 
         public event Action<EnemyState> StateChanged;
+
+        /// <summary>Raised as a swing finishes (and recovery begins), with the attack that was made.</summary>
+        public event Action<EnemyAttack> AttackFinished;
+
+        /// <summary>Overrides the definition's enrage threshold (a boss at Deep turns sooner). Below 0 uses the definition.</summary>
+        public float EnrageFraction { get; set; } = -1f;
+
+        /// <summary>The pack it hunts with, if any: pack members circle and take turns to attack.</summary>
+        public EnemyPack Pack { get; set; }
+
+        /// <summary>True while stunned (by a boss's weak spot, or the Abbot's Handbell).</summary>
+        public bool Stunned => State == EnemyState.Staggered && _stunTime > 0f;
 
         private void Awake()
         {
@@ -259,7 +277,7 @@ namespace Deepfall.Enemies
                     }
 
                     TurnTowards(_lastKnownPosition, definition.turnSpeed);
-                    if (StateTime >= definition.noticeTime)
+                    if (StateTime >= definition.noticeTime * NoticeMultiplier)
                     {
                         Enter(EnemyState.Chasing);
                     }
@@ -281,7 +299,7 @@ namespace Deepfall.Enemies
                         agent.Move(_knockback * (dt / KnockbackTime));
                     }
 
-                    if (StateTime >= definition.staggerDuration)
+                    if (StateTime >= (_stunTime > 0f ? _stunTime : definition.staggerDuration))
                     {
                         Enter(targetValid ? EnemyState.Chasing : EnemyState.Returning);
                     }
@@ -294,6 +312,15 @@ namespace Deepfall.Enemies
 
                 case EnemyState.Reloading:
                     UpdateReloading(dt, targetValid);
+                    break;
+
+                case EnemyState.Bursting:
+                    Halt();
+                    if (StateTime >= definition.burstFuse)
+                    {
+                        Burst();
+                    }
+
                     break;
 
                 case EnemyState.Returning:
@@ -381,6 +408,32 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            if (definition.cloudRadius > 0f)
+            {
+                // A crawler has no attack: it closes in, swells, and bursts.
+                MoveTo(_lastKnownPosition, definition.chaseSpeed, 0.5f);
+                FaceMovement();
+                if (CanSeeTarget && distance <= definition.burstTriggerRange)
+                {
+                    Halt();
+                    Enter(EnemyState.Bursting);
+                    GameAudio.PlayAt(Sound.HollowGrowl, eyes.position, 1f, 20f);
+                }
+
+                return;
+            }
+
+            if (definition.fearsFire && AvoidFire())
+            {
+                return;
+            }
+
+            if (Pack != null && definition.circleDistance > 0f && CanSeeTarget && distance < definition.circleDistance + 3f && !Pack.HasTurn(this, Time.time))
+            {
+                Circle();
+                return;
+            }
+
             MoveTo(_lastKnownPosition, definition.chaseSpeed * SpeedFactor, ChaseStoppingDistance);
 
             if (CanSeeTarget && distance < 4f)
@@ -397,7 +450,7 @@ namespace Deepfall.Enemies
                 return;
             }
 
-            EnemyAttack attack = definition.ChooseAttack(distance, Random.value);
+            EnemyAttack attack = definition.ChooseAttack(distance, Random.value, _enraged);
             if (attack != null)
             {
                 StartAttack(attack);
@@ -442,6 +495,7 @@ namespace Deepfall.Enemies
             if (!_timeline.IsRunning)
             {
                 _cooldown = definition.attackCooldown * (1f + Random.value) / SpeedFactor;
+                Pack?.EndTurn(this, Time.time);
                 Enter(EnemyState.Chasing);
             }
         }
@@ -468,6 +522,10 @@ namespace Deepfall.Enemies
                 }
 
                 _recoveryFrom = _endedEarly ? _lastSwingPose : attack.endPose;
+                if (_currentAttack != null)
+                {
+                    AttackFinished?.Invoke(_currentAttack);
+                }
             }
 
             _lastPhase = phase;
@@ -492,7 +550,10 @@ namespace Deepfall.Enemies
             Vector3 direction = ((Component)target).transform.position - transform.position;
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
-            target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact));
+            target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact)
+            {
+                BleedChance = _currentAttack != null ? _currentAttack.bleedChance : 0f,
+            });
         }
 
         // ------------------------------------------------------------ Firearm
@@ -725,7 +786,7 @@ namespace Deepfall.Enemies
             {
                 info.Amount *= definition.exposedDamageMultiplier;
             }
-            else if (definition.armour > 0f)
+            else if (definition.armour > 0f && !info.ArmourPiercing)
             {
                 info.Amount *= 1f - definition.armour;
             }
@@ -742,6 +803,11 @@ namespace Deepfall.Enemies
             if (_target == null)
             {
                 FindTarget();
+            }
+
+            if (TargetIsValid && PlayerStealth.CreepingQuietly(_target))
+            {
+                return;
             }
 
             if (TargetIsValid && FlatDistance(_target.position) <= WakeRange && EnemyPerception.HasLineOfSight(eyes.position, TargetAimPoint, transform, _target))
@@ -785,7 +851,8 @@ namespace Deepfall.Enemies
 
         private void CheckEnrage()
         {
-            if (_enraged || definition.enrageHealthFraction <= 0f || health.Model.Current > health.Model.Max * definition.enrageHealthFraction)
+            float fraction = EnrageFraction >= 0f ? EnrageFraction : definition.enrageHealthFraction;
+            if (_enraged || fraction <= 0f || health.Model.Current > health.Model.Max * fraction)
             {
                 return;
             }
@@ -800,6 +867,13 @@ namespace Deepfall.Enemies
         {
             if (State == EnemyState.Dead)
             {
+                return;
+            }
+
+            // Fire and traps burst a crawler where it stands.
+            if (definition.cloudRadius > 0f && info.Amount > 0f && info.Source == null && !info.IsDirectional)
+            {
+                Burst();
                 return;
             }
 
@@ -828,6 +902,101 @@ namespace Deepfall.Enemies
             }
         }
 
+        // ------------------------------------------------------------ Beasts
+
+        /// <summary>Beasts are slower to react to a player wearing a wolf's-tooth charm.</summary>
+        private float NoticeMultiplier =>
+            definition.faction == EnemyFaction.Beast && _target != null && PlayerStealth.BeastWary(_target) ? BeastRules.WaryNoticeMultiplier : 1f;
+
+        /// <summary>Circles the target, spread around it with the rest of the pack, while another takes its turn.</summary>
+        private void Circle()
+        {
+            int count = Mathf.Max(1, Pack.Count);
+            float angle = Pack.IndexOf(this) * 360f / count + Time.time * 25f;
+            Vector3 offset = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * definition.circleDistance;
+            MoveTo(_target.position + offset, definition.chaseSpeed, 0.3f);
+            TurnTowards(_target.position, definition.turnSpeed);
+        }
+
+        /// <summary>Backs away from burning ground and won't cross it. Returns true if fire decided what it did.</summary>
+        private bool AvoidFire()
+        {
+            _fireScan -= Time.deltaTime;
+            if (_fireScan <= 0f)
+            {
+                _fireScan = 0.3f;
+                _fires = FindObjectsByType<FirePatch>();
+            }
+
+            foreach (FirePatch fire in _fires)
+            {
+                if (fire == null || !fire.Burning)
+                {
+                    continue;
+                }
+
+                Vector3 centre = fire.transform.position;
+                if (BeastRules.TooCloseToFire(transform.position, centre, fire.Radius))
+                {
+                    Vector3 away = transform.position - centre;
+                    away.y = 0f;
+                    away = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+                    MoveTo(transform.position + away * 3f, definition.chaseSpeed, 0.2f);
+                    FaceMovement();
+                    return true;
+                }
+
+                if (BeastRules.BlockedByFire(transform.position, _target.position, centre, fire.Radius))
+                {
+                    Halt();
+                    TurnTowards(_target.position, definition.turnSpeed);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Bursts into a poison cloud, hurting everything inside it, and dies.</summary>
+        private void Burst()
+        {
+            if (_burst)
+            {
+                return;
+            }
+
+            _burst = true;
+            PoisonCloud.Create(transform.position, definition.cloudRadius, definition.cloudDamagePerSecond, definition.cloudDuration, effectMaterial);
+            GameAudio.PlayAt(Sound.Smash, transform.position + Vector3.up, 1f, 30f);
+            foreach (Renderer part in GetComponentsInChildren<Renderer>())
+            {
+                part.enabled = false;
+            }
+
+            if (!health.IsDead)
+            {
+                health.ApplyDamage(new DamageInfo(health.Model.Current + 1000f, gameObject, Vector3.zero, transform.position, 0f) { Unblockable = true, ArmourPiercing = true });
+            }
+        }
+
+        /// <summary>
+        /// Stuns it for <paramref name="seconds"/>: whatever it was doing is cancelled and it is exposed, as if
+        /// staggered. Does nothing if it is dead or dormant.
+        /// </summary>
+        public void Stun(float seconds)
+        {
+            if (State == EnemyState.Dead || State == EnemyState.Dormant)
+            {
+                return;
+            }
+
+            _timeline.Cancel();
+            _knockback = Vector3.zero;
+            Enter(EnemyState.Staggered);
+            _stunTime = Mathf.Max(0.1f, seconds);
+            GameAudio.PlayAt(Sound.Stagger, eyes.position, 1f, 30f);
+        }
+
         private void Stagger(DamageInfo info)
         {
             _timeline.Cancel();
@@ -839,6 +1008,12 @@ namespace Deepfall.Enemies
 
         private void OnDied()
         {
+            Pack?.EndTurn(this, Time.time);
+            if (definition.cloudRadius > 0f)
+            {
+                Burst();
+            }
+
             _timeline.Cancel();
             Enter(EnemyState.Dead);
             if (agent.isOnNavMesh)
@@ -859,6 +1034,7 @@ namespace Deepfall.Enemies
         private void Enter(EnemyState state)
         {
             State = state;
+            _stunTime = 0f;
             StateTime = 0f;
             StateChanged?.Invoke(state);
         }

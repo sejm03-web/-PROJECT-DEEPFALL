@@ -20,6 +20,9 @@ namespace Deepfall.Persistence
                     y = item.Y,
                     rotated = item.Rotated,
                     loaded = item.Stack.Loaded,
+                    extraRounds = item.Stack.ExtraRounds,
+                    condition = item.Stack.Condition,
+                    reinforced = item.Stack.Reinforced,
                 });
             }
 
@@ -48,6 +51,9 @@ namespace Deepfall.Persistence
 
                 var stack = new ItemStack(definition, entry.count);
                 stack.Loaded = entry.loaded;
+                stack.ExtraRounds = entry.extraRounds;
+                stack.Condition = entry.condition;
+                stack.Reinforced = entry.reinforced;
                 if (grid.Place(stack, entry.x, entry.y, entry.rotated) == null && !grid.TryAdd(stack))
                 {
                     leftOver.Add(stack);
@@ -70,7 +76,7 @@ namespace Deepfall.Persistence
                 ItemStack stack = inventory.Equipment.Get(slot);
                 if (stack != null)
                 {
-                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count, loaded = stack.Loaded });
+                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count, loaded = stack.Loaded, extraRounds = stack.ExtraRounds, condition = stack.Condition, reinforced = stack.Reinforced });
                 }
             }
 
@@ -93,7 +99,7 @@ namespace Deepfall.Persistence
                 ItemDefinition definition = catalogue.Find(entry.id);
                 if (definition != null && Enum.TryParse(entry.slot, out EquipSlot slot) && Equipment.Fits(definition, slot))
                 {
-                    var stack = new ItemStack(definition, Math.Max(1, entry.count)) { Loaded = entry.loaded };
+                    var stack = new ItemStack(definition, Math.Max(1, entry.count)) { Loaded = entry.loaded, ExtraRounds = entry.extraRounds, Condition = entry.condition, Reinforced = entry.reinforced };
                     inventory.Equipment.Equip(stack, slot);
                 }
             }

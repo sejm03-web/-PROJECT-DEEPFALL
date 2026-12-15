@@ -18,6 +18,9 @@ namespace Deepfall.Dungeon
         /// <summary>True when the exit chamber on this floor has stairs down (maxFloors 0: endless).</summary>
         public static bool HasStairs(int floor, int maxFloors) => maxFloors <= 0 || floor < maxFloors;
 
+        /// <summary>The boss waits on an expedition's last floor, and on every fifth floor of Endless descent.</summary>
+        public static bool IsBossFloor(int floor, int maxFloors) => maxFloors > 0 ? floor == maxFloors : floor > 0 && floor % 5 == 0;
+
         /// <summary>Extra loot rolls for every container on a floor: none on floors 1 and 2, then rising every two floors.</summary>
         public static int DepthLootRolls(int floor) => floor < 3 ? 0 : (floor - 1) / 2;
 

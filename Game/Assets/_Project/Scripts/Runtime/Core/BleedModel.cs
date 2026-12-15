@@ -16,6 +16,8 @@ namespace Deepfall.Core
 
         public float ChancePerHit { get; set; }
         public float DamagePerSecond { get; set; }
+        /// <summary>From 0 to 1: how much less likely a hit is to start bleeding (a grave-salt pouch).</summary>
+        public float Resistance { get; set; }
         public bool IsBleeding { get; private set; }
 
         public event Action Started;
@@ -24,7 +26,7 @@ namespace Deepfall.Core
         /// <summary>Called for every hit the wearer takes. <paramref name="roll"/> is a random number from 0 to 1.</summary>
         public bool OnHit(in DamageInfo info, float roll)
         {
-            if (IsBleeding || info.Source == null || info.Blocked || info.Amount <= 0f || roll >= ChancePerHit)
+            if (IsBleeding || info.Source == null || info.Blocked || info.Amount <= 0f || roll >= Math.Max(ChancePerHit, info.BleedChance) * (1f - Resistance))
             {
                 return false;
             }

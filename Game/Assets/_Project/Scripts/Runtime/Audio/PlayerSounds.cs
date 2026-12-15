@@ -10,6 +10,8 @@ namespace Deepfall.Audio
     /// </summary>
     public sealed class PlayerSounds : MonoBehaviour
     {
+        private Deepfall.Items.PlayerInventory _inventory;
+
         [SerializeField] private PlayerMotor motor;
         [SerializeField] private Health health;
 
@@ -89,6 +91,13 @@ namespace Deepfall.Audio
                 _distance -= stride;
                 float volume = motor.IsCrouching ? crouchVolume : motor.IsSprinting ? sprintVolume : walkVolume;
                 GameAudio.Play2D(Sound.Footstep, volume);
+                if (_inventory == null)
+                {
+                    _inventory = GetComponent<Deepfall.Items.PlayerInventory>();
+                }
+
+                float noise = _inventory != null ? _inventory.Equipment.NoiseMultiplier : 1f;
+                Deepfall.Enemies.EnemyHearing.Footstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(motor.IsSprinting, motor.IsCrouching, noise));
             }
         }
 

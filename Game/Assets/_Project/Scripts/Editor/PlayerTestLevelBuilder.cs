@@ -77,6 +77,7 @@ namespace Deepfall.EditorTools
             EnemyDefinition hollow = LoadOrCreateEnemy("Hollow", ConfigureHollow);
             EnemyDefinition brigand = LoadOrCreateEnemy("Brigand", ConfigureBrigand);
             EnemyDefinition warden = LoadOrCreateEnemy("GraveWarden", ConfigureWarden);
+            MarkEnemyKinds(hollow, brigand, warden);
             ItemSet items = LoadOrCreateItems(club);
             LootTables loot = LoadOrCreateLootTables(items);
 
@@ -86,6 +87,10 @@ namespace Deepfall.EditorTools
             GameObject hollowPrefab = BuildHollowPrefab(hollow, loot.Hollow, materials);
             GameObject brigandPrefab = BuildBrigandPrefab(brigand, loot.Brigand, materials);
             GameObject wardenPrefab = BuildWardenPrefab(warden, LoadOrCreateWardenLoot(items), materials);
+            BuildAbbotPrefab(LoadOrCreateEnemy("CarrionAbbot", ConfigureAbbot), LoadOrCreateAbbotLoot(items), materials, LoadOrCreateFirebomb());
+            BuildHoundPrefab(LoadOrCreateEnemy("TunnelHound", ConfigureHound), LoadOrCreateHoundLoot(items), materials);
+            BuildCrawlerPrefab(LoadOrCreateEnemy("BloatedCrawler", ConfigureCrawler), materials);
+            SetFaction(brigand, EnemyFaction.Brigand);
             BuildLevel(materials);
             BuildCombatArea(materials, club);
             BuildArena(materials, hollowPrefab);
@@ -325,6 +330,12 @@ namespace Deepfall.EditorTools
             public ItemDefinition Copper, Gold, Relic;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
+            public ItemDefinition Dagger, Cutlass, Hammer, Musket;
+            public ItemDefinition Ingot, Hide, MailCoif, MailShirt, IronHelm, Cuirass, Gauntlets, Greaves, IronBoots;
+            public ItemDefinition GraveSalt, PowderHorn, WolfTooth, CatsEye, Handbell, Fang;
+            public ItemDefinition Ledger, Chart, Satchel, DoubleBarrel;
+            /// <summary>Named versions of weapons with a trait: found, never sold.</summary>
+            public ItemDefinition[] Traited = new ItemDefinition[0];
         }
 
         private sealed class LootTables
@@ -367,6 +378,12 @@ namespace Deepfall.EditorTools
             };
 
             LinkAmmunition(pistol, set.Powder);
+            CreateArsenal(set, club, pistol);
+            CreateGear(set);
+            set.Handbell = Trinket("Abbot's Handbell", "The Carrion Abbot's own bell. Once a floor, a perfect block tolls it and staggers every enemy within 4 metres.", AccessoryEffect.Handbell, ItemRarity.Epic, 4000, new Color(0.75f, 0.6f, 0.3f));
+            set.Fang = Item("Hound Fang", "A long yellow fang. Worth a few coppers to the right buyer.", ItemCategory.Valuable, 1, 1, 10, 8, new Color(0.9f, 0.85f, 0.6f));
+            Price(set.Fang, ItemRarity.Common, 8);
+            CreateQuestItems(set);
             PriceItems(set);
             return set;
         }
@@ -432,6 +449,8 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Crate, Entry(i.Powder, 2f, 1, 3), Entry(i.Firebomb, 1f));
             EnsureEntries(tables.Chest, Entry(i.Pistol, 0.7f), Entry(i.Powder, 2f, 2, 5), Entry(i.Firebomb, 1.5f, 1, 2));
             EnsureEntries(tables.Hollow, Entry(i.Powder, 0.5f));
+            AddArsenalLoot(tables, i);
+            AddGearLoot(tables, i);
             MigrateCoinLoot(tables, i);
             return tables;
         }
@@ -479,8 +498,8 @@ namespace Deepfall.EditorTools
             CreateContainer("Crate_StartRoom", group, new Vector3(-4.6f, 0f, 3.6f), new Vector3(-3.6f, 0.8f, 4.6f), m.Wood, "Crate", loot.Crate, 4, 3);
             CreateContainer("Crate_HallEntrance", group, new Vector3(10.5f, 0f, 6f), new Vector3(11.6f, 0.8f, 7f), m.Wood, "Crate", loot.Crate, 4, 3);
             CreateContainer("Crate_StairsTop", group, new Vector3(-11.6f, 2f, 16.4f), new Vector3(-10.6f, 2.8f, 17.4f), m.Wood, "Crate", loot.Crate, 4, 3);
-            CreateContainer("Chest_SideRoom", group, new Vector3(15.5f, 0f, 23.4f), new Vector3(16.7f, 0.7f, 24.2f), m.Metal, "Chest", loot.Chest, 6, 5);
-            CreateContainer("Chest_Arena", group, new Vector3(-7.6f, 0f, 47.6f), new Vector3(-6.4f, 0.7f, 48.6f), m.Metal, "Chest", loot.Chest, 6, 5);
+            CreateContainer("Chest_SideRoom", group, new Vector3(15.5f, 0f, 23.4f), new Vector3(16.7f, 0.7f, 24.2f), m.Metal, "Chest", loot.Chest, 8, 6);
+            CreateContainer("Chest_Arena", group, new Vector3(-7.6f, 0f, 47.6f), new Vector3(-6.4f, 0.7f, 48.6f), m.Metal, "Chest", loot.Chest, 8, 6);
         }
 
         /// <summary>Items lying around to pick up. Placed after the navigation bake, since they can be moved.</summary>
@@ -495,6 +514,7 @@ namespace Deepfall.EditorTools
             Loose(group, items.Pistol, 1, new Vector3(-2.6f, 0.04f, -2f), 30f, m);
             Loose(group, items.Powder, 6, new Vector3(-3.4f, 0.04f, -2.6f), 0f, m);
             Loose(group, items.Firebomb, 3, new Vector3(-1.8f, 0.04f, -2.8f), 0f, m);
+            PlaceArsenalRack(group, items, m);
         }
 
         private static void Loose(Transform parent, ItemDefinition item, int count, Vector3 position, float yaw, LevelMaterials m)
@@ -778,6 +798,12 @@ namespace Deepfall.EditorTools
             Assign(combat, "cameraKick", cameraKick);
             Assign(combat, "hitStop", hitStop);
             Assign(combat, "unarmed", unarmed);
+            var dodge = root.AddComponent<PlayerDodge>();
+            Assign(dodge, "input", input);
+            Assign(dodge, "motor", motor);
+            Assign(dodge, "stamina", stamina);
+            Assign(dodge, "controller", controller);
+            Assign(combat, "dodge", dodge);
 
             // After combat, so blocking reduces a hit before armour does.
             var inventory = root.AddComponent<PlayerInventory>();
@@ -790,6 +816,8 @@ namespace Deepfall.EditorTools
 
             Assign(inventory, "health", health);
             Assign(inventory, "bleeding", bleeding);
+            Assign(inventory, "motor", motor);
+            Assign(inventory, "stamina", stamina);
             Assign(inventory, "dropOrigin", cameraObject.transform);
             Assign(inventory, "itemMaterial", materials.Feature);
 
@@ -797,6 +825,7 @@ namespace Deepfall.EditorTools
 
             var firearm = root.AddComponent<PlayerFirearm>();
             var upgrades = root.AddComponent<Deepfall.Progression.PlayerUpgrades>();
+            Assign(inventory, "firearm", firearm);
             Assign(firearm, "input", input);
             Assign(firearm, "combat", combat);
             Assign(firearm, "inventory", inventory);
@@ -805,6 +834,7 @@ namespace Deepfall.EditorTools
             Assign(firearm, "viewOrigin", cameraObject.transform);
             Assign(firearm, "cameraKick", cameraKick);
             Assign(firearm, "muzzle", muzzle);
+            Assign(firearm, "musketMuzzle", cameraObject.transform.Find("WeaponPivot/Hand/Musket/Muzzle"));
             Assign(firearm, "effectMaterial", materials.Effect);
 
             var throwing = root.AddComponent<PlayerThrowing>();
@@ -851,7 +881,7 @@ namespace Deepfall.EditorTools
             ViewPart("Grip", club, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
             ViewPart("Handle", club, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
             ViewPart("Head", club, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
-            GameObject support = ViewPart("SupportHand", club, new Vector3(0f, 0f, 0.14f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
+            GameObject support = ViewPart("SupportHand", hand, new Vector3(0f, 0f, 0.14f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
 
             Transform muzzle = BuildPistolViewmodel(hand, m, out GameObject pistol);
 
@@ -866,6 +896,7 @@ namespace Deepfall.EditorTools
             Assign(viewmodel, "offHandFist", offHand);
             Assign(viewmodel, "supportHand", support.transform);
             Assign(viewmodel, "pistolVisual", pistol);
+            BuildArsenalViewmodels(hand, m, viewmodel);
             return muzzle;
         }
 
@@ -940,6 +971,7 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "bleeding", bleeding);
             Assign(playerHud, "firearm", firearm);
             Assign(playerHud, "throwing", throwing);
+            Assign(playerHud, "inventory", inventory);
             Assign(playerHud, "healthFillGraphic", healthImage);
             Assign(playerHud, "blockText", block);
             Assign(playerHud, "weaponText", weapon);

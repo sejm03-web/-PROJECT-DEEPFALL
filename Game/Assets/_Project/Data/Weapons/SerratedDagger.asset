@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebf92287c01cd4f469a4e1d158144994, type: 3}
+  m_Name: SerratedDagger
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Combat.WeaponDefinition
+  displayName: Serrated Dagger
+  visual: 3
+  twoHanded: 0
+  pivotOffset: {x: 0.18, y: -0.22, z: 0}
+  light:
+    damage: 13
+    staminaCost: 7
+    impact: 0.2
+    windup: 0.18
+    active: 0.08
+    recovery: 0.22
+    moveSpeedMultiplier: 0.85
+    hitStop: 0.03
+    lungeDistance: 0
+    startPose:
+      yaw: 12
+      pitch: 12
+      roll: 0
+      extension: 0.18
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: 2
+      pitch: 2
+      roll: 0
+      extension: 0.6
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  heavy:
+    damage: 30
+    staminaCost: 16
+    impact: 0.5
+    windup: 0.45
+    active: 0.1
+    recovery: 0.45
+    moveSpeedMultiplier: 0.6
+    hitStop: 0.07
+    lungeDistance: 0
+    startPose:
+      yaw: 8
+      pitch: 6
+      roll: 0
+      extension: 0.05
+      offset: {x: 0, y: 0.05, z: -0.08}
+      supportHand: 0
+    endPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0.7
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  bladeStart: 0.04
+  bladeEnd: 0.3
+  traceRadius: 0.06
+  traitDescription: 'Serrated: bleeding is twice as likely. Heavy attacks on an enemy that is unaware, staggered or facing away do 2.5 times the damage. Can cause bleeding.'
+  bleedChance: 0.5
+  armourPiercing: 0
+  backstabMultiplier: 2.5
+  staminaCostMultiplier: 1
+  impactMultiplier: 1
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  isFirearm: 0
+  firearm:
+    damage: 90
+    falloffStart: 8
+    falloffEnd: 30
+    minDamageFraction: 0.4
+    range: 60
+    impact: 1.5
+    fireDelay: 0.12
+    hipSpread: 3
+    aimSpread: 0.3
+    aimTime: 0.2
+    aimMoveSpeedMultiplier: 0.6
+    recoil: 7
+    noiseRadius: 35
+    ammunition: {fileID: 0}
+    reloadStages: []
+    reloadMoveSpeedMultiplier: 0.4
+  blockDamageReduction: 0.35
+  blockStaminaPerDamage: 1.4
+  blockMoveSpeedMultiplier: 0.65
+  guardRaiseTime: 0.08
+  perfectBlockWindow: 0.3
+  guardDuration: 1.8
+  guardRaiseCost: 0.1
+  guardRegenDelay: 0.5
+  guardRegenTime: 1.8
+  guardRecoveryThreshold: 0.4
+  idlePose:
+    yaw: 10
+    pitch: 20
+    roll: 0
+    extension: 0.3
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  guardPose:
+    yaw: 0
+    pitch: -5
+    roll: 70
+    extension: 0.26
+    offset: {x: -0.1, y: 0.12, z: 0}
+    supportHand: 0

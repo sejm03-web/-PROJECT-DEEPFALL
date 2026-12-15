@@ -49,7 +49,7 @@ namespace Deepfall.EditorTools
 
             RoomTemplate[] templates = BuildRoomTemplates(materials);
             LootContainer crate = BuildContainerPrefab(CratePrefabPath, "Crate", loot.Crate, 4, 3, new Vector3(1f, 0.8f, 1f), materials.Wood);
-            LootContainer chest = BuildContainerPrefab(ChestPrefabPath, "Chest", loot.Chest, 6, 5, new Vector3(1.2f, 0.7f, 0.8f), materials.Metal);
+            LootContainer chest = BuildContainerPrefab(ChestPrefabPath, "Chest", loot.Chest, 8, 6, new Vector3(1.2f, 0.7f, 0.8f), materials.Metal);
             Door door = BuildDoorPrefab(materials);
             BreakableWall breakable = BuildBreakableWallPrefab(materials);
 
@@ -71,6 +71,10 @@ namespace Deepfall.EditorTools
             Assign(runner, "relic", items.Relic);
             Assign(runner, "breakableWallPrefab", breakable);
             Assign(runner, "elitePrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WardenPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "bossPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(AbbotPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "bossTrophy", items.Handbell);
+            Assign(runner, "houndPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "crawlerPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "gateMaterial", materials.Metal);
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
@@ -185,6 +189,7 @@ namespace Deepfall.EditorTools
                 BuildAmbushRoom(m),
                 BuildSecretRoom(m),
                 BuildEliteRoom(m),
+                BuildBossRoom(m),
             };
         }
 
@@ -193,7 +198,7 @@ namespace Deepfall.EditorTools
         /// of every outside cell edge. <paramref name="decorate"/> adds the room's own features and markers.
         /// </summary>
         private static RoomTemplate BuildRoom(string name, RoomCategory category, int width, int depth, float weight, int maxConnections,
-            LevelMaterials m, Action<Transform> decorate)
+            LevelMaterials m, Action<Transform> decorate, Func<SocketInfo, bool> doorwayAllowed = null)
         {
             var root = new GameObject(name);
             Transform structure = Group("Structure", root.transform);
@@ -218,6 +223,12 @@ namespace Deepfall.EditorTools
             }
 
             decorate(interior);
+
+            if (doorwayAllowed != null)
+            {
+                // The other doorways stay walled up for good.
+                doorways = Array.FindAll(doorways, d => doorwayAllowed(d.socket));
+            }
 
             root.AddComponent<RoomTemplate>().Configure(category, width, depth, weight, maxConnections, doorways);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{RoomsFolder}/{name}.prefab");

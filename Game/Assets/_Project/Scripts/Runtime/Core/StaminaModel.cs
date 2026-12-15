@@ -63,6 +63,24 @@ namespace Deepfall.Core
             Spend(Math.Min(amount, Current));
         }
 
+        /// <summary>Gives back stamina immediately, such as a reward. Clears exhaustion once past the recovery point.</summary>
+        public void Restore(float amount)
+        {
+            if (amount <= 0f || Current >= Max)
+            {
+                return;
+            }
+
+            Current = Math.Min(Max, Current + amount);
+            if (IsExhausted && Current >= Max * RecoveryThreshold - 0.0001f)
+            {
+                IsExhausted = false;
+                Recovered?.Invoke();
+            }
+
+            Changed?.Invoke();
+        }
+
         /// <summary>Advances regeneration. Call once per frame.</summary>
         public void Tick(float deltaTime)
         {
