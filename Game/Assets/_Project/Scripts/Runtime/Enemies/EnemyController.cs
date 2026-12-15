@@ -25,6 +25,8 @@ namespace Deepfall.Enemies
         Aiming,
         /// <summary>Reloading its firearm after a shot: slow and exposed.</summary>
         Reloading,
+        /// <summary>Lying still or hiding until an ambush springs: blind and deaf until woken.</summary>
+        Dormant,
     }
 
     /// <summary>
@@ -105,6 +107,11 @@ namespace Deepfall.Enemies
         }
 
         public EnemyState State { get; private set; }
+
+        /// <summary>True while dormant and lying on the floor like a corpse (rather than standing hidden).</summary>
+        public bool LyingDormant { get; private set; }
+
+        private bool _startDormant;
         public float StateTime { get; private set; }
         public bool CanSeeTarget { get; private set; }
         public bool IsLoaded => _loaded;
@@ -156,11 +163,16 @@ namespace Deepfall.Enemies
             _home = transform.position;
             _homeRotation = transform.rotation;
             FindTarget();
+            if (_startDormant)
+            {
+                Halt();
+                Enter(EnemyState.Dormant);
+            }
         }
 
         private void Update()
         {
-            if (State == EnemyState.Dead)
+            if (State == EnemyState.Dead || State == EnemyState.Dormant)
             {
                 return;
             }
@@ -601,11 +613,41 @@ namespace Deepfall.Enemies
         }
 
         /// <summary>
+        /// Makes it wait, blind and deaf, until <see cref="Awaken"/> (an ambush springing) or until it is
+        /// hurt. Call before the first frame. Lying ones look like corpses on the floor.
+        /// </summary>
+        public void MakeDormant(bool lying)
+        {
+            _startDormant = true;
+            LyingDormant = lying;
+        }
+
+        /// <summary>Wakes a dormant enemy: it rises and turns on the player at once.</summary>
+        public void Awaken()
+        {
+            _startDormant = false;
+            if (State != EnemyState.Dormant)
+            {
+                return;
+            }
+
+            LyingDormant = false;
+            FindTarget();
+            if (TargetIsValid)
+            {
+                _lastKnownPosition = _target.position;
+            }
+
+            _timeSinceSeen = 0f;
+            Enter(EnemyState.Noticing);
+        }
+
+        /// <summary>
         /// Hears a loud noise and goes to look, unless already fighting. Returns true if it reacts.
         /// </summary>
         public bool HearNoise(Vector3 position)
         {
-            if (State == EnemyState.Dead)
+            if (State == EnemyState.Dead || State == EnemyState.Dormant)
             {
                 return false;
             }
@@ -634,6 +676,11 @@ namespace Deepfall.Enemies
             if (State == EnemyState.Dead)
             {
                 return;
+            }
+
+            if (State == EnemyState.Dormant)
+            {
+                Awaken();
             }
 
             // Being hit always gets its attention, and skips the noticing pause.

@@ -6,6 +6,19 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-15
+
+Milestone 2, step 4: trap, ambush and secret rooms.
+
+### Added
+- Trap junction: a cross of corridors with a pressure plate in every arm. Plates click, then half a second later fire darts from a wall slot (north and south arms) or spikes from the floor (east and west arms); a narrow gap along one wall lets careful players step round them. A blade swings across the crossing on a steady rhythm. Traps hurt enemies too, and darts can cause bleeding.
+- Ambush hall: Hollows lie on the floor like corpses and, from danger 2, Brigands stand hidden in the alcoves. Reaching the middle wakes them and slams gates across every doorway until they are dead (with a failsafe after two minutes). A chest at the far end is the reward. Two ambushers at danger 1, rising to five at danger 5.
+- Secret vault: an unguarded room hidden off a side room behind a cracked wall that sounds hollow when struck. A few melee hits, a pistol shot or a firebomb break it. Its chest has an extra loot roll and twice the usual Ancient Relic chance.
+- The generator puts at most one trap room and one ambush room on the main route (each in about half of all dungeons), and hides a secret vault in about half, always as a dead end off an ordinary room so the route never depends on it.
+- Enemies can lie dormant, blind and deaf, until woken by an ambush or by being hurt.
+- EditMode tests for the special room rules over thousands of layouts, ambush sizes, breakable walls and trap damage.
+- Special rooms checklist in `Tests/`.
+
 ## [0.2.4] - 2026-12-15
 
 ### Added

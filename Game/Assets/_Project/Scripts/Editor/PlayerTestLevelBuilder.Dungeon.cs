@@ -51,6 +51,7 @@ namespace Deepfall.EditorTools
             LootContainer crate = BuildContainerPrefab(CratePrefabPath, "Crate", loot.Crate, 4, 3, new Vector3(1f, 0.8f, 1f), materials.Wood);
             LootContainer chest = BuildContainerPrefab(ChestPrefabPath, "Chest", loot.Chest, 6, 5, new Vector3(1.2f, 0.7f, 0.8f), materials.Metal);
             Door door = BuildDoorPrefab(materials);
+            BreakableWall breakable = BuildBreakableWallPrefab(materials);
 
             var dungeonObject = new GameObject("Dungeon");
             var surface = dungeonObject.AddComponent<NavMeshSurface>();
@@ -68,6 +69,8 @@ namespace Deepfall.EditorTools
             Assign(runner, "looseLoot", loot.Crate);
             Assign(runner, "starterItem", items.Club);
             Assign(runner, "relic", items.Relic);
+            Assign(runner, "breakableWallPrefab", breakable);
+            Assign(runner, "gateMaterial", materials.Metal);
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
 
@@ -163,6 +166,10 @@ namespace Deepfall.EditorTools
                     Marker(room, MarkerKind.LooseItem, new Vector3(9.5f, 0f, 2.5f), 0f);
                     Marker(room, MarkerKind.Crate, new Vector3(2f, 0f, 2f), 15f);
                 }),
+
+                BuildTrapRoom(m),
+                BuildAmbushRoom(m),
+                BuildSecretRoom(m),
             };
         }
 

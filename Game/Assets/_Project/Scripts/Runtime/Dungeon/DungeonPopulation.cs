@@ -35,6 +35,13 @@ namespace Deepfall.Dungeon
                 case RoomCategory.Exit:
                     count = danger >= 3 ? 1 : 0;
                     break;
+                case RoomCategory.Trap:
+                    // The traps are the danger; sometimes one guard to drive you onto them.
+                    count = random.NextDouble() < 0.1 * danger ? 1 : 0;
+                    break;
+                case RoomCategory.Ambush:
+                    count = AmbushCount(danger);
+                    break;
                 default:
                     count = 0;
                     break;
@@ -42,6 +49,15 @@ namespace Deepfall.Dungeon
 
             return Math.Max(0, Math.Min(count, spots));
         }
+
+        /// <summary>Enemies lying in wait in an ambush room: 2 at danger 1, rising to 5 at danger 5.</summary>
+        public static int AmbushCount(int danger) => 1 + (ClampDanger(danger) + 1) / 2 + (ClampDanger(danger) >= 5 ? 1 : 0);
+
+        /// <summary>Extra loot rolls for the chest in a secret room, on top of the usual.</summary>
+        public const int SecretExtraRolls = 1;
+
+        /// <summary>Secret vaults are twice as likely to hold an Ancient Relic as other chests.</summary>
+        public const float SecretRelicMultiplier = 2f;
 
         /// <summary>Chance an enemy is wandering rather than standing at its post: 10% at danger 1, 70% at danger 5.</summary>
         public static float RoamChance(int danger) => 0.1f + 0.15f * (ClampDanger(danger) - 1);
@@ -90,6 +106,7 @@ namespace Deepfall.Dungeon
                 case RoomCategory.Combat: return 0.5f;
                 case RoomCategory.Treasure: return 0.5f;
                 case RoomCategory.Corridor: return 0.3f;
+                case RoomCategory.Ambush: return 0.5f;
                 default: return 0f;
             }
         }
@@ -100,6 +117,8 @@ namespace Deepfall.Dungeon
             {
                 case RoomCategory.Treasure: return 0.8f;
                 case RoomCategory.Combat: return 0.35f;
+                case RoomCategory.Trap: return 0.6f;
+                case RoomCategory.Secret: return 1f;
                 case RoomCategory.Corridor: return 0.35f;
                 default: return 0f;
             }

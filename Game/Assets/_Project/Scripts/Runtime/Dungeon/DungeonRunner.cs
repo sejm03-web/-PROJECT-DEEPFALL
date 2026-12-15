@@ -56,6 +56,10 @@ namespace Deepfall.Dungeon
         [Tooltip("Ancient Relic: found in chests and on Brigands from danger 3.")]
         [SerializeField] private ItemDefinition relic;
         [SerializeField] private Door doorPrefab;
+        [Tooltip("Cracked wall placed in the doorway of a secret room.")]
+        [SerializeField] private BreakableWall breakableWallPrefab;
+        [Tooltip("Material for the gates that slam down in an ambush.")]
+        [SerializeField] private Material gateMaterial;
         [Tooltip("Rolled for items lying on the floor.")]
         [SerializeField] private LootTable looseLoot;
         [Tooltip("Always placed in the starting chamber, so there is a weapon to find.")]
@@ -65,6 +69,7 @@ namespace Deepfall.Dungeon
 
         private readonly List<RoomBlueprint> _blueprints = new List<RoomBlueprint>();
         private readonly List<RoomTemplate> _rooms = new List<RoomTemplate>();
+        private readonly HashSet<LootContainer> _secretChests = new HashSet<LootContainer>();
         private Transform _root;
         private string _notice;
         private float _noticeTime;
@@ -280,7 +285,7 @@ namespace Deepfall.Dungeon
                     container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12);
                     if (container.BonusItem != null)
                     {
-                        container.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
+                        container.BonusChance = ChestRelicChance(container);
                     }
                 }
             }
@@ -401,6 +406,7 @@ namespace Deepfall.Dungeon
             List<RoomTemplate> rooms = BuildRooms(Layout, _root);
             _rooms.Clear();
             _rooms.AddRange(rooms);
+            _secretChests.Clear();
             PlaceDoors(Layout, random);
             foreach (RoomTemplate room in rooms)
             {
@@ -410,10 +416,18 @@ namespace Deepfall.Dungeon
             // Work out where enemies can walk before placing them, loose items and the player.
             navigation.BuildNavMesh();
 
-            foreach (RoomTemplate room in rooms)
+            for (int i = 0; i < rooms.Count; i++)
             {
-                PlaceEnemies(room, random);
-                PlaceLooseItems(room, random);
+                if (rooms[i].Category == RoomCategory.Ambush)
+                {
+                    SetUpAmbush(Layout.Rooms[i], rooms[i], random);
+                }
+                else
+                {
+                    PlaceEnemies(rooms[i], random);
+                }
+
+                PlaceLooseItems(rooms[i], random);
             }
 
             PlacePlayer(rooms[Layout.Start.Index]);
@@ -469,15 +483,28 @@ namespace Deepfall.Dungeon
         {
             foreach (RoomLink link in layout.Links)
             {
-                if (random.NextDouble() >= doorChance)
-                {
-                    continue;
-                }
-
                 SocketInfo socket = link.A.Blueprint.Sockets[link.SocketA];
                 Vector3 origin = new Vector3(link.A.Origin.x, 0f, link.A.Origin.y) * RoomTemplate.CellSize;
                 Vector3 centre = _root.TransformPoint(origin + RoomTemplate.DoorwayCentre(socket));
                 Vector3 across = _root.TransformDirection(RoomTemplate.DoorwayAcross(socket.side));
+
+                // A secret room is sealed by a cracked wall; ambush rooms get gates instead of doors.
+                bool secret = link.A.Blueprint.Category == RoomCategory.Secret || link.B.Blueprint.Category == RoomCategory.Secret;
+                if (secret)
+                {
+                    if (breakableWallPrefab != null)
+                    {
+                        Instantiate(breakableWallPrefab, centre, Quaternion.FromToRotation(Vector3.right, across), _root);
+                    }
+
+                    continue;
+                }
+
+                bool ambush = link.A.Blueprint.Category == RoomCategory.Ambush || link.B.Blueprint.Category == RoomCategory.Ambush;
+                if (ambush || random.NextDouble() >= doorChance)
+                {
+                    continue;
+                }
 
                 // The door's panel extends along its local +X from the hinge.
                 Vector3 hinge = centre - across * (DoorWidth * 0.5f);
@@ -506,7 +533,13 @@ namespace Deepfall.Dungeon
                 LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
                 chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true);
                 chest.BonusItem = relic;
-                chest.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
+                if (room.Category == RoomCategory.Secret)
+                {
+                    chest.ExtraRolls += DungeonPopulation.SecretExtraRolls;
+                    _secretChests.Add(chest);
+                }
+
+                chest.BonusChance = ChestRelicChance(chest);
             }
         }
 
@@ -522,7 +555,72 @@ namespace Deepfall.Dungeon
             }
         }
 
-        private void SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false)
+        private float ChestRelicChance(LootContainer chest)
+        {
+            float chance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
+            return _secretChests.Contains(chest) ? Mathf.Min(1f, chance * DungeonPopulation.SecretRelicMultiplier) : chance;
+        }
+
+        /// <summary>
+        /// An ambush room: enemies lie still (Hollows on the floor like corpses, Brigands standing in
+        /// the alcoves) until the player reaches the middle, then gates close every doorway until
+        /// they are dead.
+        /// </summary>
+        private void SetUpAmbush(PlacedRoom placed, RoomTemplate room, Random random)
+        {
+            var ambush = room.GetComponent<AmbushRoom>();
+            if (ambush == null)
+            {
+                PlaceEnemies(room, random);
+                return;
+            }
+
+            Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
+            ambush.SetArea(new Bounds(room.transform.position + size * 0.5f + Vector3.up * 2f, size + Vector3.up * 4f));
+
+            List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
+            Shuffle(spots, random);
+            int count = DungeonPopulation.EnemyCount(RoomCategory.Ambush, spots.Count, dangerLevel, random);
+            for (int i = 0; i < count; i++)
+            {
+                bool brigand = random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel);
+                EnemyController enemy = SpawnEnemy(spots[i].transform, $"Ambusher_{room.name}_{i}", false, brigand);
+                enemy.MakeDormant(lying: !brigand);
+                ambush.AddAmbusher(enemy);
+            }
+
+            for (int socket = 0; socket < placed.Blueprint.Sockets.Count; socket++)
+            {
+                if (!placed.IsSocketUsed(socket))
+                {
+                    continue;
+                }
+
+                SocketInfo info = placed.Blueprint.Sockets[socket];
+                Vector3 origin = new Vector3(placed.Origin.x, 0f, placed.Origin.y) * RoomTemplate.CellSize;
+                Vector2Int inward = -info.side.Offset();
+                Vector3 centre = _root.TransformPoint(origin + RoomTemplate.DoorwayCentre(info) + new Vector3(inward.x, 0f, inward.y) * 0.5f);
+                Vector3 across = _root.TransformDirection(RoomTemplate.DoorwayAcross(info.side));
+
+                GameObject gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                gate.name = "AmbushGate";
+                gate.transform.SetParent(_root, false);
+                gate.transform.SetPositionAndRotation(centre + Vector3.up * 1.4f, Quaternion.FromToRotation(Vector3.right, across));
+                gate.transform.localScale = new Vector3(DoorWidth + 0.6f, 2.8f, 0.25f);
+                if (gateMaterial != null)
+                {
+                    gate.GetComponent<Renderer>().sharedMaterial = gateMaterial;
+                }
+
+                ambush.AddGate(gate.transform, 2.6f);
+            }
+
+            ambush.Changed += sprung => ShowNotice(sprung
+                ? "An ambush! The gates have slammed shut behind you."
+                : "The gates grind open.");
+        }
+
+        private EnemyController SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false)
         {
             EnemyController prefab = brigand && brigandPrefab != null ? brigandPrefab : enemyPrefab;
             EnemyController enemy = Instantiate(prefab, spot.position, spot.rotation, _root);
@@ -537,6 +635,8 @@ namespace Deepfall.Dungeon
                     body.BonusChance = DungeonPopulation.RelicChance(dangerLevel, chest: false);
                 }
             }
+
+            return enemy;
         }
 
         private void PlaceLooseItems(RoomTemplate room, Random random)

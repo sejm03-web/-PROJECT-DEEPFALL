@@ -18,6 +18,12 @@ namespace Deepfall.Dungeon
         [Min(1)] public int maxBranchLength = 2;
         [Tooltip("Chance of opening a doorway between neighbouring rooms that aren't joined yet, making loops.")]
         [Range(0f, 1f)] public float loopChance = 0.35f;
+        [Tooltip("Chance of a trap room on the main route.")]
+        [Range(0f, 1f)] public float trapRoomChance = 0.5f;
+        [Tooltip("Chance of an ambush room on the main route.")]
+        [Range(0f, 1f)] public float ambushRoomChance = 0.5f;
+        [Tooltip("Chance of a secret room hidden off a side room.")]
+        [Range(0f, 1f)] public float secretRoomChance = 0.5f;
     }
 
     /// <summary>
@@ -53,6 +59,9 @@ namespace Deepfall.Dungeon
             List<RoomBlueprint> exits = Of(blueprints, RoomCategory.Exit);
             List<RoomBlueprint> middles = Of(blueprints, RoomCategory.Combat, RoomCategory.Corridor);
             List<RoomBlueprint> treasures = Of(blueprints, RoomCategory.Treasure);
+            List<RoomBlueprint> traps = Of(blueprints, RoomCategory.Trap);
+            List<RoomBlueprint> ambushes = Of(blueprints, RoomCategory.Ambush);
+            List<RoomBlueprint> secrets = Of(blueprints, RoomCategory.Secret);
             if (starts.Count == 0 || exits.Count == 0 || middles.Count == 0)
             {
                 throw new InvalidOperationException("A dungeon needs start, exit and combat or corridor rooms.");
@@ -62,9 +71,19 @@ namespace Deepfall.Dungeon
             PlacedRoom current = layout.Place(WeightedOrder(starts, random)[0], Vector2Int.zero);
             layout.AddToMainPath(current);
             int mainRooms = random.Next(settings.minMainRooms, Mathf.Max(settings.minMainRooms, settings.maxMainRooms) + 1);
+            // At most one trap room and one ambush room, each in its own place along the route.
+            int trapAt = traps.Count > 0 && random.NextDouble() < settings.trapRoomChance ? random.Next(mainRooms) : -1;
+            int ambushAt = ambushes.Count > 0 && random.NextDouble() < settings.ambushRoomChance ? random.Next(mainRooms) : -1;
+            if (ambushAt == trapAt && ambushAt >= 0)
+            {
+                ambushAt = mainRooms > 1 ? (ambushAt + 1) % mainRooms : -1;
+            }
+
             for (int i = 0; i < mainRooms; i++)
             {
-                current = Attach(layout, current, middles, random);
+                List<RoomBlueprint> special = i == trapAt ? traps : i == ambushAt ? ambushes : null;
+                PlacedRoom next = special != null ? Attach(layout, current, special, random) : null;
+                current = next ?? Attach(layout, current, middles, random);
                 if (current == null)
                 {
                     return null;
@@ -104,6 +123,12 @@ namespace Deepfall.Dungeon
             }
 
             AddLoops(layout, settings.loopChance, random);
+
+            if (secrets.Count > 0 && random.NextDouble() < settings.secretRoomChance)
+            {
+                PlaceSecret(layout, secrets, random);
+            }
+
             return layout;
         }
 
@@ -127,6 +152,37 @@ namespace Deepfall.Dungeon
             }
 
             return placedAny;
+        }
+
+        /// <summary>
+        /// Hides a secret room off an ordinary room, preferring rooms off the main route. Placed last,
+        /// after loops, so it stays a dead end that the route never depends on.
+        /// </summary>
+        private static void PlaceSecret(DungeonLayout layout, List<RoomBlueprint> secrets, System.Random random)
+        {
+            var offRoute = new List<PlacedRoom>();
+            var onRoute = new List<PlacedRoom>();
+            foreach (PlacedRoom room in layout.Rooms)
+            {
+                RoomCategory category = room.Blueprint.Category;
+                if (category != RoomCategory.Combat && category != RoomCategory.Corridor && category != RoomCategory.Treasure)
+                {
+                    continue;
+                }
+
+                (layout.IsOnMainPath(room) ? onRoute : offRoute).Add(room);
+            }
+
+            Shuffle(offRoute, random);
+            Shuffle(onRoute, random);
+            offRoute.AddRange(onRoute);
+            foreach (PlacedRoom host in offRoute)
+            {
+                if (Attach(layout, host, secrets, random) != null)
+                {
+                    return;
+                }
+            }
         }
 
         /// <summary>Joins a new room to one of <paramref name="room"/>'s free doorways. Returns null if none fit anywhere.</summary>

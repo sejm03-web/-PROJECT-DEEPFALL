@@ -673,6 +673,7 @@ namespace Deepfall.EditorTools
             public readonly Material Rust = Get("Greybox_Rust", new Color(0.35f, 0.2f, 0.12f), 0.35f, emissive: true);
             public readonly Material Brigand = Get("Greybox_Brigand", new Color(0.32f, 0.22f, 0.18f), 0.15f);
             public readonly Material Effect = Get("Greybox_Effect", new Color(0.9f, 0.9f, 0.9f), 0f, emissive: true);
+            public readonly Material Cracked = Get("Greybox_Cracked", new Color(0.44f, 0.4f, 0.34f), 0.05f);
 
             private static Material Get(string name, Color colour, float smoothness, bool emissive = false)
             {

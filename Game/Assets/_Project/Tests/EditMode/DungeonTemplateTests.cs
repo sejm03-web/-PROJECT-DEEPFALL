@@ -51,10 +51,11 @@ namespace Deepfall.Tests
                 categories.Add(template.Category);
             }
 
-            Assert.That(Templates().Count, Is.EqualTo(6), "Run DEEPFALL > Build Player Test Level.");
+            Assert.That(Templates().Count, Is.EqualTo(9), "Run DEEPFALL > Build Player Test Level.");
             Assert.That(categories, Is.EquivalentTo(new[]
             {
                 RoomCategory.Start, RoomCategory.Exit, RoomCategory.Combat, RoomCategory.Corridor, RoomCategory.Treasure,
+                RoomCategory.Trap, RoomCategory.Ambush, RoomCategory.Secret,
             }));
         }
 
@@ -96,6 +97,26 @@ namespace Deepfall.Tests
                     case RoomCategory.Combat:
                         Assert.That(template.Markers(MarkerKind.Enemy).Count, Is.GreaterThanOrEqualTo(3), template.name);
                         break;
+                    case RoomCategory.Trap:
+                        Assert.That(template.GetComponentsInChildren<Deepfall.Traps.PressurePlate>().Length, Is.GreaterThanOrEqualTo(2), template.name);
+                        Assert.That(template.GetComponentInChildren<Deepfall.Traps.SwingingBlade>(), Is.Not.Null, template.name);
+                        foreach (Deepfall.Traps.PressurePlate plate in template.GetComponentsInChildren<Deepfall.Traps.PressurePlate>())
+                        {
+                            var effects = new SerializedObject(plate).FindProperty("effects");
+                            Assert.That(effects.arraySize, Is.GreaterThan(0), $"{template.name}: {plate.name} sets nothing off");
+                        }
+
+                        break;
+                    case RoomCategory.Ambush:
+                        Assert.That(template.GetComponent<AmbushRoom>(), Is.Not.Null, template.name);
+                        Assert.That(template.Markers(MarkerKind.Enemy).Count, Is.GreaterThanOrEqualTo(DungeonPopulation.AmbushCount(DungeonPopulation.MaxDanger)), $"{template.name}: room for every ambusher at danger 5");
+                        Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, $"{template.name}: needs its reward");
+                        break;
+                    case RoomCategory.Secret:
+                        Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, template.name);
+                        Assert.That(template.Markers(MarkerKind.Enemy), Is.Empty, $"{template.name}: vaults are unguarded");
+                        Assert.That(template.ToBlueprint().MaxConnections, Is.EqualTo(1), $"{template.name}: must be a dead end");
+                        break;
                 }
             }
         }
@@ -123,7 +144,7 @@ namespace Deepfall.Tests
                 prefabs.Add(template.gameObject);
             }
 
-            foreach (string path in new[] { "Assets/_Project/Prefabs/Crate.prefab", "Assets/_Project/Prefabs/Chest.prefab", "Assets/_Project/Prefabs/DungeonDoor.prefab" })
+            foreach (string path in new[] { "Assets/_Project/Prefabs/Crate.prefab", "Assets/_Project/Prefabs/Chest.prefab", "Assets/_Project/Prefabs/DungeonDoor.prefab", "Assets/_Project/Prefabs/BreakableWall.prefab" })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 Assert.That(prefab, Is.Not.Null, path);
@@ -224,10 +245,11 @@ namespace Deepfall.Tests
                     int treasureRooms = 0;
                     foreach (PlacedRoom room in runner.Layout.Rooms)
                     {
-                        treasureRooms += room.Blueprint.Category == RoomCategory.Treasure ? 1 : 0;
+                        RoomCategory category = room.Blueprint.Category;
+                        treasureRooms += category == RoomCategory.Treasure || category == RoomCategory.Ambush || category == RoomCategory.Secret ? 1 : 0;
                     }
 
-                    Assert.That(chests, Is.EqualTo(treasureRooms), $"seed {seed}: every treasure room has a chest");
+                    Assert.That(chests, Is.EqualTo(treasureRooms), $"seed {seed}: every treasure, ambush and secret room has a chest");
 
                     serialized.Update();
                     serialized.FindProperty("dangerLevel").intValue = 5;

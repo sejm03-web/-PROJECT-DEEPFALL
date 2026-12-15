@@ -123,6 +123,14 @@ namespace Deepfall.Enemies
                     rotation = Quaternion.Euler(14f, 0f, 0f);
                     break;
 
+                case EnemyState.Dormant:
+                    if (controller.LyingDormant)
+                    {
+                        rotation = Quaternion.Euler(-85f, 0f, 8f);
+                    }
+
+                    break;
+
                 case EnemyState.Chasing:
                 case EnemyState.Returning:
                 {
@@ -143,7 +151,7 @@ namespace Deepfall.Enemies
             {
                 Renderer target = warningRenderers[i];
                 target.GetPropertyBlock(_block);
-                Color glow = controller.State == EnemyState.Dead ? Color.black : Color.Lerp(eyeColour * 0.4f, warningColour * warningIntensity, warning);
+                Color glow = controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant ? Color.black : Color.Lerp(eyeColour * 0.4f, warningColour * warningIntensity, warning);
                 _block.SetColor(BaseColorId, Color.Lerp(_warningBase[i], warningColour, warning));
                 _block.SetColor(EmissionColorId, glow);
                 target.SetPropertyBlock(_block);

@@ -12,6 +12,12 @@ namespace Deepfall.Dungeon
         Combat,
         Corridor,
         Treasure,
+        /// <summary>Pressure plates, darts, spikes and a swinging blade.</summary>
+        Trap,
+        /// <summary>Enemies lie in wait and the doorways close until they are dead.</summary>
+        Ambush,
+        /// <summary>A hidden vault behind a breakable wall, off a side room.</summary>
+        Secret,
     }
 
     /// <summary>Compass sides of a grid cell. North is +Z, east is +X.</summary>

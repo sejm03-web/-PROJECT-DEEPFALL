@@ -48,7 +48,7 @@ namespace Deepfall.Audio
 
         private void Update()
         {
-            if (controller == null || Human || controller.State == EnemyState.Dead)
+            if (controller == null || Human || controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant)
             {
                 return;
             }

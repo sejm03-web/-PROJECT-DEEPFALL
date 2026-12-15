@@ -124,6 +124,8 @@ namespace Deepfall.Dungeon
 
         internal void AddToMainPath(PlacedRoom room) => _mainPath.Add(room);
 
+        public bool IsOnMainPath(PlacedRoom room) => _mainPath.Contains(room);
+
         /// <summary>Rooms in order of how many doorways away from the start they are.</summary>
         public Dictionary<PlacedRoom, int> DistancesFromStart()
         {
@@ -191,6 +193,42 @@ namespace Deepfall.Dungeon
                 {
                     return $"doorway between {link.A.Blueprint.Name} and {link.B.Blueprint.Name} doesn't line up";
                 }
+            }
+
+            int traps = 0;
+            int ambushes = 0;
+            int secrets = 0;
+            foreach (PlacedRoom room in _rooms)
+            {
+                switch (room.Blueprint.Category)
+                {
+                    case RoomCategory.Trap: traps++; break;
+                    case RoomCategory.Ambush: ambushes++; break;
+                    case RoomCategory.Secret:
+                        secrets++;
+                        if (IsOnMainPath(room))
+                        {
+                            return "a secret room is on the main route";
+                        }
+
+                        if (room.Links.Count != 1)
+                        {
+                            return "a secret room isn't a dead end";
+                        }
+
+                        PlacedRoom host = room.Links[0].Other(room);
+                        if (host.Blueprint.Category != RoomCategory.Combat && host.Blueprint.Category != RoomCategory.Corridor && host.Blueprint.Category != RoomCategory.Treasure)
+                        {
+                            return $"a secret room hangs off a {host.Blueprint.Category} room";
+                        }
+
+                        break;
+                }
+            }
+
+            if (traps > 1 || ambushes > 1 || secrets > 1)
+            {
+                return "more than one trap, ambush or secret room";
             }
 
             Dictionary<PlacedRoom, int> distances = DistancesFromStart();
