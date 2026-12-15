@@ -6,6 +6,17 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-15
+
+The two fixes from the post-0.4.6 review.
+
+### Changed
+- **Wounds come home with you.** You return to the hub from an extraction with the health you had, and set out on your next expedition with whatever health you have then. Rest by the hearth to recover; the message on returning reminds you when you're hurt. Bleeding still stops once you're out, and dying or abandoning a run still sends you home at full health. Training an upgrade no longer heals you.
+
+### Fixed
+- **The hub hearth had nothing to heal**, because health always reset to full on returning to the hub.
+- **A badly timed crash could lose the save.** Saving deleted the old save before renaming the new one into place. Now the new save replaces the old in one step and the old one is kept as a backup; an interrupted save is finished the next time the game loads; an unreadable save falls back to the backup; and a failed save (a full disk, say) is logged instead of interrupting play.
+
 ## [0.4.6] - 2026-12-15
 
 The mega patch: everything left over from the playtests and earlier discussions that could be built without new design calls, before work turns to multiplayer.

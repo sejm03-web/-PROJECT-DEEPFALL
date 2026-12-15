@@ -25,6 +25,7 @@ namespace Deepfall.Hub
         private SaveData _save;
         private PlayerInventory _inventory;
         private PlayerUpgrades _upgrades;
+        private Deepfall.Core.Health _health;
         private float _saveAt = -1f;
         private bool _leaving;
         private string _message;
@@ -47,6 +48,13 @@ namespace Deepfall.Hub
             _upgrades = player.GetComponent<PlayerUpgrades>();
             _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
+
+            // Home as hurt as you left the dungeon: the hearth heals you.
+            _health = player.GetComponent<Deepfall.Core.Health>();
+            if (_health != null && _save.homeHealth > 0f)
+            {
+                _health.Model.SetCurrent(Mathf.Min(_save.homeHealth, _health.Model.Max));
+            }
 
             string message = _save.lastRunMessage;
             if (_save.inExpedition)
@@ -189,6 +197,10 @@ namespace Deepfall.Hub
             }
         }
 
+        /// <summary>The player's health now, or -1 for full (or unknown).</summary>
+        private float CurrentHealth =>
+            _health == null || _health.Model.Current >= _health.Model.Max ? -1f : _health.Model.Current;
+
         public void SaveNow()
         {
             if (_save == null || _leaving)
@@ -199,6 +211,7 @@ namespace Deepfall.Hub
             _saveAt = -1f;
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.stash = InventorySaver.Write(stash.Contents);
+            _save.homeHealth = CurrentHealth;
             SaveSystem.Save(_save);
         }
 
@@ -464,7 +477,13 @@ namespace Deepfall.Hub
             taken += _inventory.Backpack.Consume(settings.relic, relics - taken);
             _inventory.Pouch.Consume(settings.relic, relics - taken);
             _save.upgrades[(int)track]++;
+            float before = CurrentHealth;
             _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
+            // Training doesn't heal you: keep the health you had.
+            if (_health != null && before > 0f)
+            {
+                _health.Model.SetCurrent(Mathf.Min(before, _health.Model.Max));
+            }
             if (track == UpgradeTrack.Storage)
             {
                 ResizeStash();
@@ -507,7 +526,8 @@ namespace Deepfall.Hub
             _save.expeditionDanger = danger;
             _save.floor = 1;
             _save.maxFloors = floors;
-            _save.carriedHealth = -1f;
+            // You set out as hurt as you are: rest by the hearth first.
+            _save.carriedHealth = CurrentHealth;
             _save.carriedBleeding = false;
             _save.expeditions++;
             _save.run = RunStats.Begin(System.DateTime.Now);

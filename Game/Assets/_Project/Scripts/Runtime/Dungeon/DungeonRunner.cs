@@ -288,6 +288,8 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.extractions++;
+            // You come home as hurt as you left; bleeding stops once you are out.
+            _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
             if (_maxFloors > 0 && _floor >= _maxFloors)
             {
                 _save.expeditionsCompleted++;
@@ -296,6 +298,10 @@ namespace Deepfall.Dungeon
             GameAudio.Play2D(Sound.Extracted);
             ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
             _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.{ScoreLine()}";
+            if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
+            {
+                _save.lastRunMessage += " Rest by the hearth to recover.";
+            }
             RunLog.Append(_save, RunOutcome.Extracted, null, value);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
@@ -337,6 +343,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.deaths++;
+            _save.homeHealth = -1f;
             _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
             RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);

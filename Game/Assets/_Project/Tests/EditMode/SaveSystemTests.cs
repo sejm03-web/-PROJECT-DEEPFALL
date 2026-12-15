@@ -69,6 +69,44 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void AnInterruptedSaveIsFinishedOnLoad()
+        {
+            SaveSystem.Save(new SaveData { copper = 100 }, _path);
+            // The game stopped after writing the new save but before swapping it in.
+            File.WriteAllText(_path + ".tmp", JsonUtility.ToJson(new SaveData { copper = 250 }));
+
+            Assert.That(SaveSystem.Load(_path).copper, Is.EqualTo(250));
+            Assert.That(File.Exists(_path + ".tmp"), Is.False, "the swap is finished");
+        }
+
+        [Test]
+        public void ASaveLostMidSwapIsRecovered()
+        {
+            // The old save was removed and the new one never renamed: only the temporary file is left.
+            File.WriteAllText(_path + ".tmp", JsonUtility.ToJson(new SaveData { copper = 75 }));
+
+            Assert.That(SaveSystem.Load(_path).copper, Is.EqualTo(75));
+        }
+
+        [Test]
+        public void AnUnreadableSaveFallsBackToThePreviousOne()
+        {
+            SaveSystem.Save(new SaveData { copper = 10 }, _path);
+            SaveSystem.Save(new SaveData { copper = 20 }, _path);
+            File.WriteAllText(_path, "{ not a save");
+
+            Assert.That(SaveSystem.Load(_path).copper, Is.EqualTo(10), "the backup from before the last save");
+        }
+
+        [Test]
+        public void HealthComesHomeAndIsFullForANewPlayer()
+        {
+            Assert.That(new SaveData().homeHealth, Is.LessThan(0f), "a new save is at full health");
+            SaveSystem.Save(new SaveData { homeHealth = 42f }, _path);
+            Assert.That(SaveSystem.Load(_path).homeHealth, Is.EqualTo(42f));
+        }
+
+        [Test]
         public void ANewSaveArrivesAtFullHealthOnTheFirstFloor()
         {
             SaveData data = SaveSystem.Load(_path);

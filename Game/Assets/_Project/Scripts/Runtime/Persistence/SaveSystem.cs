@@ -49,50 +49,103 @@ namespace Deepfall.Persistence
 
         public static SaveData Load(string path)
         {
+            // A save written but not yet swapped in (the game stopped mid-save) is the newest one: finish the swap.
+            string temporary = path + ".tmp";
+            if (File.Exists(temporary) && TryRead(temporary, out _))
+            {
+                try
+                {
+                    Swap(temporary, path);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning($"DEEPFALL: couldn't finish an interrupted save ({exception.Message}).");
+                }
+            }
+
             if (!File.Exists(path))
             {
                 return new SaveData();
             }
 
+            if (TryRead(path, out SaveData data))
+            {
+                return data;
+            }
+
+            // Unreadable: keep a copy to look at, and fall back to the save before it if there is one.
+            Debug.LogWarning("DEEPFALL: save file unreadable; trying the previous save.");
+            File.Copy(path, path + ".broken", true);
+            return TryRead(path + ".bak", out SaveData previous) ? previous : new SaveData();
+        }
+
+        private static bool TryRead(string path, out SaveData data)
+        {
+            data = null;
             try
             {
-                SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-                if (data != null)
-                {
-                    data.stash ??= new System.Collections.Generic.List<SavedItem>();
-                    data.sellBox ??= new System.Collections.Generic.List<SavedItem>();
-                    data.loadout ??= new SavedLoadout();
-                    data.Upgrade();
-                    return data;
-                }
+                data = File.Exists(path) ? JsonUtility.FromJson<SaveData>(File.ReadAllText(path)) : null;
             }
             catch (Exception exception)
             {
-                Debug.LogWarning($"DEEPFALL: save file unreadable ({exception.Message}); starting fresh.");
+                Debug.LogWarning($"DEEPFALL: couldn't read {Path.GetFileName(path)} ({exception.Message}).");
+                return false;
             }
 
-            File.Copy(path, path + ".broken", true);
-            return new SaveData();
+            if (data == null)
+            {
+                return false;
+            }
+
+            data.stash ??= new System.Collections.Generic.List<SavedItem>();
+            data.sellBox ??= new System.Collections.Generic.List<SavedItem>();
+            data.loadout ??= new SavedLoadout();
+            data.Upgrade();
+            return true;
         }
 
-        public static void Save(SaveData data, string path)
+        /// <summary>
+        /// Writes the save without ever leaving it missing or half-written: the new save goes to a temporary file,
+        /// which then replaces the old one in a single step, keeping the old one as a backup. A failure is logged,
+        /// never thrown, so a full disk can't interrupt play.
+        /// </summary>
+        public static bool Save(SaveData data, string path)
         {
-            // Write to a temporary file first, so a crash mid-write can't corrupt the save.
             string temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
+            try
+            {
+                File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
+                Swap(temporary, path);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"DEEPFALL: couldn't save ({exception.Message}).");
+                return false;
+            }
+        }
+
+        private static void Swap(string temporary, string path)
+        {
             if (File.Exists(path))
             {
-                File.Delete(path);
+                File.Replace(temporary, path, path + ".bak", ignoreMetadataErrors: true);
             }
-
-            File.Move(temporary, path);
+            else
+            {
+                File.Move(temporary, path);
+            }
         }
 
+        /// <summary>Deletes the save, with its backup and any half-finished save.</summary>
         public static void Delete(string path)
         {
-            if (File.Exists(path))
+            foreach (string file in new[] { path, path + ".tmp", path + ".bak" })
             {
-                File.Delete(path);
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
             }
         }
     }

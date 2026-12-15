@@ -119,7 +119,142 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &651973582
+--- !u!1 &81672154
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 81672157}
+  - component: {fileID: 81672156}
+  - component: {fileID: 81672155}
+  m_Layer: 0
+  m_Name: Dungeon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &81672155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 81672154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.DungeonRunner
+  templates:
+  - {fileID: 4106321147473138824, guid: 55bb5788c5cb599439c808c0d1ddc290, type: 3}
+  - {fileID: 5074976685594951229, guid: 2627ec5440ced8e42b71c7f65bffab74, type: 3}
+  - {fileID: 9020389157132735579, guid: cb2186a5cdd5c6e4a8041f4c2591320a, type: 3}
+  - {fileID: 1092772685642644188, guid: 1ff95c8dc3418574cb21e58d857dc807, type: 3}
+  - {fileID: 4163876879002526464, guid: 3eef0add225f886489827cdb5de5dc8f, type: 3}
+  - {fileID: 4561474331788746391, guid: 04b33edd39d266f4a98b41e31ef0e0cb, type: 3}
+  - {fileID: 7647208029180718912, guid: d920b2cefffc4774faf02b1e0597f958, type: 3}
+  - {fileID: 1443298686026664499, guid: b68073653c6cde846bea844f9f7dee95, type: 3}
+  - {fileID: 2503620765626916517, guid: 53bfa53728982094c8337d87fd4e292d, type: 3}
+  - {fileID: 2848823120227924201, guid: baede41c8e8f71943ba515ad66314c13, type: 3}
+  - {fileID: 6826420507739099201, guid: 6d2d7a462f45f6a47bf3d43b5a3ca2eb, type: 3}
+  settings:
+    minMainRooms: 4
+    maxMainRooms: 6
+    minBranches: 1
+    maxBranches: 3
+    maxBranchLength: 2
+    loopChance: 0.35
+    trapRoomChance: 0.5
+    ambushRoomChance: 0.5
+    secretRoomChance: 0.5
+    eliteRoomChance: 0
+    bossFloor: 0
+  navigation: {fileID: 81672156}
+  dangerLevel: 1
+  fixedSeed: 0
+  secondsPerDangerLevel: 240
+  extractionTime: 5
+  extractionRadius: 2.2
+  deathDelay: 3
+  hubScene: Hub
+  catalogue: {fileID: 11400000, guid: d7b45484a15dfc7489103511fae3de5b, type: 2}
+  enemyPrefab: {fileID: 1563965611222926792, guid: 91cc4fbcc66803a4fa67f02c0c1a6f00, type: 3}
+  brigandPrefab: {fileID: 4732961634747257770, guid: 7bbe355bc7b0cf444adcae363826ef1b, type: 3}
+  elitePrefab: {fileID: 238913267941239767, guid: 99e2f4e0561e86d4a847c310a6b0b70f, type: 3}
+  eliteWakeRange: 9
+  cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
+  smallContainers:
+  - {fileID: 3907960425848624251, guid: dde413eb458f5244286534da10fb677d, type: 3}
+  - {fileID: 1117416866281252747, guid: e840e09b0ac6a6b4ebc306526e24a9a3, type: 3}
+  - {fileID: 2014553668862097737, guid: 3f87f57a7fdb1a24fa151ac31a82ab5f, type: 3}
+  - {fileID: 2000833788559023576, guid: cf8f9006e2e6d54409fc8c9b3c960f55, type: 3}
+  - {fileID: 315134681413604216, guid: 4051ce447f0b46547a49f227593f8108, type: 3}
+  logPilePrefab: {fileID: 5523558403661533022, guid: 72776078a2883bc418d78c5e7f281abd, type: 3}
+  chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
+  relic: {fileID: 11400000, guid: 54973a44071ad0a4eb2057d2cb16725c, type: 2}
+  doorPrefab: {fileID: 8597503657904306538, guid: 83a525a367285714cb8086fd1fb20c05, type: 3}
+  breakableWallPrefab: {fileID: 2491588272989022661, guid: ff87d2fa1a09e5b429d8441544d29b51, type: 3}
+  gateMaterial: {fileID: 2100000, guid: da509e53d2d83014b89f59e955347721, type: 2}
+  looseLoot: {fileID: 11400000, guid: e777f6d8200021640a11ac861dc7eb37, type: 2}
+  starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
+  itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
+  doorChance: 0.4
+  bossPrefab: {fileID: 7704016399503165292, guid: ddcbda26b386c194a88a7758664afe4d, type: 3}
+  bossTrophy: {fileID: 11400000, guid: e7053722279d49f43a7993816e0a6318, type: 2}
+  houndPrefab: {fileID: 6589017834198900237, guid: 9198b05a85d83be448f557147ef62176, type: 3}
+  crawlerPrefab: {fileID: 9063372972083468498, guid: c2abbd5fa5664fc4c8ef581a37829d18, type: 3}
+--- !u!114 &81672156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 81672154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 2
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.16666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 0}
+  m_BuildHeightMesh: 0
+--- !u!4 &81672157
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 81672154}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1145201495
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -176,144 +311,9 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 89f2d3d4142f7134b8195c2e8dfb002c, type: 3}
---- !u!1 &2117769527
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2117769530}
-  - component: {fileID: 2117769529}
-  - component: {fileID: 2117769528}
-  m_Layer: 0
-  m_Name: Dungeon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2117769528
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2117769527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2bb02bf65a20a0149bf6c06dc99e6cf3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.DungeonRunner
-  templates:
-  - {fileID: 4106321147473138824, guid: 55bb5788c5cb599439c808c0d1ddc290, type: 3}
-  - {fileID: 5074976685594951229, guid: 2627ec5440ced8e42b71c7f65bffab74, type: 3}
-  - {fileID: 9020389157132735579, guid: cb2186a5cdd5c6e4a8041f4c2591320a, type: 3}
-  - {fileID: 1092772685642644188, guid: 1ff95c8dc3418574cb21e58d857dc807, type: 3}
-  - {fileID: 4163876879002526464, guid: 3eef0add225f886489827cdb5de5dc8f, type: 3}
-  - {fileID: 4561474331788746391, guid: 04b33edd39d266f4a98b41e31ef0e0cb, type: 3}
-  - {fileID: 7647208029180718912, guid: d920b2cefffc4774faf02b1e0597f958, type: 3}
-  - {fileID: 1443298686026664499, guid: b68073653c6cde846bea844f9f7dee95, type: 3}
-  - {fileID: 2503620765626916517, guid: 53bfa53728982094c8337d87fd4e292d, type: 3}
-  - {fileID: 2848823120227924201, guid: baede41c8e8f71943ba515ad66314c13, type: 3}
-  - {fileID: 6826420507739099201, guid: 6d2d7a462f45f6a47bf3d43b5a3ca2eb, type: 3}
-  settings:
-    minMainRooms: 4
-    maxMainRooms: 6
-    minBranches: 1
-    maxBranches: 3
-    maxBranchLength: 2
-    loopChance: 0.35
-    trapRoomChance: 0.5
-    ambushRoomChance: 0.5
-    secretRoomChance: 0.5
-    eliteRoomChance: 0
-    bossFloor: 0
-  navigation: {fileID: 2117769529}
-  dangerLevel: 1
-  fixedSeed: 0
-  secondsPerDangerLevel: 240
-  extractionTime: 5
-  extractionRadius: 2.2
-  deathDelay: 3
-  hubScene: Hub
-  catalogue: {fileID: 11400000, guid: d7b45484a15dfc7489103511fae3de5b, type: 2}
-  enemyPrefab: {fileID: 1563965611222926792, guid: 91cc4fbcc66803a4fa67f02c0c1a6f00, type: 3}
-  brigandPrefab: {fileID: 4732961634747257770, guid: 7bbe355bc7b0cf444adcae363826ef1b, type: 3}
-  elitePrefab: {fileID: 238913267941239767, guid: 99e2f4e0561e86d4a847c310a6b0b70f, type: 3}
-  eliteWakeRange: 9
-  cratePrefab: {fileID: 4353219491608611380, guid: 02578f4f28f66e44fa6affc441902da4, type: 3}
-  smallContainers:
-  - {fileID: 3907960425848624251, guid: dde413eb458f5244286534da10fb677d, type: 3}
-  - {fileID: 1117416866281252747, guid: e840e09b0ac6a6b4ebc306526e24a9a3, type: 3}
-  - {fileID: 2014553668862097737, guid: 3f87f57a7fdb1a24fa151ac31a82ab5f, type: 3}
-  - {fileID: 2000833788559023576, guid: cf8f9006e2e6d54409fc8c9b3c960f55, type: 3}
-  - {fileID: 315134681413604216, guid: 4051ce447f0b46547a49f227593f8108, type: 3}
-  logPilePrefab: {fileID: 5523558403661533022, guid: 72776078a2883bc418d78c5e7f281abd, type: 3}
-  chestPrefab: {fileID: 5035597729689086265, guid: f93bdafcd19e1904ea9c3085b0c997f4, type: 3}
-  relic: {fileID: 11400000, guid: 54973a44071ad0a4eb2057d2cb16725c, type: 2}
-  doorPrefab: {fileID: 8597503657904306538, guid: 83a525a367285714cb8086fd1fb20c05, type: 3}
-  breakableWallPrefab: {fileID: 2491588272989022661, guid: ff87d2fa1a09e5b429d8441544d29b51, type: 3}
-  gateMaterial: {fileID: 2100000, guid: da509e53d2d83014b89f59e955347721, type: 2}
-  looseLoot: {fileID: 11400000, guid: e777f6d8200021640a11ac861dc7eb37, type: 2}
-  starterItem: {fileID: 11400000, guid: 903d40ce580e8f148a190692fe04b6af, type: 2}
-  itemMaterial: {fileID: 2100000, guid: 732e1f13bbd4f3a4e8ea1335c67b4002, type: 2}
-  doorChance: 0.4
-  bossPrefab: {fileID: 7704016399503165292, guid: ddcbda26b386c194a88a7758664afe4d, type: 3}
-  bossTrophy: {fileID: 11400000, guid: e7053722279d49f43a7993816e0a6318, type: 2}
-  houndPrefab: {fileID: 6589017834198900237, guid: 9198b05a85d83be448f557147ef62176, type: 3}
-  crawlerPrefab: {fileID: 9063372972083468498, guid: c2abbd5fa5664fc4c8ef581a37829d18, type: 3}
---- !u!114 &2117769529
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2117769527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 2
-  m_Size: {x: 10, y: 10, z: 10}
-  m_Center: {x: 0, y: 2, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_UseGeometry: 1
-  m_DefaultArea: 0
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 0}
-  m_BuildHeightMesh: 0
---- !u!4 &2117769530
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2117769527}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 2117769530}
-  - {fileID: 651973582}
+  - {fileID: 81672157}
+  - {fileID: 1145201495}

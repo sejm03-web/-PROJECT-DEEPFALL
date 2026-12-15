@@ -94,6 +94,12 @@ namespace Deepfall.Persistence
         /// <summary>True if the player was bleeding when they took the stairs.</summary>
         public bool carriedBleeding;
 
+        /// <summary>
+        /// Health in the hub, brought home from an extraction and taken out on the next expedition; below 0 means full.
+        /// Wounds no longer heal for free between expeditions: rest by the hub's hearth, or use a bandage.
+        /// </summary>
+        public float homeHealth = -1f;
+
         /// <summary>The deepest floor ever reached.</summary>
         public int deepestFloor;
         /// <summary>Expeditions finished by escaping from their last floor.</summary>

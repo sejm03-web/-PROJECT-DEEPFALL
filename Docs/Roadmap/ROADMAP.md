@@ -89,6 +89,7 @@ Picked from the second playtest's requests (`Tests/Playtest_Reports/2026-12-15_P
 4. Fixes from the third playtest (0.4.4): weapons stay in their slots, the hotbar's own throwable box, quick loot, container glow, Health Potions, cloth for bleeding, held heavy attacks, gentler Brigands and hounds. **Done** (`Tests/M4-04_Playtest3_Fixes_Checklist.md`).
 5. Stash and containers (0.4.5): a Storage upgrade for the stash, and sacks, oil barrels and strongboxes at crate spots. **Done** (`Tests/M4-05_Stash_Containers_Checklist.md`).
 6. The mega patch (0.4.6): the hub hearth and quest notes, throwing weapons and junk, log piles, urns and coffins, scoring, the death camera, rarity glow, door-bash and crawler-skid animation, pack combat sounds, and a first cut to relic drops. **Done** (`Tests/M4-06_Mega_Patch_Checklist.md`).
+7. Review fixes (0.4.7): health carried home so the hearth matters, and crash-safe saving. **Done** (`Tests/M4-07_Review_Fixes_Checklist.md`).
 
 **Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
 
