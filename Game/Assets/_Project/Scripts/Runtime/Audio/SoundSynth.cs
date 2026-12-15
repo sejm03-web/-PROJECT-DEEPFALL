@@ -43,6 +43,20 @@ namespace Deepfall.Audio
         Bell,
         /// <summary>A rising chime: something is about to ring.</summary>
         Chime,
+        /// <summary>Pushing off the ground.</summary>
+        Jump,
+        /// <summary>Putting on or taking up an item.</summary>
+        Equip,
+        /// <summary>Taking off or putting away an item.</summary>
+        Unequip,
+        /// <summary>Coins changing hands at a trader.</summary>
+        Trade,
+        /// <summary>Using an item, such as a bandage.</summary>
+        UseItem,
+        /// <summary>The pause menu opening.</summary>
+        PauseOpen,
+        /// <summary>The pause menu closing.</summary>
+        PauseClose,
     }
 
     /// <summary>
@@ -264,6 +278,38 @@ namespace Deepfall.Audio
                 case Sound.UiClick:
                     b = Buffer(0.04f);
                     Tone(b, 1500f, 1500f, 0.01f, 0.3f);
+                    break;
+                case Sound.Jump:
+                    b = Buffer(0.12f);
+                    Noise(b, random, 900f, 0.03f, 0.35f);
+                    break;
+                case Sound.Equip:
+                    b = Buffer(0.2f);
+                    Noise(b, random, 3500f, 0.02f, 0.3f, highPass: 800f);
+                    Tone(b, 900f, 700f, 0.05f, 0.2f);
+                    break;
+                case Sound.Unequip:
+                    b = Buffer(0.2f);
+                    Noise(b, random, 2500f, 0.03f, 0.3f, highPass: 500f);
+                    Tone(b, 600f, 500f, 0.05f, 0.15f);
+                    break;
+                case Sound.Trade:
+                    b = Buffer(0.3f);
+                    Tone(b, 2400f, 2400f, 0.05f, 0.3f);
+                    Tone(b, 3000f, 3000f, 0.05f, 0.25f, start: 0.07f);
+                    Tone(b, 2700f, 2700f, 0.06f, 0.2f, start: 0.14f);
+                    break;
+                case Sound.UseItem:
+                    b = Buffer(0.35f);
+                    Noise(b, random, 1800f, 0.12f, 0.35f, highPass: 200f);
+                    break;
+                case Sound.PauseOpen:
+                    b = Buffer(0.15f);
+                    Tone(b, 520f, 390f, 0.06f, 0.3f);
+                    break;
+                case Sound.PauseClose:
+                    b = Buffer(0.15f);
+                    Tone(b, 390f, 520f, 0.06f, 0.3f);
                     break;
                 default:
                     b = Buffer(0.1f);

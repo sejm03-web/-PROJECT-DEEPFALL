@@ -4,7 +4,7 @@ namespace Deepfall.Combat
 {
     /// <summary>
     /// Draws the held weapon in front of the camera, following the same pose that the swing
-    /// trace uses. Placeholder greybox shapes until real arm and weapon models exist.
+    /// trace uses. Greybox shapes, with art models laid over some of them when the packs are present.
     /// </summary>
     public sealed class WeaponViewmodel : MonoBehaviour
     {
@@ -26,6 +26,7 @@ namespace Deepfall.Combat
         [Tooltip("How tightly the drawn weapon follows its target pose. Higher is snappier.")]
         [SerializeField, Min(1f)] private float followSharpness = 30f;
 
+        private WeaponDefinition _tinted;
         private WeaponPose _shown;
         private bool _initialised;
 
@@ -41,6 +42,11 @@ namespace Deepfall.Combat
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
             SetActive(offHandFist, !weapon.twoHanded);
             SetActive(supportHand.gameObject, weapon.twoHanded);
+            if (weapon != _tinted)
+            {
+                _tinted = weapon;
+                TintModels(weapon.modelTint);
+            }
 
             WeaponPose target = combat.CurrentPose;
             if (!_initialised)
@@ -58,6 +64,18 @@ namespace Deepfall.Combat
             pivot.localRotation = Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
             hand.localPosition = new Vector3(0f, 0f, _shown.extension);
             supportHand.localPosition = new Vector3(0f, 0f, _shown.supportHand);
+        }
+
+        /// <summary>Tints any art models laid over the shown weapon shapes.</summary>
+        private void TintModels(Color colour)
+        {
+            foreach (GameObject visual in new[] { clubVisual, pistolVisual, daggerVisual, cutlassVisual, hammerVisual, musketVisual })
+            {
+                if (visual != null && visual.activeSelf && visual.TryGetComponent(out Deepfall.World.Dressing dressing))
+                {
+                    dressing.Tint(colour);
+                }
+            }
         }
 
         private static void SetActive(GameObject target, bool active)

@@ -6,7 +6,42 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-15
+
+Weapon models, inventory icons and recorded sounds from four more Asset Store packs, over the greybox as before. Apart from the Tunnel Hounds, gameplay is unchanged.
+
+### Added
+- **Searched containers look it:** once you've opened a chest its lid stays open, and a searched barrel lies on its side, so you can tell looted containers apart at a glance. Without the art pack a searched box turns dark.
+- **Weapons in hand:** the flintlock pistols, cutlasses and musket use models from Low Poly Caribbean Pirate Weapons (Poly Ronin), fitted to the greybox shapes, so swings, aiming and the muzzle are unchanged. The musket is the pack's blunderbuss, stretched, until a musket model is found. Weapons that share a model are tinted apart: the double-barrel pistol darker, the quick-loading pistol brass, the Warded Cutlass pale and Ashfall ember-dark. The club, dagger and hammers stay greybox.
+- **Weapons and trinkets on the floor:** dropped pistols, cutlasses and the musket, and treasures such as the Silver Chalice, Powder Horn, Smuggler's Satchel and Ancient Relic, lie as their models instead of coloured boxes, and can still be picked up.
+- **Inventory icons:** items show icons from Fantasy Inventory Icons (Hippo) on a dark square, with their rarity colour as the border, in the grid, the equipment slots and while dragging. Items the pack has nothing for (guns, powder, relics, treasures) use pictures of the matching pack models, taken by the builder. Items with neither (coins, crafting materials, a few accessories) keep their coloured squares.
+- **Recorded sounds:** stone footsteps, jumping and landing from Footsteps - Essentials, and equipping, unequipping, buying and selling, using an item and opening and closing the pause menu from RPG Essentials Sound Effects (leohpaz). Equipping, trading, using items, jumping and pausing are new sounds; without the packs they are generated like the rest.
+
 ### Changed
+- **A little more clutter in the dungeon:** a long table with a meal, a chair and a stool in the pillared hall, with a weapon rack of spears and shields on the walls; a writing table and chair in the alcoves; and a weapon rack, shields and buckets in the start and exit rooms. All of it sits against walls, clear of doorways and of where enemies, chests and loot appear.
+- **The inventory screen fills more of the screen:** it now enlarges itself to fit your monitor (up to a third bigger), with the item details along the top and the hints along the bottom. It shrinks back as needed for big containers like the stash and for an upgraded backpack.
+- **Melee weapons rest in a natural hold:** at rest your hand is low on the right with the blade or head angled up and forward towards the middle of the view, instead of the weapon standing upright at the edge of the screen. Applies to cutlasses, daggers, clubs and war hammers; swings, blocks and guns are unchanged.
+- **Tunnel Hounds are easier to sidestep:** they turn much more slowly while winding up a bite (110 degrees a second, from 200), the bite reaches less far (attack range 2.1 m from 2.4 m, lunge 1.1 m from 1.4 m), and its jaws are narrower.
+- Concept art for the look of the game is in `Docs/Art/Concept/`, as the reference for tints, lighting and icons.
+
+### Fixed
+- **Walls clipping into each other:** art walls now stop where the wall meeting them begins, so they no longer run through arches and corners. In the narrow crossroads and trap rooms the doorways are plain openings with a stone band above, since the archway is wider than the corridor.
+- **Making a build while the game is open:** DEEPFALL > Build Windows now stops with a message if that version of the game is running, instead of overwriting it mid-play (which broke loading the hub after extracting).
+
+## [0.3.8] - 2026-12-15
+
+The first art pass: the dungeon and hub are dressed with the Ultimate Low Poly Dungeon pack (Broken Vector) over the greybox. Gameplay is unchanged.
+
+### Added
+- Art dressing laid over the greybox when the game starts. Greybox walls, floors and blocks keep their colliders, so layouts, routes, enemy navigation and doorways behave exactly as before; only what you see changes.
+  - **Rooms:** stone floor tiles, stone walls, an archway over every doorway (bricked up while the doorway is closed), wall torches, and pack pillars in the pillared hall, elite chamber, boss nave and ambush hall. The junction and trap rooms' solid corners have stone faces.
+  - **Set dressing:** barrels, bones and skulls, banners, candles in treasure rooms and the vault, a throne, carpet and weapon racks in the elite chamber, an altar with candles and chandeliers in the boss nave.
+  - **Containers and doors:** crates are barrels, chests are the pack's chest, dungeon doors are wooden round doors.
+  - **Hub:** stone walls and floor, torches, a fireplace, a chandelier, a carpet, chests for the stash, tables for the traders and benches, a weapon rack for the trainer and shelves for the quest board.
+- Without the pack (a fresh clone of the repository), everything stays greybox and works the same. Committed scenes and prefabs only name the pieces; the list that finds them is built from the pack into `Game/Assets/_PackDressing/`, which Git ignores.
+
+### Changed
+- Rooms and the hub are 5 m high instead of 4, to fit the pack's walls. The great bell hangs on a longer rope at the same height as before.
 - Asset Store packs are kept out of the repository (listed in `.gitignore`), because it is public and their licence forbids redistributing the files. The first is Ultimate Low Poly Dungeon (`Game/Assets/BrokenVector/`).
 
 ## [0.3.7] - 2026-12-15

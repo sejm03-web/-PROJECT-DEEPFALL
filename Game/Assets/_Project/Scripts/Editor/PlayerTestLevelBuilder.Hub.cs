@@ -2,6 +2,7 @@ using Deepfall.Combat;
 using Deepfall.Dungeon;
 using Deepfall.Hub;
 using Deepfall.Items;
+using Deepfall.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -50,15 +51,17 @@ namespace Deepfall.EditorTools
             ItemCatalogue catalogue = LoadOrCreateCatalogue();
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
-            // Room: interior x[-8,8] z[-6,6], 4 m high.
+            // Room: interior x[-8,8] z[-6,6], 5 m high (the art pack's walls are 5 m).
             Transform hub = new GameObject("Hub").transform;
+            var dressing = hub.gameObject.AddComponent<Dressing>();
             Transform structure = Group("Structure", hub);
-            Block("Floor", structure, new Vector3(-8.5f, -0.5f, -6.5f), new Vector3(8.5f, 0f, 6.5f), m.Floor);
-            Block("Ceiling", structure, new Vector3(-8.5f, 4f, -6.5f), new Vector3(8.5f, 4.3f, 6.5f), m.Wall);
-            Block("Wall_S", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(8.5f, 4f, -6f), m.Wall);
-            Block("Wall_N", structure, new Vector3(-8.5f, 0f, 6f), new Vector3(8.5f, 4f, 6.5f), m.Wall);
-            Block("Wall_W", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(-8f, 4f, 6.5f), m.Wall);
-            Block("Wall_E", structure, new Vector3(8f, 0f, -6.5f), new Vector3(8.5f, 4f, 6.5f), m.Wall);
+            GameObject floor = Block("Floor", structure, new Vector3(-8.5f, -0.5f, -6.5f), new Vector3(8.5f, 0f, 6.5f), m.Floor);
+            Block("Ceiling", structure, new Vector3(-8.5f, 5f, -6.5f), new Vector3(8.5f, 5.3f, 6.5f), m.Wall);
+            GameObject wallS = Block("Wall_S", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(8.5f, 5f, -6f), m.Wall);
+            GameObject wallN = Block("Wall_N", structure, new Vector3(-8.5f, 0f, 6f), new Vector3(8.5f, 5f, 6.5f), m.Wall);
+            GameObject wallW = Block("Wall_W", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(-8f, 5f, 6.5f), m.Wall);
+            GameObject wallE = Block("Wall_E", structure, new Vector3(8f, 0f, -6.5f), new Vector3(8.5f, 5f, 6.5f), m.Wall);
+            DressHubShell(dressing, floor, wallS, wallN, wallW, wallE);
             CreatePointLight("Light_S", structure, new Vector3(0f, 3.3f, -2.5f), 12f, 2.5f);
             CreatePointLight("Light_N", structure, new Vector3(0f, 3.3f, 3.5f), 12f, 2f);
 
@@ -68,11 +71,13 @@ namespace Deepfall.EditorTools
 
             // Stash: a large chest against the west wall.
             GameObject stashBox = Block("Stash", hub, new Vector3(-7.9f, 0f, -1.4f), new Vector3(-6.7f, 1f, 1.4f), m.Metal);
+            DressStash(dressing, stashBox);
             LootContainer stash = stashBox.AddComponent<LootContainer>();
             ConfigureContainer(stash, "Stash", null, 10, 8, "Open");
 
             // The general merchant: a counter against the east wall. Buys anything of value, sells supplies and gear.
             GameObject counter = Block("MerchantCounter", hub, new Vector3(6.7f, 0f, -1.2f), new Vector3(7.9f, 0.95f, 1.2f), m.Wood);
+            DressCounter(counter);
             LootContainer wares = counter.AddComponent<LootContainer>();
             ConfigureContainer(wares, "Merchant", null, 8, 6, "Trade with");
             var merchant = counter.AddComponent<Merchant>();
@@ -84,6 +89,7 @@ namespace Deepfall.EditorTools
 
             // The trainer: a post against the south wall, west of the start. Sells permanent upgrades.
             GameObject post = Block("TrainerPost", hub, new Vector3(-5f, 0f, -5.9f), new Vector3(-3.6f, 1.8f, -5.3f), m.Metal);
+            DressBlock(post, "Furniture/WeaponRack_Big", new Vector3(1.16f, 1.4f, 0.73f), 0f);
             var trainer = post.AddComponent<Trainer>();
             Assign(trainer, "hub", controller);
             Assign(trainer, "settings", LoadOrCreateUpgradeSettings(items.Relic));

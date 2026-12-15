@@ -59,6 +59,7 @@ namespace Deepfall.EditorTools
             EnsureFolder(Root + "/Data", "Enemies");
             EnsureFolder(Root + "/Data", "Items");
             EnsureFolder(Root + "/Data", "Loot");
+            BuildDressingCatalogue();
 
             // Create the scene first: opening a new scene unloads unreferenced assets, which would
             // invalidate any asset loaded or created before it.
@@ -118,6 +119,9 @@ namespace Deepfall.EditorTools
             // The dungeon and hub scenes share the prefabs and data made above.
             BuildDungeonScene();
             BuildHubScene();
+
+            // Last, once every item and weapon exists: name their icons, models and tints.
+            AssignItemArt();
         }
 
         // ---------------------------------------------------------------- Assets
@@ -220,8 +224,8 @@ namespace Deepfall.EditorTools
 
             const float grip = 0.14f; // support hand just above the main hand
 
-            // Ready: both hands low on the handle, club angled up and forward over the right shoulder.
-            w.idlePose = new WeaponPose(18f, -50f, 0f, 0.25f, Vector3.zero, grip);
+            // Ready: both hands low on the right of the handle, club angled up and forward towards the middle of the view.
+            w.idlePose = new WeaponPose(-15f, -45f, 0f, 0.25f, new Vector3(0.246f, -0.15f, 0.2f), grip);
 
             // Guard: club raised horizontally across the face, support hand slid up near the head.
             w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.1f, new Vector3(0.3f, 0.22f, 0.25f), 0.62f);
@@ -900,6 +904,7 @@ namespace Deepfall.EditorTools
             Assign(viewmodel, "supportHand", support.transform);
             Assign(viewmodel, "pistolVisual", pistol);
             BuildArsenalViewmodels(hand, m, viewmodel);
+            DressHeldWeapons(hand);
             return muzzle;
         }
 

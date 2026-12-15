@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Deepfall.World;
 using UnityEngine;
 
 namespace Deepfall.Audio
 {
     /// <summary>
-    /// Plays the game's sounds from a pool of audio sources. Clips are generated on first use by
+    /// Plays the game's sounds from a pool of audio sources. A sound uses recorded clips from an art pack when
+    /// the <see cref="DressingCatalogue"/> has some; otherwise its clip is generated on first use by
     /// <see cref="SoundSynth"/>. One instance is created when first needed and kept across scene
     /// loads, so a sound started just before a scene change (such as the extraction chime) finishes.
     /// Does nothing outside Play mode, so edit-mode tests can call code that makes sounds.
@@ -92,8 +94,18 @@ namespace Deepfall.Audio
         private void Play(Sound sound, Vector3 position, float volume, float range, bool spatial, bool ignorePause)
         {
             AudioSource source = NextSource();
-            int variations = SoundSynth.Variations(sound);
-            source.clip = Clip(sound, _random.Next(variations));
+            DressingCatalogue catalogue = DressingCatalogue.Active;
+            if (catalogue != null && catalogue.FindSound(sound, out AudioClip[] recorded, out float recordedVolume))
+            {
+                // A recorded sound from an art pack replaces the generated one.
+                source.clip = recorded[_random.Next(recorded.Length)];
+                volume *= recordedVolume;
+            }
+            else
+            {
+                source.clip = Clip(sound, _random.Next(SoundSynth.Variations(sound)));
+            }
+
             source.volume = Mathf.Clamp01(volume);
             source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
             source.ignoreListenerPause = ignorePause;

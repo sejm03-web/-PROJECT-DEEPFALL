@@ -41,7 +41,8 @@ namespace Deepfall.EditorTools
             w.guardRegenTime = 1.8f;
             w.guardRecoveryThreshold = 0.4f;
 
-            w.idlePose = new WeaponPose(10f, 20f, 0f, 0.3f);
+            // Ready: hand low on the right, blade pointing up and forward towards the middle of the view.
+            w.idlePose = new WeaponPose(-8f, -60f, 0f, 0.3f, new Vector3(0.12f, -0.25f, 0.27f), 0f);
             w.guardPose = new WeaponPose(0f, -5f, 70f, 0.26f, new Vector3(-0.1f, 0.12f, 0f), 0f);
 
             // Jab: a quick straight stab.
@@ -88,7 +89,8 @@ namespace Deepfall.EditorTools
             w.guardRegenTime = 2f;
             w.guardRecoveryThreshold = 0.4f;
 
-            w.idlePose = new WeaponPose(20f, -35f, 0f, 0.28f);
+            // Ready: hand low on the right, blade angled up and forward towards the middle of the view.
+            w.idlePose = new WeaponPose(-15f, -45f, 0f, 0.3f, new Vector3(0.175f, -0.2f, 0.225f), 0f);
             w.guardPose = new WeaponPose(-80f, -10f, 90f, 0.12f, new Vector3(0.25f, 0.2f, 0.22f), 0f);
 
             w.light = new AttackDefinition
@@ -134,7 +136,7 @@ namespace Deepfall.EditorTools
             w.guardRecoveryThreshold = 0.4f;
 
             const float grip = 0.16f;
-            w.idlePose = new WeaponPose(20f, -55f, 0f, 0.22f, Vector3.zero, grip);
+            w.idlePose = new WeaponPose(-15f, -50f, 0f, 0.22f, new Vector3(0.24f, -0.11f, 0.22f), grip);
             w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.08f, new Vector3(0.32f, 0.22f, 0.25f), 0.7f);
 
             w.light = new AttackDefinition

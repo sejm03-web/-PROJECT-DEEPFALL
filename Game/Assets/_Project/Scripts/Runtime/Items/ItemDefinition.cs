@@ -88,6 +88,10 @@ namespace Deepfall.Items
         public int economyVersion;
         [Tooltip("Placeholder colour for the item's icon and its shape in the world.")]
         public Color colour = new Color(0.6f, 0.6f, 0.6f);
+        [Tooltip("Names the icon picture from an art pack (such as \"Icons/Helmet/ScoutHelm\"). Empty, or the pack missing, shows the colour.")]
+        public string iconKey;
+        [Tooltip("Names the art model shown when the item lies in the world. Empty, or the pack missing, shows a coloured box.")]
+        public string worldModel;
 
         [Header("Equipment")]
         public EquipSlot equipSlot = EquipSlot.None;

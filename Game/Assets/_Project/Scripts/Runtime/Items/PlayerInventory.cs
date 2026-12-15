@@ -1,4 +1,5 @@
 using System;
+using Deepfall.Audio;
 using Deepfall.Combat;
 using Deepfall.Core;
 using UnityEngine;
@@ -259,12 +260,14 @@ namespace Deepfall.Items
                 bleeding.Stop();
                 item.Stack.Count--;
                 from.NotifyChanged();
+                GameAudio.Play2D(Sound.UseItem, 0.8f);
                 return true;
             }
 
             if (definition.IsEquippable)
             {
                 EquipFromGrid(item, from);
+                GameAudio.Play2D(Sound.Equip, 0.7f);
                 return true;
             }
 

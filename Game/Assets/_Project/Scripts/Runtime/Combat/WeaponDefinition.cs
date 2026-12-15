@@ -116,6 +116,8 @@ namespace Deepfall.Combat
         public WeaponVisual visual = WeaponVisual.Fists;
         [Tooltip("Held with both hands: the off hand grips the weapon instead of hanging free.")]
         public bool twoHanded;
+        [Tooltip("Colours the art model in hand (white leaves it as it is), so variants that share a model look different.")]
+        public Color modelTint = Color.white;
         [Tooltip("Where the weapon's movements pivot from, relative to the camera (x right, y up, z forward).")]
         public Vector3 pivotOffset = new Vector3(0.18f, -0.22f, 0f);
 

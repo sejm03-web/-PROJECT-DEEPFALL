@@ -39,7 +39,7 @@ namespace Deepfall.EditorTools
             d.walkSpeed = 2f;
             d.chaseSpeed = 3.9f;        // a little faster than you walk, well short of your sprint
             d.turnSpeed = 400f;
-            d.attackTurnSpeed = 200f;
+            d.attackTurnSpeed = 110f;  // slow enough to sidestep the lunge late
 
             d.sightRange = 16f;
             d.sightAngle = 120f;
@@ -48,7 +48,7 @@ namespace Deepfall.EditorTools
             d.loseInterestTime = 10f;
 
             // Its jaws, low and forward.
-            d.weapon = new SwingShape(new Vector3(0f, -0.1f, 0f), 0f, 0.6f, 0.18f);
+            d.weapon = new SwingShape(new Vector3(0f, -0.1f, 0f), 0f, 0.45f, 0.13f);
             d.idlePose = new WeaponPose(0f, 10f, 0f, 0.3f);
             d.attackCooldown = 1f;
             d.attacks = new[]
@@ -56,7 +56,7 @@ namespace Deepfall.EditorTools
                 // A crouch and a snarl, then a lunge.
                 new EnemyAttack
                 {
-                    name = "Lunging bite", range = 2.4f, weight = 1f, lungeDistance = 1.4f, bleedChance = 0.12f,
+                    name = "Lunging bite", range = 2.1f, weight = 1f, lungeDistance = 1.1f, bleedChance = 0.12f,
                     attack = new AttackDefinition
                     {
                         damage = 8f, staminaCost = 0f, impact = 0.4f,

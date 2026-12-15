@@ -63,7 +63,7 @@ namespace Deepfall.Audio
                 _fallSpeed = Mathf.Max(_fallSpeed, -velocity.y);
                 if (_wasGrounded && velocity.y > 1f)
                 {
-                    GameAudio.Play2D(Sound.Footstep, walkVolume);
+                    GameAudio.Play2D(Sound.Jump, walkVolume);
                 }
             }
             else if (!_wasGrounded)

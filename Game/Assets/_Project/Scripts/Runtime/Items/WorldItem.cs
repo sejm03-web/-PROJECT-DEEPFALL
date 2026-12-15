@@ -1,5 +1,6 @@
 using Deepfall.Audio;
 using Deepfall.Interaction;
+using Deepfall.World;
 using UnityEngine;
 
 namespace Deepfall.Items
@@ -9,11 +10,14 @@ namespace Deepfall.Items
     {
         [SerializeField] private ItemStack stack;
 
+        private bool _modelled;
+
         public ItemStack Stack => stack;
 
         private void Awake()
         {
             ApplyColour();
+            ApplyModel();
         }
 
         // Property blocks aren't saved with a scene, so the colour is applied when the item loads.
@@ -28,6 +32,113 @@ namespace Deepfall.Items
             block.SetColor("_BaseColor", stack.Definition.colour);
             GetComponent<Renderer>().SetPropertyBlock(block);
         }
+
+        /// <summary>
+        /// Shows the item's art model, if it has one and its pack is present, in place of the box: laid flat with its
+        /// longest side along the box's, at its own size, with the box's collider resized to fit so it can still be picked up.
+        /// </summary>
+        private void ApplyModel()
+        {
+            // Only in play: scenes and prefabs saved by the builder must never hold pack art.
+            if (!Application.isPlaying || _modelled || stack?.Definition == null || string.IsNullOrEmpty(stack.Definition.worldModel))
+            {
+                return;
+            }
+
+            DressingCatalogue catalogue = DressingCatalogue.Active;
+            GameObject prefab = catalogue != null ? catalogue.Find(stack.Definition.worldModel) : null;
+            var box = GetComponent<BoxCollider>();
+            if (prefab == null || box == null)
+            {
+                return;
+            }
+
+            _modelled = true;
+            Vector3 boxSize = transform.localScale;
+            GameObject model = Instantiate(prefab);
+            model.name = "Model";
+            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true))
+            {
+                Destroy(collider);
+            }
+
+            foreach (Light light in model.GetComponentsInChildren<Light>(true))
+            {
+                light.enabled = false;
+            }
+
+            Bounds local = LocalBounds(model.transform);
+            Quaternion lay = LayFlat(local.size, boxSize.x >= boxSize.z);
+            transform.localScale = Vector3.one;
+            model.transform.SetParent(transform, false);
+            model.transform.localRotation = lay;
+            model.transform.localPosition = -(lay * local.center);
+            box.size = Abs(lay * local.size);
+            box.center = Vector3.zero;
+            GetComponent<Renderer>().enabled = false;
+        }
+
+        /// <summary>The bounds of a model's meshes in its own space.</summary>
+        private static Bounds LocalBounds(Transform root)
+        {
+            var bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool first = true;
+            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                Bounds mesh = filter.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3(
+                        (i & 1) == 0 ? mesh.min.x : mesh.max.x,
+                        (i & 2) == 0 ? mesh.min.y : mesh.max.y,
+                        (i & 4) == 0 ? mesh.min.z : mesh.max.z);
+                    Vector3 point = root.InverseTransformPoint(filter.transform.TransformPoint(corner));
+                    if (first)
+                    {
+                        bounds = new Bounds(point, Vector3.zero);
+                        first = false;
+                    }
+                    else
+                    {
+                        bounds.Encapsulate(point);
+                    }
+                }
+            }
+
+            return bounds;
+        }
+
+        /// <summary>A quarter-turn rotation that puts a model's thinnest side up and its longest side along x (or z).</summary>
+        public static Quaternion LayFlat(Vector3 size, bool longAlongX)
+        {
+            float thinnest = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
+            float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+            for (int x = 0; x < 4; x++)
+            {
+                for (int y = 0; y < 4; y++)
+                {
+                    for (int z = 0; z < 4; z++)
+                    {
+                        Quaternion turn = Quaternion.Euler(x * 90f, y * 90f, z * 90f);
+                        Vector3 turned = Abs(turn * size);
+                        float along = longAlongX ? turned.x : turned.z;
+                        if (Mathf.Abs(turned.y - thinnest) < 1e-4f && Mathf.Abs(along - longest) < 1e-4f)
+                        {
+                            return turn;
+                        }
+                    }
+                }
+            }
+
+            return Quaternion.identity;
+        }
+
+        private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         public string GetPrompt(PlayerInteractor interactor)
         {
@@ -49,7 +160,7 @@ namespace Deepfall.Items
         }
 
         /// <summary>
-        /// Creates a placeholder shape for an item (a box sized by its grid size, in its colour)
+        /// Creates a placeholder shape for an item (a box sized by its grid size, in its colour, or its art model)
         /// that can be picked up. Physical, so dropped items fall and settle.
         /// </summary>
         public static WorldItem Create(ItemStack stack, Vector3 position, Quaternion rotation, Material material)
@@ -73,6 +184,7 @@ namespace Deepfall.Items
             var item = shape.AddComponent<WorldItem>();
             item.stack = stack;
             item.ApplyColour();
+            item.ApplyModel();
             return item;
         }
     }

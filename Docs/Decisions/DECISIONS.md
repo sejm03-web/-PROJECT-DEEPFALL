@@ -15,6 +15,16 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-15: Weapon models, icons and recorded sounds follow the dressing rules
+- Decision: Held weapons get a `Dressing` (no shadows, tilted where needed) over their greybox shapes, keeping the greybox hand. Items name an icon (`iconKey`) and a model for lying in the world (`worldModel`); sounds the packs cover play recorded clips from the catalogue instead of generated ones. All of it is looked up by name in the Git-ignored catalogue, each pack is optional, and anything missing falls back to greybox shapes, coloured squares or generated sounds. Items the icon pack lacks get icons pictured from pack models by the builder, on the inventory's dark square, following the concept art in `Docs/Art/Concept/` (weapons diagonal, painted icons on dark). Weapons sharing a model are told apart by a tint (`modelTint`). Combat sounds stay generated until the owner has listened to the pack's.
+- Reason: Keeps the public repository free of licensed files and a fresh clone playable, while giving the inventory and weapons a readable, consistent look now.
+- Alternatives considered: Hand-drawn icons for the missing items (not available yet); separate catalogues per pack (more files, same rules); swapping every sound at once (the pack's retro style may not suit combat).
+
+### 2026-12-15: Art dressing goes over the greybox, named not referenced
+- Decision: Art from Asset Store packs is laid over the greybox at runtime by a `Dressing` component. The greybox keeps its colliders and stays what gameplay and enemy navigation use; the dressing hides its renderers and places pack pieces (cover pieces without colliders, a few props with them). Scenes and prefabs only name pieces ("Tiles/Dungeon_Wall_Var1"); a `DressingCatalogue`, built from the pack into the Git-ignored `Game/Assets/_PackDressing/Resources/`, finds them. A dressing is all or nothing: if any piece is missing, that object stays greybox. Rooms are 5 m high to fit the pack's walls, and the pack's archways are stretched to clear our 2 m by 2.6 m doorways.
+- Reason: Gameplay, tests and layouts stay exactly as they were; committed files never reference licensed assets, so the public repository stays clean and a fresh clone still builds and plays in greybox; and swapping or adding a pack later only changes names.
+- Alternatives considered: Replacing the greybox with pack prefabs (committed files would reference pack files a clone does not have, and collision would change); making the repository private and committing the pack (rejected in the previous decision).
+
 ### 2026-12-15: Asset Store packs stay out of Git
 - Decision: Third-party Asset Store packs are imported into the Unity project but kept out of the repository: each pack's folder is listed in `.gitignore`. Anything in the game that uses a pack must fall back to the greybox version when the pack is missing, so a fresh clone still opens, builds and plays. Windows builds include the packs. The first pack is Ultimate Low Poly Dungeon by Broken Vector (`Game/Assets/BrokenVector/`).
 - Reason: The repository is public, and the Standard Unity Asset Store EULA allows using assets in a game but not redistributing the source files. Packs are also large.

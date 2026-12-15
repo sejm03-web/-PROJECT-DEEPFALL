@@ -106,7 +106,7 @@ namespace Deepfall.Hub
                 Wares.NotifyChanged();
             }
 
-            GameAudio.Play2D(Sound.Pickup, 0.6f);
+            GameAudio.Play2D(Sound.Trade, 0.7f);
             hub.ShowMessage($"Bought {item.displayName} for {Money.Format(price)}. Purse: {Money.Format(hub.Purse)}.");
             return true;
         }
@@ -124,7 +124,7 @@ namespace Deepfall.Hub
             string what = stack.Count > 1 ? $"{stack.Count} {stack.Definition.displayName}" : stack.Definition.displayName;
             stack.Count = 0;
             hub.Earn(total);
-            GameAudio.Play2D(Sound.ContainerOpen, 0.5f);
+            GameAudio.Play2D(Sound.Trade, 0.7f);
             hub.ShowMessage($"Sold {what} for {Money.Format(total)}. Purse: {Money.Format(hub.Purse)}.");
             return true;
         }

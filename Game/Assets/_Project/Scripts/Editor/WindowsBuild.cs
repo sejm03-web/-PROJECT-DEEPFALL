@@ -23,6 +23,32 @@ namespace Deepfall.EditorTools
         private static string RepositoryRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
         [MenuItem("DEEPFALL/Build Windows")]
+        /// <summary>True if a copy of the game is running from <paramref name="folder"/>.</summary>
+        private static bool IsRunning(string folder)
+        {
+            string exe = Path.GetFullPath(Path.Combine(folder, "DEEPFALL.exe"));
+            foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcessesByName("DEEPFALL"))
+            {
+                try
+                {
+                    if (string.Equals(Path.GetFullPath(process.MainModule.FileName), exe, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    // Can't read that process: assume it is someone else's.
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+
+            return false;
+        }
+
         public static void Build()
         {
             string version = PlayerSettings.bundleVersion;
@@ -30,6 +56,12 @@ namespace Deepfall.EditorTools
             string buildsFolder = Path.Combine(RepositoryRoot, "Builds");
             string folder = Path.Combine(buildsFolder, name);
             string zip = Path.Combine(buildsFolder, name + ".zip");
+
+            if (IsRunning(folder))
+            {
+                // Overwriting a game while it runs breaks it (its scenes fail to load mid-play), so stop instead.
+                throw new IOException($"DEEPFALL {version} is running from {folder}. Close it, then build again.");
+            }
 
             if (Directory.Exists(folder))
             {

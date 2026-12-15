@@ -25,10 +25,7 @@ namespace Deepfall.EditorTools
             {
                 const float a = 4.2f;
                 const float b = 7.8f;
-                Block("Corner_SW", room, new Vector3(0f, 0f, 0f), new Vector3(a, RoomHeight, a), m.Wall);
-                Block("Corner_SE", room, new Vector3(b, 0f, 0f), new Vector3(Cell, RoomHeight, a), m.Wall);
-                Block("Corner_NW", room, new Vector3(0f, 0f, b), new Vector3(a, RoomHeight, Cell), m.Wall);
-                Block("Corner_NE", room, new Vector3(b, 0f, b), new Vector3(Cell, RoomHeight, Cell), m.Wall);
+                DressCorners(room, a, b, m);
 
                 // North and south arms: a plate, and a dart slot in the side wall firing across.
                 DartArm(room, "South", new Vector3(6f, 0f, 2.4f), new Vector3(a, 1.1f, 2.4f), Vector3.right, m);
@@ -52,7 +49,7 @@ namespace Deepfall.EditorTools
                 Marker(room, MarkerKind.LooseItem, new Vector3(6f, 0f, 6f), 0f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(6f, 0f, 0.8f), 0f);
                 Marker(room, MarkerKind.Enemy, new Vector3(6f, 0f, 11f), 180f);
-            });
+            }, torches: false, corridorHalfWidth: 1.8f);
         }
 
         private static void DartArm(Transform room, string label, Vector3 plateCentre, Vector3 slot, Vector3 fire, LevelMaterials m)
@@ -108,12 +105,12 @@ namespace Deepfall.EditorTools
             {
                 foreach (float x in new[] { 3f, 9.5f, 14.5f, 21f })
                 {
-                    Block($"Buttress_S_{x}", room, new Vector3(x - 0.5f, 0f, 0.4f), new Vector3(x + 0.5f, RoomHeight, 1.6f), m.Wall);
-                    Block($"Buttress_N_{x}", room, new Vector3(x - 0.5f, 0f, 10.4f), new Vector3(x + 0.5f, RoomHeight, 11.6f), m.Wall);
+                    DressPillar(Block($"Buttress_S_{x}", room, new Vector3(x - 0.5f, 0f, 0.4f), new Vector3(x + 0.5f, RoomHeight, 1.6f), m.Wall));
+                    DressPillar(Block($"Buttress_N_{x}", room, new Vector3(x - 0.5f, 0f, 10.4f), new Vector3(x + 0.5f, RoomHeight, 11.6f), m.Wall));
                 }
 
-                Block("Bones_1", room, new Vector3(9f, 0f, 4f), new Vector3(10.2f, 0.25f, 4.6f), m.Feature);
-                Block("Bones_2", room, new Vector3(15f, 0f, 7.5f), new Vector3(15.8f, 0.25f, 8.4f), m.Feature);
+                ScatterBones(Block("Bones_1", room, new Vector3(9f, 0f, 4f), new Vector3(10.2f, 0.25f, 4.6f), m.Feature));
+                ScatterBones(Block("Bones_2", room, new Vector3(15f, 0f, 7.5f), new Vector3(15.8f, 0.25f, 8.4f), m.Feature));
 
                 // Where the dead lie (Hollows) and the alcoves (Brigands, from danger 2).
                 Marker(room, MarkerKind.Enemy, new Vector3(8f, 0f, 6f), 90f);
@@ -138,6 +135,11 @@ namespace Deepfall.EditorTools
             return BuildRoom("Room_SecretVault", RoomCategory.Secret, 1, 1, 1f, 1, m, room =>
             {
                 Block("Plinth", room, new Vector3(4.8f, 0f, 4.8f), new Vector3(7.2f, 0.4f, 7.2f), m.Feature);
+                Prop(room, "Lamps/Candlestick_Small", new Vector3(5.1f, 0.4f, 6.9f), 0f, lit: true);
+                Prop(room, "Lamps/Candlestick_Small", new Vector3(6.9f, 0.4f, 5.1f), 0f, lit: true);
+                Prop(room, "Clutter/Amphora", new Vector3(1.2f, 0.6f, 1.2f), 0f);
+                Prop(room, "Clutter/Scroll_Stack", new Vector3(10.6f, 0f, 1.4f), 30f);
+                Prop(room, "Clutter/Key_Golden", new Vector3(6.6f, 0.4f, 6.8f), 50f);
                 Light glow = CreatePointLight("VaultGlow", room, new Vector3(6f, 2f, 6f), 8f, 2.5f);
                 glow.color = new Color(1f, 0.8f, 0.45f);
 

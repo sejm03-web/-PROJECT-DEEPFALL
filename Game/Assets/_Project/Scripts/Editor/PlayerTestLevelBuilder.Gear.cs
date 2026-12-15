@@ -138,6 +138,7 @@ namespace Deepfall.EditorTools
         private static Merchant TraderCounter(Transform hub, HubController controller, string name, Vector3 min, Vector3 max, Material material)
         {
             GameObject counter = Block($"{name}Counter", hub, min, max, material);
+            DressCounter(counter);
             LootContainer wares = counter.AddComponent<LootContainer>();
             ConfigureContainer(wares, name, null, 8, 6, "Trade with");
             var merchant = counter.AddComponent<Merchant>();
@@ -149,6 +150,7 @@ namespace Deepfall.EditorTools
         private static Workbench TraderBench(Transform hub, HubController controller, string name, Trade trade, Vector3 min, Vector3 max, Material material)
         {
             GameObject bench = Block(name, hub, min, max, material);
+            DressBlock(bench, "Furniture/Table_Small", new Vector3(2.86f, 0.86f, 1.43f), 0f);
             var workbench = bench.AddComponent<Workbench>();
             Assign(workbench, "hub", controller);
             var serialized = new SerializedObject(workbench);

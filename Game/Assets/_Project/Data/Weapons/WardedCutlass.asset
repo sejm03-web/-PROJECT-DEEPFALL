@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Warded Cutlass
   visual: 4
   twoHanded: 0
+  modelTint: {r: 0.75, g: 0.82, b: 0.95, a: 1}
   pivotOffset: {x: 0.18, y: -0.24, z: 0.02}
   light:
     damage: 18
@@ -75,6 +76,7 @@ MonoBehaviour:
   impactMultiplier: 1
   perfectBlockRestores: 1
   undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 0
   firearm:
     damage: 90
@@ -90,6 +92,7 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.6
     recoil: 7
     noiseRadius: 35
+    barrels: 1
     ammunition: {fileID: 0}
     reloadStages: []
     reloadMoveSpeedMultiplier: 0.4
@@ -104,11 +107,11 @@ MonoBehaviour:
   guardRegenTime: 2
   guardRecoveryThreshold: 0.4
   idlePose:
-    yaw: 20
-    pitch: -35
+    yaw: -15
+    pitch: -45
     roll: 0
-    extension: 0.28
-    offset: {x: 0, y: 0, z: 0}
+    extension: 0.3
+    offset: {x: 0.175, y: -0.2, z: 0.225}
     supportHand: 0
   guardPose:
     yaw: -80

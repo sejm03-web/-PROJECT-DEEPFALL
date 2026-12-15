@@ -26,6 +26,12 @@ namespace Deepfall.Items
         private InventoryGrid _contents;
         private bool _filled;
 
+        /// <summary>Raised the first time the player opens it, so it can look searched.</summary>
+        public event System.Action Searched;
+
+        /// <summary>True once the player has opened it.</summary>
+        public bool WasSearched { get; private set; }
+
         public string DisplayName => displayName;
         public int Width => width;
         public int Height => height;
@@ -90,6 +96,11 @@ namespace Deepfall.Items
 
                 inventory.OpenContainer(this);
                 GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
+                if (!WasSearched)
+                {
+                    WasSearched = true;
+                    Searched?.Invoke();
+                }
             }
         }
 

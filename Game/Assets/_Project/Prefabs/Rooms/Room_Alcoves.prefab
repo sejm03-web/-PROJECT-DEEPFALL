@@ -112,7 +112,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &459358499748268599
+--- !u!1 &396532191964270892
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -120,43 +120,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 9178653783597812891}
-  - component: {fileID: 3909716496835588733}
+  - component: {fileID: 707964620659636639}
+  - component: {fileID: 5542246861216836711}
   m_Layer: 0
-  m_Name: Marker_Enemy
+  m_Name: Marker_Crate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &9178653783597812891
+--- !u!4 &707964620659636639
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 459358499748268599}
+  m_GameObject: {fileID: 396532191964270892}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 6, y: 0, z: 6}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 22.7, y: 0, z: 1.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7789000355661424089}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3909716496835588733
+--- !u!114 &5542246861216836711
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 459358499748268599}
+  m_GameObject: {fileID: 396532191964270892}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 1
+  kind: 2
 --- !u!1 &592099401304943029
 GameObject:
   m_ObjectHideFlags: 0
@@ -169,6 +169,7 @@ GameObject:
   - component: {fileID: 4785352937039079901}
   - component: {fileID: 4229762965526856883}
   - component: {fileID: 4706403174901617142}
+  - component: {fileID: 7483164028019780419}
   m_Layer: 0
   m_Name: Wall_North_1_0_Plug
   m_TagString: Untagged
@@ -269,6 +270,31 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7483164028019780419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 592099401304943029}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 18, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 1.5810001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 4706403174901617142}
 --- !u!1 &601585903244036113
 GameObject:
   m_ObjectHideFlags: 0
@@ -297,8 +323,8 @@ Transform:
   m_GameObject: {fileID: 601585903244036113}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.8, y: 3.3, z: 6}
-  m_LocalScale: {x: 0.39999962, y: 1.4000001, z: 2}
+  m_LocalPosition: {x: 23.8, y: 3.8, z: 6}
+  m_LocalScale: {x: 0.39999962, y: 2.4, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -381,7 +407,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &838028955977903537
+--- !u!1 &745549210510708105
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -389,43 +415,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1987447458703257793}
-  - component: {fileID: 636495680065691068}
+  - component: {fileID: 8955627771794990813}
+  - component: {fileID: 2425736867415101293}
   m_Layer: 0
-  m_Name: Marker_Enemy
+  m_Name: Marker_LooseItem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1987447458703257793
+--- !u!4 &8955627771794990813
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 838028955977903537}
+  m_GameObject: {fileID: 745549210510708105}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12, y: 0, z: 6}
+  m_LocalPosition: {x: 20.5, y: 0, z: 10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7789000355661424089}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &636495680065691068
+--- !u!114 &2425736867415101293
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 838028955977903537}
+  m_GameObject: {fileID: 745549210510708105}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 1
+  kind: 4
 --- !u!1 &872313990404244172
 GameObject:
   m_ObjectHideFlags: 0
@@ -454,8 +480,8 @@ Transform:
   m_GameObject: {fileID: 872313990404244172}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.5, y: 2, z: 11.8}
-  m_LocalScale: {x: 5, y: 4, z: 0.39999962}
+  m_LocalPosition: {x: 9.5, y: 2.5, z: 11.8}
+  m_LocalScale: {x: 5, y: 5, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -566,8 +592,8 @@ Transform:
   m_GameObject: {fileID: 886099930366548002}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.5, y: 2, z: 0.2}
-  m_LocalScale: {x: 5, y: 4, z: 0.4}
+  m_LocalPosition: {x: 9.5, y: 2.5, z: 0.2}
+  m_LocalScale: {x: 5, y: 5, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -662,6 +688,7 @@ GameObject:
   - component: {fileID: 8794863179533431802}
   - component: {fileID: 5045245118121531413}
   - component: {fileID: 3024528611489341721}
+  - component: {fileID: 7642533908241294079}
   m_Layer: 0
   m_Name: Wall_West_0_0_Plug
   m_TagString: Untagged
@@ -762,6 +789,31 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7642533908241294079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1116585418009309831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 2.23, y: 0, z: 6}
+    yaw: 90
+    scale: {x: 1.5809999, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 3024528611489341721}
 --- !u!1 &1131414562341028092
 GameObject:
   m_ObjectHideFlags: 0
@@ -790,8 +842,8 @@ Transform:
   m_GameObject: {fileID: 1131414562341028092}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18, y: 3.3, z: 0.2}
-  m_LocalScale: {x: 2, y: 1.4000001, z: 0.4}
+  m_LocalPosition: {x: 18, y: 3.8, z: 0.2}
+  m_LocalScale: {x: 2, y: 2.4, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -902,8 +954,8 @@ Transform:
   m_GameObject: {fileID: 1136718564113666234}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 3.3, z: 11.8}
-  m_LocalScale: {x: 2, y: 1.4000001, z: 0.39999962}
+  m_LocalPosition: {x: 6, y: 3.8, z: 11.8}
+  m_LocalScale: {x: 2, y: 2.4, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1014,8 +1066,8 @@ Transform:
   m_GameObject: {fileID: 1342024108428589261}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.8, y: 2, z: 2.5}
-  m_LocalScale: {x: 0.39999962, y: 4, z: 5}
+  m_LocalPosition: {x: 23.8, y: 2.5, z: 2.5}
+  m_LocalScale: {x: 0.39999962, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1098,51 +1150,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1716879579794568582
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8787339223026301366}
-  - component: {fileID: 5091627659991429111}
-  m_Layer: 0
-  m_Name: Marker_LooseItem
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8787339223026301366
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716879579794568582}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20.5, y: 0, z: 10}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7789000355661424089}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5091627659991429111
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716879579794568582}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 4
 --- !u!1 &1930561987143890262
 GameObject:
   m_ObjectHideFlags: 0
@@ -1171,8 +1178,8 @@ Transform:
   m_GameObject: {fileID: 1930561987143890262}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: 3.3, z: 6}
-  m_LocalScale: {x: 0.4, y: 1.4000001, z: 2}
+  m_LocalPosition: {x: 0.2, y: 3.8, z: 6}
+  m_LocalScale: {x: 0.4, y: 2.4, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1283,8 +1290,8 @@ Transform:
   m_GameObject: {fileID: 2504144214453102674}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14.5, y: 2, z: 0.2}
-  m_LocalScale: {x: 5, y: 4, z: 0.4}
+  m_LocalPosition: {x: 14.5, y: 2.5, z: 0.2}
+  m_LocalScale: {x: 5, y: 5, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1395,8 +1402,8 @@ Transform:
   m_GameObject: {fileID: 3351873584683404103}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: 2, z: 2.5}
-  m_LocalScale: {x: 0.4, y: 4, z: 5}
+  m_LocalPosition: {x: 0.2, y: 2.5, z: 2.5}
+  m_LocalScale: {x: 0.4, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1479,51 +1486,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3398174435960955358
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6743957717099416837}
-  - component: {fileID: 7050486697810713471}
-  m_Layer: 0
-  m_Name: Marker_Enemy
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6743957717099416837
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3398174435960955358}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 18, y: 0, z: 6}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7789000355661424089}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7050486697810713471
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3398174435960955358}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 1
 --- !u!1 &3599041452944070742
 GameObject:
   m_ObjectHideFlags: 0
@@ -1552,8 +1514,8 @@ Transform:
   m_GameObject: {fileID: 3599041452944070742}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 21.5, y: 2, z: 11.8}
-  m_LocalScale: {x: 5, y: 4, z: 0.39999962}
+  m_LocalPosition: {x: 21.5, y: 2.5, z: 11.8}
+  m_LocalScale: {x: 5, y: 5, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -1664,8 +1626,8 @@ Transform:
   m_GameObject: {fileID: 3638175269649543722}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12, y: 2, z: 10.25}
-  m_LocalScale: {x: 0.6000004, y: 4, z: 3.5}
+  m_LocalPosition: {x: 12, y: 2.5, z: 10.25}
+  m_LocalScale: {x: 0.6000004, y: 5, z: 3.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7789000355661424089}
@@ -1774,7 +1736,7 @@ Transform:
   m_GameObject: {fileID: 3809716278424393199}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18, y: 3.4, z: 6}
+  m_LocalPosition: {x: 18, y: 4.4, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1871,7 +1833,7 @@ Transform:
   m_GameObject: {fileID: 4093346379623703332}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 3.4, z: 6}
+  m_LocalPosition: {x: 6, y: 4.4, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1970,8 +1932,8 @@ Transform:
   m_GameObject: {fileID: 4335695244975182287}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12, y: 2, z: 1.75}
-  m_LocalScale: {x: 0.6000004, y: 4, z: 3.5}
+  m_LocalPosition: {x: 12, y: 2.5, z: 1.75}
+  m_LocalScale: {x: 0.6000004, y: 5, z: 3.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7789000355661424089}
@@ -2066,6 +2028,7 @@ GameObject:
   - component: {fileID: 4721282976624558243}
   - component: {fileID: 424789219053527330}
   - component: {fileID: 2420981901967854078}
+  - component: {fileID: 6098133258587345287}
   m_Layer: 0
   m_Name: Wall_East_1_0_Plug
   m_TagString: Untagged
@@ -2166,6 +2129,31 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6098133258587345287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4512160222704264855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 21.77, y: 0, z: 6}
+    yaw: 270
+    scale: {x: 1.5809999, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 2420981901967854078}
 --- !u!1 &4551334363331374244
 GameObject:
   m_ObjectHideFlags: 0
@@ -2194,8 +2182,8 @@ Transform:
   m_GameObject: {fileID: 4551334363331374244}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.5, y: 2, z: 0.2}
-  m_LocalScale: {x: 5, y: 4, z: 0.4}
+  m_LocalPosition: {x: 2.5, y: 2.5, z: 0.2}
+  m_LocalScale: {x: 5, y: 5, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -2306,7 +2294,7 @@ Transform:
   m_GameObject: {fileID: 5230831484107382691}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12, y: 4.15, z: 6}
+  m_LocalPosition: {x: 12, y: 5.15, z: 6}
   m_LocalScale: {x: 24, y: 0.3000002, z: 12}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2418,8 +2406,8 @@ Transform:
   m_GameObject: {fileID: 5752626425717906226}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18, y: 3.3, z: 11.8}
-  m_LocalScale: {x: 2, y: 1.4000001, z: 0.39999962}
+  m_LocalPosition: {x: 18, y: 3.8, z: 11.8}
+  m_LocalScale: {x: 2, y: 2.4, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -2502,51 +2490,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &6149079838582793568
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8281353567160240471}
-  - component: {fileID: 2662648503513629743}
-  m_Layer: 0
-  m_Name: Marker_LooseItem
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8281353567160240471
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6149079838582793568}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.5, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: 3.5, y: 0, z: 2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7789000355661424089}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2662648503513629743
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6149079838582793568}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 4
 --- !u!1 &6489047001464505928
 GameObject:
   m_ObjectHideFlags: 0
@@ -2559,6 +2502,7 @@ GameObject:
   - component: {fileID: 310544394777475580}
   - component: {fileID: 7866823807031206446}
   - component: {fileID: 9091801033974757950}
+  - component: {fileID: 2569713717586547725}
   m_Layer: 0
   m_Name: Wall_North_0_0_Plug
   m_TagString: Untagged
@@ -2659,7 +2603,32 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &7128170250485672247
+--- !u!114 &2569713717586547725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6489047001464505928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 6, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 1.5809999, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 9091801033974757950}
+--- !u!1 &6615295847657897428
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2667,43 +2636,88 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6631798161751824458}
-  - component: {fileID: 1543238448629699002}
+  - component: {fileID: 9221828962954829439}
+  - component: {fileID: 3870675667358978364}
   m_Layer: 0
-  m_Name: Marker_Crate
+  m_Name: Marker_Enemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6631798161751824458
+--- !u!4 &9221828962954829439
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7128170250485672247}
+  m_GameObject: {fileID: 6615295847657897428}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 22.7, y: 0, z: 1.3}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 6, y: 0, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7789000355661424089}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1543238448629699002
+--- !u!114 &3870675667358978364
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7128170250485672247}
+  m_GameObject: {fileID: 6615295847657897428}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 2
+  kind: 1
+--- !u!1 &6669345704224987397
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6776269872157567555}
+  - component: {fileID: 5059340343072885070}
+  m_Layer: 0
+  m_Name: Marker_Enemy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6776269872157567555
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6669345704224987397}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 12, y: 0, z: 6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7789000355661424089}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5059340343072885070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6669345704224987397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 1
 --- !u!1 &7219104116537040312
 GameObject:
   m_ObjectHideFlags: 0
@@ -2732,8 +2746,8 @@ Transform:
   m_GameObject: {fileID: 7219104116537040312}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 21.5, y: 2, z: 0.2}
-  m_LocalScale: {x: 5, y: 4, z: 0.4}
+  m_LocalPosition: {x: 21.5, y: 2.5, z: 0.2}
+  m_LocalScale: {x: 5, y: 5, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -2816,6 +2830,51 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7261558528520242564
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9162907479763754665}
+  - component: {fileID: 1508025985982523096}
+  m_Layer: 0
+  m_Name: Marker_Crate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9162907479763754665
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7261558528520242564}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.1736482, z: 0, w: 0.9848078}
+  m_LocalPosition: {x: 1.3, y: 0, z: 10.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7789000355661424089}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1508025985982523096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7261558528520242564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 2
 --- !u!1 &7689237973991502035
 GameObject:
   m_ObjectHideFlags: 0
@@ -2844,8 +2903,8 @@ Transform:
   m_GameObject: {fileID: 7689237973991502035}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.5, y: 2, z: 11.8}
-  m_LocalScale: {x: 5, y: 4, z: 0.39999962}
+  m_LocalPosition: {x: 2.5, y: 2.5, z: 11.8}
+  m_LocalScale: {x: 5, y: 5, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -2987,6 +3046,51 @@ Transform:
   - {fileID: 7182538822484226831}
   m_Father: {fileID: 3089544742675839895}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7784914355036714115
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1052296131583474977}
+  - component: {fileID: 123567783088162279}
+  m_Layer: 0
+  m_Name: Marker_LooseItem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1052296131583474977
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7784914355036714115}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.5, z: 0, w: 0.8660254}
+  m_LocalPosition: {x: 3.5, y: 0, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7789000355661424089}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &123567783088162279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7784914355036714115}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 4
 --- !u!1 &7849445817146148606
 GameObject:
   m_ObjectHideFlags: 0
@@ -2999,6 +3103,7 @@ GameObject:
   - component: {fileID: 1854381497283868698}
   - component: {fileID: 7365748934762027941}
   - component: {fileID: 56268161937454642}
+  - component: {fileID: 8004534217720524696}
   m_Layer: 0
   m_Name: Wall_South_0_0_Plug
   m_TagString: Untagged
@@ -3099,6 +3204,76 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8004534217720524696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7849445817146148606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 6, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 1.5809999, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 56268161937454642}
+--- !u!1 &8001995602635269337
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7299190066187992348}
+  - component: {fileID: 5390951677162029715}
+  m_Layer: 0
+  m_Name: Marker_Enemy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7299190066187992348
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8001995602635269337}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 18, y: 0, z: 6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7789000355661424089}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5390951677162029715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8001995602635269337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 1
 --- !u!1 &8082692919954740189
 GameObject:
   m_ObjectHideFlags: 0
@@ -3211,51 +3386,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &8112734633771580534
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8753122907513307760}
-  - component: {fileID: 5202894547826668922}
-  m_Layer: 0
-  m_Name: Marker_Crate
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8753122907513307760
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8112734633771580534}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.1736482, z: 0, w: 0.9848078}
-  m_LocalPosition: {x: 1.3, y: 0, z: 10.7}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7789000355661424089}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5202894547826668922
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8112734633771580534}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 2
 --- !u!1 &8560823631739212071
 GameObject:
   m_ObjectHideFlags: 0
@@ -3265,6 +3395,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3089544742675839895}
+  - component: {fileID: 3855277644014040682}
   - component: {fileID: 1092772685642644188}
   m_Layer: 0
   m_Name: Room_Alcoves
@@ -3290,6 +3421,566 @@ Transform:
   - {fileID: 7789000355661424089}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3855277644014040682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8560823631739212071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 0}
+  placements:
+  - key: Tiles/FloorTIle
+    position: {x: 2, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 2, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 2, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 6, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 6, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 6, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 10, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 10, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 10, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 14, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 14, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 14, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 18, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 18, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 18, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 22, y: 0, z: 2}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 22, y: 0, z: 6}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/FloorTIle
+    position: {x: 22, y: 0, z: 10}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 1.6190001, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 0.6095, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 10.580999, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 0.7095001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 6, y: 0, z: 11.8}
+    yaw: 180
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 1.619, y: 2.4, z: 11.6}
+    yaw: 180
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 1.6190001, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 0.6095, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 10.580999, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 0.7095001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 6, y: 0, z: 0.2}
+    yaw: -0
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 1.619, y: 2.4, z: 0.4}
+    yaw: -0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 13.419001, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 0.7095001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 22.381, y: 0, z: 9.77}
+    yaw: 180
+    scale: {x: 0.60949993, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 18, y: 0, z: 11.8}
+    yaw: 180
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 13.419001, y: 2.4, z: 11.6}
+    yaw: 180
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 13.419001, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 0.7095001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 22.381, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 0.60949993, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 18, y: 0, z: 0.2}
+    yaw: -0
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 13.419001, y: 2.4, z: 0.4}
+    yaw: -0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 21.77, y: 0, z: 1.6190001}
+    yaw: 270
+    scale: {x: 0.6095, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 21.77, y: 0, z: 10.3810005}
+    yaw: 270
+    scale: {x: 0.60950017, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 23.8, y: 0, z: 6}
+    yaw: 270
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 23.6, y: 2.4, z: 1.619}
+    yaw: 270
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 2.23, y: 0, z: 1.6190001}
+    yaw: 90
+    scale: {x: 0.6095, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 2.23, y: 0, z: 10.3810005}
+    yaw: 90
+    scale: {x: 0.60950017, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Passage
+    position: {x: 0.2, y: 0, z: 6}
+    yaw: 90
+    scale: {x: 1.55, y: 1.25, z: 0.67}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Lamps/Torch_Wall
+    position: {x: 0.4, y: 2.4, z: 1.619}
+    yaw: 90
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 1
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 9.87, y: 0, z: 10.25}
+    yaw: 270
+    scale: {x: 0.875, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 14.13, y: 0, z: 10.25}
+    yaw: 90
+    scale: {x: 0.875, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 12, y: 0, z: 6.67}
+    yaw: 180
+    scale: {x: 0.1500001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var1
+    position: {x: 9.87, y: 0, z: 1.75}
+    yaw: 270
+    scale: {x: 0.875, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 14.13, y: 0, z: 1.75}
+    yaw: 90
+    scale: {x: 0.875, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Tiles/Dungeon_Wall_Var2
+    position: {x: 12, y: 0, z: 5.33}
+    yaw: 0
+    scale: {x: 0.1500001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/FirewoodStack
+    position: {x: 3.75, y: 0, z: 9.25}
+    yaw: 0
+    scale: {x: 1.0869565, y: 1.3333334, z: 1.0638298}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/FirewoodStack
+    position: {x: 20.25, y: 0, z: 2.75}
+    yaw: 90
+    scale: {x: 1.0869565, y: 1.3333334, z: 1.0638298}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/Skull
+    position: {x: 8, y: 0, z: 10.8}
+    yaw: 30
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Furniture/Table_Small
+    position: {x: 13.9, y: 0, z: 10.85}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 1
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/Book_Open
+    position: {x: 13.4, y: 0.86, z: 10.8}
+    yaw: 15
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/Bottle
+    position: {x: 14.8, y: 0.86, z: 11}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Furniture/Chair
+    position: {x: 13.9, y: 0, z: 9.5}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 1
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Furniture/Stool_square
+    position: {x: 9.8, y: 0, z: 1.2}
+    yaw: 20
+    scale: {x: 1, y: 1, z: 1}
+    solid: 1
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/Bucket
+    position: {x: 9.3, y: 0, z: 10.9}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  - key: Clutter/Shield
+    position: {x: 10, y: 2.3, z: 0.45}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 8097443231106041189}
+  - {fileID: 3455253919177625374}
+  - {fileID: 8247435665183848961}
+  - {fileID: 3013692040646169874}
+  - {fileID: 8242439652092157283}
+  - {fileID: 8216634176116520871}
+  - {fileID: 2461856525097498950}
+  - {fileID: 6940221017182880513}
+  - {fileID: 8889864598224969192}
+  - {fileID: 3194297564350659730}
+  - {fileID: 6118076128591208297}
+  - {fileID: 1268191621671720946}
+  - {fileID: 1719680678825090668}
+  - {fileID: 577626867449756709}
+  - {fileID: 3968050670882718394}
+  - {fileID: 6589767494888568075}
+  - {fileID: 2638854802725216219}
+  - {fileID: 8139146436127240231}
+  - {fileID: 4759198330931870641}
+  - {fileID: 3314671118148293488}
+  - {fileID: 4563943033998186904}
+  - {fileID: 7085797829015174122}
+  - {fileID: 1629648693816311017}
 --- !u!114 &1092772685642644188
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3456,6 +4147,7 @@ GameObject:
   - component: {fileID: 8662763882410854825}
   - component: {fileID: 3361209712403414905}
   - component: {fileID: 8172293134326971723}
+  - component: {fileID: 8630676548682432472}
   m_Layer: 0
   m_Name: Wall_South_1_0_Plug
   m_TagString: Untagged
@@ -3556,6 +4248,31 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8630676548682432472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8653311689325183261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 3089544742675839895}
+  placements:
+  - key: Tiles/Dungeon_Wall_Var3
+    position: {x: 18, y: 0, z: 2.23}
+    yaw: -0
+    scale: {x: 1.5810001, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 8172293134326971723}
 --- !u!1 &8705421806180583963
 GameObject:
   m_ObjectHideFlags: 0
@@ -3584,8 +4301,8 @@ Transform:
   m_GameObject: {fileID: 8705421806180583963}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 3.3, z: 0.2}
-  m_LocalScale: {x: 2, y: 1.4000001, z: 0.4}
+  m_LocalPosition: {x: 6, y: 3.8, z: 0.2}
+  m_LocalScale: {x: 2, y: 2.4, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -3696,8 +4413,8 @@ Transform:
   m_GameObject: {fileID: 8737622577046574862}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14.5, y: 2, z: 11.8}
-  m_LocalScale: {x: 5, y: 4, z: 0.39999962}
+  m_LocalPosition: {x: 14.5, y: 2.5, z: 11.8}
+  m_LocalScale: {x: 5, y: 5, z: 0.39999962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -3813,13 +4530,13 @@ Transform:
   - {fileID: 4442949357007020144}
   - {fileID: 3815407650816596564}
   - {fileID: 5661831094228492018}
-  - {fileID: 9178653783597812891}
-  - {fileID: 6743957717099416837}
-  - {fileID: 1987447458703257793}
-  - {fileID: 8753122907513307760}
-  - {fileID: 6631798161751824458}
-  - {fileID: 8787339223026301366}
-  - {fileID: 8281353567160240471}
+  - {fileID: 9221828962954829439}
+  - {fileID: 7299190066187992348}
+  - {fileID: 6776269872157567555}
+  - {fileID: 9162907479763754665}
+  - {fileID: 707964620659636639}
+  - {fileID: 8955627771794990813}
+  - {fileID: 1052296131583474977}
   m_Father: {fileID: 3089544742675839895}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9129708779430899017
@@ -3850,8 +4567,8 @@ Transform:
   m_GameObject: {fileID: 9129708779430899017}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.8, y: 2, z: 9.5}
-  m_LocalScale: {x: 0.39999962, y: 4, z: 5}
+  m_LocalPosition: {x: 23.8, y: 2.5, z: 9.5}
+  m_LocalScale: {x: 0.39999962, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}
@@ -3962,8 +4679,8 @@ Transform:
   m_GameObject: {fileID: 9158964702856207698}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: 2, z: 9.5}
-  m_LocalScale: {x: 0.4, y: 4, z: 5}
+  m_LocalPosition: {x: 0.2, y: 2.5, z: 9.5}
+  m_LocalScale: {x: 0.4, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5615935711205503229}

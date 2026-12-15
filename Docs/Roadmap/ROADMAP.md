@@ -76,7 +76,7 @@ Goal: more ways to fight, gear worth investing in, a reason to finish an expedit
 3. The first boss (0.3.3): the Carrion Abbot at the end of every expedition and every fifth floor of endless descent. **Done** (`Tests/M3-03_Boss_Checklist.md`).
 4. Beasts (0.3.4): Tunnel Hounds and Bloated Crawlers, footstep hearing, a dominant faction per floor. **Done** (`Tests/M3-04_Beasts_Checklist.md`).
 5. Quests and reputation (0.3.5): a quest board, reputation with the merchant, blacksmith and armourer, and what it unlocks. **Done** (`Tests/M3-05_Quests_Checklist.md`).
-6. Feedback and build (0.3.6 onwards): first the groundwork (0.3.6): a playtest report form, a run log, an economy report and the reputation level 5 Legendary quests. **Done** (`Tests/M3-06_Groundwork_Checklist.md`). Then playtest reports, fixes, a balance pass and a new shareable build. 0.3.7: Tunnel Hounds toned down. **Built; awaiting playtest.**
+6. Feedback and build (0.3.6 onwards): first the groundwork (0.3.6): a playtest report form, a run log, an economy report and the reputation level 5 Legendary quests. **Done** (`Tests/M3-06_Groundwork_Checklist.md`). Then playtest reports, fixes, a balance pass and a new shareable build. 0.3.7: Tunnel Hounds toned down. **Built; awaiting playtest.** 0.3.8: first art pass, the Ultimate Low Poly Dungeon pack laid over the greybox. **Done** (`Tests/M3-07_Dressing_Checklist.md`). 0.3.9: weapon models, inventory icons and recorded sounds. **Done** (`Tests/M3-08_Kit_Checklist.md`).
 
 **Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
 

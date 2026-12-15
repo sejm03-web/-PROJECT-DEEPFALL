@@ -90,6 +90,7 @@ namespace Deepfall.EditorTools
         private static void BuildQuestBoard(Transform hub, HubController controller, LevelMaterials m)
         {
             GameObject board = Block("QuestBoard", hub, new Vector3(3.6f, 0f, -5.9f), new Vector3(5f, 1.8f, -5.6f), m.Wood);
+            DressBlock(board, "Furniture/Shelf", new Vector3(1.99f, 2.33f, 0.57f), 0f);
             var questBoard = board.AddComponent<QuestBoard>();
             Assign(questBoard, "hub", controller);
             Light light = CreatePointLight("QuestBoardLight", hub, new Vector3(4.3f, 2.4f, -4.8f), 4f, 1.4f);

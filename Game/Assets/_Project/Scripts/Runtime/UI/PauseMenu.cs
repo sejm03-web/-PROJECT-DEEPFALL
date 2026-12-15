@@ -85,6 +85,7 @@ namespace Deepfall.UI
             AudioListener.pause = true;
             input.Paused = true;
             input.MenuOpen = true;
+            GameAudio.Play2D(Sound.PauseOpen, 0.6f, ignorePause: true);
         }
 
         public void Resume()
@@ -96,6 +97,7 @@ namespace Deepfall.UI
             input.Paused = false;
             input.MenuOpen = false;
             GameSettings.Save();
+            GameAudio.Play2D(Sound.PauseClose, 0.6f, ignorePause: true);
         }
 
         private void OnGUI()

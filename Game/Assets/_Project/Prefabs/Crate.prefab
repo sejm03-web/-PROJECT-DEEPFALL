@@ -122,6 +122,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7065892072258386213}
   - component: {fileID: 4353219491608611380}
+  - component: {fileID: 6484071345144372968}
+  - component: {fileID: 4086490213075239960}
   m_Layer: 0
   m_Name: Crate
   m_TagString: Untagged
@@ -163,3 +165,45 @@ MonoBehaviour:
   width: 4
   height: 3
   requireDead: {fileID: 0}
+--- !u!114 &6484071345144372968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7637865813117818638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 0}
+  placements:
+  - key: Furniture/Barrel_Closed
+    position: {x: 0, y: 0, z: 0}
+    yaw: 0
+    scale: {x: 1.1235955, y: 0.85106385, z: 1.1235955}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 5850451866735781250}
+--- !u!114 &4086490213075239960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7637865813117818638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac707395ce2f72547b868a973052af95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.SearchedLook
+  searchedKey: 
+  tipOver: 1
+  lidName: 
+  lidAngle: 105
+  greybox: {fileID: 5850451866735781250}

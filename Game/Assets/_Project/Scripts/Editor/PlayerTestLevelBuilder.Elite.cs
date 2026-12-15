@@ -220,13 +220,24 @@ namespace Deepfall.EditorTools
             {
                 foreach (Vector2 p in new[] { new Vector2(7f, 7f), new Vector2(17f, 7f), new Vector2(7f, 15f), new Vector2(17f, 15f) })
                 {
-                    Block("Pillar", room, new Vector3(p.x - 0.7f, 0f, p.y - 0.7f), new Vector3(p.x + 0.7f, RoomHeight, p.y + 0.7f), m.Wall);
+                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.7f, 0f, p.y - 0.7f), new Vector3(p.x + 0.7f, RoomHeight, p.y + 0.7f), m.Wall));
                 }
 
                 // The throne stands in the middle of the room, facing south; the chest is behind it.
                 Block("Dais", room, new Vector3(9.5f, 0f, 9.5f), new Vector3(14.5f, 0.3f, 13.5f), m.Feature);
-                Block("Throne_Seat", room, new Vector3(11.2f, 0.3f, 12.2f), new Vector3(12.8f, 0.9f, 13.2f), m.Wall);
-                Block("Throne_Back", room, new Vector3(11.2f, 0.3f, 13.1f), new Vector3(12.8f, 2.8f, 13.4f), m.Wall);
+                GameObject seat = Block("Throne_Seat", room, new Vector3(11.2f, 0.3f, 12.2f), new Vector3(12.8f, 0.9f, 13.2f), m.Wall);
+                GameObject back = Block("Throne_Back", room, new Vector3(11.2f, 0.3f, 13.1f), new Vector3(12.8f, 2.8f, 13.4f), m.Wall);
+
+                // The pack's throne faces +z; this one faces south, stretched to the Warden's size.
+                Piece(DressingFor(room), "Furniture/Throne", new Vector3(12f, 0.3f, 12.8f), 180f, new Vector3(1.6f / 0.72f, 2.5f / 1.66f, 1.2f / 0.82f));
+                DressingFor(room).Hide(seat.GetComponent<Renderer>());
+                DressingFor(room).Hide(back.GetComponent<Renderer>());
+                Prop(room, "Furniture/Carpet_Red", new Vector3(12f, 0.31f, 10.6f), 0f);
+                Prop(room, "Furniture/Banner", new Vector3(10.58f, 4.6f, 2f * Cell - WallThickness), 180f);
+                Prop(room, "Furniture/Banner", new Vector3(22.58f, 4.6f, 2f * Cell - WallThickness), 180f);
+                Prop(room, "Furniture/WeaponRack_Big", new Vector3(1.1f, 0f, 12f), 90f, solid: true);
+                Prop(room, "Furniture/WeaponRack_Big", new Vector3(22.9f, 0f, 12f), -90f, solid: true);
+                Prop(room, "Lamps/Chandelier", new Vector3(12f, RoomHeight, 6f), 0f);
                 Light glow = CreatePointLight("ThroneGlow", room, new Vector3(12f, 3f, 11f), 10f, 2f);
                 glow.color = new Color(0.6f, 0.75f, 1f);
 

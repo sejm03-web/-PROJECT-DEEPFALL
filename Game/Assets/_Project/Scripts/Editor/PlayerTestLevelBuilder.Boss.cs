@@ -234,7 +234,7 @@ namespace Deepfall.EditorTools
             {
                 foreach (Vector2 p in new[] { new Vector2(6f, 11f), new Vector2(18f, 11f), new Vector2(6f, 25f), new Vector2(18f, 25f) })
                 {
-                    Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall);
+                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall));
                 }
 
                 // The boss first: the dungeon takes the first enemy spot for him and the rest as coffins.
@@ -254,15 +254,22 @@ namespace Deepfall.EditorTools
                 // The great bell, over the middle of the nave and out of reach of a swung weapon.
                 Transform pivot = Group("GreatBell", room);
                 pivot.localPosition = new Vector3(12f, RoomHeight - 0.05f, 17f);
-                Box("Rope", pivot, new Vector3(0f, -0.2f, 0f), new Vector3(0.08f, 0.4f, 0.08f), Quaternion.identity, m.Wood);
-                Box("Bell", pivot, new Vector3(0f, -0.85f, 0f), new Vector3(1.5f, 0.9f, 1.5f), Quaternion.identity, m.Rust);
-                Box("Lip", pivot, new Vector3(0f, -1.25f, 0f), new Vector3(1.8f, 0.12f, 1.8f), Quaternion.identity, m.Rust);
+
+                // The bell hangs at the height it always has (its lip about 2.6 m up); a longer rope reaches the taller ceiling.
+                Box("Rope", pivot, new Vector3(0f, -0.7f, 0f), new Vector3(0.08f, 1.4f, 0.08f), Quaternion.identity, m.Wood);
+                Box("Bell", pivot, new Vector3(0f, -1.85f, 0f), new Vector3(1.5f, 0.9f, 1.5f), Quaternion.identity, m.Rust);
+                Box("Lip", pivot, new Vector3(0f, -2.25f, 0f), new Vector3(1.8f, 0.12f, 1.8f), Quaternion.identity, m.Rust);
                 var bell = pivot.gameObject.AddComponent<GreatBell>();
                 Assign(bell, "swing", pivot);
                 Light bellGlow = CreatePointLight("BellGlow", room, new Vector3(12f, 2f, 17f), 8f, 1.5f);
                 bellGlow.color = new Color(1f, 0.75f, 0.45f);
 
-                Block("Altar", room, new Vector3(9f, 0f, 29f), new Vector3(15f, 1.1f, 30.5f), m.Feature);
+                DressBlock(Block("Altar", room, new Vector3(9f, 0f, 29f), new Vector3(15f, 1.1f, 30.5f), m.Feature), "Furniture/Table_Big", new Vector3(3.99f, 0.83f, 1.99f), 0f);
+                Prop(room, "Lamps/Candlestick_Triple", new Vector3(10.2f, 1.1f, 29.75f), 0f, lit: true);
+                Prop(room, "Lamps/Candlestick_Triple", new Vector3(13.8f, 1.1f, 29.75f), 0f, lit: true);
+                Prop(room, "Clutter/Skull", new Vector3(12f, 1.1f, 29.9f), 180f);
+                Prop(room, "Lamps/Chandelier", new Vector3(12f, RoomHeight, 9f), 0f);
+                Prop(room, "Lamps/Chandelier", new Vector3(12f, RoomHeight, 25f), 0f);
                 Light altarGlow = CreatePointLight("AltarGlow", room, new Vector3(12f, 2.5f, 29f), 10f, 2f);
                 altarGlow.color = new Color(1f, 0.35f, 0.25f);
 

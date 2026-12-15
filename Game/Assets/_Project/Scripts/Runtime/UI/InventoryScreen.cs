@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Text;
+using Deepfall.Audio;
 using Deepfall.Items;
 using Deepfall.Player;
+using Deepfall.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -21,6 +23,8 @@ namespace Deepfall.UI
         private const float SlotSize = 100f;
         private const float PanelTop = 250f;
         private const float ContainerLeft = 320f;
+        /// <summary>The most the screen is enlarged by to fill the monitor.</summary>
+        private const float MaxScale = 1.35f;
 
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerInputHandler input;
@@ -29,6 +33,25 @@ namespace Deepfall.UI
         private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
         private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
         private static readonly Color InvalidColour = new Color(0.9f, 0.2f, 0.2f, 0.5f);
+        private static readonly Color IconBackColour = new Color(0.07f, 0.06f, 0.05f, 0.95f);
+
+        /// <summary>The item's icon from an art pack, or null to show its colour.</summary>
+        private static Sprite IconFor(ItemDefinition definition)
+        {
+            DressingCatalogue catalogue = DressingCatalogue.Active;
+            return catalogue != null && definition != null ? catalogue.FindSprite(definition.iconKey) : null;
+        }
+
+        /// <summary>Adds an icon picture filling a rect, keeping its shape.</summary>
+        private static void AddIcon(RectTransform parent, Sprite icon, float margin)
+        {
+            RectTransform rect = NewRect("Icon", parent);
+            Stretch(rect, margin);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = icon;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
 
         private RectTransform _root;
         private GridView _backpackView;
@@ -43,6 +66,7 @@ namespace Deepfall.UI
         private Text _tooltip;
         private Text _pouchTitle;
         private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
+        private Text _hint;
 
         private Drag _drag;
         private RectTransform _ghost;
@@ -126,6 +150,7 @@ namespace Deepfall.UI
             _root.gameObject.SetActive(true);
             input.MenuOpen = true;
             ShowContainer(inventory.OpenContainerTarget);
+            FitToScreen();
             _backpackView.MarkDirty();
             Refresh();
         }
@@ -184,6 +209,8 @@ namespace Deepfall.UI
                 InventoryGrid grid = container.Contents;
                 Place(_actionButton, new Vector2(ContainerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
             }
+
+            FitToScreen();
         }
 
         private void OnEquipmentChanged(EquipSlot slot)
@@ -278,6 +305,7 @@ namespace Deepfall.UI
                 {
                     _drag = new Drag { Stack = stack, SourceSlot = pair.Key };
                     inventory.Equipment.Unequip(pair.Key);
+                    GameAudio.Play2D(Sound.Unequip, 0.7f);
                     ShowGhost(true);
                     return;
                 }
@@ -345,6 +373,7 @@ namespace Deepfall.UI
                 }
 
                 ItemStack previous = inventory.Equipment.Equip(drag.Stack, pair.Key);
+                GameAudio.Play2D(Sound.Equip, 0.7f);
                 if (previous != null)
                 {
                     InventoryGrid back = drag.SourceGrid ?? inventory.Backpack;
@@ -470,6 +499,11 @@ namespace Deepfall.UI
             {
                 if (pair.Value.Contains(pointer))
                 {
+                    if (inventory.Equipment.Get(pair.Key) != null)
+                    {
+                        GameAudio.Play2D(Sound.Unequip, 0.7f);
+                    }
+
                     inventory.UnequipToBackpack(pair.Key);
                     return;
                 }
@@ -559,7 +593,10 @@ namespace Deepfall.UI
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer, null, out Vector2 local);
             _ghost.anchoredPosition = local - new Vector2((_drag.GrabX + 0.5f) * Cell, -(_drag.GrabY + 0.5f) * Cell);
 
-            Color colour = definition.colour;
+            Sprite icon = IconFor(definition);
+            _ghostImage.sprite = icon;
+            _ghostImage.preserveAspect = icon != null;
+            Color colour = icon != null ? Color.white : definition.colour;
             foreach (GridView view in GridViews())
             {
                 if (view.TryGetCell(pointer, out int x, out int y))
@@ -751,6 +788,7 @@ namespace Deepfall.UI
             Place(_tooltip.rectTransform, new Vector2(0f, 440f), new Vector2(1300f, 90f));
 
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
+            _hint = hint;
             hint.color = new Color(0.7f, 0.66f, 0.58f);
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
@@ -776,6 +814,67 @@ namespace Deepfall.UI
             Place(_pouchTitle.rectTransform, new Vector2(0f, pouchTop + 50f), new Vector2(480f, 34f));
             float pouchBottom = pouchTop - inventory.Pouch.Height * Cell;
             Place(_valueText.rectTransform, new Vector2(0f, pouchBottom - 25f), new Vector2(1000f, 30f));
+            FitToScreen();
+        }
+
+        /// <summary>
+        /// Enlarges the whole screen as far as it fits (up to <see cref="MaxScale"/>), leaving room for the item
+        /// details along the top and the hints along the bottom, so it fills the monitor whatever is open.
+        /// </summary>
+        private void FitToScreen()
+        {
+            Rect screen = ((RectTransform)_root.parent).rect;
+            if (screen.width <= 0f || screen.height <= 0f)
+            {
+                return;
+            }
+
+            var min = new Vector2(float.MaxValue, float.MaxValue);
+            var max = new Vector2(float.MinValue, float.MinValue);
+            void Include(RectTransform r, float above)
+            {
+                if (r == null || !r.gameObject.activeSelf)
+                {
+                    return;
+                }
+
+                var corners = new Vector3[4];
+                r.GetLocalCorners(corners);
+                foreach (Vector3 corner in corners)
+                {
+                    Vector2 p = (Vector2)r.localPosition + (Vector2)corner;
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p + Vector2.up * above);
+                }
+            }
+
+            // Grids carry a title above them.
+            Include(_backpackView.Panel, 50f);
+            Include(_pouchView.Panel, 50f);
+            Include(_containerView.Panel, 50f);
+            Include(_actionButton, 0f);
+            Include(_valueText.rectTransform, 0f);
+            foreach (SlotView slot in _slots.Values)
+            {
+                Include(slot.Panel, 50f);
+            }
+
+            const float top = 110f;    // item details
+            const float bottom = 70f;  // hints
+            const float side = 30f;
+            float halfWidth = screen.width * 0.5f;
+            float halfHeight = screen.height * 0.5f;
+            float scale = MaxScale;
+            if (max.y > 0f) scale = Mathf.Min(scale, (halfHeight - top) / max.y);
+            if (min.y < 0f) scale = Mathf.Min(scale, (halfHeight - bottom) / -min.y);
+            if (max.x > 0f) scale = Mathf.Min(scale, (halfWidth - side) / max.x);
+            if (min.x < 0f) scale = Mathf.Min(scale, (halfWidth - side) / -min.x);
+            scale = Mathf.Max(1f, scale);
+
+            _root.localScale = new Vector3(scale, scale, 1f);
+            // The details and hints stay at the screen's edges.
+            Place(_tooltip.rectTransform, new Vector2(0f, (halfHeight - 55f) / scale), new Vector2(1300f, 90f));
+            Place(_hint.rectTransform, new Vector2(0f, -(halfHeight - 32f) / scale), new Vector2(1300f, 50f));
         }
 
         private Text Title(RectTransform parent, string text, Vector2 position)
@@ -953,10 +1052,16 @@ namespace Deepfall.UI
                     RectTransform rect = NewRect("Item", Panel);
                     Box(rect, item.X * Cell + 2f, item.Y * Cell + 2f, item.Width * Cell - 4f, item.Height * Cell - 4f);
                     var image = rect.gameObject.AddComponent<Image>();
-                    Color colour = item.Stack.Definition.colour;
-                    colour.a = 0.9f;
+                    Sprite icon = IconFor(item.Stack.Definition);
+                    Color colour = icon != null ? IconBackColour : item.Stack.Definition.colour;
+                    colour.a = icon != null ? IconBackColour.a : 0.9f;
                     image.color = colour;
                     image.raycastTarget = false;
+                    if (icon != null)
+                    {
+                        AddIcon(rect, icon, 3f);
+                    }
+
                     Outline border = rect.gameObject.AddComponent<Outline>();
                     border.effectColor = Rarity.Colour(item.Stack.Definition.rarity);
                     border.effectDistance = new Vector2(2f, -2f);
@@ -965,8 +1070,8 @@ namespace Deepfall.UI
                     Stretch(labelRect, 4f);
                     var label = labelRect.gameObject.AddComponent<Text>();
                     label.font = font;
-                    label.fontSize = 14;
-                    label.alignment = TextAnchor.UpperLeft;
+                    label.fontSize = icon != null ? 12 : 14;
+                    label.alignment = icon != null ? TextAnchor.LowerLeft : TextAnchor.UpperLeft;
                     label.color = Color.white;
                     label.supportRichText = true;
                     label.raycastTarget = false;
@@ -991,6 +1096,7 @@ namespace Deepfall.UI
         private sealed class SlotView
         {
             private readonly Image _fill;
+            private readonly Image _icon;
             private readonly Text _label;
             private readonly string _slotName;
             private ItemStack _shown;
@@ -1011,6 +1117,13 @@ namespace Deepfall.UI
                 Stretch(fill, 4f);
                 _fill = fill.gameObject.AddComponent<Image>();
                 _fill.raycastTarget = false;
+
+                RectTransform iconRect = NewRect("Icon", Panel);
+                Stretch(iconRect, 6f);
+                _icon = iconRect.gameObject.AddComponent<Image>();
+                _icon.preserveAspect = true;
+                _icon.raycastTarget = false;
+                _icon.enabled = false;
 
                 RectTransform label = NewRect("Label", Panel);
                 Stretch(label, 6f);
@@ -1038,9 +1151,12 @@ namespace Deepfall.UI
 
                 Dirty = false;
                 _shown = stack;
-                Color colour = stack != null ? stack.Definition.colour : new Color(0f, 0f, 0f, 0f);
-                colour.a = stack != null ? 0.9f : 0f;
+                Sprite icon = stack != null ? IconFor(stack.Definition) : null;
+                Color colour = stack != null ? (icon != null ? IconBackColour : stack.Definition.colour) : new Color(0f, 0f, 0f, 0f);
+                colour.a = stack != null ? (icon != null ? IconBackColour.a : 0.9f) : 0f;
                 _fill.color = colour;
+                _icon.sprite = icon;
+                _icon.enabled = icon != null;
                 _label.text = stack != null
                     ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n{stack}"
                     : $"<color=#8a8270>{_slotName}</color>";
