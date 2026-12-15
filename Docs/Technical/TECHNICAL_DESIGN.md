@@ -25,7 +25,7 @@ Each system should be designed to be independently testable and reusable between
 
 ## Future compatibility
 
-- Cooperative multiplayer is a stretch goal. Early systems should avoid choices that make it unnecessarily hard later, without adding multiplayer complexity now (GDD section 17).
+- Cooperative multiplayer is a stretch goal. Early systems should avoid choices that make it unnecessarily hard later, without adding multiplayer complexity now (GDD section 21).
 
 ## Open questions
 

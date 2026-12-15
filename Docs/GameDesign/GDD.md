@@ -1,378 +1,215 @@
 # PROJECT: DEEPFALL
-## Game Design Document – Version 1.0
+## Game Design Document — Version 1.1
+**Date:** 15 December 2026
 
-**Genre:** First-person dark fantasy dungeon survival roguelite  
+**Genre:** First-person dark-fantasy dungeon survival roguelite  
 **Perspective:** First-person  
 **Platform:** PC (Windows initially)  
-**Visual style:** Stylised dark fantasy  
+**Engine:** Unity 6.7 LTS, URP, C#  
+**Visual direction:** Stylised, grounded dark fantasy  
 **Combat:** Responsive controls with weighty, deliberate weapon handling  
-**Game modes:** Finite expeditions and endless survival  
-**Multiplayer:** Single-player initially, cooperative multiplayer planned for a future release
+**Modes:** Finite expeditions and endless descent  
+**Multiplayer:** Single-player initially; co-op is a long-term stretch goal
 
----
+## Document status key
+
+- **Implemented:** Present in the project according to repository documentation and milestone records.
+- **Implemented — needs playtesting:** Built, but feel, balance or reliability needs external validation.
+- **Designed — not implemented:** Agreed or documented direction, not a current feature.
+- **Exploratory:** A concept worth investigating; not a commitment or scheduled task.
+
+This is a design baseline, not a claim that every described feature is finished or balanced. The repository roadmap and test reports remain the source of truth for delivery status.
 
 ## 1. Game vision
 
-PROJECT: DEEPFALL is a first-person dark-fantasy dungeon survival game inspired by the technology and aesthetics of the flintlock era.
+PROJECT: DEEPFALL is a first-person dark-fantasy dungeon survival roguelite set in a fallen flintlock-era world. The remnants of civilisation survive in a handful of isolated settlements while vast, dangerous places lie buried beneath the surface.
 
-Players begin with virtually nothing and must fight, scavenge, explore and survive increasingly dangerous procedurally generated dungeons.
+The player descends to recover wealth, equipment and lost knowledge. Every expedition is a calculation of risk: explore further for greater rewards, or extract while carrying what has already been found.
 
-Weapons, armour, consumables and valuables are discovered throughout expeditions. Players must decide what to carry, what to equip, what to sell and when to risk venturing further.
+The game combines deliberate melee combat, slow and powerful firearms, scavenging, procedural dungeon exploration, persistent character development and a gradual unravelling of the world's history.
 
-An expedition can end through death or successful extraction. Recovered equipment and valuables contribute towards permanent progression, allowing players to improve their character, expand their capabilities and unlock better equipment.
+Three complementary player ambitions:
+1. **Treasure hunter:** recover wealth, rare equipment and valuable artefacts.
+2. **Explorer:** discover what lies beneath the known world and uncover its history.
+3. **Survivor becoming a legend:** develop a distinctive fighting style, build an arsenal and earn a reputation.
 
-The ultimate objective is to see how far the player can descend, how much treasure they can recover and how powerful they can become.
+**Design principle:** Every descent has a purpose. Every discovery has value. Every return makes you stronger.
 
 ## 2. Core design pillars
 
-1. **Start with nothing:** Basic survival and scavenging should be meaningful.
-2. **Reward exploration:** Every room should offer potential opportunities, dangers or discoveries.
-3. **Meaningful risk:** Better rewards should require players to accept greater danger.
-4. **Interesting combat:** Different weapons and enemy types should encourage different approaches.
-5. **Replayability:** Procedural generation should make every expedition feel different.
-6. **Permanent progression:** Every successful expedition should have the potential to improve future attempts.
-7. **Player choice:** Different builds, equipment and decisions should support different playstyles.
-8. **Expandable world:** Systems should allow quests, traders, bosses and cooperative play to be introduced progressively.
+1. **Risk and reward:** continually choose between securing gains and risking them for more.
+2. **Deliberate combat:** attacks, blocks, reloads and movement have readable timing and consequences.
+3. **Rewarding exploration:** rooms contain opportunities, threats, clues or discoveries.
+4. **Meaningful equipment:** weapons and armour change decisions and playstyle.
+5. **A world worth uncovering:** mystery is revealed through places, objects, people and major revelations.
+6. **Persistent progress:** successful expeditions improve future opportunities without removing danger.
+7. **Replayability with authored identity:** procedural layouts use designed rooms and encounters.
+8. **Manageable development:** build small, testable systems and avoid premature complexity.
 
-## 3. Game setting and atmosphere
+## 3. World premise and atmosphere
 
-The game takes place in a dark-fantasy world inspired by an alternative flintlock-era civilisation.
+The setting is an alternative flintlock-era civilisation that has contracted under pressure from disasters, conflict and dangers emerging from below. The surface is not a sprawling kingdom. It is a small number of isolated settlements, fortified outposts and trading communities struggling to survive.
 
-The world contains abandoned underground settlements, forgotten fortresses, ancient ruins, corrupted temples and other dangerous locations.
+The underground is older and larger than the surviving civilisation understands. It contains abandoned settlements, crypts, fortifications, flooded districts, natural caverns, sanctums and places whose purpose is unclear.
 
-The visual direction should be stylised dark fantasy rather than photorealism.
+The world should feel grounded: stone, timber, iron, leather, weathered cloth, practical tools and weapons. The supernatural should feel unsettling and consequential rather than commonplace decoration.
 
-Environments should be atmospheric, detailed and recognisable, with strong silhouettes, distinctive architecture, dramatic lighting and memorable enemy designs.
+**Phase 2 direction — designed, not all implemented:** a small surface world; mystery through subtle environmental clues and major revelations; friendly, neutral and hostile explorers; grounded, grim and atmospheric dark fantasy.
 
-The setting should support both traditional fantasy creatures and human enemies using period-inspired technology.
+## 4. Player identity and starting conditions
 
-## 4. Player starting conditions
+The player begins poorly equipped and dependent on scavenging. The intended opening condition is basic clothing, no meaningful weapon, no armour and no consumables, subject to the opening tutorial and current build.
 
-The player begins with:
-
-- Basic clothing.
-- No weapons.
-- No armour.
-- No consumables.
-- A basic inventory.
-- A limited amount of health and stamina.
-
-The initial experience should involve finding basic equipment through exploration.
-
-The first weapon might be a discarded knife, an improvised club or a weapon recovered from an enemy.
-
-Starting equipment may eventually be unlocked through permanent progression, but should not remove the importance of scavenging.
+The player is not a chosen hero at the outset. Their standing comes from survival, recovered wealth, discoveries and achievements. Identity develops through equipment choices, permanent upgrades, trader relationships, trophies and records.
 
 ## 5. Core gameplay loop
 
-1. Return to the hub.
-2. Manage inventory and equipment.
-3. Sell recovered valuables.
-4. Complete quests and trader requests.
-5. Purchase equipment and permanent upgrades.
-6. Select an expedition.
-7. Enter the procedurally generated dungeon.
-8. Explore, fight and collect equipment.
-9. Improve the character through temporary discoveries.
-10. Decide whether to extract or continue.
-11. Escape successfully or die.
-12. Apply permanent progression.
-13. Begin another expedition.
+### Immediate loop — expedition
+1. Prepare in the hub.
+2. Choose a descent and enter the dungeon.
+3. Explore, listen, observe and navigate threats.
+4. Fight, avoid or manipulate encounters.
+5. Search containers and recover equipment, materials, valuables and clues.
+6. Decide whether to extract or descend further.
+7. Survive and extract, or die and lose most carried possessions.
 
-## 6. Combat system
+### Medium loop — adventurer
+Return to the hub; sort, store and sell recovered items; repair and reinforce equipment; purchase supplies and upgrades; complete quests and improve trader reputation; prepare for the next expedition.
 
-Combat should combine responsive controls with meaningful weapon weight and timing.
+### Long loop — legend
+Reach new depths and regions; defeat notable enemies and bosses; recover unique artefacts and named equipment; discover the underground's history; build a collection of trophies and expedition records; unlock greater challenges.
 
-### Melee weapons
+## 6. Combat
 
-- Fists.
-- Knives and daggers.
-- Shortswords.
-- Longswords.
-- Cutlasses.
-- Axes.
-- Warhammers.
-- Two-handed weapons.
+Combat should be responsive to input but retain commitment, weight and readable timing. The player should understand why an attack connected, why a block failed and when an enemy is vulnerable.
 
-Potential mechanics:
+### 6.1 Melee
+**Implemented:** fists, club, dagger, cutlass and war hammer; light and heavy attacks; blocking and perfect blocks; poise and stagger; dodge; weapon traits; enemy bleeding rules.
 
-- Light attacks.
-- Heavy attacks.
-- Blocking.
-- Parrying.
-- Dodging.
-- Stamina management.
-- Weapon-specific attack patterns.
+Weapons should have distinct reach, speed, stamina cost, impact and tactical purpose.
 
-### Firearms
+### 6.2 Firearms
+**Implemented:** flintlock pistol, musket and double-barrel pistol, with deliberate staged reloads and ammunition requirements.
 
-Firearms should reflect the flintlock-era setting.
+Firearms are powerful but impose costs: reload time, noise, ammunition and vulnerability while reloading. Reload stages may be interrupted. A blunderbuss or flintlock rifle are future possibilities, not immediate commitments.
 
-Initial possibilities:
+### 6.3 Throwables and hazards
+**Implemented:** firebombs, fire patches and poison clouds produced by Bloated Crawlers. Other throwables remain future possibilities and should have distinct tactical roles.
 
-- Flintlock pistol.
-- Musket.
-- Blunderbuss.
-- Flintlock rifle.
-- Double-barrel pistol.
+### 6.4 Armour and condition
+**Implemented:** armour slots, light/medium/heavy protection, weight penalties, accessories, item condition, repairs and reinforcement.
 
-Firearms should deliver significant damage but have meaningful reload times and ammunition requirements.
+Armour should trade protection against mobility, stamina recovery and noise. Condition should create maintenance decisions without tedious management.
 
-Reloading should be a deliberate process rather than an instantaneous animation.
+## 7. Enemies and inhabitants
 
-### Throwables
+**Implemented roster:** Hollow, Brigand, Grave Warden, Carrion Abbot, Tunnel Hound and Bloated Crawler.
 
-- Firebombs.
-- Fragmentation grenades.
-- Smoke bombs.
-- Poison flasks.
-- Explosive devices.
-- Special magical or alchemical explosives.
+Enemies should differ through behaviour, senses, attack patterns, group composition and environmental interaction. Difficulty should not rely solely on inflated health.
 
-### Armour
+**Implemented faction direction:** undead, human Brigands and beasts. Beasts respond to footsteps; other factions respond to different cues. Floors can have a dominant faction.
 
-Equipment slots:
+Future factions, creatures, elites and bosses should support distinct encounter decisions, not merely increase the catalogue.
 
-- Head.
-- Chest.
-- Hands.
-- Legs.
-- Boots.
-- Accessories.
+## 8. Dungeon generation and exploration
 
-Armour should provide different combinations of protection, mobility and special effects.
+**Implemented:** seeded modular room generation, guaranteed routes, branches and loops, traps, ambushes, secret rooms, elite chambers, boss chambers, exits and stairs.
 
-## 7. Enemy design
+Rooms are authored building blocks assembled by rules. Generation must preserve navigation, readable connections and a reliable route through the floor. Optional branches can offer better loot, lore, shortcuts, unusual encounters or risks.
 
-Enemy categories:
+## 9. Descent modes and expedition structure
 
-- Undead.
-- Human hostile factions.
-- Beasts.
-- Supernatural creatures.
-- Elite enemies.
-- Bosses.
+**Implemented:** Shallow and Deep finite expeditions, plus Endless descent. Deeper floors increase danger and rewards. The Carrion Abbot appears at expedition endpoints and recurring depths in Endless.
 
-Enemies should have different behaviours, strengths and weaknesses.
+Finite expeditions provide a defined challenge and endpoint. Endless descent tests how far the player can survive and when to stop.
 
-Difficulty should increase through enemy combinations, behaviour, abilities and encounter design, not simply inflated health.
+## 10. Death, extraction and item preservation
 
-## 8. Procedural dungeon generation
+Extraction banks carried loot. Death causes the loss of most carried possessions, while a limited protected portion and permanent progression prevent every failure from erasing all progress.
 
-Use a modular room-generation system.
-
-Rooms should be designed individually and assembled according to procedural rules.
-
-Initial room categories:
-
-- Starting chambers.
-- Standard combat rooms.
-- Treasure rooms.
-- Trap rooms.
-- Ambush rooms.
-- Secret rooms.
-- Elite encounters.
-- Boss chambers.
-- Exit chambers.
-
-Generation must guarantee valid routes, sensible connections and playable layouts.
-
-The system should support multiple dungeon themes using shared underlying generation logic.
-
-## 9. Game modes
-
-### Expedition mode
-
-A finite expedition consisting of a defined number of dungeon levels.
-
-Players work towards a final boss or major objective and have opportunities to extract before reaching the end.
-
-### Endless survival mode
-
-Players continue descending through increasingly dangerous levels.
-
-There is no conventional final level. The objective is to survive as long as possible, collect valuable loot and eventually decide whether to extract.
-
-Both modes should reuse the same underlying combat, loot, enemy and procedural generation systems.
-
-## 10. Death and item preservation
-
-Death should be punishing without necessarily making every expedition completely unrewarding.
-
-The player should lose most equipment carried during an expedition, but selected items or specially protected inventory contents can survive.
-
-Potential preservation systems:
-
-- Secure storage in the hub.
-- Limited protected inventory slots.
-- Special recovery tokens or equipment.
-- Quest rewards that permanently unlock storage capacity.
-
-The exact balance between protected items and lost equipment should be established through playtesting.
-
-The central principle is that successful extraction and sensible preparation should matter.
+The balance of protected storage, pouch capacity and recovery mechanics should be evaluated through playtesting. Death should not become a convenient shortcut.
 
 ## 11. Loot and inventory
 
-Loot categories:
+**Implemented:** grid inventory, equipment slots, item rarity, materials, valuables, quest items, containers and loot tables.
 
-- Weapons.
-- Armour.
-- Consumables.
-- Crafting materials.
-- Valuables.
-- Quest items.
-- Rare artefacts.
+Items can have immediate usefulness, sale value, crafting or repair use, quest requirements, collection value or story significance. Inventory space should force choices without constant rearrangement.
 
-Use a grid-based inventory where items occupy different amounts of space.
+## 12. Permanent progression and equipment development
 
-Inventory management should create decisions about carrying capacity, item value and equipment usefulness.
+**Implemented:** currency-based permanent upgrades, trainer, equipment repairs and reinforcement, trader reputation unlocks.
 
-Item rarity should provide meaningful differences rather than simply increasing numerical statistics.
+**Designed for later consideration:** skill branches such as combat, firearms, survival, scavenging and crafting. These should support distinct builds rather than mandatory passive bonuses.
 
-## 12. Permanent progression
+## 13. Hub, settlement and economy
 
-The player should have permanent progression across expeditions.
+**Implemented:** walkable hub with stash, merchant, blacksmith, armourer, trainer, quest board and expedition gates.
 
-Potential skill branches:
-
-- Combat.
-- Firearms.
-- Survival.
-- Scavenging.
-- Crafting.
-
-Examples of upgrades:
-
-- Maximum health.
-- Stamina.
-- Reload speed.
-- Weapon handling.
-- Inventory capacity.
-- Healing efficiency.
-- Loot discovery.
-
-Permanent progression should improve the player's capabilities without removing the challenge of early encounters.
-
-## 13. Hub and economy
-
-The hub acts as the player's safe location between expeditions.
-
-Potential facilities:
-
-- Blacksmith.
-- Armourer.
-- General merchant.
-- Storage.
-- Training area.
-- Quest board.
-- Expedition selection.
-
-Currency is earned primarily through selling recovered valuables and completing objectives.
-
-The economy should give items meaningful value outside their combat usefulness.
+**Phase 2 direction:** a few isolated settlements struggle to survive. The main hub should feel like a community, with practical work, limited supplies, signs of hardship and small moments of human warmth. This is not a commitment to a settlement-management simulation.
 
 ## 14. Quests and trader reputation
 
-Planned future progression system.
+**Implemented:** Deliver, Recover, Hunt, Delve and Retrieve quest types; separate merchant, blacksmith and armourer reputation tracks; level-based unlocks.
 
-Players can accept requests from traders and other hub characters.
+Quests should give expeditions a purpose beyond generic wealth. Future narrative quests may reveal history, introduce characters and connect discoveries. Avoid a large branching quest system before the basic loop is well tested.
 
-Examples:
+## 15. Secure storage, trophies and collections
 
-- Recover a particular ancient relic.
-- Obtain a quantity of iron or gunpowder.
-- Defeat a particular enemy type.
-- Recover a weapon from a specific dungeon.
-- Deliver rare crafting materials.
+**Implemented:** hub stash and protected pouch.
 
-Completing requests improves relationships with individual traders.
+**Exploratory idea:** a trophy display for boss trophies, rare weapons, artefacts and notable discoveries. Prefer a few meaningful display points over a large decorating system.
 
-Higher reputation can unlock:
+## 16. Bosses and notable encounters
 
-- Better equipment.
-- Special weapons.
-- Reduced purchase prices.
-- Improved selling prices.
-- Rare crafting materials.
-- Exclusive quests.
-- Specialist equipment upgrades.
+**Implemented:** Carrion Abbot as the first major boss, with a dedicated chamber, phases, summons, bell mechanic and rewards.
 
-Inventory expansion should also be tied to progression and specific quests, giving players a reason to explore and recover particular items.
+Future bosses should have a clear identity, readable mechanics, distinctive environment and meaningful reward.
 
-## 15. Secure storage
+## 17. Narrative, mystery and discovery
 
-A limited-access protected storage system should eventually be available.
+**Phase 2 direction — designed, not implemented as a complete narrative:** the underground is more than abandoned dungeons. Its regions, architecture, relics and inhabitants are connected by a history predating the surviving settlements.
 
-The player can store selected equipment, rare materials and valuables in a secure location at the hub.
+Use two complementary layers:
+- **Environmental mystery:** journals, expedition remnants, murals, architecture, damaged machinery, ritual spaces and unusual objects.
+- **Major revelations:** deliberate story milestones that recontextualise discoveries or create a reason to descend further.
 
-Items stored there survive death.
+Do not explain every mystery. Avoid relying entirely on long written notes; let spaces and objects carry meaning.
 
-Storage capacity should be limited initially and expanded through progression, quests or purchases.
+## 18. Other explorers and underground inhabitants
 
-This should create meaningful choices about which valuable items deserve protection.
+**Exploratory idea:** friendly explorers may trade, help or share information; neutral explorers may avoid conflict or guard camps; hostile explorers may ambush or defend resources.
 
-## 16. Boss encounters
+Encounters should be uncommon and memorable. Start with simple authored patterns and reusable behaviours, not a complex simulated society. Abandoned camps, supplies, notes and bodies can imply other explorers without living NPCs.
 
-Bosses should introduce distinctive mechanics, attack patterns and combat challenges.
+## 19. Legendary progression and player records
 
-They may appear:
+**Exploratory ideas:** named equipment with provenance; a bestiary or expedition journal; lore entries and hints; hub displays; expedition records. These should reinforce wealth, discovery and becoming a legend, not create a distracting checklist.
 
-- At the end of finite expeditions.
-- At specific depths.
-- In optional treasure chambers.
-- As random high-difficulty encounters.
+## 20. Audio and sensory direction
 
-Bosses should provide valuable rewards, rare materials and progression opportunities.
+Footsteps, distant movement, water, wind, creaking structures, weapon handling and silence should build tension and communicate information fairly. Quiet spaces provide contrast.
 
-## 17. Future cooperative multiplayer
+Visual direction favours strong silhouettes, readable materials, restrained lighting and memorable compositions. The result should be stylised and atmospheric, not photorealistic. Boltgun is a reference for visual confidence, while DEEPFALL retains its own grounded flintlock-era identity.
 
-Planned stretch goal.
+## 21. Future cooperative multiplayer
 
-Potentially support two to four players.
+Co-op for two to four players remains a **long-term stretch goal**, not a current production requirement. The initial game is single-player. Avoid networking complexity before there is a concrete multiplayer plan.
 
-Features may include:
+## 22. Development status and immediate priorities
 
-- Shared procedural dungeons.
-- Cooperative combat.
-- Individual inventories.
-- Shared encounters.
-- Reviving teammates.
-- Cooperative boss battles.
-- Party-size difficulty scaling.
+The repository roadmap records Milestones 1 and 2 complete; Milestone 3 stages 0.3.1–0.3.5 complete. Stage 0.3.6 — feedback, fixes, balance and a new shareable build — remains outstanding.
 
-The initial game should be designed with future multiplayer compatibility in mind, without allowing it to complicate early development unnecessarily.
+Immediate priority:
+1. Complete 0.3.6.
+2. Gather feedback on combat, difficulty, loot, economy, clarity and expedition pacing.
+3. Fix high-impact issues and balance.
+4. Reassess the roadmap using playtest evidence.
+5. Select a small Phase 2 feature slice.
 
-## 18. Initial development scope
+Phase 2 ideas should not displace playtesting. A lightweight journal or a few authored environmental story moments may be good early candidates. The five-region concept is a framework, not a commitment to build five regions immediately.
 
-The first playable prototype should contain:
+## 23. Development philosophy
 
-- First-person movement.
-- Basic interaction.
-- Fist combat.
-- One melee weapon.
-- One flintlock firearm.
-- One throwable.
-- Two enemy types.
-- Basic health and stamina.
-- Loot containers.
-- Enemy loot drops.
-- A basic inventory.
-- Equipment management.
-- Five to eight modular dungeon rooms.
-- A simple extraction point.
-- Death and restart functionality.
+Build small, independently testable milestones; keep the game playable; prioritise feel, clarity and reliability over content volume; avoid premature simulation and multiplayer systems; record decisions and distinguish confirmed scope from exploratory ideas; use playtesting to validate assumptions.
 
-The prototype should demonstrate the complete basic expedition loop before additional content is introduced.
-
-## 19. Long-term development philosophy
-
-Development should proceed through small, independently testable milestones.
-
-New features should only be introduced when their underlying systems are sufficiently stable.
-
-The project should prioritise a playable, enjoyable experience over content volume.
-
-Future features should build upon existing systems rather than requiring fundamental redesigns wherever possible.
-
-**Primary development objective: Create a fun first-person dungeon survival experience with a compelling loot, combat and progression loop.**
+**Primary objective:** Create a compelling first-person dungeon survival experience built around deliberate combat, meaningful loot decisions, dangerous exploration and a world players want to understand.

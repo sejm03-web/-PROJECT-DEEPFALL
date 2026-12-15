@@ -2,6 +2,8 @@
 
 Record of design and technical decisions. Newest first. Add an entry whenever a significant decision is made or changed.
 
+Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; GDD v1.1 renumbered its sections.
+
 ## Template
 
 ```
@@ -12,6 +14,16 @@ Record of design and technical decisions. Newest first. Add an entry whenever a 
 ```
 
 ## Decisions
+
+### 2026-12-15: Phase 2 concepts remain exploratory
+- Decision: The proposed regions (The Forgotten Depths, The Sunken City, The Living Hollows, The Buried Sanctum and The Abyss), trophy display, expedition journal/bestiary, legendary equipment with histories, hub evolution and other-explorer encounters are concepts for future evaluation. They are not all approved for immediate implementation. Milestone 3 stage 0.3.6 (feedback, fixes, balance and a new shareable build) remains the immediate outstanding priority.
+- Reason: The current game needs playtesting and a balance pass before additional content expands the project. Keeping concepts separate from scheduled work protects scope and makes future decisions evidence-led.
+- Alternatives considered: Treating all brainstormed ideas as committed roadmap tasks (rejected; too much scope before feedback).
+
+### 2026-12-15: Phase 2 world and narrative direction
+- Decision: The Phase 2 creative direction is a small surface world made up of a few isolated settlements struggling to survive; mystery told through both subtle environmental clues and major narrative revelations; and the possibility of friendly, neutral and hostile encounters with other explorers. The atmosphere should be grounded dark fantasy: grim, atmospheric, dangerous and believable. These are design preferences, not a commitment to implement every related feature immediately. Recorded in GDD v1.1 and `Docs/GameDesign/WORLD_AND_NARRATIVE.md`.
+- Reason: This supports the three player motivations established for DEEPFALL: recovering wealth, discovering the unknown and becoming a respected survivor. A small surface world keeps scope manageable and gives the underground stronger contrast. Multiple forms of mystery provide ambient discovery and larger narrative momentum.
+- Alternatives considered: A large surface overworld (rejected in favour of a compact world); mystery delivered only through notes or only through major plot beats (the preferred direction combines both); other explorers limited to one disposition (the preferred direction allows varied encounters).
 
 ### 2026-12-15: Quests and reputation
 - Decision: Quests are built from a fixed list of templates in code, each tied to a trader and a minimum reputation level, and kept in the save. The board shows three offers and up to three accepted; offers are replaced after each expedition. Hunt and Delve progress is counted during expeditions and kept even on death; items are handed in at the board, taken from the stash first. Retrieve quests put their item in a random unsealed chest on the named floor of the named expedition. Reputation is points per trader with levels at 10, 25, 45, 70 and 100; unlocks are rules (prices, stock multiplier, Masterwork) plus wares on each counter with a minimum level. The satchel chain widens the backpack by a column through the same code that applies upgrades. Level 5 rewards are left as placeholders, as the plan said.

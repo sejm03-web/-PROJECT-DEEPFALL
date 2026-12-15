@@ -6,6 +6,9 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+### Changed
+- The Game Design Document is now version 1.1. It marks what is built, designed or exploratory, and adds the Phase 2 world and story direction. A new `Docs/GameDesign/WORLD_AND_NARRATIVE.md` covers the surface settlements, mystery, other explorers, five proposed regions and legendary equipment. The roadmap gains a proposed Phase 2 section; stage 0.3.6 stays the priority. Documentation only.
+
 ## [0.3.5] - 2026-12-15
 
 Milestone 3, stage 5: quests and reputation.

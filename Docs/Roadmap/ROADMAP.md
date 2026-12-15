@@ -1,10 +1,10 @@
 # Roadmap
 
-Development proceeds through small, independently testable milestones (GDD section 19). New features are introduced only when the systems beneath them are stable.
+Development proceeds through small, independently testable milestones (GDD section 23). New features are introduced only when the systems beneath them are stable.
 
 ## Milestone 1: First playable prototype
 
-Goal: demonstrate the complete basic expedition loop before adding more content. Scope is taken from GDD section 18.
+Goal: demonstrate the complete basic expedition loop before adding more content. Scope was taken from section 18 of GDD v1.0.
 
 - [x] First-person movement
 - [x] Basic interaction
@@ -78,14 +78,57 @@ Goal: more ways to fight, gear worth investing in, a reason to finish an expedit
 5. Quests and reputation (0.3.5): a quest board, reputation with the merchant, blacksmith and armourer, and what it unlocks. **Done** (`Tests/M3-05_Quests_Checklist.md`).
 6. Feedback and build (0.3.6): playtest reports, fixes, a balance pass and a new shareable build.
 
-## Later milestones (not yet scheduled)
+**Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
 
-Drawn from the GDD; ordering and breakdown to be decided. (Endless survival mode, the basic hub, permanent upgrades and the protected pouch were built in milestone 2; quests, the blacksmith and armourer, and the first boss are planned for milestone 3.)
+## Phase 2: World, identity and discovery (proposed direction)
 
-- Skill branches for permanent progression (combat, firearms, survival, scavenging, crafting), possibly with experience from using and maintaining weapons and gear
-- Expanding secure storage through progression, quests or purchases
-- More bosses, elites and enemy factions (supernatural creatures)
-- More throwables (smoke bombs, poison flasks, grenades) and firearms (blunderbuss, flintlock rifle)
-- Additional dungeon themes
-- Art, audio and proper menus and HUD in place of the greybox and overlays
-- Cooperative multiplayer (stretch goal)
+Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).
+
+### Agreed design preferences
+- Surface world: small, with a few isolated settlements struggling to survive.
+- Mystery: both subtle environmental clues and major story revelations.
+- Other explorers: friendly, neutral and hostile encounters.
+- Atmosphere: grounded dark fantasy; grim, atmospheric, dangerous and believable.
+
+### Proposed work areas (not yet committed)
+- [ ] **World premise:** establish surface settlements and the relationship between surface life and underground resources.
+- [ ] **Environmental storytelling:** journals, murals, expedition remnants, architecture and visual clues.
+- [ ] **Expedition journal / bestiary:** record discovered enemies, regions, bosses and notable events.
+- [ ] **Hub identity:** explore a lightweight trophy display and subtle signs of player progress.
+- [ ] **Other explorers:** prototype friendly, neutral and hostile encounter patterns.
+- [ ] **Legendary equipment:** develop named items with provenance and distinctive effects.
+- [ ] **Region identity:** develop the Forgotten Depths and investigate future region concepts.
+
+### Proposed region framework
+1. The Forgotten Depths: starting crypts, collapsed passages and fortifications.
+2. The Sunken City: flooded streets, homes and marketplaces.
+3. The Living Hollows: natural caverns, fungal growth and wildlife.
+4. The Buried Sanctum: older civilisation, ritual spaces and unfamiliar architecture.
+5. The Abyss: deepest region, increasingly strange and unnatural.
+
+These are working concepts, not a promise to build five regions in the next milestone.
+
+### Suggested order
+1. Complete Milestone 3 stage 6.
+2. Review feedback and decide what needs improvement.
+3. Add a small number of environmental story moments to existing content.
+4. Consider a lightweight journal/bestiary.
+5. Prototype one other-explorer encounter.
+6. Plan additional regions only when current content is stable.
+
+## Later possibilities (unscheduled)
+
+- Broader skill branches for combat, firearms, survival, scavenging and crafting, possibly with experience from using and maintaining weapons and gear.
+- Expanded secure storage through progression, quests or purchases (the Smuggler's Satchel quest is the first).
+- More bosses, elites, enemy factions (such as supernatural creatures) and dungeon themes.
+- More firearms (blunderbuss, flintlock rifle) and throwables (smoke bombs, poison flasks, grenades).
+- Full art, audio, menus and HUD pass in place of the greybox and overlays.
+- Cooperative multiplayer for two to four players (long-term stretch goal).
+
+## Development guard rails
+
+- Keep the game playable and testable at each milestone.
+- Do not start several major systems at once.
+- Prefer small prototypes for uncertain features.
+- Treat the roadmap as a living plan; update it when playtesting provides evidence.
+- Distinguish implemented features, planned work and exploratory concepts.
