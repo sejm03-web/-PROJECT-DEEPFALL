@@ -149,5 +149,19 @@ namespace Deepfall.Tests
                 Object.DestroyImmediate(wallObject);
             }
         }
+
+        [Test]
+        public void TheSwingingBladeHangsLowEnoughToHitYou()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Rooms/Room_TrapJunction.prefab");
+            Assert.That(prefab, Is.Not.Null, "trap crossing room prefab");
+            SwingingBlade trap = prefab.GetComponentInChildren<SwingingBlade>(true);
+            Assert.That(trap, Is.Not.Null, "the crossing has a swinging blade");
+            Transform blade = trap.transform.Find("Blade");
+            float bottom = blade.position.y - blade.lossyScale.y * 0.5f - prefab.transform.position.y;
+            float top = blade.position.y + blade.lossyScale.y * 0.5f - prefab.transform.position.y;
+            Assert.That(bottom, Is.LessThan(1.2f), "the blade passes through a standing player's body, not over their head");
+            Assert.That(top, Is.GreaterThan(1f), "and isn't buried in the floor");
+        }
     }
 }

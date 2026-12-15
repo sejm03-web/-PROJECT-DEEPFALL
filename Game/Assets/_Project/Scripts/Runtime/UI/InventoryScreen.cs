@@ -71,6 +71,7 @@ namespace Deepfall.UI
         private Drag _drag;
         private RectTransform _ghost;
         private Image _ghostImage;
+        private Image _ghostIcon;
         private Text _ghostLabel;
         private int _openedFrame = -1;
 
@@ -350,6 +351,14 @@ namespace Deepfall.UI
                     return;
                 }
 
+                // Onto a different item: swap the two, if each fits where the other was.
+                if (under != null && drag.SourceGrid != null &&
+                    InventoryGrid.TrySwap(view.Grid, under, drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated,
+                        drag.SourceGrid, drag.SourceX, drag.SourceY, drag.SourceRotated))
+                {
+                    return;
+                }
+
                 if (view.Grid.Place(drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated) == null)
                 {
                     Return(drag);
@@ -485,10 +494,17 @@ namespace Deepfall.UI
                     return;
                 }
 
+                if (item != null && ShiftHeld() && item.Stack.Definition.IsUsable)
+                {
+                    // Shift + right-click: use it straight from the body or container.
+                    inventory.Use(item, _containerView.Grid);
+                    return;
+                }
+
                 if (item != null)
                 {
-                    // Take it: whatever fits goes into the backpack.
-                    _backpackView.Grid.TryAdd(item.Stack);
+                    // Take it: it joins stacks you already carry first (an equipped throwable, coins in the pouch), then the backpack.
+                    inventory.TryPickUp(item.Stack);
                     _containerView.Grid.NotifyChanged();
                 }
 
@@ -509,6 +525,8 @@ namespace Deepfall.UI
                 }
             }
         }
+
+        private static bool ShiftHeld() => Keyboard.current != null && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
 
         private bool IsWares(InventoryGrid grid) => _merchant != null && grid != null && grid == _merchant.Wares;
 
@@ -594,15 +612,19 @@ namespace Deepfall.UI
             _ghost.anchoredPosition = local - new Vector2((_drag.GrabX + 0.5f) * Cell, -(_drag.GrabY + 0.5f) * Cell);
 
             Sprite icon = IconFor(definition);
-            _ghostImage.sprite = icon;
-            _ghostImage.preserveAspect = icon != null;
-            Color colour = icon != null ? Color.white : definition.colour;
+            // The whole footprint is shown, as in the grid, with the icon over it, so the item sits under the cursor where it was grabbed.
+            _ghostIcon.sprite = icon;
+            _ghostIcon.enabled = icon != null;
+            Color colour = icon != null ? IconBackColour : definition.colour;
             foreach (GridView view in GridViews())
             {
                 if (view.TryGetCell(pointer, out int x, out int y))
                 {
                     GridItem under = view.Grid.GetItemAt(x, y);
-                    bool valid = (under != null && under.Stack.CanStackWith(_drag.Stack)) ||
+                    bool swap = under != null && _drag.SourceGrid != null && !IsWares(view.Grid) &&
+                                (under.Rotated ? under.Stack.Definition.height : under.Stack.Definition.width) == width &&
+                                (under.Rotated ? under.Stack.Definition.width : under.Stack.Definition.height) == height;
+                    bool valid = swap || (under != null && under.Stack.CanStackWith(_drag.Stack)) ||
                                  view.Grid.CanPlace(definition, x - _drag.GrabX, y - _drag.GrabY, _drag.Rotated);
                     colour = Color.Lerp(colour, valid ? ValidColour : InvalidColour, 0.5f);
                 }
@@ -656,7 +678,7 @@ namespace Deepfall.UI
             ItemDefinition d = stack.Definition;
             var text = new StringBuilder();
             string rarity = ColorUtility.ToHtmlStringRGB(Rarity.Colour(d.rarity));
-            string kind = d.isCoin ? "Coin" : $"{Rarity.Name(d.rarity)} {Category(d.category).ToLowerInvariant()}";
+            string kind = d.isCoin ? "Coin" : $"{Rarity.Name(d.rarity)} {Kind(d).ToLowerInvariant()}";
             text.Append($"<b><color=#{rarity}>{stack}</color></b>    <color=#a89f8c>{kind} · {d.width}×{d.height} · worth {Money.Format(d.value)} each</color>\n");
             if (d.weapon != null && d.weapon.isFirearm)
             {
@@ -721,6 +743,11 @@ namespace Deepfall.UI
             }
 
             ItemDefinition d = stack.Definition;
+            if (ware && _merchant.IsBuyback(stack))
+            {
+                return $"\n<color=#f0d890>You sold this. Buy one back for {Money.Format(_merchant.PriceOf(stack))}, what you were paid, until you next set out. Right-click to buy.</color>";
+            }
+
             if (ware)
             {
                 string stock = _merchant.IsUnlimited(d) ? "never runs out" : $"{stack.Count} in stock";
@@ -732,6 +759,9 @@ namespace Deepfall.UI
                 ? $"\n<color=#f0d890>Sells for {Money.Format(each * stack.Count)}. Drop it on the counter or right-click to sell.</color>"
                 : "\n<color=#a89f8c>The merchant won't buy this.</color>";
         }
+
+        /// <summary>What an item is called in its details: accessories (charms, rings, pouches) by their slot, the rest by category.</summary>
+        private static string Kind(ItemDefinition d) => d.equipSlot == EquipSlot.Accessory ? "Accessory" : Category(d.category);
 
         private static string Category(ItemCategory category)
         {
@@ -785,7 +815,7 @@ namespace Deepfall.UI
             Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
 
             _tooltip = MakeText(_root, "Tooltip", 20, TextAnchor.UpperCenter);
-            Place(_tooltip.rectTransform, new Vector2(0f, 440f), new Vector2(1300f, 90f));
+            Place(_tooltip.rectTransform, new Vector2(0f, 425f), new Vector2(1300f, 90f));
 
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             _hint = hint;
@@ -799,6 +829,11 @@ namespace Deepfall.UI
             _ghost.pivot = new Vector2(0f, 1f);
             _ghostImage = _ghost.gameObject.AddComponent<Image>();
             _ghostImage.raycastTarget = false;
+            RectTransform ghostIcon = NewRect("Icon", _ghost);
+            Stretch(ghostIcon, 3f);
+            _ghostIcon = ghostIcon.gameObject.AddComponent<Image>();
+            _ghostIcon.preserveAspect = true;
+            _ghostIcon.raycastTarget = false;
             _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.UpperLeft);
             Stretch(_ghostLabel.rectTransform, 4f);
             _ghost.gameObject.SetActive(false);
@@ -859,7 +894,7 @@ namespace Deepfall.UI
                 Include(slot.Panel, 50f);
             }
 
-            const float top = 110f;    // item details
+            const float top = 170f;    // item details, kept well clear of the screen's top edge (webcams sit there)
             const float bottom = 70f;  // hints
             const float side = 30f;
             float halfWidth = screen.width * 0.5f;
@@ -873,7 +908,7 @@ namespace Deepfall.UI
 
             _root.localScale = new Vector3(scale, scale, 1f);
             // The details and hints stay at the screen's edges.
-            Place(_tooltip.rectTransform, new Vector2(0f, (halfHeight - 55f) / scale), new Vector2(1300f, 90f));
+            Place(_tooltip.rectTransform, new Vector2(0f, (halfHeight - 115f) / scale), new Vector2(1300f, 90f));
             Place(_hint.rectTransform, new Vector2(0f, -(halfHeight - 32f) / scale), new Vector2(1300f, 50f));
         }
 
@@ -1096,6 +1131,7 @@ namespace Deepfall.UI
         private sealed class SlotView
         {
             private readonly Image _fill;
+            private readonly Outline _border;
             private readonly Image _icon;
             private readonly Text _label;
             private readonly string _slotName;
@@ -1117,6 +1153,10 @@ namespace Deepfall.UI
                 Stretch(fill, 4f);
                 _fill = fill.gameObject.AddComponent<Image>();
                 _fill.raycastTarget = false;
+                // A border in the item's rarity colour, as in the grids, so you can tell an upgrade at a glance.
+                _border = fill.gameObject.AddComponent<Outline>();
+                _border.effectDistance = new Vector2(2f, -2f);
+                _border.effectColor = Color.clear;
 
                 RectTransform iconRect = NewRect("Icon", Panel);
                 Stretch(iconRect, 6f);
@@ -1155,10 +1195,11 @@ namespace Deepfall.UI
                 Color colour = stack != null ? (icon != null ? IconBackColour : stack.Definition.colour) : new Color(0f, 0f, 0f, 0f);
                 colour.a = stack != null ? (icon != null ? IconBackColour.a : 0.9f) : 0f;
                 _fill.color = colour;
+                _border.effectColor = stack != null ? Rarity.Colour(stack.Definition.rarity) : Color.clear;
                 _icon.sprite = icon;
                 _icon.enabled = icon != null;
                 _label.text = stack != null
-                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n{stack}"
+                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n<color=#{ColorUtility.ToHtmlStringRGB(Rarity.Colour(stack.Definition.rarity))}>{stack}</color>"
                     : $"<color=#8a8270>{_slotName}</color>";
             }
         }

@@ -6,6 +6,25 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-15
+
+Fixes and small requests from the second playtest (Krelsis; `Tests/Playtest_Reports/2026-12-15_Playtest_02.md`).
+
+### Changed
+- **Looted items join stacks you already carry:** walking over loot or right-clicking it in a body or container tops up matching stacks first, wherever they are (an equipped throwable, coins in the pouch, the backpack), and only then uses free backpack space.
+- **Use items straight from a body or container:** Shift + right-click a bandage or potion there to use it without moving it first.
+- **Swap items by dragging one onto another:** in the backpack, the pouch or between them and an open container, if each fits where the other was (such as a bandage onto powder and shot).
+- **The Carrion Abbot can only be fought locked in:** the doors now seal as soon as you are a couple of metres inside the nave (not when you reach its middle), and until then the Abbot can't be hurt, so it can no longer be worn down from the doorway.
+- **Item details sit lower on the inventory screen,** clear of the screen's top edge.
+- **Accessories are described as accessories** in their details (the Grave-salt Pouch said "armour").
+- **Equipped items show their rarity:** each equipment slot has the same rarity-coloured border as items in the grids, and the item's name is in its rarity colour, so you can tell whether a find is an upgrade.
+- **Buy back what you sold:** every trader keeps what you sell on their counter, and you can buy it back for exactly what they paid you until you next set out. Its details say so.
+
+### Fixed
+- **Gaps between walls and at doorways:** a plain stone backing now sits just behind every art wall, so seams show stone rather than the black beyond; outside corners of corridors are capped with a stone pillar; and doors fill their arches, with no gap above or beside them.
+- **The swinging blade swung over your head:** it hung from the ceiling, which rose to 5 m in 0.3.8. It now swings through at chest height whatever the room's height.
+- **Dragging a tall item from one of its lower cells** left the item floating above the cursor. The whole item now follows the cursor from where you grabbed it.
+
 ## [0.3.9] - 2026-12-15
 
 Weapon models, inventory icons and recorded sounds from four more Asset Store packs, over the greybox as before. Apart from the Tunnel Hounds, gameplay is unchanged.

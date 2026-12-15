@@ -167,6 +167,39 @@ namespace Deepfall.Items
             return true;
         }
 
+        /// <summary>
+        /// Swaps a dragged stack (already lifted from <paramref name="from"/> at the given spot) with the item it was
+        /// dropped on: the dragged one goes where it was dropped, the other into the dragged one's old place. Works
+        /// between grids too. All or nothing: if either won't fit, nothing moves and false is returned.
+        /// </summary>
+        public static bool TrySwap(InventoryGrid into, GridItem under, ItemStack dragged, int x, int y, bool rotated,
+            InventoryGrid from, int fromX, int fromY, bool fromRotated)
+        {
+            if (into == null || under == null || dragged == null || from == null)
+            {
+                return false;
+            }
+
+            ItemStack other = under.Stack;
+            int underX = under.X, underY = under.Y;
+            bool underRotated = under.Rotated;
+            into.Remove(under);
+
+            GridItem placed = into.Place(dragged, x, y, rotated);
+            if (placed != null)
+            {
+                if (from.Place(other, fromX, fromY, fromRotated) != null || from.Place(other, fromX, fromY, !fromRotated) != null)
+                {
+                    return true;
+                }
+
+                into.Remove(placed);
+            }
+
+            into.Place(other, underX, underY, underRotated);
+            return false;
+        }
+
         public bool Remove(GridItem item)
         {
             if (!_items.Remove(item))

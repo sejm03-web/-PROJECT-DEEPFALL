@@ -292,9 +292,9 @@ namespace Deepfall.EditorTools
 
             const float half = Cell * 0.5f;
             const float gap = DoorwayWidth * 0.5f;
-            dressing.Hide(WallPiece($"{label}_A", parent, centre, across, inward, -half, -gap, 0f, RoomHeight, m.Wall).GetComponent<Renderer>());
-            dressing.Hide(WallPiece($"{label}_B", parent, centre, across, inward, gap, half, 0f, RoomHeight, m.Wall).GetComponent<Renderer>());
-            dressing.Hide(WallPiece($"{label}_Lintel", parent, centre, across, inward, -gap, gap, DoorwayHeight, RoomHeight, m.Wall).GetComponent<Renderer>());
+            HideBehindArt(dressing, WallPiece($"{label}_A", parent, centre, across, inward, -half, -gap, 0f, RoomHeight, m.Wall), inward);
+            HideBehindArt(dressing, WallPiece($"{label}_B", parent, centre, across, inward, gap, half, 0f, RoomHeight, m.Wall), inward);
+            HideBehindArt(dressing, WallPiece($"{label}_Lintel", parent, centre, across, inward, -gap, gap, DoorwayHeight, RoomHeight, m.Wall), inward);
             GameObject plug = WallPiece($"{label}_Plug", parent, centre, across, inward, -gap, gap, 0f, DoorwayHeight, m.Wall);
             // Art walls stop at the room's corners (where the wall meeting them begins) but run on where the wall continues into the next cell.
             var step = new Vector2Int(Mathf.RoundToInt(across.x), Mathf.RoundToInt(across.z));

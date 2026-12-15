@@ -36,6 +36,9 @@ namespace Deepfall.Hub
 
         private readonly HashSet<ItemDefinition> _unlimited = new HashSet<ItemDefinition>();
 
+        // What you sold since the last restock, kept on the counter at the price you were paid for each.
+        private readonly Dictionary<ItemStack, int> _buyback = new Dictionary<ItemStack, int>();
+
         public InventoryGrid Wares => counter.Contents;
 
         public Deepfall.Progression.Trader Trader => trader;
@@ -44,12 +47,25 @@ namespace Deepfall.Hub
 
         private void Start() => Restock();
 
-        /// <summary>Fills the counter with the wares, in stock again.</summary>
+        /// <summary>
+        /// Fills the counter with the wares, in stock again. Anything you sold this visit stays on the counter to
+        /// buy back; it is gone once you set out (the hub is loaded afresh when you return).
+        /// </summary>
         public void Restock()
         {
             var grid = new InventoryGrid(counter.Width, counter.Height);
             var stacks = new List<ItemStack>();
+            var sold = new List<KeyValuePair<ItemStack, int>>();
+            foreach (KeyValuePair<ItemStack, int> entry in _buyback)
+            {
+                if (entry.Key.Count > 0)
+                {
+                    sold.Add(entry);
+                }
+            }
+
             _unlimited.Clear();
+            _buyback.Clear();
             foreach (Ware ware in wares)
             {
                 if (ware.item == null || ware.minReputation > Level)
@@ -73,6 +89,14 @@ namespace Deepfall.Hub
             }
 
             grid.TryAddAll(stacks);
+            foreach (KeyValuePair<ItemStack, int> entry in sold)
+            {
+                if (grid.TryFindSpace(entry.Key.Definition, out int x, out int y, out bool rotated) && grid.Place(entry.Key, x, y, rotated) != null)
+                {
+                    _buyback[entry.Key] = entry.Value;
+                }
+            }
+
             counter.UseGrid(grid);
         }
 
@@ -82,10 +106,15 @@ namespace Deepfall.Hub
 
         public bool IsUnlimited(ItemDefinition item) => _unlimited.Contains(item);
 
+        public bool IsBuyback(ItemStack ware) => ware != null && _buyback.ContainsKey(ware);
+
+        public int PriceOf(ItemStack ware) => IsBuyback(ware) ? _buyback[ware] : BuyPrice(ware.Definition);
+
         public bool TryBuyOne(GridItem ware, PlayerInventory buyer)
         {
             ItemDefinition item = ware.Stack.Definition;
-            int price = BuyPrice(item);
+            bool buyback = IsBuyback(ware.Stack);
+            int price = PriceOf(ware.Stack);
             if (hub.Purse < price)
             {
                 hub.ShowMessage($"{item.displayName} costs {Money.Format(price)}. You have {Money.Format(hub.Purse)}.");
@@ -93,6 +122,7 @@ namespace Deepfall.Hub
             }
 
             var bought = new ItemStack(item, 1);
+            bought.CopyStateFrom(ware.Stack);
             if (!buyer.Backpack.TryAdd(bought))
             {
                 hub.ShowMessage("No room in your backpack.");
@@ -100,14 +130,14 @@ namespace Deepfall.Hub
             }
 
             hub.TrySpend(price);
-            if (!IsUnlimited(item))
+            if (buyback || !IsUnlimited(item))
             {
                 ware.Stack.Count--;
                 Wares.NotifyChanged();
             }
 
             GameAudio.Play2D(Sound.Trade, 0.7f);
-            hub.ShowMessage($"Bought {item.displayName} for {Money.Format(price)}. Purse: {Money.Format(hub.Purse)}.");
+            hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {item.displayName} for {Money.Format(price)}. Purse: {Money.Format(hub.Purse)}.");
             return true;
         }
 
@@ -122,6 +152,15 @@ namespace Deepfall.Hub
 
             int total = each * stack.Count;
             string what = stack.Count > 1 ? $"{stack.Count} {stack.Definition.displayName}" : stack.Definition.displayName;
+
+            // Keep it on the counter, apart from the stock, so a mistaken sale can be bought back at the same price.
+            var kept = new ItemStack(stack.Definition, stack.Count);
+            kept.CopyStateFrom(stack);
+            if (Wares.TryFindSpace(kept.Definition, out int x, out int y, out bool rotated) && Wares.Place(kept, x, y, rotated) != null)
+            {
+                _buyback[kept] = each;
+            }
+
             stack.Count = 0;
             hub.Earn(total);
             GameAudio.Play2D(Sound.Trade, 0.7f);

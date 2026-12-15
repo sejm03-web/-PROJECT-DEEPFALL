@@ -22,6 +22,12 @@ namespace Deepfall.Items
         /// <summary>Buys one of a ware into the buyer's backpack. Returns false if it can't be afforded or carried.</summary>
         bool TryBuyOne(GridItem ware, PlayerInventory buyer);
 
+        /// <summary>Price of one from this particular stack on the counter: an item you sold back costs what you were paid for it.</summary>
+        int PriceOf(ItemStack ware);
+
+        /// <summary>Whether a stack on the counter is something you sold, which you can buy back until you next set out.</summary>
+        bool IsBuyback(ItemStack ware);
+
         /// <summary>Sells a whole stack. On success the stack is emptied (its count becomes 0).</summary>
         bool TrySell(ItemStack stack);
     }

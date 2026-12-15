@@ -39,9 +39,11 @@ namespace Deepfall.EditorTools
                 var pivot = new GameObject("BladePivot").transform;
                 pivot.SetParent(room, false);
                 pivot.localPosition = new Vector3(6f, RoomHeight - 0.1f, 6f);
-                GameObject rope = Box("Chain", pivot, new Vector3(0f, -1.25f, 0f), new Vector3(0.06f, 2.5f, 0.06f), Quaternion.identity, m.Metal);
+                // The blade hangs at chest height (centre about 1.15 m above the floor), however tall the room is.
+                float drop = RoomHeight - 0.1f - 1.15f;
+                GameObject rope = Box("Chain", pivot, new Vector3(0f, -(drop - 0.3f) * 0.5f, 0f), new Vector3(0.06f, drop - 0.3f, 0.06f), Quaternion.identity, m.Metal);
                 Object.DestroyImmediate(rope.GetComponent<Collider>());
-                GameObject blade = Box("Blade", pivot, new Vector3(0f, -2.8f, 0f), new Vector3(0.08f, 0.6f, 1.6f), Quaternion.identity, m.Danger);
+                GameObject blade = Box("Blade", pivot, new Vector3(0f, -drop, 0f), new Vector3(0.08f, 0.6f, 1.6f), Quaternion.identity, m.Danger);
                 Object.DestroyImmediate(blade.GetComponent<Collider>());
                 pivot.gameObject.AddComponent<SwingingBlade>().Configure(blade.transform, 0f);
 

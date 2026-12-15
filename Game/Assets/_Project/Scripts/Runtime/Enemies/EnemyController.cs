@@ -783,8 +783,17 @@ namespace Deepfall.Enemies
         // ------------------------------------------------------------ Elite
 
         /// <summary>Armour stops part of each hit, except while staggered, when it is exposed and takes extra.</summary>
+        /// <summary>Takes no damage at all while set: a boss waiting behind open doors can't be worn down from the doorway.</summary>
+        public bool Untouchable { get; set; }
+
         public void Filter(ref DamageInfo info)
         {
+            if (Untouchable)
+            {
+                info.Amount = 0f;
+                return;
+            }
+
             if (State == EnemyState.Staggered)
             {
                 info.Amount *= definition.exposedDamageMultiplier;

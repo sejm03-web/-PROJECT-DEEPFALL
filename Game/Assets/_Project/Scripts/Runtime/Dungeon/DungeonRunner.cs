@@ -785,6 +785,8 @@ namespace Deepfall.Dungeon
 
             Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
             ambush.SetArea(new Bounds(room.transform.position + size * 0.5f + Vector3.up * 2f, size + Vector3.up * 4f));
+            // The doors seal as soon as you are a couple of metres inside, so the fight can only happen locked in.
+            ambush.Configure(new Vector3(size.x - 4f, 3f, size.z - 4f));
 
             List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
             Shuffle(spots, random);
@@ -856,6 +858,8 @@ namespace Deepfall.Dungeon
             Track(boss);
             boss.name = $"Boss_{room.name}";
             boss.MakeDormant(lying: false);
+            // Untouchable until the doors seal: no wearing it down from the doorway or the corridor.
+            boss.Untouchable = true;
             _boss = boss.GetComponent<AbbotBoss>();
             bool deep = BossRules.IsDeep(_save != null ? _save.expeditionName : string.Empty, _floor, _maxFloors);
             var coffins = new List<Transform>();
@@ -893,6 +897,7 @@ namespace Deepfall.Dungeon
 
             ambush.AddAmbusher(boss);
             AddGates(placed, ambush);
+            ambush.Changed += sprung => boss.Untouchable = false;
             ambush.Changed += sprung => ShowNotice(sprung
                 ? $"The doors seal behind you. The {boss.Definition.displayName} rises."
                 : $"The {boss.Definition.displayName} falls. The doors grind open.");

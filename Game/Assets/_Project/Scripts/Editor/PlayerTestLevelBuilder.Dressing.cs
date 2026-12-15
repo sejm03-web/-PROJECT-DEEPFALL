@@ -223,7 +223,7 @@ namespace Deepfall.EditorTools
 
             var bricked = plug.AddComponent<Dressing>();
             bricked.SetAnchor(roomRoot);
-            bricked.Hide(plug.GetComponent<Renderer>());
+            HideBehindArt(bricked, plug, inward);
 
             if (arch <= Mathf.Min(low, high))
             {
@@ -256,6 +256,44 @@ namespace Deepfall.EditorTools
             WallFace(bricked, face - across * gap, face + across * gap, inward, 0f, DoorwayHeight);
         }
 
+        /// <summary>
+        /// Hides a greybox wall under its art but leaves a backing of plain stone a few centimetres behind its faces,
+        /// so any seam between art pieces (at corners, beside arches, over doors) shows stone rather than the void.
+        /// Without the packs the backing sits inside the wall, unseen.
+        /// </summary>
+        /// Only the faces that look into a room are set back (the given facings, or a thin wall's two sides), so the
+        /// backing still meets doorways and neighbouring walls end to end.
+        private static void HideBehindArt(Dressing d, GameObject wall, params Vector3[] faces)
+        {
+            const float recess = 0.04f;
+            Renderer renderer = wall.GetComponent<Renderer>();
+            d.Hide(renderer);
+            Vector3 s = wall.transform.localScale;
+            bool alongX = false, alongZ = false;
+            if (faces == null || faces.Length == 0)
+            {
+                alongX = s.x <= s.z;
+                alongZ = s.z <= s.x;
+            }
+            else
+            {
+                foreach (Vector3 f in faces)
+                {
+                    alongX |= Mathf.Abs(f.x) > 0.5f;
+                    alongZ |= Mathf.Abs(f.z) > 0.5f;
+                }
+            }
+
+            GameObject back = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            back.name = "Backing";
+            Object.DestroyImmediate(back.GetComponent<Collider>());
+            back.transform.SetParent(wall.transform, false);
+            back.transform.localScale = new Vector3(alongX ? Mathf.Max(0.05f, 1f - 2f * recess / s.x) : 1f, 1f, alongZ ? Mathf.Max(0.05f, 1f - 2f * recess / s.z) : 1f);
+            var backRenderer = back.GetComponent<Renderer>();
+            backRenderer.sharedMaterial = renderer.sharedMaterial;
+            backRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         /// <summary>Pack walls on the faces of a solid block that look into the room.</summary>
         private static void DressBlockFaces(GameObject block, params Vector3[] facings)
         {
@@ -271,7 +309,40 @@ namespace Deepfall.EditorTools
                 WallFace(d, faceCentre - side * reach, faceCentre + side * reach, f);
             }
 
-            d.Hide(block.GetComponent<Renderer>());
+            // Where two dressed faces meet at an outside corner, the pack walls' cut ends would show (as patches of
+            // palette colour): a slim stone pillar covers them. Corners close together (the end of a thin divider) share one.
+            var corners = new List<Vector3>();
+            for (int i = 0; i < facings.Length; i++)
+            {
+                for (int j = i + 1; j < facings.Length; j++)
+                {
+                    Vector3 a = facings[i], b = facings[j];
+                    if (Mathf.Abs(Vector3.Dot(a, b)) > 0.1f)
+                    {
+                        continue;
+                    }
+
+                    corners.Add(new Vector3(c.x, 0f, c.z) + a * (Mathf.Abs(a.x) > 0.5f ? e.x : e.z) + b * (Mathf.Abs(b.x) > 0.5f ? e.x : e.z));
+                }
+            }
+
+            var capped = new List<Vector3>();
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 mate = corners.Find(o => o != corner && Vector3.Distance(o, corner) < 1f);
+                bool paired = corners.Exists(o => o != corner && Vector3.Distance(o, corner) < 1f);
+                Vector3 at = paired ? (corner + mate) * 0.5f : corner;
+                if (capped.Exists(o => Vector3.Distance(o, at) < 0.01f))
+                {
+                    continue;
+                }
+
+                capped.Add(at);
+                float width = paired ? Vector3.Distance(corner, mate) + 0.3f : 0.5f;
+                Piece(d, "Tiles/Pillar", at, 0f, new Vector3(width / 0.81f, e.y * 2f / 5f, width / 0.81f), solid: true);
+            }
+
+            HideBehindArt(d, block, facings);
         }
 
         // ---------------------------------------------------------------- Hub
@@ -293,7 +364,7 @@ namespace Deepfall.EditorTools
 
             foreach (GameObject wall in new[] { south, north, west, east })
             {
-                d.Hide(wall.GetComponent<Renderer>());
+                HideBehindArt(d, wall);
             }
 
             Piece(d, "Lamps/Torch_Wall", new Vector3(-1.5f, 2.4f, -6f), 0f, Vector3.one, lit: true);
@@ -348,7 +419,10 @@ namespace Deepfall.EditorTools
         {
             Transform panel = hinge.Find("Panel");
             var d = hinge.gameObject.AddComponent<Dressing>();
-            Piece(d, "Tiles/Door_Wooden_Round_Right", Vector3.zero, 0f, new Vector3(width / 1.34f, 2.45f / 2.17f, 0.5f));
+            // The round-topped door stands a little taller than its doorway, so its shoulders meet the lintel and its
+            // top tucks into the stone above: no gap shows between the door and the arch.
+            // It is also a touch wider than the doorway at both edges, so no light shows down its sides.
+            Piece(d, "Tiles/Door_Wooden_Round_Right", new Vector3(-0.06f, 0f, 0f), 0f, new Vector3(width * 1.12f / 1.34f, DoorwayHeight * 1.2f / 2.17f, 0.5f));
             d.Hide(panel.GetComponent<Renderer>());
         }
     }

@@ -214,12 +214,71 @@ namespace Deepfall.Items
             return room >= stack.Count || Backpack.TryFindSpace(stack.Definition, out _, out _, out _);
         }
 
-        /// <summary>Puts as much of the stack as fits into the backpack. Returns true if any of it went in.</summary>
+        /// <summary>
+        /// Puts as much of the stack as fits on you. Matching stacks you already carry are topped up first,
+        /// wherever they are (an equipped throwable, the pouch, the backpack); the rest goes into free
+        /// backpack space. Returns true if any of it went in.
+        /// </summary>
         public bool TryPickUp(ItemStack stack)
         {
             int before = stack.Count;
-            Backpack.TryAdd(stack);
+            TopUpCarried(stack);
+            if (stack.Count > 0)
+            {
+                Backpack.TryAdd(stack);
+            }
+
             return stack.Count < before;
+        }
+
+        /// <summary>Moves as much of the stack as it can onto matching stacks already carried: equipped first, then the pouch, then the backpack.</summary>
+        public void TopUpCarried(ItemStack stack)
+        {
+            if (stack == null || stack.Count <= 0)
+            {
+                return;
+            }
+
+            foreach (EquipSlot slot in Equipment.Slots)
+            {
+                ItemStack worn = Equipment.Get(slot);
+                if (worn != null && worn.TakeFrom(stack) > 0)
+                {
+                    Equipment.NotifyChanged(slot);
+                }
+
+                if (stack.Count == 0)
+                {
+                    return;
+                }
+            }
+
+            foreach (InventoryGrid grid in new[] { Pouch, Backpack })
+            {
+                bool changed = false;
+                foreach (GridItem item in grid.Items)
+                {
+                    if (item.Stack.TakeFrom(stack) > 0)
+                    {
+                        changed = true;
+                    }
+
+                    if (stack.Count == 0)
+                    {
+                        break;
+                    }
+                }
+
+                if (changed)
+                {
+                    grid.NotifyChanged();
+                }
+
+                if (stack.Count == 0)
+                {
+                    return;
+                }
+            }
         }
 
         /// <summary>Drops a stack into the world in front of the player.</summary>
