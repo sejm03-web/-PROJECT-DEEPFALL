@@ -6,6 +6,17 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
+Groundwork for co-op (milestone 5, step 0). Nothing is networked yet, and playing alone should feel exactly the same.
+
+### Changed
+- **A list of players:** everything that looked for "the" player now asks a list of players: the ambush rooms, the Carrion Abbot's incense, the hub hearth, log piles, hit feedback, the hotbar, the container glow and where players start in the dungeon. Fires heal everyone close by; your screen only shows your own wounds and blows.
+- **Enemies choose a target:** about once a second an enemy looks again at which player to go after: whoever last hurt it, if they are within 20 m, otherwise the nearest living player. It only switches when another player is clearly closer, so it won't flicker between two players standing together.
+- **One game clock:** the pause menu and hit-stop now go through one game clock. Playing alone, pausing still stops the world and heavy hits still slow it; online, from 5.1, the world will keep running.
+- **The expedition in its own part of the save:** where the expedition is, its danger and floor, the health and bleeding carried down the stairs, and the run's stats now sit together, apart from your own purse, stash, upgrades and reputation. Older saves are converted when they load.
+- **Smaller files:** the enemy, dungeon and inventory screen code is split along its existing sections into smaller files. Nothing about how they work has changed.
+
 ## [0.4.7] - 2026-12-15
 
 The two fixes from the post-0.4.6 review.

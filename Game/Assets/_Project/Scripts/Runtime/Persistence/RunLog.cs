@@ -83,8 +83,8 @@ namespace Deepfall.Persistence
         /// <summary>One log line. Value is what was carried out (extracted) or lost (otherwise), in copper.</summary>
         public static string Format(SaveData save, RunOutcome outcome, string cause, int value, string version)
         {
-            RunStats run = save.run ?? new RunStats();
-            string floors = save.maxFloors > 0 ? $"floor {save.floor} of {save.maxFloors}" : $"floor {save.floor}";
+            RunStats run = save.expedition.run ?? new RunStats();
+            string floors = save.expedition.maxFloors > 0 ? $"floor {save.expedition.floor} of {save.expedition.maxFloors}" : $"floor {save.expedition.floor}";
             string ending = outcome switch
             {
                 RunOutcome.Extracted => $"extracted from {floors}",
@@ -109,7 +109,7 @@ namespace Deepfall.Persistence
             return string.Join(" | ",
                 string.IsNullOrEmpty(run.startedAt) ? "unknown" : run.startedAt,
                 "v" + version,
-                save.expeditionName,
+                save.expedition.expeditionName,
                 ending,
                 outcome == RunOutcome.Died && !string.IsNullOrEmpty(cause) ? "killed by " + cause : "-",
                 $"danger {run.maxDanger}",

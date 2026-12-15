@@ -79,12 +79,27 @@ namespace Deepfall.Persistence
             return TryRead(path + ".bak", out SaveData previous) ? previous : new SaveData();
         }
 
+        /// <summary>
+        /// Reads a save from its text. Before version 4 the expedition's fields sat at the top of the save under the
+        /// same names, so they are read straight into its own part.
+        /// </summary>
+        public static SaveData FromJson(string json)
+        {
+            SaveData data = JsonUtility.FromJson<SaveData>(json);
+            if (data != null && data.version < 4)
+            {
+                data.expedition = JsonUtility.FromJson<ExpeditionState>(json);
+            }
+
+            return data;
+        }
+
         private static bool TryRead(string path, out SaveData data)
         {
             data = null;
             try
             {
-                data = File.Exists(path) ? JsonUtility.FromJson<SaveData>(File.ReadAllText(path)) : null;
+                data = File.Exists(path) ? FromJson(File.ReadAllText(path)) : null;
             }
             catch (Exception exception)
             {

@@ -81,8 +81,7 @@ namespace Deepfall.UI
         {
             IsPaused = true;
             _confirmingAbandon = false;
-            Time.timeScale = 0f;
-            AudioListener.pause = true;
+            Deepfall.Core.GameClock.SetPaused(true);
             input.Paused = true;
             input.MenuOpen = true;
             GameAudio.Play2D(Sound.PauseOpen, 0.6f, ignorePause: true);
@@ -92,8 +91,7 @@ namespace Deepfall.UI
         {
             IsPaused = false;
             _confirmingAbandon = false;
-            Time.timeScale = 1f;
-            AudioListener.pause = false;
+            Deepfall.Core.GameClock.SetPaused(false);
             input.Paused = false;
             input.MenuOpen = false;
             GameSettings.Save();

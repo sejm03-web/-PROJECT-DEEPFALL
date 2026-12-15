@@ -80,8 +80,14 @@ namespace Deepfall.UI
                 return;
             }
 
-            if (target.transform.root.CompareTag("Player"))
+            if (Deepfall.Player.Players.IsPlayer(target.gameObject))
             {
+                // Only your own wounds show at your screen; a teammate's are theirs.
+                if (!Deepfall.Player.Players.IsLocalPlayer(target.gameObject))
+                {
+                    return;
+                }
+
                 if (applied.Amount <= 0f)
                 {
                     return;
@@ -111,7 +117,8 @@ namespace Deepfall.UI
                 return;
             }
 
-            bool byPlayer = incoming.Source != null && incoming.Source.transform.root.CompareTag("Player");
+            // The hit marker is for your own blows.
+            bool byPlayer = Deepfall.Player.Players.IsLocalPlayer(incoming.Source);
             if (byPlayer && applied.Amount > 0f)
             {
                 _marker = 0f;

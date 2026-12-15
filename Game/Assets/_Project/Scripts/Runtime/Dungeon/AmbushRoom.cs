@@ -22,7 +22,6 @@ namespace Deepfall.Dungeon
         private readonly List<EnemyController> _ambushers = new List<EnemyController>();
         private readonly List<Transform> _gates = new List<Transform>();
         private readonly List<Vector3> _gateDown = new List<Vector3>();
-        private Transform _player;
         private float _lockedTime;
         private Bounds _room;
         private float _raise = 4f;
@@ -166,23 +165,25 @@ namespace Deepfall.Dungeon
             return living;
         }
 
+        /// <summary>True when any living player is inside the trigger area.</summary>
         private bool PlayerInTrigger()
         {
-            if (_player == null)
+            Vector3 centre = transform.InverseTransformPoint(_room.center);
+            foreach (Deepfall.Player.PlayerPresence player in Deepfall.Player.Players.List)
             {
-                GameObject player = GameObject.FindWithTag("Player");
-                if (player == null)
+                if (!player.IsAlive)
                 {
-                    return false;
+                    continue;
                 }
 
-                _player = player.transform;
+                Vector3 offset = transform.InverseTransformPoint(player.transform.position) - centre;
+                if (Mathf.Abs(offset.x) <= triggerSize.x * 0.5f && Mathf.Abs(offset.z) <= triggerSize.z * 0.5f)
+                {
+                    return true;
+                }
             }
 
-            Vector3 local = transform.InverseTransformPoint(_player.position);
-            Vector3 centre = transform.InverseTransformPoint(_room.center);
-            Vector3 offset = local - centre;
-            return Mathf.Abs(offset.x) <= triggerSize.x * 0.5f && Mathf.Abs(offset.z) <= triggerSize.z * 0.5f;
+            return false;
         }
 
         private void MoveGates(bool down)

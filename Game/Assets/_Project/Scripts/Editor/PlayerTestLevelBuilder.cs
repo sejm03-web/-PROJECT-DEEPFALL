@@ -797,6 +797,7 @@ namespace Deepfall.EditorTools
             lantern.shadows = LightShadows.None;
 
             var input = root.AddComponent<PlayerInputHandler>();
+            root.AddComponent<PlayerPresence>();
             var health = root.AddComponent<Health>();
             var stamina = root.AddComponent<Stamina>();
             var look = root.AddComponent<PlayerLook>();

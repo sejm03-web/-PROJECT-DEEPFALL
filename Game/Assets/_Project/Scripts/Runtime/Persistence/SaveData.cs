@@ -51,8 +51,8 @@ namespace Deepfall.Persistence
     [Serializable]
     public sealed class SaveData
     {
-        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver.</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part.</summary>
+        public const int CurrentVersion = 4;
 
         /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
         public const int CopperPerOldSilver = 20;
@@ -75,24 +75,11 @@ namespace Deepfall.Persistence
         public List<SavedItem> sellBox = new List<SavedItem>();
         public SavedLoadout loadout = new SavedLoadout();
 
-        /// <summary>True from entering the dungeon until extracting or dying. Still true on loading means the run was abandoned.</summary>
-        public bool inExpedition;
-        public int expeditionDanger = 1;
-
-        /// <summary>The floor the expedition is on, from 1.</summary>
-        public int floor = 1;
-
-        /// <summary>How many floors the expedition has; 0 for endless descent.</summary>
-        public int maxFloors = Descent.ExpeditionFloors;
-
-        /// <summary>The name of the expedition chosen at the hub gate.</summary>
-        public string expeditionName = "Shallow";
-
-        /// <summary>Health carried down the stairs, or below 0 to arrive at full health.</summary>
-        public float carriedHealth = -1f;
-
-        /// <summary>True if the player was bleeding when they took the stairs.</summary>
-        public bool carriedBleeding;
+        /// <summary>
+        /// The expedition under way, if any (5.0). In co-op the host owns this part; everything else in the save is
+        /// the player's own.
+        /// </summary>
+        public ExpeditionState expedition = new ExpeditionState();
 
         /// <summary>
         /// Health in the hub, brought home from an extraction and taken out on the next expedition; below 0 means full.
@@ -112,9 +99,6 @@ namespace Deepfall.Persistence
 
         /// <summary>Quests on the board and accepted.</summary>
         public List<SavedQuest> quests = new List<SavedQuest>();
-
-        /// <summary>What has happened so far in the current expedition, for the run log.</summary>
-        public RunStats run = new RunStats();
 
         /// <summary>Legendary quests already completed, by template id: each pays out once.</summary>
         public List<string> legendariesEarned = new List<string>();
@@ -161,10 +145,45 @@ namespace Deepfall.Persistence
 
             quests ??= new List<SavedQuest>();
             legendariesEarned ??= new List<string>();
-            run ??= new RunStats();
-            run.kills ??= new List<RunKill>();
+            expedition ??= new ExpeditionState();
+            expedition.run ??= new RunStats();
+            expedition.run.kills ??= new List<RunKill>();
 
             version = CurrentVersion;
         }
+    }
+}
+
+namespace Deepfall.Persistence
+{
+    /// <summary>
+    /// The expedition under way (5.0): where it is, how dangerous, and what has happened so far. Kept apart from the
+    /// player's own things so that in co-op the host can own it. The fields keep the names they had at the top of
+    /// the save before version 4, so an older save is read straight into this.
+    /// </summary>
+    [Serializable]
+    public sealed class ExpeditionState
+    {
+        /// <summary>True from entering the dungeon until extracting or dying. Still true on loading means the run was abandoned.</summary>
+        public bool inExpedition;
+        public int expeditionDanger = 1;
+
+        /// <summary>The floor the expedition is on, from 1.</summary>
+        public int floor = 1;
+
+        /// <summary>How many floors the expedition has; 0 for endless descent.</summary>
+        public int maxFloors = Descent.ExpeditionFloors;
+
+        /// <summary>The name of the expedition chosen at the hub gate.</summary>
+        public string expeditionName = "Shallow";
+
+        /// <summary>Health carried down the stairs, or below 0 to arrive at full health.</summary>
+        public float carriedHealth = -1f;
+
+        /// <summary>True if the player was bleeding when they took the stairs.</summary>
+        public bool carriedBleeding;
+
+        /// <summary>What has happened so far in the current expedition, for the run log.</summary>
+        public RunStats run = new RunStats();
     }
 }

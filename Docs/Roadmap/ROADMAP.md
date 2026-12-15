@@ -93,6 +93,19 @@ Picked from the second playtest's requests (`Tests/Playtest_Reports/2026-12-15_P
 
 **Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
 
+## Milestone 5: Co-op for up to four
+
+Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multiplayer.md`, section 9): one player hosts and up to three others join with a code. Solo play stays fully offline throughout.
+
+### Build order
+0. Groundwork, with no networking (0.5.0): a list of players instead of "the" player, enemies choosing among players, pause and hit-stop through one game clock, the expedition in its own part of the save, and the three largest files split along their sections. Solo play unchanged. **Built; awaiting playtest** (`Tests/M5-00_Groundwork_Checklist.md`).
+1. First steps together: host a session, others join with a code, up to four players walk the hub.
+2. A shared dungeon: everyone enters the same dungeon from a shared seed; the host runs enemies, doors, containers and traps.
+3. Fighting together: the host confirms hits; enemies choose between players.
+4. Loot, death and extraction: shared loot, first come first served; revive or spectate, gear left on the body; extract together or apart.
+5. The hub and saves: each player trades, stores and trains from their own save.
+6. Sessions and a co-op build: enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers.
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

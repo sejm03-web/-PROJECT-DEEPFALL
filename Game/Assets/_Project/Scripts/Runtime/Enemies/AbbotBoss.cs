@@ -315,7 +315,7 @@ namespace Deepfall.Enemies
 
         private void ThrowIncense()
         {
-            GameObject player = GameObject.FindWithTag("Player");
+            Deepfall.Player.PlayerPresence player = Deepfall.Player.Players.Nearest(transform.position);
             if (player == null || incense == null)
             {
                 return;

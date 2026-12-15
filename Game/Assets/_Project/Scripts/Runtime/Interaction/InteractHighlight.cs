@@ -28,7 +28,8 @@ namespace Deepfall.Interaction
         {
             if (_interactor == null)
             {
-                _interactor = FindAnyObjectByType<PlayerInteractor>();
+                Deepfall.Player.PlayerPresence local = Deepfall.Player.Players.Local;
+                _interactor = local != null ? local.GetComponentInChildren<PlayerInteractor>() : null;
                 if (_interactor == null)
                 {
                     return;

@@ -42,7 +42,7 @@ namespace Deepfall.Hub
             // Traders may already have read it, for their reputation, if their Start ran first.
             _save ??= SaveSystem.Load();
 
-            GameObject player = GameObject.FindWithTag("Player");
+            GameObject player = Deepfall.Player.Players.Local.gameObject;
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
             _upgrades = player.GetComponent<PlayerUpgrades>();
@@ -57,11 +57,11 @@ namespace Deepfall.Hub
             }
 
             string message = _save.lastRunMessage;
-            if (_save.inExpedition)
+            if (_save.expedition.inExpedition)
             {
                 RunLog.Append(_save, RunOutcome.Closed, null, _inventory.AtRiskValue);
                 _inventory.ClearCarried(includePouch: false);
-                _save.inExpedition = false;
+                _save.expedition.inExpedition = false;
                 _save.deaths++;
                 message = "Your last expedition was abandoned. Everything you carried, apart from your pouch, is lost.";
             }
@@ -521,16 +521,16 @@ namespace Deepfall.Hub
         {
             SaveNow();
             _leaving = true;
-            _save.inExpedition = true;
-            _save.expeditionName = name;
-            _save.expeditionDanger = danger;
-            _save.floor = 1;
-            _save.maxFloors = floors;
+            _save.expedition.inExpedition = true;
+            _save.expedition.expeditionName = name;
+            _save.expedition.expeditionDanger = danger;
+            _save.expedition.floor = 1;
+            _save.expedition.maxFloors = floors;
             // You set out as hurt as you are: rest by the hearth first.
-            _save.carriedHealth = CurrentHealth;
-            _save.carriedBleeding = false;
+            _save.expedition.carriedHealth = CurrentHealth;
+            _save.expedition.carriedBleeding = false;
             _save.expeditions++;
-            _save.run = RunStats.Begin(System.DateTime.Now);
+            _save.expedition.run = RunStats.Begin(System.DateTime.Now);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(dungeonScene);
         }

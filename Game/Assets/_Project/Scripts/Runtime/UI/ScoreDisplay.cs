@@ -69,7 +69,7 @@ namespace Deepfall.UI
 
         private void OnGUI()
         {
-            if (_runner == null || Time.timeScale == 0f)
+            if (_runner == null || Deepfall.Core.GameClock.IsPaused)
             {
                 return;
             }

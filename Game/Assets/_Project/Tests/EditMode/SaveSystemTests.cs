@@ -49,22 +49,22 @@ namespace Deepfall.Tests
 
             Assert.That(data.copper, Is.EqualTo(0));
             Assert.That(data.stash, Is.Empty);
-            Assert.That(data.inExpedition, Is.False);
+            Assert.That(data.expedition.inExpedition, Is.False);
         }
 
         [Test]
         public void TheDescentIsSavedBetweenFloors()
         {
-            var data = new SaveData { inExpedition = true, floor = 4, maxFloors = 0, expeditionName = "Endless descent", carriedHealth = 37.5f, carriedBleeding = true, deepestFloor = 6 };
+            var data = new SaveData { deepestFloor = 6, expedition = new ExpeditionState { inExpedition = true, floor = 4, maxFloors = 0, expeditionName = "Endless descent", carriedHealth = 37.5f, carriedBleeding = true } };
             SaveSystem.Save(data, _path);
 
             SaveData loaded = SaveSystem.Load(_path);
 
-            Assert.That(loaded.floor, Is.EqualTo(4));
-            Assert.That(loaded.maxFloors, Is.EqualTo(0));
-            Assert.That(loaded.expeditionName, Is.EqualTo("Endless descent"));
-            Assert.That(loaded.carriedHealth, Is.EqualTo(37.5f));
-            Assert.That(loaded.carriedBleeding, Is.True);
+            Assert.That(loaded.expedition.floor, Is.EqualTo(4));
+            Assert.That(loaded.expedition.maxFloors, Is.EqualTo(0));
+            Assert.That(loaded.expedition.expeditionName, Is.EqualTo("Endless descent"));
+            Assert.That(loaded.expedition.carriedHealth, Is.EqualTo(37.5f));
+            Assert.That(loaded.expedition.carriedBleeding, Is.True);
             Assert.That(loaded.deepestFloor, Is.EqualTo(6));
         }
 
@@ -99,6 +99,28 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void AVersion3SaveMovesItsExpeditionIntoItsOwnPart()
+        {
+            const string old = "{\"version\":3,\"copper\":1234,\"inExpedition\":true,\"expeditionDanger\":4," +
+                               "\"floor\":2,\"maxFloors\":3,\"expeditionName\":\"Deep\",\"carriedHealth\":41.5," +
+                               "\"carriedBleeding\":true,\"run\":{\"score\":360}}";
+            File.WriteAllText(_path, old);
+
+            SaveData loaded = SaveSystem.Load(_path);
+
+            Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
+            Assert.That(loaded.copper, Is.EqualTo(1234), "the player's own part is untouched");
+            Assert.That(loaded.expedition.inExpedition, Is.True);
+            Assert.That(loaded.expedition.expeditionDanger, Is.EqualTo(4));
+            Assert.That(loaded.expedition.floor, Is.EqualTo(2));
+            Assert.That(loaded.expedition.maxFloors, Is.EqualTo(3));
+            Assert.That(loaded.expedition.expeditionName, Is.EqualTo("Deep"));
+            Assert.That(loaded.expedition.carriedHealth, Is.EqualTo(41.5f));
+            Assert.That(loaded.expedition.carriedBleeding, Is.True);
+            Assert.That(loaded.expedition.run.score, Is.EqualTo(360));
+        }
+
+        [Test]
         public void HealthComesHomeAndIsFullForANewPlayer()
         {
             Assert.That(new SaveData().homeHealth, Is.LessThan(0f), "a new save is at full health");
@@ -111,23 +133,23 @@ namespace Deepfall.Tests
         {
             SaveData data = SaveSystem.Load(_path);
 
-            Assert.That(data.floor, Is.EqualTo(1));
-            Assert.That(data.carriedHealth, Is.LessThan(0f));
-            Assert.That(data.carriedBleeding, Is.False);
+            Assert.That(data.expedition.floor, Is.EqualTo(1));
+            Assert.That(data.expedition.carriedHealth, Is.LessThan(0f));
+            Assert.That(data.expedition.carriedBleeding, Is.False);
         }
 
         [Test]
         public void WhatIsSavedComesBack()
         {
-            var data = new SaveData { copper = 12345, inExpedition = true, expeditionDanger = 3, deaths = 2 };
+            var data = new SaveData { copper = 12345, deaths = 2, expedition = new ExpeditionState { inExpedition = true, expeditionDanger = 3 } };
             data.stash.Add(new SavedItem { id = "Club", x = 2, y = 1, rotated = true });
             SaveSystem.Save(data, _path);
 
             SaveData loaded = SaveSystem.Load(_path);
 
             Assert.That(loaded.copper, Is.EqualTo(12345));
-            Assert.That(loaded.inExpedition, Is.True);
-            Assert.That(loaded.expeditionDanger, Is.EqualTo(3));
+            Assert.That(loaded.expedition.inExpedition, Is.True);
+            Assert.That(loaded.expedition.expeditionDanger, Is.EqualTo(3));
             Assert.That(loaded.deaths, Is.EqualTo(2));
             Assert.That(loaded.stash[0].id, Is.EqualTo("Club"));
             Assert.That(loaded.stash[0].rotated, Is.True);

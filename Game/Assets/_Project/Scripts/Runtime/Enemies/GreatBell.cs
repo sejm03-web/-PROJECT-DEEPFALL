@@ -31,7 +31,7 @@ namespace Deepfall.Enemies
         /// </summary>
         public float ApplyDamage(in DamageInfo info)
         {
-            if (info.Unblockable && info.Source != null && info.Source.CompareTag("Player"))
+            if (info.Unblockable && Deepfall.Player.Players.IsPlayer(info.Source))
             {
                 Strike();
             }

@@ -16,9 +16,6 @@ namespace Deepfall.Hub
         [SerializeField, Deepfall.Core.Optional] private Light glow;
         [SerializeField] private Transform[] flames = new Transform[0];
 
-        private Transform _player;
-        private Health _health;
-        private Bleeding _bleeding;
         private Vector3[] _flameScale;
         private float _baseIntensity;
 
@@ -36,35 +33,7 @@ namespace Deepfall.Hub
         private void Update()
         {
             Flicker();
-            if (_player == null)
-            {
-                GameObject player = GameObject.FindWithTag("Player");
-                if (player == null)
-                {
-                    return;
-                }
-
-                _player = player.transform;
-                _health = player.GetComponentInChildren<Health>();
-                _bleeding = player.GetComponentInChildren<Bleeding>();
-            }
-
-            Vector3 offset = _player.position - transform.position;
-            offset.y = 0f;
-            if (offset.sqrMagnitude > radius * radius || _health == null || _health.IsDead)
-            {
-                return;
-            }
-
-            if (_bleeding != null && _bleeding.IsBleeding)
-            {
-                _bleeding.Stop();
-            }
-
-            if (_health.Model.Current < _health.Model.Max)
-            {
-                _health.Heal(HealPerSecond * Time.deltaTime);
-            }
+            Deepfall.Player.Warmth.Tend(transform.position, radius, HealPerSecond * Time.deltaTime);
         }
 
         private void Flicker()

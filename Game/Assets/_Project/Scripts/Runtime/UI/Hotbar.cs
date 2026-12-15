@@ -42,24 +42,16 @@ namespace Deepfall.UI
         {
             if (_inventory == null)
             {
-                _inventory = FindAnyObjectByType<PlayerInventory>();
+                PlayerPresence local = Players.Local;
+                _inventory = local != null ? local.GetComponentInChildren<PlayerInventory>() : null;
                 _combat = _inventory != null ? _inventory.GetComponentInChildren<PlayerCombat>() : null;
                 _input = _inventory != null ? _inventory.GetComponentInChildren<PlayerInputHandler>() : null;
-                if (_combat == null && _inventory != null)
-                {
-                    _combat = FindAnyObjectByType<PlayerCombat>();
-                }
-
-                if (_input == null && _inventory != null)
-                {
-                    _input = FindAnyObjectByType<PlayerInputHandler>();
-                }
             }
 
             return _inventory != null;
         }
 
-        private bool CanAct => _input != null && _input.ControlsEnabled && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
+        private bool CanAct => _input != null && _input.ControlsEnabled && Cursor.lockState == CursorLockMode.Locked && !Deepfall.Core.GameClock.IsPaused;
 
         private void Update()
         {

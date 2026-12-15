@@ -53,18 +53,18 @@ namespace Deepfall.Tests
         public void HitStopNeverUnpausesTheGame()
         {
             var host = new GameObject("HitStop");
-            float before = Time.timeScale;
             try
             {
                 HitStop hitStop = host.AddComponent<HitStop>();
-                Time.timeScale = 0f;
+                Deepfall.Core.GameClock.SetPaused(true);
                 hitStop.Trigger(0.1f);
                 Assert.That(Time.timeScale, Is.EqualTo(0f), "a hit during the pause menu must not restart time");
             }
             finally
             {
-                Time.timeScale = before;
                 UnityEngine.Object.DestroyImmediate(host);
+                Deepfall.Core.GameClock.SetPaused(false);
+                Deepfall.Core.GameClock.SetSlowMotion(1f);
             }
         }
     }

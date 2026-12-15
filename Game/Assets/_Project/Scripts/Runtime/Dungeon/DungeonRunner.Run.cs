@@ -1,0 +1,231 @@
+using Deepfall.Audio;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Deepfall.Core;
+using Deepfall.Enemies;
+using Deepfall.Interaction;
+using Deepfall.Items;
+using Deepfall.Persistence;
+using Deepfall.Player;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+using Random = System.Random;
+
+namespace Deepfall.Dungeon
+{
+    public sealed partial class DungeonRunner
+    {
+        // ------------------------------------------------------------ The run
+
+        /// <summary>Loads the save, gives the player what they carried in, and starts the danger clock.</summary>
+        private void BeginRun()
+        {
+            _save = SaveSystem.Load();
+            if (_save.expedition.inExpedition)
+            {
+                dangerLevel = DungeonPopulation.ClampDanger(_save.expedition.expeditionDanger);
+            }
+            else
+            {
+                // Played directly rather than from the hub: start an expedition now.
+                _save.expedition.inExpedition = true;
+                _save.expedition.expeditionDanger = dangerLevel;
+                _save.expedition.expeditionName = "Test";
+                _save.expedition.floor = 1;
+                _save.expedition.maxFloors = Descent.ExpeditionFloors;
+                _save.expedition.carriedHealth = -1f;
+                _save.expedition.carriedBleeding = false;
+                _save.expeditions++;
+                _save.expedition.run = RunStats.Begin(DateTime.Now);
+            }
+
+            _save.expedition.run.NoteDanger(dangerLevel);
+            _floor = Math.Max(1, _save.expedition.floor);
+            _maxFloors = Math.Max(0, _save.expedition.maxFloors);
+            _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
+            Deepfall.Progression.QuestRules.RecordFloor(_save, _save.expedition.expeditionName, _floor);
+            SaveSystem.Save(_save);
+
+            PlayerPresence local = Players.Local;
+            GameObject player = local != null ? local.gameObject : null;
+            if (player != null)
+            {
+                _inventory = player.GetComponent<PlayerInventory>();
+                _playerHealth = player.GetComponent<Health>();
+                if (player.TryGetComponent(out PlayerDeath death))
+                {
+                    death.RestartScene = false;
+                }
+
+                _playerHealth.Model.Died += OnPlayerDied;
+                _playerHealth.DamageTaken += OnPlayerHit;
+                if (player.TryGetComponent(out Deepfall.Progression.PlayerUpgrades upgrades))
+                {
+                    upgrades.Apply(_save.upgrades, _save.satchelColumns);
+                }
+
+                InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
+
+                // Wounds carry down the stairs: no free heal between floors.
+                if (_save.expedition.carriedHealth > 0f)
+                {
+                    _playerHealth.Model.SetCurrent(_save.expedition.carriedHealth);
+                }
+
+                if (_save.expedition.carriedBleeding && player.TryGetComponent(out Bleeding bleeding))
+                {
+                    bleeding.Model.Begin();
+                }
+            }
+
+            _clock = new DangerClock(dangerLevel, secondsPerDangerLevel);
+            _extraction = new ExtractionModel(extractionTime);
+        }
+
+        public void BeginExtraction()
+        {
+            if (_runOver || _extraction == null || BossAlive)
+            {
+                return;
+            }
+
+            _extraction.Begin();
+            ShowNotice("Extracting: stay on the pad and don't get hit.");
+        }
+
+        private void UpdateExtraction()
+        {
+            if (!_extraction.IsRunning || _inventory == null)
+            {
+                return;
+            }
+
+            int secondBefore = Mathf.CeilToInt(_extraction.Remaining);
+            Vector3 offset = _inventory.transform.position - ExitPosition;
+            offset.y = 0f;
+            if (_extraction.Tick(Time.deltaTime, offset.magnitude <= extractionRadius))
+            {
+                CompleteExtraction();
+            }
+            else if (_extraction.State == ExtractionState.Interrupted)
+            {
+                ShowNotice("Extraction interrupted: you left the pad.");
+            }
+            else if (Mathf.CeilToInt(_extraction.Remaining) < secondBefore)
+            {
+                GameAudio.Play2D(Sound.ExtractTick, 0.6f);
+            }
+        }
+
+        private void OnPlayerHit(DamageInfo info)
+        {
+            if (info.Amount > 0f && IsExtracting)
+            {
+                _extraction.Interrupt();
+                ShowNotice("Extraction interrupted: you were hit.");
+            }
+        }
+
+        private void CompleteExtraction()
+        {
+            _runOver = true;
+            int value = _inventory.AtRiskValue + _inventory.Pouch.TotalValue;
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.expedition.inExpedition = false;
+            _save.extractions++;
+            // You come home as hurt as you left; bleeding stops once you are out.
+            _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
+            if (_maxFloors > 0 && _floor >= _maxFloors)
+            {
+                _save.expeditionsCompleted++;
+                Deepfall.Progression.QuestRules.RecordFinished(_save, _save.expedition.expeditionName);
+            }
+            GameAudio.Play2D(Sound.Extracted);
+            ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
+            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.{ScoreLine()}";
+            if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
+            {
+                _save.lastRunMessage += " Rest by the hearth to recover.";
+            }
+            RunLog.Append(_save, RunOutcome.Extracted, null, value);
+            SaveSystem.Save(_save);
+            SceneManager.LoadScene(hubScene);
+        }
+
+        private void OnPlayerDied()
+        {
+            if (_runOver)
+            {
+                return;
+            }
+
+            string cause = _playerHealth != null ? _playerHealth.LastCause : null;
+            RecordLoss(string.IsNullOrEmpty(cause) ? $"You died on floor {_floor}" : $"You were killed by {cause} on floor {_floor}", RunOutcome.Died, cause);
+            StartCoroutine(ReturnToHub(deathDelay));
+        }
+
+        /// <summary>
+        /// Gives up the expedition from the pause menu. It counts as a death: everything carried is
+        /// lost except the pouch, and the player returns to the hub at once.
+        /// </summary>
+        public void Abandon()
+        {
+            if (_runOver)
+            {
+                return;
+            }
+
+            RecordLoss("You abandoned the expedition", RunOutcome.Abandoned, null);
+            SceneManager.LoadScene(hubScene);
+        }
+
+        private void RecordLoss(string what, RunOutcome outcome, string cause)
+        {
+            _runOver = true;
+            _extraction.Interrupt();
+            int lost = _inventory.AtRiskValue;
+            _inventory.ClearCarried(includePouch: false);
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.expedition.inExpedition = false;
+            _save.deaths++;
+            _save.homeHealth = -1f;
+            _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
+            RunLog.Append(_save, outcome, cause, lost);
+            SaveSystem.Save(_save);
+        }
+
+        /// <summary>
+        /// Takes the stairs: everything carried, current health and any bleeding go down to a new
+        /// floor, which starts one danger level higher than this one is now.
+        /// </summary>
+        public void Descend()
+        {
+            if (!CanDescend || _inventory == null)
+            {
+                return;
+            }
+
+            _runOver = true;
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.expedition.carriedHealth = _playerHealth.Model.Current;
+            _save.expedition.carriedBleeding = _inventory.TryGetComponent(out Bleeding bleeding) && bleeding.IsBleeding;
+            ScoreEvents.Award(ScoreRules.NewFloor, "Deeper");
+            _save.expedition.floor = _floor + 1;
+            _save.expedition.expeditionDanger = Descent.NextFloorDanger(dangerLevel);
+            _save.deepestFloor = Math.Max(_save.deepestFloor, _save.expedition.floor);
+            SaveSystem.Save(_save);
+            GameAudio.Play2D(Sound.DangerRise);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        private IEnumerator ReturnToHub(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            SceneManager.LoadScene(hubScene);
+        }
+    }
+}

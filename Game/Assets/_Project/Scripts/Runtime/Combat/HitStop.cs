@@ -4,8 +4,7 @@ namespace Deepfall.Combat
 {
     /// <summary>
     /// A brief near-freeze of game time on impact, which makes hits feel heavy.
-    /// Uses the global time scale, which is fine for single-player; co-op will need a local
-    /// version that does not slow other players.
+    /// Goes through the game clock, which ignores it online so other players aren't slowed.
     /// </summary>
     public sealed class HitStop : MonoBehaviour
     {
@@ -17,7 +16,7 @@ namespace Deepfall.Combat
         public void Trigger(float duration)
         {
             // Never during the pause menu, which stops time itself.
-            if (duration <= 0f || Time.timeScale == 0f)
+            if (duration <= 0f || Deepfall.Core.GameClock.IsPaused)
             {
                 return;
             }
@@ -26,7 +25,7 @@ namespace Deepfall.Combat
             if (!_active)
             {
                 _active = true;
-                Time.timeScale = slowedTimeScale;
+                Deepfall.Core.GameClock.SetSlowMotion(slowedTimeScale);
             }
         }
 
@@ -49,10 +48,7 @@ namespace Deepfall.Combat
         private void Release()
         {
             _active = false;
-            if (Time.timeScale > 0f)
-            {
-                Time.timeScale = 1f;
-            }
+            Deepfall.Core.GameClock.SetSlowMotion(1f);
         }
     }
 }

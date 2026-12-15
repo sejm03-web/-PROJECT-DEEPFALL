@@ -87,16 +87,16 @@ namespace Deepfall.Tests
         public void RunLogLinesDescribeTheExpedition()
         {
             SaveData save = NewSave();
-            save.expeditionName = "Deep";
-            save.floor = 2;
-            save.maxFloors = 3;
+            save.expedition.expeditionName = "Deep";
+            save.expedition.floor = 2;
+            save.expedition.maxFloors = 3;
             save.copper = 12345;
             save.upgrades[0] = 1;
-            save.run = RunStats.Begin(new System.DateTime(2026, 12, 15, 9, 0, 0));
-            save.run.seconds = 754f;
-            save.run.NoteDanger(4);
-            save.run.AddKill("Hollow");
-            save.run.AddKill("Tunnel Hound");
+            save.expedition.run = RunStats.Begin(new System.DateTime(2026, 12, 15, 9, 0, 0));
+            save.expedition.run.seconds = 754f;
+            save.expedition.run.NoteDanger(4);
+            save.expedition.run.AddKill("Hollow");
+            save.expedition.run.AddKill("Tunnel Hound");
 
             string died = RunLog.Format(save, RunOutcome.Died, "a Tunnel Hound", 250, "0.3.6");
             StringAssert.Contains("2026-12-15 09:00 | v0.3.6 | Deep | died on floor 2 of 3 | killed by a Tunnel Hound | danger 4 | 12m 34s", died);
@@ -106,9 +106,9 @@ namespace Deepfall.Tests
             StringAssert.Contains("upgrades 1-0-0-0-0", died);
             Assert.That(died, Does.Not.Contain("\n"));
 
-            save.maxFloors = 0;
-            save.floor = 5;
-            save.run.kills.Clear();
+            save.expedition.maxFloors = 0;
+            save.expedition.floor = 5;
+            save.expedition.run.kills.Clear();
             string extracted = RunLog.Format(save, RunOutcome.Extracted, "ignored", 900, "0.3.6");
             StringAssert.Contains("| extracted from floor 5 | - |", extracted);
             StringAssert.Contains("no kills", extracted);
@@ -138,10 +138,10 @@ namespace Deepfall.Tests
         [Test]
         public void OldSavesGainRunStatsAndLegendaryRecords()
         {
-            var save = new SaveData { run = null, legendariesEarned = null };
+            var save = new SaveData { expedition = new ExpeditionState { run = null }, legendariesEarned = null };
             save.Upgrade();
-            Assert.That(save.run, Is.Not.Null);
-            Assert.That(save.run.kills, Is.Not.Null);
+            Assert.That(save.expedition.run, Is.Not.Null);
+            Assert.That(save.expedition.run.kills, Is.Not.Null);
             Assert.That(save.legendariesEarned, Is.Not.Null);
         }
 

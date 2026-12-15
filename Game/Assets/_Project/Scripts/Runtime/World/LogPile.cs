@@ -80,30 +80,7 @@ namespace Deepfall.World
 
         private void Warm(float dt)
         {
-            GameObject player = GameObject.FindWithTag("Player");
-            if (player == null)
-            {
-                return;
-            }
-
-            Vector3 offset = player.transform.position - transform.position;
-            offset.y = 0f;
-            if (offset.sqrMagnitude > radius * radius)
-            {
-                return;
-            }
-
-            var bleeding = player.GetComponentInChildren<Bleeding>();
-            if (bleeding != null && bleeding.IsBleeding)
-            {
-                bleeding.Stop();
-            }
-
-            var health = player.GetComponentInChildren<Health>();
-            if (health != null && !health.IsDead)
-            {
-                _healed += health.Heal(Mathf.Min(HealPerSecond * dt, TotalHealing - _healed));
-            }
+            _healed += Deepfall.Player.Warmth.Tend(transform.position, radius, Mathf.Min(HealPerSecond * dt, TotalHealing - _healed));
         }
 
         private void BurnOut()
