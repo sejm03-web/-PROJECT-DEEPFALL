@@ -46,7 +46,7 @@ A bare-bones hub from the start, because it is foundational to the loop and forc
 - [x] Basic sell point for valuables, with a currency balance
 - [x] Save and load for stash and currency
 
-## Milestone 2: A reason to go back down
+## Milestone 2: A reason to go back down (complete)
 
 Goal: give the loop a purpose. Silver earned on expeditions should buy preparation and, slowly, permanent improvement, so every run is a choice between pushing deeper and extracting to bank the loot (GDD pillars 3 and 6). Functionality first; interface polish comes later.
 
@@ -61,7 +61,7 @@ Goal: give the loop a purpose. Silver earned on expeditions should buy preparati
 
 ### Housekeeping (alongside the steps)
 
-7. Housekeeping: the first shareable Windows build (**DEEPFALL > Build Windows**, with a how-to-play sheet for testers and testing keys off), the game named DEEPFALL by batemade, steady greybox glow materials and no more line-ending warnings (`Tests/M2-07_Build_Checklist.md`). **Built; awaiting playtest**.
+7. Housekeeping: the first shareable Windows build (**DEEPFALL > Build Windows**, with a how-to-play sheet for testers and testing keys off), the game named DEEPFALL by batemade, steady greybox glow materials and no more line-ending warnings (`Tests/M2-07_Build_Checklist.md`). **Done**.
 - Make a Windows build from time to time to confirm the game runs outside the editor.
 - Replace the temporary on-screen overlays with proper HUD elements when the interface is revisited.
 
