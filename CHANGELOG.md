@@ -6,6 +6,19 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-15
+
+Balance from playtesting: Tunnel Hounds were too strong, too fast and hit too hard.
+
+### Changed
+- Tunnel Hounds:
+  - **Speed:** chase at 3.9 m/s instead of 4.6, still a little faster than you walk but well short of your sprint, so you can break away.
+  - **Bite:** 8 damage instead of 14, and a 12% chance to start bleeding instead of 25%.
+  - **Warning:** the crouch before the lunge lasts 0.75 seconds instead of 0.55, and the lunge is shorter (1.4 m instead of 1.8).
+  - **Pace:** each hound waits a second between bites instead of 0.6, and a pack leaves 1.2 seconds after any bite before the next hound goes.
+  - **Health:** 35 instead of 45.
+  - **Packs:** usually two hounds; three a quarter of the time instead of half.
+
 ## [0.3.6] - 2026-12-15
 
 Milestone 3, stage 6, first part: groundwork for playtest feedback, and the reputation level 5 rewards.

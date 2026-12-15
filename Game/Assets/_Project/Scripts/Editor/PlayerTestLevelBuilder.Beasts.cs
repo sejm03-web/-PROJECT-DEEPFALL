@@ -29,7 +29,7 @@ namespace Deepfall.EditorTools
             d.fearsFire = true;
             d.circleDistance = 3.5f;
 
-            d.maxHealth = 45f;
+            d.maxHealth = 35f;
             d.maxPoise = 0.2f;          // any hit staggers it
             d.poiseRegenDelay = 1f;
             d.poiseRegenPerSecond = 1f;
@@ -37,7 +37,7 @@ namespace Deepfall.EditorTools
             d.staggerKnockback = 0.8f;
 
             d.walkSpeed = 2f;
-            d.chaseSpeed = 4.6f;        // faster than you walk, slower than you sprint
+            d.chaseSpeed = 3.9f;        // a little faster than you walk, well short of your sprint
             d.turnSpeed = 400f;
             d.attackTurnSpeed = 200f;
 
@@ -50,17 +50,17 @@ namespace Deepfall.EditorTools
             // Its jaws, low and forward.
             d.weapon = new SwingShape(new Vector3(0f, -0.1f, 0f), 0f, 0.6f, 0.18f);
             d.idlePose = new WeaponPose(0f, 10f, 0f, 0.3f);
-            d.attackCooldown = 0.6f;
+            d.attackCooldown = 1f;
             d.attacks = new[]
             {
                 // A crouch and a snarl, then a lunge.
                 new EnemyAttack
                 {
-                    name = "Lunging bite", range = 2.4f, weight = 1f, lungeDistance = 1.8f, bleedChance = 0.25f,
+                    name = "Lunging bite", range = 2.4f, weight = 1f, lungeDistance = 1.4f, bleedChance = 0.12f,
                     attack = new AttackDefinition
                     {
-                        damage = 14f, staminaCost = 0f, impact = 0.4f,
-                        windup = 0.55f, active = 0.2f, recovery = 0.7f,
+                        damage = 8f, staminaCost = 0f, impact = 0.4f,
+                        windup = 0.75f, active = 0.2f, recovery = 0.7f,
                         moveSpeedMultiplier = 0f, hitStop = 0f,
                         startPose = new WeaponPose(0f, 5f, 0f, 0.15f, new Vector3(0f, 0f, -0.2f), 0f),
                         endPose = new WeaponPose(0f, 5f, 0f, 0.9f, new Vector3(0f, 0f, 0.25f), 0f),

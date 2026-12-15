@@ -155,8 +155,8 @@ namespace Deepfall.Dungeon
             }
         }
 
-        /// <summary>Hounds in a pack: two or three.</summary>
-        public static int PackSize(double roll) => roll < 0.5 ? 2 : 3;
+        /// <summary>Hounds in a pack: usually two, sometimes three.</summary>
+        public static int PackSize(double roll) => roll < 0.75 ? 2 : 3;
 
         /// <summary>The hint shown on arriving at a floor.</summary>
         public static string FactionHint(Deepfall.Enemies.EnemyFaction faction)

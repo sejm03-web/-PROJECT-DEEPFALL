@@ -51,8 +51,10 @@ namespace Deepfall.Tests
             Assert.That(hound.fearsFire, Is.True);
             Assert.That(hound.circleDistance, Is.GreaterThan(0f));
             Assert.That(hound.bleeds, Is.True);
-            Assert.That(hound.chaseSpeed, Is.InRange(3.2f, 5.6f), "faster than a walk, slower than a sprint");
-            Assert.That(hound.attacks[0].bleedChance, Is.EqualTo(0.25f));
+            Assert.That(hound.chaseSpeed, Is.InRange(3.2f, 4.2f), "faster than a walk, well short of a sprint");
+            Assert.That(hound.attacks[0].bleedChance, Is.EqualTo(0.12f));
+            Assert.That(hound.attacks[0].attack.damage, Is.LessThanOrEqualTo(10f), "a bite stings, a pack doesn't shred you");
+            Assert.That(hound.attacks[0].attack.windup, Is.GreaterThanOrEqualTo(0.7f), "time to see the lunge coming");
 
             EnemyDefinition crawler = Enemy("BloatedCrawler");
             Assert.That(crawler.cloudRadius, Is.EqualTo(2f), "4 metres across");
@@ -87,6 +89,22 @@ namespace Deepfall.Tests
             Assert.That(pack.HasTurn("c", 5f), Is.True, "a turn runs out");
             alive.Remove("c");
             Assert.That(pack.HasTurn("a", 5.1f), Is.True, "a dead hound's turn passes on");
+        }
+
+        [Test]
+        public void APackLeavesAGapBetweenBites()
+        {
+            var alive = new System.Collections.Generic.HashSet<string> { "a", "b" };
+            var pack = new TurnTaker<string>(m => alive.Contains(m)) { RestAfterTurn = 1.5f, GapBetweenTurns = 1.2f };
+            pack.Add("a");
+            pack.Add("b");
+
+            Assert.That(pack.HasTurn("a", 0f), Is.True);
+            pack.EndTurn("a", 1f);
+            Assert.That(pack.HasTurn("b", 1.5f), Is.False, "nobody bites straight after");
+            Assert.That(pack.HasTurn("b", 2.3f), Is.True);
+            Assert.That(new EnemyPack().GapBetweenTurns, Is.GreaterThan(0f), "real packs pause");
+            Assert.That(DungeonPopulation.PackSize(0.6), Is.EqualTo(2), "usually two");
         }
 
         [Test]

@@ -20,6 +20,9 @@ namespace Deepfall.Enemies
 
         public float TurnLength { get; set; } = 3f;
         public float RestAfterTurn { get; set; } = 1.5f;
+
+        /// <summary>After any turn ends, nobody starts another for this long.</summary>
+        public float GapBetweenTurns { get; set; }
         public int Count => _members.Count;
         public T Current => _turn;
 
@@ -36,6 +39,11 @@ namespace Deepfall.Enemies
 
             if (_turn == null)
             {
+                if (now - _endedAt < GapBetweenTurns)
+                {
+                    return false;
+                }
+
                 if (ReferenceEquals(member, _last) && now - _endedAt < RestAfterTurn && AnyOtherActive(member))
                 {
                     return false;
@@ -80,6 +88,8 @@ namespace Deepfall.Enemies
     {
         public EnemyPack() : base(e => e != null && e.State != EnemyState.Dead)
         {
+            // A breath between bites, so a pack can be fought rather than just survived.
+            GapBetweenTurns = 1.2f;
         }
     }
 }
