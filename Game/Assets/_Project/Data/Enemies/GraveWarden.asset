@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83f027969c6c14d468a53b65af207700, type: 3}
+  m_Name: GraveWarden
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyDefinition
+  displayName: Grave Warden
+  maxHealth: 300
+  maxPoise: 2.4
+  poiseRegenDelay: 2
+  poiseRegenPerSecond: 0.8
+  staggerDuration: 1.6
+  staggerKnockback: 0.3
+  walkSpeed: 1.4
+  chaseSpeed: 2.8
+  turnSpeed: 200
+  attackTurnSpeed: 80
+  sightRange: 16
+  sightAngle: 70
+  closeAwarenessRange: 3
+  noticeTime: 0.8
+  loseInterestTime: 8
+  weapon:
+    pivotOffset: {x: 0.35, y: -0.3, z: 0}
+    bladeStart: 0.2
+    bladeEnd: 1.5
+    radius: 0.12
+  idlePose:
+    yaw: 10
+    pitch: 50
+    roll: 0
+    extension: 0.5
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  attacks:
+  - name: Wide sweep
+    range: 2.4
+    weight: 2
+    attack:
+      damage: 30
+      staminaCost: 0
+      impact: 0.8
+      windup: 0.9
+      active: 0.3
+      recovery: 0.9
+      moveSpeedMultiplier: 0.3
+      hitStop: 0
+      startPose:
+        yaw: 100
+        pitch: 10
+        roll: -90
+        extension: 0.6
+        offset: {x: 0.05, y: 0.05, z: 0}
+        supportHand: 0
+      endPose:
+        yaw: -100
+        pitch: 15
+        roll: -90
+        extension: 0.6
+        offset: {x: -0.1, y: 0, z: 0.1}
+        supportHand: 0
+    lungeDistance: 0
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+  - name: Lunging thrust
+    range: 5
+    weight: 1
+    attack:
+      damage: 28
+      staminaCost: 0
+      impact: 0.8
+      windup: 0.8
+      active: 0.3
+      recovery: 1.1
+      moveSpeedMultiplier: 0
+      hitStop: 0
+      startPose:
+        yaw: 0
+        pitch: 5
+        roll: 0
+        extension: 0.15
+        offset: {x: 0, y: 0, z: -0.2}
+        supportHand: 0
+      endPose:
+        yaw: 0
+        pitch: 5
+        roll: 0
+        extension: 0.9
+        offset: {x: 0, y: 0, z: 0.2}
+        supportHand: 0
+    lungeDistance: 3.5
+    shockwaveRadius: 0
+    shockwaveDamage: 0
+  - name: Ground slam
+    range: 2.2
+    weight: 1.5
+    attack:
+      damage: 35
+      staminaCost: 0
+      impact: 1
+      windup: 1.3
+      active: 0.15
+      recovery: 1.4
+      moveSpeedMultiplier: 0.2
+      hitStop: 0
+      startPose:
+        yaw: -5
+        pitch: -80
+        roll: 0
+        extension: 0.6
+        offset: {x: -0.1, y: 0.2, z: -0.05}
+        supportHand: 0
+      endPose:
+        yaw: -5
+        pitch: 40
+        roll: 0
+        extension: 0.6
+        offset: {x: -0.1, y: 0, z: 0.15}
+        supportHand: 0
+    lungeDistance: 0
+    shockwaveRadius: 3.2
+    shockwaveDamage: 25
+  attackCooldown: 1
+  hasFirearm: 0
+  shotDamage: 35
+  shotImpact: 0.6
+  shootRange: 18
+  minShootDistance: 3
+  aimTime: 1.1
+  shotSpread: 2
+  reloadTime: 5
+  retreatDistance: 8
+  retreatSpeed: 2.4
+  aimPose:
+    yaw: 0
+    pitch: 0
+    roll: 0
+    extension: 0.6
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  reloadPose:
+    yaw: -20
+    pitch: 50
+    roll: 0
+    extension: 0.35
+    offset: {x: 0, y: 0, z: 0}
+    supportHand: 0
+  isElite: 1
+  armour: 0.25
+  exposedDamageMultiplier: 1.5
+  enrageHealthFraction: 0.5
+  enrageSpeedMultiplier: 1.3
+  leashRange: 16

@@ -18,6 +18,8 @@ namespace Deepfall.Dungeon
         Ambush,
         /// <summary>A hidden vault behind a breakable wall, off a side room.</summary>
         Secret,
+        /// <summary>An elite's chamber: an optional dead end at higher danger.</summary>
+        Elite,
     }
 
     /// <summary>Compass sides of a grid cell. North is +Z, east is +X.</summary>

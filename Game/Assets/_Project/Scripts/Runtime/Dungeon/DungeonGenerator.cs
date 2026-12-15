@@ -24,6 +24,8 @@ namespace Deepfall.Dungeon
         [Range(0f, 1f)] public float ambushRoomChance = 0.5f;
         [Tooltip("Chance of a secret room hidden off a side room.")]
         [Range(0f, 1f)] public float secretRoomChance = 0.5f;
+        [Tooltip("Chance of an elite chamber off the route. The dungeon sets this from the starting danger.")]
+        [Range(0f, 1f)] public float eliteRoomChance;
     }
 
     /// <summary>
@@ -62,6 +64,7 @@ namespace Deepfall.Dungeon
             List<RoomBlueprint> traps = Of(blueprints, RoomCategory.Trap);
             List<RoomBlueprint> ambushes = Of(blueprints, RoomCategory.Ambush);
             List<RoomBlueprint> secrets = Of(blueprints, RoomCategory.Secret);
+            List<RoomBlueprint> elites = Of(blueprints, RoomCategory.Elite);
             if (starts.Count == 0 || exits.Count == 0 || middles.Count == 0)
             {
                 throw new InvalidOperationException("A dungeon needs start, exit and combat or corridor rooms.");
@@ -124,9 +127,14 @@ namespace Deepfall.Dungeon
 
             AddLoops(layout, settings.loopChance, random);
 
+            if (elites.Count > 0 && random.NextDouble() < settings.eliteRoomChance)
+            {
+                PlaceDeadEnd(layout, elites, random);
+            }
+
             if (secrets.Count > 0 && random.NextDouble() < settings.secretRoomChance)
             {
-                PlaceSecret(layout, secrets, random);
+                PlaceDeadEnd(layout, secrets, random);
             }
 
             return layout;
@@ -155,10 +163,10 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>
-        /// Hides a secret room off an ordinary room, preferring rooms off the main route. Placed last,
-        /// after loops, so it stays a dead end that the route never depends on.
+        /// Hangs an optional dead end (an elite chamber or a secret vault) off an ordinary room,
+        /// preferring rooms off the main route. Placed after loops, so the route never depends on it.
         /// </summary>
-        private static void PlaceSecret(DungeonLayout layout, List<RoomBlueprint> secrets, System.Random random)
+        private static void PlaceDeadEnd(DungeonLayout layout, List<RoomBlueprint> candidates, System.Random random)
         {
             var offRoute = new List<PlacedRoom>();
             var onRoute = new List<PlacedRoom>();
@@ -178,7 +186,7 @@ namespace Deepfall.Dungeon
             offRoute.AddRange(onRoute);
             foreach (PlacedRoom host in offRoute)
             {
-                if (Attach(layout, host, secrets, random) != null)
+                if (Attach(layout, host, candidates, random) != null)
                 {
                     return;
                 }

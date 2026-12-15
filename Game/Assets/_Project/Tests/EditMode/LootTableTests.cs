@@ -86,6 +86,8 @@ namespace Deepfall.Tests
         [TestCase("Chest", 6, 5, 1)]
         [TestCase("Hollow", 4, 3, 0)]
         [TestCase("Brigand", 4, 3, 0)]
+        [TestCase("Chest", 6, 5, 2)]
+        [TestCase("GraveWarden", 6, 5, 0)]
         public void TheLevelsLootAlwaysFitsItsContainer(string tableName, int width, int height, int extraRolls)
         {
             var table = AssetDatabase.LoadAssetAtPath<LootTable>($"Assets/_Project/Data/Loot/{tableName}.asset");

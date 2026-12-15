@@ -37,7 +37,7 @@ namespace Deepfall.Enemies
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Health))]
-    public sealed class EnemyController : MonoBehaviour
+    public sealed class EnemyController : MonoBehaviour, IDamageFilter
     {
         [SerializeField] private EnemyDefinition definition;
         [SerializeField] private NavMeshAgent agent;
@@ -96,6 +96,9 @@ namespace Deepfall.Enemies
         private float _reloadProgress;
         private float _aimLostTimer;
         private readonly RaycastHit[] _shotHits = new RaycastHit[8];
+        private readonly Collider[] _shockHits = new Collider[16];
+        private bool _enraged;
+        private bool _leashed;
 
         public EnemyDefinition Definition => definition;
         public Health Health => health;
@@ -110,6 +113,18 @@ namespace Deepfall.Enemies
 
         /// <summary>True while dormant and lying on the floor like a corpse (rather than standing hidden).</summary>
         public bool LyingDormant { get; private set; }
+
+        /// <summary>Elites below their enrage threshold: faster attacks and movement.</summary>
+        public bool Enraged => _enraged;
+
+        /// <summary>A dormant enemy wakes on its own when it sees the player this close (0: only an ambush or a hit wakes it).</summary>
+        public float WakeRange { get; set; }
+
+        /// <summary>How much faster it acts than normal (enraged elites).</summary>
+        private float SpeedFactor => _enraged ? definition.enrageSpeedMultiplier : 1f;
+
+        /// <summary>True when its target has gone further from its post than it will follow.</summary>
+        private bool TargetBeyondLeash => definition.leashRange > 0f && _target != null && FlatDistance(_home, _target.position) > definition.leashRange;
 
         private bool _startDormant;
         public float StateTime { get; private set; }
@@ -172,8 +187,14 @@ namespace Deepfall.Enemies
 
         private void Update()
         {
-            if (State == EnemyState.Dead || State == EnemyState.Dormant)
+            if (State == EnemyState.Dead)
             {
+                return;
+            }
+
+            if (State == EnemyState.Dormant)
+            {
+                CheckWake();
                 return;
             }
 
@@ -222,7 +243,7 @@ namespace Deepfall.Enemies
                         TurnTowards(transform.position + _homeRotation * Vector3.forward, definition.turnSpeed * 0.5f);
                     }
 
-                    if (CanSeeTarget)
+                    if (CanSeeTarget && !TargetBeyondLeash)
                     {
                         Enter(EnemyState.Noticing);
                     }
@@ -278,12 +299,21 @@ namespace Deepfall.Enemies
                 case EnemyState.Returning:
                     MoveTo(_home, definition.walkSpeed, 0.1f);
                     FaceMovement();
-                    if (CanSeeTarget)
+                    if (CanSeeTarget && !TargetBeyondLeash)
                     {
                         Enter(EnemyState.Noticing);
                     }
                     else if (agent.isOnNavMesh && !agent.pathPending && agent.remainingDistance <= 0.2f)
                     {
+                        if (_leashed)
+                        {
+                            // Back at its post after being drawn too far: it recovers, so hit-and-run doesn't pay.
+                            _leashed = false;
+                            _enraged = false;
+                            health.Model.Restore();
+                            Poise.Reset();
+                        }
+
                         Enter(EnemyState.Idle);
                     }
 
@@ -338,13 +368,20 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            if (TargetBeyondLeash)
+            {
+                _leashed = true;
+                Enter(EnemyState.Returning);
+                return;
+            }
+
             float distance = FlatDistance(_target.position);
             if (definition.hasFirearm && RangedChase(distance))
             {
                 return;
             }
 
-            MoveTo(_lastKnownPosition, definition.chaseSpeed, ChaseStoppingDistance);
+            MoveTo(_lastKnownPosition, definition.chaseSpeed * SpeedFactor, ChaseStoppingDistance);
 
             if (CanSeeTarget && distance < 4f)
             {
@@ -378,7 +415,7 @@ namespace Deepfall.Enemies
 
         private void UpdateAttack(float dt, bool targetValid)
         {
-            _timeline.Tick(dt);
+            _timeline.Tick(dt * SpeedFactor);
 
             if (_timeline.Phase == AttackPhase.Windup && targetValid)
             {
@@ -393,12 +430,18 @@ namespace Deepfall.Enemies
 
             if (_timeline.Phase == AttackPhase.Active)
             {
+                if (_currentAttack.lungeDistance > 0f && agent.isOnNavMesh)
+                {
+                    float duration = Mathf.Max(0.05f, _currentAttack.attack.active);
+                    agent.Move(transform.forward * (_currentAttack.lungeDistance * dt * SpeedFactor / duration));
+                }
+
                 SweepTo(_timeline.PhaseProgress);
             }
 
             if (!_timeline.IsRunning)
             {
-                _cooldown = definition.attackCooldown * (1f + Random.value);
+                _cooldown = definition.attackCooldown * (1f + Random.value) / SpeedFactor;
                 Enter(EnemyState.Chasing);
             }
         }
@@ -411,6 +454,10 @@ namespace Deepfall.Enemies
             {
                 _lastSwingPose = attack.startPose;
                 _tracer.Begin(definition.weapon, attack.startPose);
+                if (_currentAttack != null && _currentAttack.shockwaveRadius > 0f)
+                {
+                    Shockwave(_currentAttack);
+                }
             }
             else if (phase == AttackPhase.Recovery)
             {
@@ -669,6 +716,84 @@ namespace Deepfall.Enemies
             return true;
         }
 
+        // ------------------------------------------------------------ Elite
+
+        /// <summary>Armour stops part of each hit, except while staggered, when it is exposed and takes extra.</summary>
+        public void Filter(ref DamageInfo info)
+        {
+            if (State == EnemyState.Staggered)
+            {
+                info.Amount *= definition.exposedDamageMultiplier;
+            }
+            else if (definition.armour > 0f)
+            {
+                info.Amount *= 1f - definition.armour;
+            }
+        }
+
+        /// <summary>A dormant enemy with a wake range rises when it sees the player come close.</summary>
+        private void CheckWake()
+        {
+            if (WakeRange <= 0f)
+            {
+                return;
+            }
+
+            if (_target == null)
+            {
+                FindTarget();
+            }
+
+            if (TargetIsValid && FlatDistance(_target.position) <= WakeRange && EnemyPerception.HasLineOfSight(eyes.position, TargetAimPoint, transform, _target))
+            {
+                Awaken();
+            }
+        }
+
+        /// <summary>Hurts everything around the point of impact. Enemies don't hurt each other; blocking can't stop it.</summary>
+        private void Shockwave(EnemyAttack attack)
+        {
+            Vector3 centre = transform.position + transform.forward * 1.2f;
+            GameAudio.PlayAt(Sound.Smash, centre, 1f, 30f);
+            int count = Physics.OverlapSphereNonAlloc(centre, attack.shockwaveRadius, _shockHits, ~0, QueryTriggerInteraction.Ignore);
+            var struck = new System.Collections.Generic.HashSet<IDamageable>();
+            for (int i = 0; i < count; i++)
+            {
+                IDamageable target = _shockHits[i].GetComponentInParent<IDamageable>();
+                if (target == null || target.IsDead || target is Deepfall.Traps.IIgnoredByTraps ||
+                    (target is Component component && component.GetComponentInParent<EnemyController>() != null) || !struck.Add(target))
+                {
+                    continue;
+                }
+
+                Vector3 point = _shockHits[i].ClosestPoint(centre);
+                Vector3 push = point - centre;
+                push.y = 0f;
+                target.ApplyDamage(new DamageInfo(attack.shockwaveDamage, gameObject, push.sqrMagnitude > 0.0001f ? push.normalized : transform.forward, point, 0.9f) { Unblockable = true });
+            }
+
+            if (effectMaterial != null)
+            {
+                GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(ring.GetComponent<Collider>());
+                ring.transform.SetPositionAndRotation(centre + Vector3.up * 0.05f, Quaternion.identity);
+                ring.transform.localScale = new Vector3(attack.shockwaveRadius * 2f, 0.02f, attack.shockwaveRadius * 2f);
+                ring.GetComponent<Renderer>().sharedMaterial = effectMaterial;
+                Destroy(ring, 0.25f);
+            }
+        }
+
+        private void CheckEnrage()
+        {
+            if (_enraged || definition.enrageHealthFraction <= 0f || health.Model.Current > health.Model.Max * definition.enrageHealthFraction)
+            {
+                return;
+            }
+
+            _enraged = true;
+            GameAudio.PlayAt(Sound.HollowShriek, eyes.position, 1f, 40f);
+        }
+
         // ------------------------------------------------------------ Being hit
 
         private void OnDamageTaken(DamageInfo info)
@@ -677,6 +802,8 @@ namespace Deepfall.Enemies
             {
                 return;
             }
+
+            CheckEnrage();
 
             if (State == EnemyState.Dormant)
             {
@@ -809,6 +936,13 @@ namespace Deepfall.Enemies
 
             Quaternion target = Quaternion.LookRotation(direction);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, degreesPerSecond * Time.deltaTime);
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            Vector3 delta = b - a;
+            delta.y = 0f;
+            return delta.magnitude;
         }
 
         private float FlatDistance(Vector3 point)

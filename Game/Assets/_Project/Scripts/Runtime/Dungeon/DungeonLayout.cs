@@ -198,6 +198,7 @@ namespace Deepfall.Dungeon
             int traps = 0;
             int ambushes = 0;
             int secrets = 0;
+            int elites = 0;
             foreach (PlacedRoom room in _rooms)
             {
                 switch (room.Blueprint.Category)
@@ -205,30 +206,39 @@ namespace Deepfall.Dungeon
                     case RoomCategory.Trap: traps++; break;
                     case RoomCategory.Ambush: ambushes++; break;
                     case RoomCategory.Secret:
-                        secrets++;
+                    case RoomCategory.Elite:
+                        if (room.Blueprint.Category == RoomCategory.Secret)
+                        {
+                            secrets++;
+                        }
+                        else
+                        {
+                            elites++;
+                        }
+
                         if (IsOnMainPath(room))
                         {
-                            return "a secret room is on the main route";
+                            return $"a {room.Blueprint.Category} room is on the main route";
                         }
 
                         if (room.Links.Count != 1)
                         {
-                            return "a secret room isn't a dead end";
+                            return $"a {room.Blueprint.Category} room isn't a dead end";
                         }
 
                         PlacedRoom host = room.Links[0].Other(room);
                         if (host.Blueprint.Category != RoomCategory.Combat && host.Blueprint.Category != RoomCategory.Corridor && host.Blueprint.Category != RoomCategory.Treasure)
                         {
-                            return $"a secret room hangs off a {host.Blueprint.Category} room";
+                            return $"a {room.Blueprint.Category} room hangs off a {host.Blueprint.Category} room";
                         }
 
                         break;
                 }
             }
 
-            if (traps > 1 || ambushes > 1 || secrets > 1)
+            if (traps > 1 || ambushes > 1 || secrets > 1 || elites > 1)
             {
-                return "more than one trap, ambush or secret room";
+                return "more than one trap, ambush, secret or elite room";
             }
 
             Dictionary<PlacedRoom, int> distances = DistancesFromStart();

@@ -167,7 +167,9 @@ namespace Deepfall.Enemies
         }
 
         /// <summary>0 to 1: how strongly to show the warning glow.</summary>
-        private float WarningAmount()
+        private float WarningAmount() => Mathf.Max(BaseWarningAmount(), controller.Enraged ? 0.6f : 0f);
+
+        private float BaseWarningAmount()
         {
             switch (controller.State)
             {

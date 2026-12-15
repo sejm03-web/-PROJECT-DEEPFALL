@@ -14,6 +14,12 @@ namespace Deepfall.Enemies
         [Tooltip("How often this attack is chosen compared with the others in range.")]
         [Min(0f)] public float weight = 1f;
         public AttackDefinition attack = new AttackDefinition();
+
+        [Tooltip("Metres it lunges forward while the attack is active (0 for none).")]
+        [Min(0f)] public float lungeDistance;
+        [Tooltip("A shockwave around it as the attack lands, hurting everything in reach; blocking can't stop it (0 for none).")]
+        [Min(0f)] public float shockwaveRadius;
+        [Min(0f)] public float shockwaveDamage;
     }
 
     /// <summary>
@@ -86,6 +92,20 @@ namespace Deepfall.Enemies
         [Min(0f)] public float retreatSpeed = 2.4f;
         public WeaponPose aimPose = new WeaponPose(0f, 0f, 0f, 0.6f);
         public WeaponPose reloadPose = new WeaponPose(-20f, 50f, 0f, 0.35f);
+
+        [Header("Elite")]
+        [Tooltip("Shows a health bar with its name at the top of the screen while fighting it.")]
+        public bool isElite;
+        [Tooltip("Fraction of incoming damage its armour stops, except while staggered.")]
+        [Range(0f, 0.9f)] public float armour;
+        [Tooltip("Damage multiplier while staggered: exposed.")]
+        [Min(1f)] public float exposedDamageMultiplier = 1f;
+        [Tooltip("Below this fraction of its health it becomes enraged (0 for never).")]
+        [Range(0f, 1f)] public float enrageHealthFraction;
+        [Tooltip("How much faster it attacks and moves when enraged.")]
+        [Min(1f)] public float enrageSpeedMultiplier = 1.3f;
+        [Tooltip("It won't follow a target further than this from its post, and recovers when it gets back (0 for no limit).")]
+        [Min(0f)] public float leashRange;
 
         /// <summary>
         /// Picks an attack whose range reaches the target, weighted by each attack's weight.

@@ -47,8 +47,8 @@ namespace Deepfall.Tests
         [TestCase("SparringPost", 1)]
         [TestCase("Door", 2)]
         [TestCase("EnemyController", 1)]
-        [TestCase("EnemySpawner", 2)]
-        [TestCase("EnemySpawnLever", 2)]
+        [TestCase("EnemySpawner", 3)]
+        [TestCase("EnemySpawnLever", 3)]
         public void ContainsExpectedTestObjects(string typeName, int expected)
         {
             int count = 0;

@@ -51,6 +51,10 @@ namespace Deepfall.Dungeon
         [SerializeField] private EnemyController enemyPrefab;
         [Tooltip("Mixed in from danger 2, more often as danger rises.")]
         [SerializeField] private EnemyController brigandPrefab;
+        [Tooltip("The elite, guarding its chamber at higher danger.")]
+        [SerializeField] private EnemyController elitePrefab;
+        [Tooltip("How close the player must come before a sleeping elite rises.")]
+        [SerializeField, Min(1f)] private float eliteWakeRange = 9f;
         [SerializeField] private LootContainer cratePrefab;
         [SerializeField] private LootContainer chestPrefab;
         [Tooltip("Ancient Relic: found in chests and on Brigands from danger 3.")]
@@ -397,6 +401,7 @@ namespace Deepfall.Dungeon
             }
 
             Seed = seed;
+            settings.eliteRoomChance = DungeonPopulation.EliteRoomChance(dangerLevel);
             Layout = DungeonGenerator.Generate(_blueprints, settings, seed);
             var random = new Random(seed * 7919 + dangerLevel);
 
@@ -421,6 +426,10 @@ namespace Deepfall.Dungeon
                 if (rooms[i].Category == RoomCategory.Ambush)
                 {
                     SetUpAmbush(Layout.Rooms[i], rooms[i], random);
+                }
+                else if (rooms[i].Category == RoomCategory.Elite)
+                {
+                    SetUpElite(rooms[i]);
                 }
                 else
                 {
@@ -533,7 +542,7 @@ namespace Deepfall.Dungeon
                 LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
                 chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true);
                 chest.BonusItem = relic;
-                if (room.Category == RoomCategory.Secret)
+                if (room.Category == RoomCategory.Secret || room.Category == RoomCategory.Elite)
                 {
                     chest.ExtraRolls += DungeonPopulation.SecretExtraRolls;
                     _secretChests.Add(chest);
@@ -559,6 +568,31 @@ namespace Deepfall.Dungeon
         {
             float chance = DungeonPopulation.RelicChance(dangerLevel, chest: true);
             return _secretChests.Contains(chest) ? Mathf.Min(1f, chance * DungeonPopulation.SecretRelicMultiplier) : chance;
+        }
+
+        /// <summary>
+        /// An elite's chamber: the elite stands motionless on its throne until the player comes close.
+        /// It carries its own loot and a good chance of an Ancient Relic.
+        /// </summary>
+        private void SetUpElite(RoomTemplate room)
+        {
+            List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
+            if (elitePrefab == null || spots.Count == 0)
+            {
+                return;
+            }
+
+            Transform spot = spots[0].transform;
+            EnemyController elite = Instantiate(elitePrefab, spot.position, spot.rotation, _root);
+            elite.name = $"Elite_{room.name}";
+            elite.MakeDormant(lying: false);
+            elite.WakeRange = eliteWakeRange;
+            LootContainer body = elite.GetComponentInChildren<LootContainer>(true);
+            if (body != null && relic != null)
+            {
+                body.BonusItem = relic;
+                body.BonusChance = DungeonPopulation.EliteRelicChance(dangerLevel);
+            }
         }
 
         /// <summary>

@@ -76,6 +76,7 @@ namespace Deepfall.EditorTools
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
             EnemyDefinition hollow = LoadOrCreateEnemy("Hollow", ConfigureHollow);
             EnemyDefinition brigand = LoadOrCreateEnemy("Brigand", ConfigureBrigand);
+            EnemyDefinition warden = LoadOrCreateEnemy("GraveWarden", ConfigureWarden);
             ItemSet items = LoadOrCreateItems(club);
             LootTables loot = LoadOrCreateLootTables(items);
 
@@ -84,10 +85,12 @@ namespace Deepfall.EditorTools
             GameObject playerPrefab = BuildPlayerPrefab(settings, inputAsset, fists, materials, items);
             GameObject hollowPrefab = BuildHollowPrefab(hollow, loot.Hollow, materials);
             GameObject brigandPrefab = BuildBrigandPrefab(brigand, loot.Brigand, materials);
+            GameObject wardenPrefab = BuildWardenPrefab(warden, LoadOrCreateWardenLoot(items), materials);
             BuildLevel(materials);
             BuildCombatArea(materials, club);
             BuildArena(materials, hollowPrefab);
             BuildShootingRange(materials, brigandPrefab);
+            BuildWardenLever(materials, wardenPrefab);
             PlaceContainers(materials, loot);
 
             // Bake before placing the player, enemies and loose items, so they don't cut holes in the navigation.

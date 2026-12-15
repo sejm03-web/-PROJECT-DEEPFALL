@@ -51,11 +51,11 @@ namespace Deepfall.Tests
                 categories.Add(template.Category);
             }
 
-            Assert.That(Templates().Count, Is.EqualTo(9), "Run DEEPFALL > Build Player Test Level.");
+            Assert.That(Templates().Count, Is.EqualTo(10), "Run DEEPFALL > Build Player Test Level.");
             Assert.That(categories, Is.EquivalentTo(new[]
             {
                 RoomCategory.Start, RoomCategory.Exit, RoomCategory.Combat, RoomCategory.Corridor, RoomCategory.Treasure,
-                RoomCategory.Trap, RoomCategory.Ambush, RoomCategory.Secret,
+                RoomCategory.Trap, RoomCategory.Ambush, RoomCategory.Secret, RoomCategory.Elite,
             }));
         }
 
@@ -112,6 +112,11 @@ namespace Deepfall.Tests
                         Assert.That(template.Markers(MarkerKind.Enemy).Count, Is.GreaterThanOrEqualTo(DungeonPopulation.AmbushCount(DungeonPopulation.MaxDanger)), $"{template.name}: room for every ambusher at danger 5");
                         Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, $"{template.name}: needs its reward");
                         break;
+                    case RoomCategory.Elite:
+                        Assert.That(template.Markers(MarkerKind.Enemy).Count, Is.EqualTo(1), $"{template.name}: one spot, for the elite");
+                        Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, $"{template.name}: needs its reward");
+                        Assert.That(template.ToBlueprint().MaxConnections, Is.EqualTo(1), $"{template.name}: must be a dead end");
+                        break;
                     case RoomCategory.Secret:
                         Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, template.name);
                         Assert.That(template.Markers(MarkerKind.Enemy), Is.Empty, $"{template.name}: vaults are unguarded");
@@ -144,7 +149,7 @@ namespace Deepfall.Tests
                 prefabs.Add(template.gameObject);
             }
 
-            foreach (string path in new[] { "Assets/_Project/Prefabs/Crate.prefab", "Assets/_Project/Prefabs/Chest.prefab", "Assets/_Project/Prefabs/DungeonDoor.prefab", "Assets/_Project/Prefabs/BreakableWall.prefab" })
+            foreach (string path in new[] { "Assets/_Project/Prefabs/Crate.prefab", "Assets/_Project/Prefabs/Chest.prefab", "Assets/_Project/Prefabs/DungeonDoor.prefab", "Assets/_Project/Prefabs/BreakableWall.prefab", "Assets/_Project/Prefabs/GraveWarden.prefab" })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 Assert.That(prefab, Is.Not.Null, path);
@@ -246,7 +251,7 @@ namespace Deepfall.Tests
                     foreach (PlacedRoom room in runner.Layout.Rooms)
                     {
                         RoomCategory category = room.Blueprint.Category;
-                        treasureRooms += category == RoomCategory.Treasure || category == RoomCategory.Ambush || category == RoomCategory.Secret ? 1 : 0;
+                        treasureRooms += category == RoomCategory.Treasure || category == RoomCategory.Ambush || category == RoomCategory.Secret || category == RoomCategory.Elite ? 1 : 0;
                     }
 
                     Assert.That(chests, Is.EqualTo(treasureRooms), $"seed {seed}: every treasure, ambush and secret room has a chest");

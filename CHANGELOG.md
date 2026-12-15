@@ -6,6 +6,19 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-15
+
+Milestone 2, step 5: the first elite enemy.
+
+### Added
+- The Grave Warden: a tall, armoured undead with a two-handed greatblade and 300 health. Its armour stops a quarter of each hit, and its high poise shrugs off light hits; heavy hits, a pistol shot or fire break its guard, and while staggered it is exposed and takes half again as much damage. It has three telegraphed attacks: a wide sweep, a lunging thrust that closes about three and a half metres, and a ground slam whose shockwave can't be blocked. Below half health it is enraged: red eyes and faster attacks.
+- The Warden guards its own chamber: a pillared hall with a throne it stands motionless beside until you come close, and a reward chest (an extra loot roll) behind it. It won't follow you far from its chamber, and recovers fully if you lead it away and it returns.
+- Elite chambers are optional dead ends off the route, never at danger 1 or 2, in half of dungeons at danger 3, three quarters at danger 4 and every dungeon at danger 5. The Warden carries coin, valuables and a good chance of an Ancient Relic (certain at danger 5).
+- A health bar with the elite's name across the top of the screen while fighting it.
+- A third lever in the test level's arena that summons a Grave Warden.
+- EditMode tests for the elite chamber rules, the Warden's data and its armour.
+- Elite checklist in `Tests/`.
+
 ## [0.2.5] - 2026-12-15
 
 Milestone 2, step 4: trap, ambush and secret rooms.

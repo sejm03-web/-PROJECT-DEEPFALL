@@ -70,6 +70,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "starterItem", items.Club);
             Assign(runner, "relic", items.Relic);
             Assign(runner, "breakableWallPrefab", breakable);
+            Assign(runner, "elitePrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WardenPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "gateMaterial", materials.Metal);
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
@@ -170,6 +171,7 @@ namespace Deepfall.EditorTools
                 BuildTrapRoom(m),
                 BuildAmbushRoom(m),
                 BuildSecretRoom(m),
+                BuildEliteRoom(m),
             };
         }
 

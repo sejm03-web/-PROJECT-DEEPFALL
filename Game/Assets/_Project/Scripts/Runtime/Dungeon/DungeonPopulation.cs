@@ -53,6 +53,20 @@ namespace Deepfall.Dungeon
         /// <summary>Enemies lying in wait in an ambush room: 2 at danger 1, rising to 5 at danger 5.</summary>
         public static int AmbushCount(int danger) => 1 + (ClampDanger(danger) + 1) / 2 + (ClampDanger(danger) >= 5 ? 1 : 0);
 
+        /// <summary>Chance of an elite chamber: none at danger 1 or 2, then 50%, 75% and certain at danger 5.</summary>
+        public static float EliteRoomChance(int danger)
+        {
+            danger = ClampDanger(danger);
+            return danger < 3 ? 0f : Math.Min(1f, 0.5f + 0.25f * (danger - 3));
+        }
+
+        /// <summary>Chance an elite carries an Ancient Relic: 50% at danger 3, rising to certain at danger 5; none below.</summary>
+        public static float EliteRelicChance(int danger)
+        {
+            danger = ClampDanger(danger);
+            return danger < RelicDanger ? 0f : Math.Min(1f, 0.5f + 0.25f * (danger - RelicDanger));
+        }
+
         /// <summary>Extra loot rolls for the chest in a secret room, on top of the usual.</summary>
         public const int SecretExtraRolls = 1;
 
@@ -119,6 +133,7 @@ namespace Deepfall.Dungeon
                 case RoomCategory.Combat: return 0.35f;
                 case RoomCategory.Trap: return 0.6f;
                 case RoomCategory.Secret: return 1f;
+                case RoomCategory.Elite: return 0.5f;
                 case RoomCategory.Corridor: return 0.35f;
                 default: return 0f;
             }
