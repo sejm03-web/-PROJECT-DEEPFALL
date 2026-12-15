@@ -70,6 +70,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "cratePrefab", crate);
             Assign(runner, "chestPrefab", chest);
             Assign(runner, "smallContainers", BuildSmallContainers(items, materials));
+            Assign(runner, "logPilePrefab", BuildLogPile(materials));
             Assign(runner, "doorPrefab", door);
             Assign(runner, "looseLoot", loot.Crate);
             Assign(runner, "starterItem", items.Club);

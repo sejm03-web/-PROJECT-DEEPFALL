@@ -93,6 +93,23 @@ namespace Deepfall.EditorTools
             DressBlock(board, "Furniture/Shelf", new Vector3(1.99f, 2.33f, 0.57f), 0f);
             var questBoard = board.AddComponent<QuestBoard>();
             Assign(questBoard, "hub", controller);
+            // Paper notes, one per quest on offer or taken, pinned in two rows on the board's face.
+            var notes = new Object[8];
+            for (int n = 0; n < notes.Length; n++)
+            {
+                float x = 3.85f + (n % 4) * 0.33f + ((n / 4) % 2) * 0.1f;
+                float y = 1.35f - (n / 4) * 0.45f;
+                float tilt = ((n * 37) % 11 - 5) * 1.6f;
+                GameObject note = Block($"Note_{n}", hub, Vector3.zero, new Vector3(0.24f, 0.32f, 0.01f), m.Paper);
+                note.transform.position = new Vector3(x, y, -5.43f);
+                note.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+                Object.DestroyImmediate(note.GetComponent<Collider>());
+                notes[n] = note.GetComponent<Renderer>();
+            }
+
+            var pinned = board.AddComponent<QuestBoardNotes>();
+            Assign(pinned, "hub", controller);
+            Assign(pinned, "notes", notes);
             Light light = CreatePointLight("QuestBoardLight", hub, new Vector3(4.3f, 2.4f, -4.8f), 4f, 1.4f);
             light.color = new Color(1f, 0.85f, 0.55f);
         }

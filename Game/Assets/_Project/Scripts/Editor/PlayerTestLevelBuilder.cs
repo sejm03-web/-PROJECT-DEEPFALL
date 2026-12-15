@@ -332,6 +332,7 @@ namespace Deepfall.EditorTools
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
             public ItemDefinition Copper, Gold, Relic, HealthPotion;
+            public ItemDefinition ThrowingKnife, ThrowingAxe, Javelin, HuntingSpear, Rock, Bottle;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
             public ItemDefinition Dagger, Cutlass, Hammer, Musket;
@@ -397,6 +398,7 @@ namespace Deepfall.EditorTools
                 d => d.healAmount = 60f);
             CreateQuestItems(set);
             CreateLegendaries(set);
+            CreateThrowing(set);
             PriceItems(set);
             return set;
         }
@@ -464,7 +466,10 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Hollow, Entry(i.Powder, 0.5f));
             EnsureEntries(tables.Chest, Entry(i.HealthPotion, 0.8f));
             EnsureEntries(tables.Brigand, Entry(i.HealthPotion, 0.4f));
-            EnsureEntries(tables.Crate, Entry(i.HealthPotion, 0.25f));
+            EnsureEntries(tables.Crate, Entry(i.HealthPotion, 0.25f), Entry(i.Rock, 1.5f, 1, 3), Entry(i.Bottle, 1.5f, 1, 2), Entry(i.ThrowingKnife, 0.6f, 1, 3));
+            EnsureEntries(tables.Hollow, Entry(i.Rock, 1f, 1, 2));
+            EnsureEntries(tables.Brigand, Entry(i.ThrowingKnife, 1f, 1, 3), Entry(i.ThrowingAxe, 0.4f));
+            EnsureEntries(tables.Chest, Entry(i.Javelin, 0.5f, 1, 2), Entry(i.ThrowingAxe, 0.5f, 1, 2), Entry(i.HuntingSpear, 0.2f));
             AddArsenalLoot(tables, i);
             AddGearLoot(tables, i);
             MigrateCoinLoot(tables, i);
@@ -717,6 +722,9 @@ namespace Deepfall.EditorTools
             public readonly Material Leather = Get("Greybox_Leather", new Color(0.3f, 0.18f, 0.1f), 0.25f);
             public readonly Material MerchantGreen = Get("Greybox_MerchantGreen", new Color(0.15f, 0.27f, 0.19f), 0.1f);
             public readonly Material TrainerBlue = Get("Greybox_TrainerBlue", new Color(0.19f, 0.23f, 0.32f), 0.1f);
+            public readonly Material Paper = Get("Greybox_Paper", new Color(0.86f, 0.8f, 0.64f), 0.05f);
+            public readonly Material Flame = Get("Greybox_Flame", new Color(1f, 0.45f, 0.1f), 0f, emissive: true);
+            public readonly Material Ash = Get("Greybox_Ash", new Color(0.12f, 0.11f, 0.1f), 0.02f);
 
             private static Material Get(string name, Color colour, float smoothness, bool emissive = false)
             {
@@ -810,6 +818,9 @@ namespace Deepfall.EditorTools
             Assign(interactor, "viewOrigin", cameraObject.transform);
             Assign(death, "health", health);
             Assign(death, "input", input);
+            var deathCamera = root.AddComponent<DeathCamera>();
+            Assign(deathCamera, "health", health);
+            Assign(deathCamera, "view", cameraObject.transform);
             Assign(combat, "input", input);
             Assign(combat, "motor", motor);
             Assign(combat, "stamina", stamina);

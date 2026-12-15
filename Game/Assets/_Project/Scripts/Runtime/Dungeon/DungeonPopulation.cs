@@ -132,7 +132,8 @@ namespace Deepfall.Dungeon
             }
 
             int steps = danger - RelicDanger + 1;
-            return chest ? 0.15f * steps : 0.08f * steps;
+            // Cut by about a third in 0.4.6 (relics were too common on Deep and Endless runs); to be revisited with run logs.
+            return chest ? 0.1f * steps : 0.05f * steps;
         }
 
         /// <summary>Chance that an enemy is a Brigand rather than a Hollow: none at danger 1, then rising.</summary>
@@ -200,7 +201,10 @@ namespace Deepfall.Dungeon
         public static int ReinforcementCount(int newDanger) => 1 + ClampDanger(newDanger) / 2;
 
         /// <summary>Chances for a crate spot's other containers, in order: sack, oil barrel, strongbox. The rest are barrels.</summary>
-        public static readonly float[] SmallContainerChances = { 0.25f, 0.15f, 0.08f };
+        public static readonly float[] SmallContainerChances = { 0.25f, 0.15f, 0.08f, 0.1f, 0.05f };
+
+        /// <summary>Chance that a crate spot left empty holds a log pile to light instead.</summary>
+        public const float LogPileChance = 0.2f;
 
         /// <summary>Which of the other containers a roll picks (an index), or -1 for an ordinary barrel.</summary>
         public static int PickSmallContainer(double roll, int available)

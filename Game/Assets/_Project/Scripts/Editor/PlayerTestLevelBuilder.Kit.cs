@@ -22,6 +22,7 @@ namespace Deepfall.EditorTools
         private const string IconPack = "Assets/FantasyIconsPackFree/Icons";
         private const string RpgSoundPack = "Assets/Leohpaz/RPG_Essentials_Free";
         private const string FootstepPack = "Assets/Footsteps - Essentials";
+        private const string RpgBattlePack = RpgSoundPack + "/10_Battle_SFX";
         private const string RenderedIconFolder = DressingFolder + "/Icons";
         private const int IconSize = 192;
 
@@ -72,6 +73,11 @@ namespace Deepfall.EditorTools
             ["Musket"] = "Render/Blunderbuss",
             ["DrownedLedger"] = "Render/Ledger",
             ["Firebomb"] = "Icons/Other/Misc/HandBomb",
+            ["ThrowingKnife"] = "Icons/MeleeWeapon1H/BronzeDagger",
+            ["ThrowingAxe"] = "Icons/MeleeWeapon1H/WoodcutterAxe",
+            ["Javelin"] = "Icons/MeleeWeapon1H/SwampWarriorSpear",
+            ["HuntingSpear"] = "Icons/MeleeWeapon2H/Harpoon",
+            ["EmptyBottle"] = "Icons/Other/Misc/Grog",
             ["GoldRing"] = "Icons/Other/Ring/GoldenRing",
             ["Grave-saltPouch"] = "Render/Jar",
             ["HallowedWarHammer"] = "Icons/MeleeWeapon2H/LongHammer",
@@ -142,6 +148,10 @@ namespace Deepfall.EditorTools
             (Sound.UseItem, RpgSoundPack, "051_use_item", 0.8f),
             (Sound.PauseOpen, RpgSoundPack, "092_Pause", 0.7f),
             (Sound.PauseClose, RpgSoundPack, "098_Unpause", 0.7f),
+            // Combat (0.4.6): the pack's heavier, less retro sounds; swings and the rest stay generated.
+            (Sound.HitFlesh, RpgBattlePack, "15_Impact_flesh", 0.9f),
+            (Sound.Block, RpgBattlePack, "39_Block", 0.9f),
+            (Sound.EnemyDeath, RpgBattlePack, "69_Enemy_death", 0.9f),
         };
 
         private static bool HasPiratePack => AssetDatabase.IsValidFolder(PiratePrefabs);

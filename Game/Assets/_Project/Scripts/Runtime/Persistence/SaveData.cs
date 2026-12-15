@@ -127,6 +127,9 @@ namespace Deepfall.Persistence
         public int extractions;
         public int deaths;
 
+        /// <summary>The highest score of any expedition.</summary>
+        public int bestScore;
+
         /// <summary>Brings a save from an older version up to date.</summary>
         public void Upgrade()
         {

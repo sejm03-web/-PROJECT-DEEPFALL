@@ -26,6 +26,10 @@ namespace Deepfall.Persistence
         public float seconds;
 
         public int maxDanger;
+
+        /// <summary>Points for playing well this expedition.</summary>
+        public int score;
+        public int perfectBlocks;
         public List<RunKill> kills = new List<RunKill>();
 
         public static RunStats Begin(DateTime now) => new RunStats { startedAt = now.ToString("yyyy-MM-dd HH:mm") };
@@ -113,7 +117,8 @@ namespace Deepfall.Persistence
                 kills.Length == 0 ? "no kills" : "kills: " + kills,
                 worth,
                 "purse " + Money.Format(save.copper),
-                "upgrades " + ranks);
+                "upgrades " + ranks,
+                $"score {run.score}");
         }
 
         /// <summary>Adds a line for the expedition that just ended. Failures are logged, never thrown.</summary>

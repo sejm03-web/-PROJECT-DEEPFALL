@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-15: One mega patch, then multiplayer
+- Decision: Everything outstanding from the playtests and earlier discussions that needed no new design call went into one release, 0.4.6: the hub hearth and quest notes, throwing weapons and throwable junk, log piles, urns and coffins, scoring, the death camera, rarity glow on floor loot, door-bash and crawler-skid animation, three of the pack's combat sounds (chosen by Claude, as the owner had not picked), and a first cut of about a third to chest and Brigand relic drops. Scoring is announced through a game-wide event (`ScoreEvents`) that the dungeon adds up into the run's score, which is saved with the run and logged. Multiplayer is the next major push.
+- Reason: The owner asked for all of it at once before turning to multiplayer. Claude advised doing multiplayer first, since every new single-player system adds to the networking work; the owner chose the patch first.
+- Alternatives considered: Multiplayer first (recommended by Claude, declined); one version per feature (slower to playtest). Still open: what reputation level 5 unlocks, gear experience, Phase 2, and which container Tom found would not close with E.
+
 ### 2026-12-15: Milestone 4 is readable fights
 - Decision: After the second playtest the owner chose three of its requests as milestone 4: hit feedback (0.4.1), a hotbar on keys 1 to 4 (0.4.2) and enemy patrols (0.4.3). Hit feedback is one overlay that listens to every hit through a game-wide event raised by `Health`, so no weapon or enemy needed changing; its numbers can be turned off.
 - Reason: Fights were hard to read (how much damage, from where, whether armour soaked it), and these three answer the most common playtest notes without changing the design. The balance pass waits for run logs.

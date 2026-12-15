@@ -43,7 +43,14 @@ namespace Deepfall.Combat
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;
             Vector3 start = viewOrigin.position + viewOrigin.forward * 0.4f + viewOrigin.right * 0.15f - viewOrigin.up * 0.1f;
-            Firebomb.Throw(throwable, start, direction * throwable.throwSpeed, GetComponentsInChildren<Collider>(), effectMaterial);
+            if (throwable.kind == ThrowableKind.Firebomb)
+            {
+                Firebomb.Throw(throwable, start, direction * throwable.throwSpeed, GetComponentsInChildren<Collider>(), effectMaterial);
+            }
+            else
+            {
+                ThrownWeapon.Throw(throwable, transform.root.gameObject, start, direction * throwable.throwSpeed, transform.root.GetComponentsInChildren<Collider>(), effectMaterial);
+            }
             cameraKick.Kick(new Vector3(1.2f, -1f, 0f));
         }
     }

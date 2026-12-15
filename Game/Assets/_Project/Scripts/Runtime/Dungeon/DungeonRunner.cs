@@ -58,6 +58,8 @@ namespace Deepfall.Dungeon
         [SerializeField] private LootContainer cratePrefab;
         [Tooltip("Other containers a crate spot may hold instead of a barrel: a sack, an oil barrel, a strongbox.")]
         [SerializeField] private LootContainer[] smallContainers = new LootContainer[0];
+        [Tooltip("Placed at some crate spots left empty: dry logs to light for a little healing.")]
+        [SerializeField, Deepfall.Core.Optional] private Deepfall.World.LogPile logPilePrefab;
         [SerializeField] private LootContainer chestPrefab;
         [Tooltip("Ancient Relic: found in chests and on Brigands from danger 3.")]
         [SerializeField] private ItemDefinition relic;
@@ -128,14 +130,22 @@ namespace Deepfall.Dungeon
         public float ExtractionTime => extractionTime;
         public event Action Generated;
 
+        /// <summary>Points added to the run's score, and why.</summary>
+        public event Action<int, string> Scored;
+
+        /// <summary>This expedition's score so far.</summary>
+        public int Score => _save != null && _save.run != null ? _save.run.score : 0;
+
         private void Start()
         {
+            ScoreEvents.Awarded += OnScored;
             BeginRun();
             Generate(fixedSeed != 0 ? fixedSeed : NewSeed());
         }
 
         private void OnDestroy()
         {
+            ScoreEvents.Awarded -= OnScored;
             if (_playerHealth != null)
             {
                 _playerHealth.Model.Died -= OnPlayerDied;
@@ -284,7 +294,8 @@ namespace Deepfall.Dungeon
                 Deepfall.Progression.QuestRules.RecordFinished(_save, _save.expeditionName);
             }
             GameAudio.Play2D(Sound.Extracted);
-            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.";
+            ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
+            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.{ScoreLine()}";
             RunLog.Append(_save, RunOutcome.Extracted, null, value);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
@@ -326,7 +337,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.inExpedition = false;
             _save.deaths++;
-            _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.";
+            _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
             RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);
         }
@@ -346,6 +357,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.carriedHealth = _playerHealth.Model.Current;
             _save.carriedBleeding = _inventory.TryGetComponent(out Bleeding bleeding) && bleeding.IsBleeding;
+            ScoreEvents.Award(ScoreRules.NewFloor, "Deeper");
             _save.floor = _floor + 1;
             _save.expeditionDanger = Descent.NextFloorDanger(dangerLevel);
             _save.deepestFloor = Math.Max(_save.deepestFloor, _save.floor);
@@ -669,6 +681,10 @@ namespace Deepfall.Dungeon
                     LootContainer crate = Instantiate(kind, marker.transform.position, marker.transform.rotation, _root);
                     crate.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: false) + Descent.DepthLootRolls(_floor);
                 }
+                else if (logPilePrefab != null && random.NextDouble() < DungeonPopulation.LogPileChance)
+                {
+                    Instantiate(logPilePrefab, marker.transform.position, marker.transform.rotation, _root);
+                }
             }
 
             // Chest spots are always filled: they are what treasure rooms are for.
@@ -747,15 +763,42 @@ namespace Deepfall.Dungeon
 
             string id = enemy.Definition != null ? enemy.Definition.name : null;
             string shown = enemy.Definition != null ? enemy.Definition.displayName : null;
+            int points = enemy.GetComponent<Deepfall.Enemies.AbbotBoss>() != null ? ScoreRules.Boss
+                : enemy.Definition != null && enemy.Definition.isElite ? ScoreRules.Elite
+                : ScoreRules.Kill(enemy.Health.Model.Max);
             enemy.Health.Model.Died += () =>
             {
                 if (_save != null && id != null)
                 {
                     Deepfall.Progression.QuestRules.RecordKill(_save, id);
                     _save.run.AddKill(shown);
+                    ScoreEvents.Award(points, shown);
                 }
             };
         }
+
+        private void OnScored(int points, string reason)
+        {
+            if (_save == null || _save.run == null)
+            {
+                return;
+            }
+
+            // Kills are worth more the higher the danger; other feats are fixed.
+            bool kill = reason != "Perfect block" && reason != "Deeper" && reason != "Escaped";
+            int earned = kill ? ScoreRules.AtDanger(points, dangerLevel) : points;
+            _save.run.score += earned;
+            Scored?.Invoke(earned, reason);
+            if (reason == "Perfect block")
+            {
+                _save.run.perfectBlocks++;
+            }
+
+            _save.bestScore = Math.Max(_save.bestScore, _save.run.score);
+        }
+
+        private string ScoreLine() =>
+            _save.run == null ? string.Empty : $" Score {_save.run.score} (best {_save.bestScore}).";
 
         private float ChestRelicChance(LootContainer chest)
         {

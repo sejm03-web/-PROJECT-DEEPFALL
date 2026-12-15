@@ -496,6 +496,15 @@ namespace Deepfall.Enemies
         /// way left on its path) is walked up to and struck until it breaks. Crawlers, which only burst,
         /// leave doors alone. Returns true while it is busy with a door.
         /// </summary>
+        private int _bashingFrame = -10;
+
+        /// <summary>
+        /// Where it is in hammering on a door: 0 just after a blow lands, rising to 1 as the next one comes; -1 when
+        /// not at a door. The body leans back to wind up and lunges forward on the blow.
+        /// </summary>
+        public float DoorBashPhase =>
+            Time.frameCount - _bashingFrame > 1 ? -1f : Mathf.Clamp01(1f - _doorBlow / Mathf.Max(0.05f, DoorBlowInterval / Mathf.Max(0.1f, SpeedFactor)));
+
         private bool BashDoor()
         {
             if (definition.cloudRadius > 0f)
@@ -527,6 +536,7 @@ namespace Deepfall.Enemies
 
             Halt();
             TurnTowards(centre, definition.turnSpeed);
+            _bashingFrame = Time.frameCount;
             _doorBlow -= Time.deltaTime;
             if (_doorBlow > 0f)
             {
@@ -884,6 +894,9 @@ namespace Deepfall.Enemies
         }
 
         /// <summary>Wakes a dormant enemy: it rises and turns on the player at once.</summary>
+        /// <summary>The player has just died to this enemy: it stops and gloats over the body.</summary>
+        public void Gloat(Vector3 body) => Gloating.Begin(this, body, agent);
+
         public void Awaken()
         {
             _startDormant = false;
@@ -999,17 +1012,31 @@ namespace Deepfall.Enemies
                 if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1f, NavMesh.AllAreas)
                     && !NavMesh.Raycast(transform.position, hit.position, out _, NavMesh.AllAreas))
                 {
-                    if (agent.isOnNavMesh)
-                    {
-                        agent.Warp(hit.position);
-                    }
-                    else
-                    {
-                        transform.position = hit.position;
-                    }
-
+                    StartCoroutine(SlideTo(hit.position));
                     return;
                 }
+            }
+        }
+
+        /// <summary>Thrown back by a heavy blow: it skids quickly to where it lands, slowing as it goes.</summary>
+        private System.Collections.IEnumerator SlideTo(Vector3 target)
+        {
+            const float duration = 0.3f;
+            Vector3 start = transform.position;
+            for (float t = 0f; t < duration && State != EnemyState.Dead; t += Time.deltaTime)
+            {
+                float eased = 1f - (1f - t / duration) * (1f - t / duration);
+                Vector3 next = Vector3.Lerp(start, target, eased);
+                if (agent.isOnNavMesh)
+                {
+                    agent.Move(next - transform.position);
+                }
+                else
+                {
+                    transform.position = next;
+                }
+
+                yield return null;
             }
         }
 

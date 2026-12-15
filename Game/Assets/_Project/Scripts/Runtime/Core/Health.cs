@@ -27,6 +27,9 @@ namespace Deepfall.Core
         /// <summary>What last took health away, in words ("a Hollow", "bleeding"). Null until hurt.</summary>
         public string LastCause { get; private set; }
 
+        /// <summary>What dealt the last damage that hurt, if anything did (the killer, after death).</summary>
+        public GameObject LastSource { get; private set; }
+
         /// <summary>Records what is about to hurt this, for damage applied straight to the model (bleeding).</summary>
         public void NoteCause(string cause) => LastCause = cause;
 
@@ -70,6 +73,7 @@ namespace Deepfall.Core
             if (filtered.Amount > 0f)
             {
                 LastCause = CauseOf(filtered);
+                LastSource = filtered.Source;
             }
 
             float applied = filtered.Amount > 0f ? Model.ApplyDamage(filtered.Amount) : 0f;

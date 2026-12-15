@@ -12,7 +12,7 @@ namespace Deepfall.EditorTools
     /// </summary>
     public static partial class PlayerTestLevelBuilder
     {
-        /// <summary>Builds the three, in the order the dungeon's chances expect: sack, oil barrel, strongbox.</summary>
+        /// <summary>Builds them in the order the dungeon's chances expect: sack, oil barrel, strongbox, urn, coffin.</summary>
         private static Object[] BuildSmallContainers(ItemSet i, LevelMaterials m)
         {
             LootTable sack = Loot("Sack", 1, 3,
@@ -24,11 +24,19 @@ namespace Deepfall.EditorTools
                 Entry(i.Coins, 4f, 3, 12), Entry(i.Ring, 1.5f), Entry(i.Chalice, 1f), Entry(i.HealthPotion, 1f),
                 Entry(i.Charm, 0.5f), Entry(i.Gold, 0.3f));
 
+            LootTable urn = Loot("Urn", 1, 2,
+                Entry(i.Copper, 4f, 3, 20), Entry(i.Coins, 1.5f, 1, 4), Entry(i.Ring, 0.6f), Entry(i.Rock, 1f));
+            LootTable coffin = Loot("Coffin", 1, 3,
+                Entry(i.Cloth, 3f, 1, 2), Entry(i.Ring, 1f), Entry(i.Charm, 0.6f), Entry(i.Coins, 2f, 2, 8), Entry(i.Dagger, 0.8f),
+                Entry(i.Chalice, 0.4f));
+
             return new Object[]
             {
                 SmallContainer(SackPrefabPath, "Sack", sack, 3, 3, new Vector3(0.7f, 0.6f, 0.7f), m.Cloth, "Clutter/Bag", tip: false),
                 SmallContainer(OilBarrelPrefabPath, "Oil Barrel", oil, 4, 3, new Vector3(1.1f, 1.1f, 1.1f), m.Wood, "Furniture/Barrel_Big", tip: true),
                 SmallContainer(StrongboxPrefabPath, "Strongbox", strongbox, 5, 4, new Vector3(0.8f, 0.55f, 0.55f), m.Metal, "Furniture/ChestSmall", tip: false),
+                SmallContainer(Root + "/Prefabs/Urn.prefab", "Burial Urn", urn, 2, 2, new Vector3(0.45f, 0.7f, 0.45f), m.Cracked, null, tip: true),
+                SmallContainer(Root + "/Prefabs/Coffin.prefab", "Coffin", coffin, 5, 3, new Vector3(0.6f, 0.5f, 1.4f), m.Wood, null, tip: false),
             };
         }
 
@@ -39,13 +47,47 @@ namespace Deepfall.EditorTools
             GameObject box = Block("Box", root.transform, new Vector3(-size.x * 0.5f, 0f, -size.z * 0.5f), new Vector3(size.x * 0.5f, size.y, size.z * 0.5f), material);
             LootContainer container = root.AddComponent<LootContainer>();
             ConfigureContainer(container, name, loot, width, height);
-            DressContainer(root, box, key, ModelSize(key, size));
+            if (key != null)
+            {
+                DressContainer(root, box, key, ModelSize(key, size));
+            }
             // Searched: an oil barrel tips over; without the art pack a searched box darkens.
             root.AddComponent<SearchedLook>().Configure(null, null, box.GetComponent<Renderer>(), tip: tip);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<LootContainer>();
+        }
+
+        /// <summary>Dry logs for a crate spot (0.4.6): lit, they burn a while, heal a little, then fall to ash.</summary>
+        private static Deepfall.World.LogPile BuildLogPile(LevelMaterials m)
+        {
+            var root = new GameObject("Log Pile");
+            var logs = new Renderer[3];
+            for (int n = 0; n < logs.Length; n++)
+            {
+                GameObject log = Box($"Log_{n}", root.transform, new Vector3((n - 1) * 0.18f, n == 1 ? 0.26f : 0.1f, 0f), new Vector3(0.18f, 0.18f, 0.8f), Quaternion.Euler(0f, (n - 1) * 12f, 0f), m.Wood);
+                logs[n] = log.GetComponent<Renderer>();
+            }
+
+            var flames = new GameObject("Flames");
+            flames.transform.SetParent(root.transform, false);
+            for (int n = 0; n < 3; n++)
+            {
+                GameObject flame = Box($"Flame_{n}", flames.transform, new Vector3((n - 1) * 0.15f, 0.5f, 0f), new Vector3(0.12f, 0.45f - 0.1f * Mathf.Abs(n - 1), 0.12f), Quaternion.Euler(0f, 45f, 0f), m.Flame);
+                Object.DestroyImmediate(flame.GetComponent<Collider>());
+            }
+
+            Light glow = CreatePointLight("Glow", root.transform, new Vector3(0f, 0.9f, 0f), 6f, 1.6f);
+            glow.color = new Color(1f, 0.55f, 0.25f);
+            var pile = root.AddComponent<Deepfall.World.LogPile>();
+            Assign(pile, "flames", flames);
+            Assign(pile, "glow", glow);
+            Assign(pile, "logs", logs);
+            Assign(pile, "ash", m.Ash);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, Root + "/Prefabs/LogPile.prefab");
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Deepfall.World.LogPile>();
         }
 
         /// <summary>The size of a pack model, so a container's model fills its box; the box itself if the pack is missing.</summary>

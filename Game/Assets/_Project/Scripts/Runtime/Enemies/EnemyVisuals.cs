@@ -142,6 +142,15 @@ namespace Deepfall.Enemies
                 }
             }
 
+            float bash = controller.DoorBashPhase;
+            if (bash >= 0f)
+            {
+                // Hammering on a door: a lunge forward on the blow, then rearing back for the next.
+                rotation = bash < 0.2f
+                    ? Quaternion.Euler(28f * (1f - bash / 0.2f), 0f, 0f)
+                    : Quaternion.Euler(-20f * ((bash - 0.2f) / 0.8f), 0f, 0f);
+            }
+
             bodyRoot.localRotation = Quaternion.Slerp(bodyRoot.localRotation, rotation, 1f - Mathf.Exp(-12f * dt));
         }
 

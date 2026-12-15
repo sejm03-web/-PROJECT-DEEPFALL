@@ -6,6 +6,27 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-15
+
+The mega patch: everything left over from the playtests and earlier discussions that could be built without new design calls, before work turns to multiplayer.
+
+### Added
+- **The hub's hearth:** a fire burns in the fireplace. Standing by it heals you quickly and stops bleeding, so you never set out still hurt.
+- **Paper notes on the quest board:** one note for each quest on offer or taken. Taken quests show darker, a quest ready to hand in shows gold, and an empty board means there is nothing to do.
+- **Throwing weapons:** Throwing Knives, Throwing Axes, Javelins and the Hunting Spear go in the throwable slot and are thrown with G. They hit for damage, staggering by weight, and drop where they land to be picked up again. Knives and javelins are sold by the blacksmith; all turn up in crates, chests and on Brigands.
+- **Junk to throw:** Rocks and Empty Bottles hit lightly and break with a noise that draws enemies to look, so you can lure them away. Found in crates and on Hollows.
+- **Log piles:** dry logs at some empty crate spots. Light one with E: while it burns, standing by it restores a little health (30 at most) and stops bleeding, then it falls to ash. Lighting it makes noise.
+- **Burial urns and coffins:** two more kinds of container at crate spots, each with its own loot. They are greybox shapes, as the dungeon art pack has no models for them.
+- **Scoring:** points for kills (tougher enemies and higher danger are worth more; elites and the Carrion Abbot most), perfect blocks, each floor deeper and getting out alive. The score shows in the top-right corner with each award popping up beneath it, and the end-of-run message and run log give the score and your best.
+- **The death camera:** when you die, the view sinks towards the floor and turns to whatever killed you. It stops, faces your body and rears up with a cry, and a line on screen says so ("Hollow stands over your body").
+- **Rarity glow:** anything better than common lying on the floor gives off a faint, pulsing glow in its rarity's colour.
+
+### Changed
+- **Enemies bashing doors** now visibly lunge at the door on each blow and rear back for the next, instead of standing still.
+- **A Bloated Crawler thrown back by a heavy blow** skids there over a moment instead of jumping instantly.
+- **Combat sounds:** hits on flesh, blocks and enemy deaths use the RPG Essentials pack's sounds when it is present; swings and the rest stay generated.
+- **Ancient Relics are about a third rarer** in chests and on Brigands (30% and 15% at danger 5, from 45% and 24%), as relics were too common on Deep and Endless runs. Elite and boss drops are unchanged. To be revisited with run logs.
+
 ## [0.4.5] - 2026-12-15
 
 The owner's picks from the third playtest's ideas.

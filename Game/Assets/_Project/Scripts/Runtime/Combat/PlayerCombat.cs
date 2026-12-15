@@ -504,6 +504,7 @@ namespace Deepfall.Combat
                 }
 
                 GameAudio.Play2D(Sound.PerfectBlock);
+                Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.PerfectBlock, "Perfect block");
                 hitStop.Trigger(0.09f);
                 cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));
             }

@@ -31,6 +31,38 @@ namespace Deepfall.Items
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", stack.Definition.colour);
             GetComponent<Renderer>().SetPropertyBlock(block);
+            ApplyGlow();
+        }
+
+        private Light _glow;
+
+        /// <summary>Anything better than common gives off a faint glow in its rarity's colour, so it catches the eye.</summary>
+        private void ApplyGlow()
+        {
+            if (!Application.isPlaying || _glow != null || stack.Definition.rarity == ItemRarity.Common)
+            {
+                return;
+            }
+
+            var glow = new GameObject("RarityGlow");
+            glow.transform.SetParent(transform, false);
+            glow.transform.localPosition = Vector3.zero;
+            _glow = glow.AddComponent<Light>();
+            _glow.type = LightType.Point;
+            _glow.color = Rarity.Colour(stack.Definition.rarity);
+            _glow.range = 1.2f + 0.3f * (int)stack.Definition.rarity;
+            _glow.intensity = 0.5f + 0.3f * (int)stack.Definition.rarity;
+            _glow.shadows = LightShadows.None;
+        }
+
+        private void LateUpdate()
+        {
+            if (_glow != null)
+            {
+                // Keeps level as the item tumbles, and pulses gently.
+                _glow.transform.position = transform.position + Vector3.up * 0.15f;
+                _glow.intensity = (0.5f + 0.3f * (int)stack.Definition.rarity) * (0.75f + 0.25f * Mathf.Sin(Time.time * 2.5f));
+            }
         }
 
         /// <summary>

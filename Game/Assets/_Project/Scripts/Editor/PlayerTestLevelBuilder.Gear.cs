@@ -116,7 +116,7 @@ namespace Deepfall.EditorTools
             Merchant blacksmith = TraderCounter(hub, controller, "Blacksmith", new Vector3(6.7f, 0f, 2.4f), new Vector3(7.9f, 0.95f, 4.4f), m.Metal);
             ConfigureWares(blacksmith, new (ItemDefinition item, int stock)[]
             {
-                (i.Powder, 0), (i.Club, 1), (i.Dagger, 1), (i.Cutlass, 1), (i.Pistol, 1), (i.Ingot, 3), (i.Scrap, 5),
+                (i.Powder, 0), (i.Club, 1), (i.Dagger, 1), (i.Cutlass, 1), (i.Pistol, 1), (i.Ingot, 3), (i.Scrap, 5), (i.ThrowingKnife, 6), (i.Javelin, 2),
             });
             AddWares(blacksmith, (i.Musket, 1, 1), (i.DoubleBarrel, 1, 4));
             SetTrader(blacksmith, Trader.Blacksmith);
