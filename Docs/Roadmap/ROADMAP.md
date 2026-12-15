@@ -98,7 +98,7 @@ Picked from the second playtest's requests (`Tests/Playtest_Reports/2026-12-15_P
 Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multiplayer.md`, section 9): one player hosts and up to three others join with a code. Solo play stays fully offline throughout.
 
 ### Build order
-0. Groundwork, with no networking (0.5.0): a list of players instead of "the" player, enemies choosing among players, pause and hit-stop through one game clock, the expedition in its own part of the save, and the three largest files split along their sections. Solo play unchanged. **Built; awaiting playtest** (`Tests/M5-00_Groundwork_Checklist.md`).
+0. Groundwork, with no networking (0.5.0): a list of players instead of "the" player, enemies choosing among players, pause and hit-stop through one game clock, the expedition in its own part of the save, and the three largest files split along their sections. Solo play unchanged. **Done** (`Tests/M5-00_Groundwork_Checklist.md`).
 1. First steps together: host a session, others join with a code, up to four players walk the hub.
 2. A shared dungeon: everyone enters the same dungeon from a shared seed; the host runs enemies, doors, containers and traps.
 3. Fighting together: the host confirms hits; enemies choose between players.
