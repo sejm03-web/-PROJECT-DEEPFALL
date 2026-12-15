@@ -41,6 +41,9 @@ namespace Deepfall.Combat
         [SerializeField] private PlayerDodge dodge;
         [Tooltip("Used when no weapon is equipped.")]
         [SerializeField] private WeaponDefinition unarmed;
+        [Tooltip("Optional: material for fire left by weapons that set targets alight.")]
+        [Optional]
+        [SerializeField] private Material fireMaterial;
 
         [Header("Tuning")]
         [Tooltip("Holding attack this long turns it into a heavy attack.")]
@@ -399,6 +402,12 @@ namespace Deepfall.Combat
             };
             target.ApplyDamage(info);
             HitLanded?.Invoke();
+            if (_isHeavy && weapon.heavyFire != null)
+            {
+                Vector3 feet = ((Component)target).transform.position;
+                FirePatch.Create(weapon.heavyFire, feet, fireMaterial);
+            }
+
             GameAudio.PlayAt(backstab || _isHeavy ? Sound.HitHard : Sound.HitFlesh, point);
             if (backstab)
             {

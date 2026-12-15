@@ -24,6 +24,32 @@ namespace Deepfall.Core
         /// <summary>Raised for every hit after filtering, including fully blocked ones. Amount is the health actually lost.</summary>
         public event Action<DamageInfo> DamageTaken;
 
+        /// <summary>What last took health away, in words ("a Hollow", "bleeding"). Null until hurt.</summary>
+        public string LastCause { get; private set; }
+
+        /// <summary>Records what is about to hurt this, for damage applied straight to the model (bleeding).</summary>
+        public void NoteCause(string cause) => LastCause = cause;
+
+        /// <summary>Names what dealt a hit: its Cause if set, else whatever dealt it, else "something unseen".</summary>
+        public static string CauseOf(in DamageInfo info)
+        {
+            if (!string.IsNullOrEmpty(info.Cause))
+            {
+                return info.Cause;
+            }
+
+            if (info.Source != null)
+            {
+                ICauseOfDamage cause = info.Source.GetComponentInParent<ICauseOfDamage>();
+                if (cause != null)
+                {
+                    return cause.CauseName;
+                }
+            }
+
+            return "something unseen";
+        }
+
         public float ApplyDamage(in DamageInfo info)
         {
             if (IsDead)
@@ -39,6 +65,11 @@ namespace Deepfall.Core
                 {
                     filter.Filter(ref filtered);
                 }
+            }
+
+            if (filtered.Amount > 0f)
+            {
+                LastCause = CauseOf(filtered);
             }
 
             float applied = filtered.Amount > 0f ? Model.ApplyDamage(filtered.Amount) : 0f;

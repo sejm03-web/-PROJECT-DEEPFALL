@@ -75,6 +75,12 @@ namespace Deepfall.EditorTools
                 File.Copy(sheet, Path.Combine(folder, "How to play.txt"), true);
             }
 
+            string form = Path.Combine(RepositoryRoot, "Tests", "Playtest_Report_Template.md");
+            if (File.Exists(form))
+            {
+                File.Copy(form, Path.Combine(folder, "Playtest report.txt"), true);
+            }
+
             ZipFile.CreateFromDirectory(folder, zip, System.IO.Compression.CompressionLevel.Optimal, includeBaseDirectory: true);
             long megabytes = new FileInfo(zip).Length / (1024 * 1024);
             Debug.Log($"DEEPFALL: built {folder} and {zip} ({megabytes} MB).");

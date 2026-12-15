@@ -4,8 +4,10 @@ using UnityEngine;
 namespace Deepfall.Traps
 {
     /// <summary>Spikes that shoot up out of the floor, hurting anything standing over them, then sink back.</summary>
-    public sealed class SpikeTrap : TrapEffect
+    public sealed class SpikeTrap : TrapEffect, Deepfall.Core.ICauseOfDamage
     {
+        public string CauseName => "a spike trap";
+
         [SerializeField, Min(0f)] private float damage = 30f;
         [SerializeField] private Vector3 size = new Vector3(3f, 1.2f, 3f);
         [Tooltip("Seconds the spikes stay up.")]

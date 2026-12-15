@@ -75,7 +75,7 @@ namespace Deepfall.Progression
                 case 2: return trader == Trader.Merchant ? "10% better prices" : "10% cheaper repairs";
                 case 3: return trader == Trader.Merchant ? "the Smuggler's Satchel quest" : "Masterwork reinforcing";
                 case 4: return trader == Trader.Merchant ? "sells an Ancient Relic each visit" : trader == Trader.Blacksmith ? "sells the double-barrel pistol" : "sells heavy armour";
-                case 5: return "something special (coming later)";
+                case 5: return trader == Trader.Merchant ? "the Prospector's Lodestone quest" : trader == Trader.Blacksmith ? "the Ashfall quest" : "the Penitent's Mail quest";
                 default: return string.Empty;
             }
         }

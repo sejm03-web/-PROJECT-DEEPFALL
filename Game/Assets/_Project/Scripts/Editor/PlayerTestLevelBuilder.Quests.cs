@@ -38,6 +38,46 @@ namespace Deepfall.EditorTools
             Price(set.DoubleBarrel, ItemRarity.Rare, 1300);
         }
 
+        /// <summary>
+        /// The three Legendary rewards for reputation level 5 quests: named items with a line of history
+        /// and one unusual property each. Never found or sold, only earned.
+        /// </summary>
+        private static void CreateLegendaries(ItemSet set)
+        {
+            set.Lodestone = Trinket("Prospector's Lodestone", "A lodestone in a brass cage, carried by the expedition that first mapped the Forgotten Depths. It pulls towards hidden things. Chests and crates you open hold an extra roll of loot.", AccessoryEffect.Prospector, ItemRarity.Legendary, 15000, new Color(0.55f, 0.45f, 0.3f));
+
+            string flamePath = $"{ThrowablesFolder}/AshfallFlame.asset";
+            var flame = AssetDatabase.LoadAssetAtPath<ThrowableDefinition>(flamePath);
+            if (flame == null)
+            {
+                flame = ScriptableObject.CreateInstance<ThrowableDefinition>();
+                flame.displayName = "Ashfall's flame";
+                flame.fireRadius = 1f;
+                flame.fireDuration = 3f;
+                flame.damagePerSecond = 12f;
+                AssetDatabase.CreateAsset(flame, flamePath);
+            }
+
+            WeaponDefinition ashfall = LoadOrCreateWeapon("Ashfall", w =>
+            {
+                ConfigureCutlass(w);
+                w.displayName = "Ashfall";
+                w.heavyFire = flame;
+                w.traitDescription = "Legendary: heavy attacks that land set the target alight. " + w.traitDescription;
+            });
+            set.Ashfall = WeaponItem("Ashfall", "A cutlass forged from the iron bars of the Carrion Abbot's burnt chapel. The edge never quite cools.", 1, 3, ashfall, new Color(0.75f, 0.35f, 0.2f));
+            Price(set.Ashfall, ItemRarity.Legendary, 18000);
+
+            set.PenitentsMail = Item("Penitent's Mail", "Mail worn by the penitent monks of the old abbey, said never to have let a wound bleed through. You can't start bleeding.", ItemCategory.Armour, 2, 3, 1, 16000, new Color(0.42f, 0.4f, 0.45f), d =>
+            {
+                d.equipSlot = EquipSlot.Chest;
+                d.protection = 0.2f;
+                d.armourWeight = ArmourWeight.Medium;
+                d.effect = AccessoryEffect.BleedImmunity;
+            });
+            Price(set.PenitentsMail, ItemRarity.Legendary, 16000);
+        }
+
         /// <summary>A quest item: worth nothing to a trader, so it can't be sold, and it takes up space.</summary>
         private static ItemDefinition QuestItem(string name, string description, int width, int height, Color colour)
         {

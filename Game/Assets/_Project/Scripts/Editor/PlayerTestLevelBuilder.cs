@@ -334,6 +334,7 @@ namespace Deepfall.EditorTools
             public ItemDefinition Ingot, Hide, MailCoif, MailShirt, IronHelm, Cuirass, Gauntlets, Greaves, IronBoots;
             public ItemDefinition GraveSalt, PowderHorn, WolfTooth, CatsEye, Handbell, Fang;
             public ItemDefinition Ledger, Chart, Satchel, DoubleBarrel;
+            public ItemDefinition Lodestone, Ashfall, PenitentsMail;
             /// <summary>Named versions of weapons with a trait: found, never sold.</summary>
             public ItemDefinition[] Traited = new ItemDefinition[0];
         }
@@ -384,6 +385,7 @@ namespace Deepfall.EditorTools
             set.Fang = Item("Hound Fang", "A long yellow fang. Worth a few coppers to the right buyer.", ItemCategory.Valuable, 1, 1, 10, 8, new Color(0.9f, 0.85f, 0.6f));
             Price(set.Fang, ItemRarity.Common, 8);
             CreateQuestItems(set);
+            CreateLegendaries(set);
             PriceItems(set);
             return set;
         }
@@ -798,6 +800,7 @@ namespace Deepfall.EditorTools
             Assign(combat, "cameraKick", cameraKick);
             Assign(combat, "hitStop", hitStop);
             Assign(combat, "unarmed", unarmed);
+            Assign(combat, "fireMaterial", materials.Effect);
             var dodge = root.AddComponent<PlayerDodge>();
             Assign(dodge, "input", input);
             Assign(dodge, "motor", motor);

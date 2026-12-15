@@ -19,7 +19,9 @@ namespace Deepfall.World
             IDamageable target = other.GetComponentInParent<IDamageable>();
             if (target != null && !target.IsDead)
             {
-                target.ApplyDamage(DamageInfo.Environmental(damagePerSecond * Time.fixedDeltaTime));
+                DamageInfo hazard = DamageInfo.Environmental(damagePerSecond * Time.fixedDeltaTime);
+                hazard.Cause = "a hazard";
+                target.ApplyDamage(hazard);
             }
         }
     }

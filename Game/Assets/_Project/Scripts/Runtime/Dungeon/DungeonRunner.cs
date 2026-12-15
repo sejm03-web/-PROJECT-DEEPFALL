@@ -148,6 +148,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            _save.run.seconds += Time.deltaTime;
             HandleTestingKeys();
 
             if (_clock.Tick(Time.deltaTime))
@@ -179,8 +180,10 @@ namespace Deepfall.Dungeon
                 _save.carriedHealth = -1f;
                 _save.carriedBleeding = false;
                 _save.expeditions++;
+                _save.run = RunStats.Begin(DateTime.Now);
             }
 
+            _save.run.NoteDanger(dangerLevel);
             _floor = Math.Max(1, _save.floor);
             _maxFloors = Math.Max(0, _save.maxFloors);
             _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
@@ -280,6 +283,7 @@ namespace Deepfall.Dungeon
             }
             GameAudio.Play2D(Sound.Extracted);
             _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.";
+            RunLog.Append(_save, RunOutcome.Extracted, null, value);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
         }
@@ -291,7 +295,8 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            RecordLoss($"You died on floor {_floor}");
+            string cause = _playerHealth != null ? _playerHealth.LastCause : null;
+            RecordLoss(string.IsNullOrEmpty(cause) ? $"You died on floor {_floor}" : $"You were killed by {cause} on floor {_floor}", RunOutcome.Died, cause);
             StartCoroutine(ReturnToHub(deathDelay));
         }
 
@@ -306,11 +311,11 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            RecordLoss("You abandoned the expedition");
+            RecordLoss("You abandoned the expedition", RunOutcome.Abandoned, null);
             SceneManager.LoadScene(hubScene);
         }
 
-        private void RecordLoss(string what)
+        private void RecordLoss(string what, RunOutcome outcome, string cause)
         {
             _runOver = true;
             _extraction.Interrupt();
@@ -320,6 +325,7 @@ namespace Deepfall.Dungeon
             _save.inExpedition = false;
             _save.deaths++;
             _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.";
+            RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);
         }
 
@@ -357,6 +363,7 @@ namespace Deepfall.Dungeon
         private void RaiseDanger()
         {
             dangerLevel = _clock.Level;
+            _save.run.NoteDanger(dangerLevel);
             _reinforcementWave++;
             GameAudio.Play2D(Sound.DangerRise);
             int spawned = SpawnReinforcements();
@@ -719,11 +726,13 @@ namespace Deepfall.Dungeon
             }
 
             string id = enemy.Definition != null ? enemy.Definition.name : null;
+            string shown = enemy.Definition != null ? enemy.Definition.displayName : null;
             enemy.Health.Model.Died += () =>
             {
                 if (_save != null && id != null)
                 {
                     Deepfall.Progression.QuestRules.RecordKill(_save, id);
+                    _save.run.AddKill(shown);
                 }
             };
         }

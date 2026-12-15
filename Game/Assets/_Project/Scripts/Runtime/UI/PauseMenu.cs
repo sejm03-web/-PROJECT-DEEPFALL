@@ -171,6 +171,11 @@ namespace Deepfall.UI
                 _confirmingAbandon = true;
             }
 
+            if (Button("Open save folder"))
+            {
+                Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/'));
+            }
+
             if (Button("Quit game"))
             {
                 Quit();

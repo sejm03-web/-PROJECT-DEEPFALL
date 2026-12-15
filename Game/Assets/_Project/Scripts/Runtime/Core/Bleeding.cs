@@ -42,6 +42,7 @@ namespace Deepfall.Core
             float damage = Model.Tick(Time.deltaTime);
             if (damage > 0f)
             {
+                health.NoteCause("bleeding");
                 health.Model.ApplyDamage(damage);
             }
         }

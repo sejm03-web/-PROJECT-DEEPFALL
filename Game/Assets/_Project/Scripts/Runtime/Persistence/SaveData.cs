@@ -106,6 +106,12 @@ namespace Deepfall.Persistence
 
         /// <summary>Quests on the board and accepted.</summary>
         public List<SavedQuest> quests = new List<SavedQuest>();
+
+        /// <summary>What has happened so far in the current expedition, for the run log.</summary>
+        public RunStats run = new RunStats();
+
+        /// <summary>Legendary quests already completed, by template id: each pays out once.</summary>
+        public List<string> legendariesEarned = new List<string>();
         /// <summary>The expedition count when the board was last filled: it refreshes after each expedition.</summary>
         public int boardRefreshedAt = -1;
         public int questCounter;
@@ -145,6 +151,9 @@ namespace Deepfall.Persistence
             }
 
             quests ??= new List<SavedQuest>();
+            legendariesEarned ??= new List<string>();
+            run ??= new RunStats();
+            run.kills ??= new List<RunKill>();
 
             version = CurrentVersion;
         }

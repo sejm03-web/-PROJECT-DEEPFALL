@@ -608,6 +608,8 @@ namespace Deepfall.UI
                 case AccessoryEffect.BeastWary: return "Beasts take longer to notice you.";
                 case AccessoryEffect.QuietPassing: return "Dormant enemies don't wake while you creep past crouched.";
                 case AccessoryEffect.Handbell: return "Once per floor, a perfect block tolls the bell and staggers enemies around you.";
+                case AccessoryEffect.Prospector: return "Chests and crates you open hold an extra roll of loot.";
+                case AccessoryEffect.BleedImmunity: return "You can't start bleeding.";
                 default: return string.Empty;
             }
         }

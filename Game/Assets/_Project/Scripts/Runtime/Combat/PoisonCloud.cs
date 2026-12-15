@@ -74,6 +74,7 @@ namespace Deepfall.Combat
                 if (target != null && !target.IsDead && _hurt.Add(target))
                 {
                     DamageInfo poison = DamageInfo.Environmental(_damagePerSecond * TickInterval);
+                    poison.Cause = "poison";
                     poison.Unblockable = true;
                     target.ApplyDamage(poison);
                 }

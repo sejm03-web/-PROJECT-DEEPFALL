@@ -136,7 +136,9 @@ namespace Deepfall.Combat
                 IDamageable target = _overlaps[i].GetComponentInParent<IDamageable>();
                 if (target != null && _burnt.Add(target))
                 {
-                    target.ApplyDamage(DamageInfo.Environmental(amount));
+                    DamageInfo burn = DamageInfo.Environmental(amount);
+                    burn.Cause = "fire";
+                    target.ApplyDamage(burn);
                 }
             }
         }

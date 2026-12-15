@@ -39,8 +39,11 @@ namespace Deepfall.Enemies
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Health))]
-    public sealed class EnemyController : MonoBehaviour, IDamageFilter
+    public sealed class EnemyController : MonoBehaviour, IDamageFilter, ICauseOfDamage
     {
+        /// <summary>"a Hollow", or "the Grave Warden" for elites and bosses.</summary>
+        public string CauseName => definition == null ? "something unseen" : definition.isElite ? "the " + definition.displayName : CauseText.WithArticle(definition.displayName);
+
         [SerializeField] private EnemyDefinition definition;
         [SerializeField] private NavMeshAgent agent;
         [SerializeField] private Health health;

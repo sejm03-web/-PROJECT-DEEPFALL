@@ -420,7 +420,7 @@ namespace Deepfall.Items
 
             if (bleeding != null)
             {
-                bleeding.Model.Resistance = equipment.HasEffect(AccessoryEffect.BleedResistance) ? 0.5f : 0f;
+                bleeding.Model.Resistance = equipment.HasEffect(AccessoryEffect.BleedImmunity) ? 1f : equipment.HasEffect(AccessoryEffect.BleedResistance) ? 0.5f : 0f;
             }
 
             if (firearm != null)

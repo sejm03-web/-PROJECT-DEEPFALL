@@ -6,8 +6,26 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-15
+
+Milestone 3, stage 6, first part: groundwork for playtest feedback, and the reputation level 5 rewards.
+
+### Added
+- A playtest report form (`Tests/Playtest_Report_Template.md`), included in the Windows build as "Playtest report.txt". It asks about combat, difficulty, loot, economy, clarity and pacing.
+- A run log: each expedition adds a line to "DEEPFALL run log.txt" beside the save, with the expedition, floors reached, highest danger, time in the dungeon, kills, how it ended, what killed you, the value carried out or lost, your purse and your upgrade ranks. Game data only; nothing is sent anywhere.
+- An "Open save folder" button in the pause menu, so testers can find the log.
+- DEEPFALL > Economy Report: writes `Docs/Balance/Economy.md` with every price, cost and reward, and an estimate of what each floor of each expedition is worth.
+- Reputation level 5 now offers each trader's exclusive quest, paying a Legendary item once:
+  - **Merchant: the Prospector's Lodestone** (reach floor 6 of an Endless descent). An accessory: chests and crates you open hold an extra roll of loot.
+  - **Blacksmith: Ashfall** (kill the Carrion Abbot twice). A cutlass whose heavy attacks leave a small fire at the target's feet.
+  - **Armourer: the Penitent's Mail** (kill twelve Tunnel Hounds). Mail you can't start bleeding in.
+  The reward goes to the stash, or the backpack if the stash is full.
+
 ### Changed
+- The message after a death names what killed you, such as "You were killed by a Tunnel Hound on floor 2". Traps, fire, poison and bleeding are named too.
+- The how-to-play sheet lists the dodge key, the hub's newer stations, the report form and the run log.
 - The Game Design Document is now version 1.1. It marks what is built, designed or exploratory, and adds the Phase 2 world and story direction. A new `Docs/GameDesign/WORLD_AND_NARRATIVE.md` covers the surface settlements, mystery, other explorers, five proposed regions and legendary equipment. The roadmap gains a proposed Phase 2 section; stage 0.3.6 stays the priority. Documentation only.
+- Quest rewards no longer mention reputation when none is given.
 
 ## [0.3.5] - 2026-12-15
 
@@ -26,7 +44,7 @@ Milestone 3, stage 5: quests and reputation.
   - **Merchant:** level 1 doubles the limited stock; level 2 buys for 10% less and pays 10% more; level 3 offers the Smuggler's Satchel quest; level 4 sells one Ancient Relic per visit.
   - **Blacksmith:** level 1 sells the musket; level 2 repairs for 10% less; level 3 does Masterwork reinforcing; level 4 sells the double-barrel pistol.
   - **Armourer:** level 1 sells mail; level 2 repairs for 10% less; level 3 does Masterwork; level 4 sells heavy armour.
-  - Level 5 is a placeholder for later.
+  - Level 5 is a placeholder for later (filled in 0.3.6).
 - The Smuggler's Satchel: a two-part quest from the merchant at level 3. It ends with a backpack one column wider, for good.
 - The double-barrel pistol: two shots before reloading, a longer reload that uses two powder and shot. The HUD shows "Loaded (2 shots)".
 - Testing: Shift + F11 in the hub raises every trader by one reputation level.

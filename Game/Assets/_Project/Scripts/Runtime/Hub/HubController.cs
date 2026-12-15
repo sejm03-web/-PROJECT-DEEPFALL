@@ -51,6 +51,7 @@ namespace Deepfall.Hub
             string message = _save.lastRunMessage;
             if (_save.inExpedition)
             {
+                RunLog.Append(_save, RunOutcome.Closed, null, _inventory.AtRiskValue);
                 _inventory.ClearCarried(includePouch: false);
                 _save.inExpedition = false;
                 _save.deaths++;
@@ -373,6 +374,21 @@ namespace Deepfall.Hub
                 return false;
             }
 
+            // An item reward goes to the stash, or the backpack if the stash is full.
+            if (!string.IsNullOrEmpty(quest.rewardItem))
+            {
+                ItemDefinition reward = catalogue.Find(quest.rewardItem);
+                if (reward != null)
+                {
+                    var stack = new ItemStack(reward);
+                    if (!stash.Contents.TryAdd(stack) && !_inventory.Backpack.TryAdd(stack))
+                    {
+                        ShowMessage($"No room for {reward.displayName}: make space in your stash first.");
+                        return false;
+                    }
+                }
+            }
+
             if (QuestRules.HandsInItems(quest))
             {
                 ConsumeOwned(catalogue.Find(quest.target), quest.count);
@@ -477,6 +493,7 @@ namespace Deepfall.Hub
             _save.carriedHealth = -1f;
             _save.carriedBleeding = false;
             _save.expeditions++;
+            _save.run = RunStats.Begin(System.DateTime.Now);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(dungeonScene);
         }

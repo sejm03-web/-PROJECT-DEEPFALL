@@ -30,6 +30,9 @@ namespace Deepfall.Core
         /// <summary>Chance (0 to 1) that this hit starts the target bleeding, if it can bleed. The target's own chance applies if higher.</summary>
         public float BleedChance;
 
+        /// <summary>What dealt the damage, in words ("fire", "a dart trap"), for death messages and the run log. Null to work it out from Source.</summary>
+        public string Cause;
+
         public DamageInfo(float amount, GameObject source, Vector3 direction, Vector3 point, float impact)
         {
             Amount = amount;
@@ -41,6 +44,7 @@ namespace Deepfall.Core
             Unblockable = false;
             ArmourPiercing = false;
             BleedChance = 0f;
+            Cause = null;
         }
 
         /// <summary>Damage with no attacker or direction, such as hazards. Cannot be blocked.</summary>

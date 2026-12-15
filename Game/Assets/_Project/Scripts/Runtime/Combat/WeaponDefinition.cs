@@ -151,6 +151,9 @@ namespace Deepfall.Combat
         public bool perfectBlockRestores;
         [Tooltip("Damage against the undead is multiplied by this.")]
         [Min(0f)] public float undeadDamageMultiplier = 1f;
+        [Tooltip("Optional: heavy attacks that land leave this fire at the target's feet (Ashfall).")]
+        [Deepfall.Core.Optional]
+        public ThrowableDefinition heavyFire;
 
         [Header("Firearm (leave off for melee weapons)")]
         [Tooltip("A firearm: left click fires, right click aims instead of blocking, hold R to reload.")]

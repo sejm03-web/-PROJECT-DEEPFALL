@@ -43,6 +43,8 @@ namespace Deepfall.Persistence
         public int rewardReputation;
         /// <summary>Part of the Smuggler's Satchel chain: 1 or 2. 0 for ordinary quests.</summary>
         public int satchelStep;
+        /// <summary>Optional: an item given on completion, by asset name.</summary>
+        public string rewardItem;
 
         public bool accepted;
     }

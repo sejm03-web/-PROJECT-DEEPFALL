@@ -317,7 +317,7 @@ Quest items use the quest item category the game already has: they can't be sold
 
 - **The Smuggler's Satchel:** a quest chain whose reward permanently adds a backpack column, on top of the trainer's Packing upgrade. GDD section 14 asks for inventory expansion tied to quests.
 - **Double-barrel pistol:** two shots before reloading, a longer reload. One of the GDD's listed firearms.
-- The Legendary items at level 5 are designed once the rest is in and played; they're placeholders in this plan.
+- The Legendary items at level 5 were built in 0.3.6: the Prospector's Lodestone, Ashfall and the Penitent's Mail.
 
 ### Built on
 

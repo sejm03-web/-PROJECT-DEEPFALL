@@ -9,8 +9,10 @@ namespace Deepfall.Traps
     /// A slot in a wall that fires a volley of darts straight out along its forward direction,
     /// hurting the first living thing each dart meets. Darts can cause bleeding.
     /// </summary>
-    public sealed class DartLauncher : TrapEffect
+    public sealed class DartLauncher : TrapEffect, Deepfall.Core.ICauseOfDamage
     {
+        public string CauseName => "a dart trap";
+
         [SerializeField, Min(0f)] private float damage = 14f;
         [SerializeField, Min(1f)] private float range = 14f;
         [Tooltip("Darts in a volley, spread up and down the slot.")]

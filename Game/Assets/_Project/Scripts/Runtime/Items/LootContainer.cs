@@ -82,6 +82,12 @@ namespace Deepfall.Items
             var inventory = interactor.GetComponent<PlayerInventory>();
             if (inventory != null)
             {
+                // The Prospector's Lodestone: one more roll in chests and crates, not bodies or the stash.
+                if (!_filled && requireDead == null && inventory.Equipment.HasEffect(AccessoryEffect.Prospector))
+                {
+                    ExtraRolls++;
+                }
+
                 inventory.OpenContainer(this);
                 GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
             }

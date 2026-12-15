@@ -39,6 +39,10 @@ namespace Deepfall.Items
         QuietPassing,
         /// <summary>Once per floor, a perfect block tolls the bell and staggers enemies nearby.</summary>
         Handbell,
+        /// <summary>Chests and crates you open get an extra loot roll (the Prospector's Lodestone).</summary>
+        Prospector,
+        /// <summary>You can't start bleeding (the Penitent's Mail).</summary>
+        BleedImmunity,
     }
 
     public enum EquipSlot

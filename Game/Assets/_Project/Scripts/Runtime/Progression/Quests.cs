@@ -22,6 +22,8 @@ namespace Deepfall.Progression
         public int RewardCopper;
         public int RewardReputation;
         public int SatchelStep;
+        /// <summary>Optional: an item, by asset name, given on completion. Such quests can be done once.</summary>
+        public string RewardItem;
     }
 
     /// <summary>
@@ -73,7 +75,18 @@ namespace Deepfall.Progression
             new QuestTemplate { Id = "satchel2", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Smuggler's Satchel (2 of 2)", Description = "The chart marks floor 4 of an Endless descent. The satchel is in a chest there. Keep it: it adds a column to your backpack for good.", Target = "SmugglersSatchel", Expedition = EndlessExpedition, Floor = 4, MinLevel = 3, RewardReputation = 10, SatchelStep = 2 },
         };
 
-        public static IEnumerable<QuestTemplate> AllTemplates => Templates.Concat(Satchel);
+        /// <summary>Reputation level at which each trader offers their exclusive request.</summary>
+        public const int LegendaryLevel = 5;
+
+        /// <summary>Each trader's exclusive request at level 5, paying out a Legendary item once.</summary>
+        public static readonly QuestTemplate[] Legendary =
+        {
+            new QuestTemplate { Id = "lodestone", Trader = Trader.Merchant, Kind = QuestKind.Delve, Title = "The Prospector's Lodestone", Description = "Reach floor 6 of an Endless descent. Do that and the lodestone that guided the first expedition into the Forgotten Depths is yours.", Count = 6, Expedition = EndlessExpedition, MinLevel = LegendaryLevel, RewardItem = "Prospector'sLodestone" },
+            new QuestTemplate { Id = "ashfall", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "Ashfall", Description = "Kill the Carrion Abbot twice. Then you've earned Ashfall, the cutlass I forged from the bars of his burnt chapel.", Target = "CarrionAbbot", Count = 2, MinLevel = LegendaryLevel, RewardItem = "Ashfall" },
+            new QuestTemplate { Id = "penitent", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The Penitent's Mail", Description = "Kill twelve Tunnel Hounds. Then the Penitent's Mail is yours: no wound has bled through it since the monks who wore it.", Target = "TunnelHound", Count = 12, MinLevel = LegendaryLevel, RewardItem = "Penitent'sMail" },
+        };
+
+        public static IEnumerable<QuestTemplate> AllTemplates => Templates.Concat(Satchel).Concat(Legendary);
 
         public static IEnumerable<SavedQuest> Accepted(SaveData save) => save.quests.Where(q => q.accepted);
 
@@ -94,6 +107,7 @@ namespace Deepfall.Progression
             rewardCopper = t.RewardCopper,
             rewardReputation = t.RewardReputation,
             satchelStep = t.SatchelStep,
+            rewardItem = t.RewardItem,
         };
 
         /// <summary>
@@ -111,6 +125,15 @@ namespace Deepfall.Progression
             {
                 save.quests.Add(Create(satchel, ++save.questCounter));
                 taken.Add(satchel.Id);
+            }
+
+            foreach (QuestTemplate legend in Legendary)
+            {
+                if (!taken.Contains(legend.Id) && !save.legendariesEarned.Contains(legend.Id) && ReputationRules.Level(save.reputation, legend.Trader) >= legend.MinLevel)
+                {
+                    save.quests.Add(Create(legend, ++save.questCounter));
+                    taken.Add(legend.Id);
+                }
             }
 
             List<QuestTemplate> pool = Templates
@@ -243,13 +266,27 @@ namespace Deepfall.Progression
             bool levelled = ReputationRules.Add(save.reputation, trader, quest.rewardReputation);
             save.questsCompleted++;
 
-            string message = $"{quest.title} done. {ReputationRules.Name(trader)} reputation +{quest.rewardReputation}";
-            if (quest.rewardCopper > 0)
+            var rewards = new List<string>();
+            if (quest.rewardReputation > 0)
             {
-                message += $", and {Deepfall.Items.Money.Format(quest.rewardCopper)}";
+                rewards.Add($"{ReputationRules.Name(trader)} reputation +{quest.rewardReputation}");
             }
 
-            message += ".";
+            if (quest.rewardCopper > 0)
+            {
+                rewards.Add(Deepfall.Items.Money.Format(quest.rewardCopper));
+            }
+
+            string message = rewards.Count > 0 ? $"{quest.title} done. {string.Join(", and ", rewards)}." : $"{quest.title} done.";
+            if (!string.IsNullOrEmpty(quest.rewardItem))
+            {
+                if (!save.legendariesEarned.Contains(quest.template))
+                {
+                    save.legendariesEarned.Add(quest.template);
+                }
+
+                message += " Your reward is waiting in your stash.";
+            }
             if (quest.satchelStep > 0)
             {
                 save.satchelStep = Math.Max(save.satchelStep, quest.satchelStep);
