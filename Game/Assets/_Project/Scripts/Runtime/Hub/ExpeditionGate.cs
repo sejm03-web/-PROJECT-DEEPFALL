@@ -19,13 +19,22 @@ namespace Deepfall.Hub
         public int StartDanger => startDanger;
         public int Floors => floors;
 
-        public string GetPrompt(PlayerInteractor interactor) => floors > 0
+        public string GetPrompt(PlayerInteractor interactor) => Deepfall.Net.CoopSession.Active
+            ? "Expeditions together arrive in a later update. Leave the co-op session to go down alone."
+            : floors > 0
             ? $"Begin expedition: {expeditionName} ({floors} floors, starts at danger {startDanger})"
             : $"Begin {expeditionName} (no last floor, starts at danger {startDanger})";
 
         public bool CanInteract(PlayerInteractor interactor) => true;
 
-        public void Interact(PlayerInteractor interactor) => hub.BeginExpedition(expeditionName, startDanger, floors);
+        public void Interact(PlayerInteractor interactor)
+        {
+            // In 5.1 co-op stays in the hub.
+            if (!Deepfall.Net.CoopSession.Active)
+            {
+                hub.BeginExpedition(expeditionName, startDanger, floors);
+            }
+        }
 
         public void Configure(HubController hub, string expeditionName, int startDanger, int floors)
         {

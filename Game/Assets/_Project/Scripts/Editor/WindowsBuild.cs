@@ -22,7 +22,6 @@ namespace Deepfall.EditorTools
 
         private static string RepositoryRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
 
-        [MenuItem("DEEPFALL/Build Windows")]
         /// <summary>True if a copy of the game is running from <paramref name="folder"/>.</summary>
         private static bool IsRunning(string folder)
         {
@@ -49,6 +48,7 @@ namespace Deepfall.EditorTools
             return false;
         }
 
+        [MenuItem("DEEPFALL/Build Windows")]
         public static void Build()
         {
             string version = PlayerSettings.bundleVersion;

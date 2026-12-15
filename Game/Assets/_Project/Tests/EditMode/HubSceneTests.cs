@@ -56,6 +56,7 @@ namespace Deepfall.Tests
             Assert.That(Find<Workbench>().Count, Is.EqualTo(2), "anvil and armourer's bench");
             Assert.That(Find<Trainer>().Count, Is.EqualTo(1));
             Assert.That(Find<QuestBoard>().Count, Is.EqualTo(1));
+            Assert.That(Find<CoopBoard>().Count, Is.EqualTo(1), "the co-op board by the gates");
             List<HubNpc> people = Find<HubNpc>();
             Assert.That(people.Count, Is.EqualTo(4), "merchant, blacksmith, armourer and trainer");
             foreach (HubNpc person in people)

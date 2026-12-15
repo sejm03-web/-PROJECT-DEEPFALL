@@ -15,6 +15,9 @@ namespace Deepfall.Player
 
         private float _pitch;
 
+        /// <summary>How far up or down the player is looking, in degrees (shown to others in co-op).</summary>
+        public float Pitch => _pitch;
+
         /// <summary>Player-facing sensitivity option, applied on top of the settings value.</summary>
         public float SensitivityMultiplier { get; set; } = 1f;
 

@@ -1,0 +1,340 @@
+using System;
+using System.Threading.Tasks;
+using Deepfall.Core;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Deepfall.Net
+{
+    public enum CoopState
+    {
+        Offline,
+        Starting,
+        Hosting,
+        Joined,
+    }
+
+    /// <summary>
+    /// A co-op session (5.1). One player hosts and is given a join code; up to three others join with it, through
+    /// Unity's relay so nobody has to open ports. Each player brings a networked figure (<see cref="CoopAvatar"/>)
+    /// that follows them, so the others see them walk the hub. For testing without a Unity Cloud project, a session
+    /// can also be hosted on this PC or network and joined by address. Solo play never touches any of this.
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public sealed class CoopSession : MonoBehaviour
+    {
+        private const float JoinTimeout = 20f;
+
+        private static CoopSession _instance;
+
+        private NetworkManager _network;
+        private ISession _session;
+        private float _joinDeadline;
+
+        public static CoopState State { get; private set; }
+
+        /// <summary>True while hosting or joined.</summary>
+        public static bool Active => State == CoopState.Hosting || State == CoopState.Joined;
+
+        public static bool IsHost => State == CoopState.Hosting;
+
+        /// <summary>The join code to share, or how to reach a session on this network.</summary>
+        public static string Code { get; private set; }
+
+        /// <summary>The latest word on the session, for menus: what is happening, or what went wrong.</summary>
+        public static string Status { get; private set; }
+
+        /// <summary>Players in the session, you included.</summary>
+        public static int PlayerCount => Active ? Mathf.Max(1, CoopAvatar.All.Count) : 1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay()
+        {
+            _instance = null;
+            State = CoopState.Offline;
+            Code = null;
+            Status = null;
+        }
+
+        /// <summary>Hosts a session through Unity's relay; the join code appears once it is ready.</summary>
+        public static void HostOnline(GameObject avatarPrefab) => Begin(avatarPrefab, host: true, online: true, null);
+
+        /// <summary>Joins a session by its code.</summary>
+        public static void JoinOnline(GameObject avatarPrefab, string code) => Begin(avatarPrefab, host: false, online: true, code);
+
+        /// <summary>Hosts on this PC or network, for testing without Unity Cloud.</summary>
+        public static void HostDirect(GameObject avatarPrefab, bool thisPcOnly = false) =>
+            Begin(avatarPrefab, host: true, online: false, thisPcOnly ? "127.0.0.1" : "0.0.0.0");
+
+        /// <summary>Joins a session hosted on this PC (blank address) or another on the network.</summary>
+        public static void JoinDirect(GameObject avatarPrefab, string address) => Begin(avatarPrefab, host: false, online: false, address);
+
+        /// <summary>Leaves the session, or ends it for everyone if you host. You carry on alone.</summary>
+        public static void Leave(string why = null)
+        {
+            if (_instance != null)
+            {
+                _instance.Close(why ?? (IsHost ? "You ended the session." : "You left the session."));
+            }
+        }
+
+        private static void Begin(GameObject avatarPrefab, bool host, bool online, string target)
+        {
+            if (State != CoopState.Offline || avatarPrefab == null)
+            {
+                return;
+            }
+
+            var holder = new GameObject("CoopSession");
+            DontDestroyOnLoad(holder);
+            _instance = holder.AddComponent<CoopSession>();
+            _instance.Run(avatarPrefab, host, online, target);
+        }
+
+        private async void Run(GameObject avatarPrefab, bool host, bool online, string target)
+        {
+            State = CoopState.Starting;
+            Code = null;
+            Status = host ? "Starting a session..." : "Joining...";
+            try
+            {
+                CreateNetwork(avatarPrefab);
+                if (online)
+                {
+                    await SignIn();
+                    if (host)
+                    {
+                        var options = new SessionOptions { MaxPlayers = SessionRules.MaxPlayers, IsPrivate = true }.WithRelayNetwork();
+                        _session = await MultiplayerService.Instance.CreateSessionAsync(options);
+                    }
+                    else
+                    {
+                        string code = SessionRules.NormaliseCode(target);
+                        if (code.Length == 0)
+                        {
+                            throw new ArgumentException("Type in the host's join code first.");
+                        }
+
+                        _session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code);
+                    }
+
+                    if (this == null)
+                    {
+                        return;
+                    }
+
+                    _session.RemovedFromSession += OnRemovedFromSession;
+                    Code = _session.Code;
+                }
+                else
+                {
+                    var transport = _network.GetComponent<UnityTransport>();
+                    if (host)
+                    {
+                        // target is where to listen: every network address, or this PC only.
+                        transport.SetConnectionData("127.0.0.1", SessionRules.DirectPort, target);
+                        if (!_network.StartHost())
+                        {
+                            throw new InvalidOperationException("couldn't start hosting (is another copy already hosting?)");
+                        }
+
+                        Code = $"this PC, port {SessionRules.DirectPort}";
+                    }
+                    else
+                    {
+                        string address = string.IsNullOrWhiteSpace(target) ? "127.0.0.1" : target.Trim();
+                        transport.SetConnectionData(address, SessionRules.DirectPort);
+                        if (!_network.StartClient())
+                        {
+                            throw new InvalidOperationException("couldn't start connecting");
+                        }
+
+                        Code = address;
+                    }
+                }
+
+                if (host)
+                {
+                    Started(CoopState.Hosting, "Hosting. Share the join code with your friends.");
+                }
+                else if (State == CoopState.Joined)
+                {
+                    // Joining by code connects before the code is known: just note it now.
+                    Debug.Log($"DEEPFALL: co-op joined with code {Code}.");
+                }
+                else if (_network.IsConnectedClient)
+                {
+                    Started(CoopState.Joined, "Joined the session.");
+                }
+                else
+                {
+                    Status = "Connecting to the host...";
+                    _joinDeadline = Time.unscaledTime + JoinTimeout;
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"DEEPFALL: co-op couldn't start ({exception.Message}).");
+                if (this != null)
+                {
+                    Close(Explain(exception, online));
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (State == CoopState.Starting && _joinDeadline > 0f && Time.unscaledTime > _joinDeadline)
+            {
+                Close("Couldn't reach the host. Check the code or address and try again.");
+            }
+        }
+
+        private void Started(CoopState state, string status)
+        {
+            Debug.Log(string.IsNullOrEmpty(Code) ? $"DEEPFALL: co-op {state}: {status}" : $"DEEPFALL: co-op {state}: {status} (code {Code})");
+            State = state;
+            Status = status;
+            _joinDeadline = 0f;
+            GameClock.SetOnline(true);
+        }
+
+        private void CreateNetwork(GameObject avatarPrefab)
+        {
+            var transport = gameObject.AddComponent<UnityTransport>();
+            _network = gameObject.AddComponent<NetworkManager>();
+            _network.NetworkConfig = new NetworkConfig
+            {
+                NetworkTransport = transport,
+                PlayerPrefab = avatarPrefab,
+                ConnectionApproval = true,
+
+                // Everyone stays in their own copy of the hub; only the players' figures are shared in 5.1.
+                EnableSceneManagement = false,
+            };
+            _network.ConnectionApprovalCallback = Approve;
+            _network.OnClientConnectedCallback += OnClientConnected;
+            _network.OnClientDisconnectCallback += OnClientDisconnected;
+            SceneManager.activeSceneChanged += OnSceneChanged;
+        }
+
+        private void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            bool room = SessionRules.CanAccept(_network.ConnectedClientsIds.Count);
+            response.Approved = room;
+            response.CreatePlayerObject = room;
+            response.Reason = room ? null : "The session is full.";
+        }
+
+        private void OnClientConnected(ulong clientId)
+        {
+            if (State == CoopState.Starting && !_network.IsServer && clientId == _network.LocalClientId)
+            {
+                Started(CoopState.Joined, "Joined the session.");
+            }
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            if (_network == null)
+            {
+                return;
+            }
+
+            if (!_network.IsServer && (clientId == _network.LocalClientId || clientId == NetworkManager.ServerClientId))
+            {
+                Close(SessionRules.ExplainDisconnect(_network.DisconnectReason));
+            }
+            else if (_network.IsServer)
+            {
+                Status = "A player left the session.";
+            }
+        }
+
+        private void OnRemovedFromSession() => Close("You were removed from the session.");
+
+        // Co-op stays in the hub in 5.1: leaving it ends the session.
+        private void OnSceneChanged(Scene from, Scene to) => Close("Co-op ended when you left the hub.");
+
+        private async void Close(string why)
+        {
+            SceneManager.activeSceneChanged -= OnSceneChanged;
+            ISession session = _session;
+            _session = null;
+            if (session != null)
+            {
+                session.RemovedFromSession -= OnRemovedFromSession;
+            }
+
+            if (_network != null)
+            {
+                _network.OnClientConnectedCallback -= OnClientConnected;
+                _network.OnClientDisconnectCallback -= OnClientDisconnected;
+                if (_network.IsListening)
+                {
+                    _network.Shutdown();
+                }
+            }
+
+            Debug.Log($"DEEPFALL: co-op ended: {why}");
+            State = CoopState.Offline;
+            Code = null;
+            Status = why;
+            GameClock.SetOnline(false);
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+
+            Destroy(gameObject);
+            if (session != null)
+            {
+                try
+                {
+                    await session.LeaveAsync();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning($"DEEPFALL: leaving the session didn't finish cleanly ({exception.Message}).");
+                }
+            }
+        }
+
+        private static async Task SignIn()
+        {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+            {
+                // Each running copy signs in as its own anonymous player, so two copies on one PC can play together.
+                var options = new InitializationOptions().SetProfile($"p{System.Diagnostics.Process.GetCurrentProcess().Id}");
+                await UnityServices.InitializeAsync(options);
+            }
+
+            if (!AuthenticationService.Instance.IsSignedIn)
+            {
+                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            }
+        }
+
+        private static string Explain(Exception exception, bool online)
+        {
+            if (exception is ArgumentException)
+            {
+                return exception.Message;
+            }
+
+            if (!online)
+            {
+                return $"Co-op couldn't start: {exception.Message}.";
+            }
+
+            return exception is SessionException
+                ? $"Couldn't {(exception.Message.IndexOf("join", StringComparison.OrdinalIgnoreCase) >= 0 ? "join" : "start")} the session: {exception.Message}"
+                : "Couldn't reach Unity's co-op service. The game must be linked to a Unity Cloud project (see Docs/Technical/COOP_SETUP.md).";
+        }
+    }
+}

@@ -14,6 +14,7 @@ namespace Deepfall.Audio
         private const string VolumeKey = "deepfall.volume";
         private const string SensitivityKey = "deepfall.sensitivity";
         private const string DamageNumbersKey = "deepfall.damageNumbers";
+        private const string PlayerNameKey = "deepfall.playerName";
 
         /// <summary>Master volume, 0 to 1.</summary>
         public static float Volume
@@ -38,6 +39,13 @@ namespace Deepfall.Audio
         {
             get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;
             set => PlayerPrefs.SetInt(DamageNumbersKey, value ? 1 : 0);
+        }
+
+        /// <summary>The name shown above you to other players in co-op.</summary>
+        public static string PlayerName
+        {
+            get => Deepfall.Net.SessionRules.NormaliseName(PlayerPrefs.GetString(PlayerNameKey, string.Empty));
+            set => PlayerPrefs.SetString(PlayerNameKey, Deepfall.Net.SessionRules.NormaliseName(value));
         }
 
         public static void Save() => PlayerPrefs.Save();

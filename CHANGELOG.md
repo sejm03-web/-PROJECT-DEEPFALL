@@ -6,6 +6,25 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
+First steps together (milestone 5, step 1): up to four players can walk the hub together.
+
+### Added
+- **The co-op board**, between the Shallow and Deep gates. *Host a session* gives you a join code to share; friends type it in under *Join a friend* and appear in your hub. Up to four players; a fifth is turned away. Connections go through Unity's relay, so nobody needs to open ports (the game must first be linked to a Unity Cloud project: see `Docs/Technical/COOP_SETUP.md`).
+- **Testing without a code:** tick *Testing* on the board to host on this PC or network, and join by address (blank for this PC). Starting the game with `-deepfallCoopHost` (this PC only) or `-deepfallCoopJoin [address]` does the same, for automated tests; `-deepfallCoopHostOnline` and `-deepfallCoopJoinCode CODE` do it through the relay with a join code.
+- **Other players** appear as greybox figures in their own colour (rust, teal, ochre or violet), with their name above them. You see them walk, turn, look up and down, crouch and jump. Your own figure follows you unseen.
+- **Your name** is set on the co-op board and remembered.
+- **The pause menu** shows the session and its code, copies the code, and leaves or ends the session. In co-op, pausing opens the menu but the world keeps running.
+
+### Changed
+- In a session the expedition gates stay shut, saying expeditions together arrive in a later update. Leaving the session (or the host ending it) returns you to playing alone, where you are. Leaving the hub ends the session.
+- Everything else in the hub (trading, the stash, training, quests, the hearth) is still each player's own, from their own save.
+- If the connection to the host drops, you are told plainly ("Lost the connection to the host.") rather than shown the network's own message.
+
+### Fixed
+- **DEEPFALL > Build Windows** now appears in the editor's menu. The menu item had been attached to the wrong method, so the build could only be run from the command line.
+
 ## [0.5.0] - 2026-12-15
 
 Groundwork for co-op (milestone 5, step 0). Nothing is networked yet, and playing alone should feel exactly the same.

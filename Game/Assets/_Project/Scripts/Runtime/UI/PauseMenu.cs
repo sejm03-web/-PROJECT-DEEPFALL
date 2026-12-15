@@ -108,7 +108,7 @@ namespace Deepfall.UI
             if (_title == null)
             {
                 _title = new GUIStyle(GUI.skin.label) { fontSize = 34, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _label = new GUIStyle(GUI.skin.label) { fontSize = 18 };
+                _label = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
                 _button = new GUIStyle(GUI.skin.button) { fontSize = 20 };
             }
 
@@ -171,6 +171,23 @@ namespace Deepfall.UI
             if (newNumbers != numbers)
             {
                 GameSettings.DamageNumbers = newNumbers;
+            }
+
+            if (Deepfall.Net.CoopSession.Active)
+            {
+                GUILayout.Space(20f);
+                GUILayout.Label(Deepfall.Net.CoopSession.IsHost
+                    ? $"Co-op: hosting, code {Deepfall.Net.CoopSession.Code} ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause."
+                    : $"Co-op: joined ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause.", _label);
+                if (Deepfall.Net.CoopSession.IsHost && Button("Copy the join code"))
+                {
+                    GUIUtility.systemCopyBuffer = Deepfall.Net.CoopSession.Code;
+                }
+
+                if (Button(Deepfall.Net.CoopSession.IsHost ? "End the co-op session" : "Leave the co-op session"))
+                {
+                    Deepfall.Net.CoopSession.Leave();
+                }
             }
 
             GUILayout.Space(30f);

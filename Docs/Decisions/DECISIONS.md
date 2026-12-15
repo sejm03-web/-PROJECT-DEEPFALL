@@ -15,6 +15,10 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-15: Co-op uses Netcode for GameObjects 2.14 with figures that follow each player
+- Decision: Co-op is built on Netcode for GameObjects 2.14 and Multiplayer Services 2.5.1 (sessions and relay join codes), with Multiplayer Play Mode for testing several players in the editor. Version 3 of Netcode for GameObjects was tried first, but on Unity 6.7 it is built on Unity's Entities framework, which DEEPFALL doesn't use; 2.14 needs only the transport. Each player's own controller stays as it is; the network spawns a figure per player that follows them, moved by its owner. Scene management is off in 5.1: everyone keeps their own copy of the hub. A host-on-this-PC option and start-up switches allow testing without a Unity Cloud project.
+- Why: Keeps the player's complex controller untouched while the networked parts grow step by step, keeps the project light, and lets co-op be tested before the cloud project is linked.
+
 ### 2026-12-15: A player list, a game clock and the expedition's own save
 - Decision: Ahead of networking, three seams go in (0.5.0). A player list (`Players`, with `PlayerPresence` on each player) replaces every lookup of "the" player, and says which player is at this screen. Enemies choose among players with `TargetRules`: whoever last hurt them within 20 m, else the nearest living player, keeping their current target unless another is a quarter nearer. Pause and hit-stop go through `GameClock`, which stops or slows the world only when playing alone. The expedition's fields move into their own part of the save (`ExpeditionState`, save version 4), read from the top level of older saves. The three largest scripts are split into partial classes along their existing sections.
 - Why: Co-op needs to know which player is meant, can't stop the world for one player, and lets the host own the expedition while each player keeps their own save. Making these changes alone first keeps each networking step small, and solo play is the check that nothing broke.
