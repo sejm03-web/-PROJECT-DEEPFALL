@@ -6,6 +6,9 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+### Changed
+- Asset Store packs are kept out of the repository (listed in `.gitignore`), because it is public and their licence forbids redistributing the files. The first is Ultimate Low Poly Dungeon (`Game/Assets/BrokenVector/`).
+
 ## [0.3.7] - 2026-12-15
 
 Balance from playtesting: Tunnel Hounds were too strong, too fast and hit too hard.

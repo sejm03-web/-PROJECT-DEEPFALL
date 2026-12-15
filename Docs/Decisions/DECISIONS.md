@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-15: Asset Store packs stay out of Git
+- Decision: Third-party Asset Store packs are imported into the Unity project but kept out of the repository: each pack's folder is listed in `.gitignore`. Anything in the game that uses a pack must fall back to the greybox version when the pack is missing, so a fresh clone still opens, builds and plays. Windows builds include the packs. The first pack is Ultimate Low Poly Dungeon by Broken Vector (`Game/Assets/BrokenVector/`).
+- Reason: The repository is public, and the Standard Unity Asset Store EULA allows using assets in a game but not redistributing the source files. Packs are also large.
+- Alternatives considered: Making the repository private (loses the public view of the project); committing the packs anyway (breaks the licence).
+
 ### 2026-12-15: Playtest groundwork and level 5 Legendaries
 - Decision: Before balancing, collect evidence. Testers get a report form, and the build keeps a plain-text run log beside the save (one line per expedition: floors, danger, time, kills, outcome, cause of death, value, purse, upgrade ranks). Game data only; testers choose to send it. Damage now carries a cause ("fire", "a dart trap", or the attacker's name) so deaths can be explained in the log and the hub. An editor Economy Report estimates what each floor is worth by generating real layouts and rolling the real loot tables, assuming a full clear. Reputation level 5 offers one exclusive quest per trader, each paying a Legendary item once: the Prospector's Lodestone (extra loot roll in chests and crates), Ashfall (heavy hits leave fire) and the Penitent's Mail (no bleeding). Each reuses an existing system; each has a line of history, as GDD v1.1 describes for legendary equipment. The Lodestone's floor 6 counts on arrival, like the other depth quests.
 - Reason: GDD v1.1 section 22 makes feedback and balance the immediate priority, and the economy needs numbers before tuning. The level 5 rewards were the last placeholder in milestone 3, and three items are a small first test of the legendary idea.
