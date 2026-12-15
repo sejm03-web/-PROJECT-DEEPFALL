@@ -1,0 +1,24 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Deepfall.Tests
+{
+    /// <summary>The version shown in game matches the newest version in the changelog.</summary>
+    public sealed class VersionTests
+    {
+        [Test]
+        public void TheGameVersionMatchesTheNewestChangelogEntry()
+        {
+            string changelog = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "CHANGELOG.md"));
+            Assume.That(File.Exists(changelog), Is.True, "CHANGELOG.md sits at the repository root.");
+
+            Match newest = Regex.Match(File.ReadAllText(changelog), @"^## \[(\d+\.\d+\.\d+)\]", RegexOptions.Multiline);
+            Assert.That(newest.Success, Is.True, "The changelog has a version heading such as '## [0.2.4] - 2026-12-14'.");
+            Assert.That(PlayerSettings.bundleVersion, Is.EqualTo(newest.Groups[1].Value),
+                "Project Settings > Player > Version should match the newest changelog version.");
+        }
+    }
+}
