@@ -119,7 +119,7 @@ namespace Deepfall.Hub
             GUILayout.Label("<color=#a89f8c>Gear wears with use. Broken gear isn't lost: a broken weapon does half damage, broken armour stops nothing, a broken gun won't fire. Materials are taken from your stash first, then your backpack and pouch.</color>", _text);
             GUILayout.Space(8f);
 
-            if (trade == Trade.Blacksmith && craftInput != null && craftOutput != null)
+            if (craftInput != null && craftOutput != null)
             {
                 GUILayout.BeginHorizontal(GUI.skin.box);
                 GUILayout.Label($"Make <b>{craftOutputCount} {craftOutput.displayName}</b> from {craftInputCount} {craftInput.displayName} (you have {hub.CountOwned(craftInput)}).", _text);

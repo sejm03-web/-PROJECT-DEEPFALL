@@ -12,6 +12,7 @@ namespace Deepfall.Progression
         Gunsmithing,
         Packing,
         HiddenPocket,
+        Storage,
     }
 
     /// <summary>
@@ -21,7 +22,7 @@ namespace Deepfall.Progression
     [CreateAssetMenu(menuName = "DEEPFALL/Upgrade Settings", fileName = "UpgradeSettings")]
     public sealed class UpgradeSettings : ScriptableObject
     {
-        public const int TrackCount = 5;
+        public const int TrackCount = 6;
 
         [Header("Cost of each rank (rank 1 first)")]
         [Tooltip("In copper: 10000 copper = 1 gold.")]
@@ -40,6 +41,8 @@ namespace Deepfall.Progression
         [Min(0)] public int backpackRowsPerRank = 1;
         [Tooltip("Pouch size at each rank, starting with rank 0 (no upgrade).")]
         public Vector2Int[] pouchSizes = { new Vector2Int(2, 2), new Vector2Int(3, 2), new Vector2Int(3, 3), new Vector2Int(4, 3) };
+        [Tooltip("Rows the hub stash gains per Storage rank.")]
+        [Min(0)] public int stashRowsPerRank = 2;
 
         public int MaxRank => Math.Min(rankCost.Length, rankRelics.Length);
     }
@@ -90,6 +93,9 @@ namespace Deepfall.Progression
 
         public static int BackpackRows(UpgradeSettings s, int[] ranks, int baseRows) => baseRows + s.backpackRowsPerRank * Rank(ranks, UpgradeTrack.Packing);
 
+        /// <summary>The stash's height: its base rows plus the rows Storage adds.</summary>
+        public static int StashRows(UpgradeSettings s, int[] ranks, int baseRows) => baseRows + s.stashRowsPerRank * Rank(ranks, UpgradeTrack.Storage);
+
         public static Vector2Int PouchSize(UpgradeSettings s, int[] ranks)
         {
             int rank = Rank(ranks, UpgradeTrack.HiddenPocket);
@@ -109,6 +115,7 @@ namespace Deepfall.Progression
                 case UpgradeTrack.Endurance: return $"Max stamina {MaxStamina(s, ranks, 100f):0}, recovers {Mathf.RoundToInt(s.staminaRecoveryPerRank * rank * 100f)}% faster";
                 case UpgradeTrack.Gunsmithing: return $"Reloads take {Mathf.RoundToInt(100f / ReloadSpeed(s, ranks))}% of the time";
                 case UpgradeTrack.Packing: return $"Backpack 8 by {BackpackRows(s, ranks, 6)}";
+                case UpgradeTrack.Storage: return $"Stash 10 by {StashRows(s, ranks, 8)}";
                 default:
                     Vector2Int pouch = PouchSize(s, ranks);
                     return $"Pouch {pouch.x} by {pouch.y} (kept if you die)";

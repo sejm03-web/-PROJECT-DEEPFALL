@@ -51,6 +51,28 @@ namespace Deepfall.Items
             return previous;
         }
 
+        /// <summary>Which weapon slot is in hand: the primary unless the player has switched to the secondary.</summary>
+        public EquipSlot InHand { get; private set; } = EquipSlot.Weapon;
+
+        /// <summary>The weapon in hand: the one in the slot in hand, or the other when that slot is empty, so either works alone.</summary>
+        public ItemStack Held => Get(InHand) ?? Get(InHand == EquipSlot.Weapon ? EquipSlot.Sidearm : EquipSlot.Weapon);
+
+        /// <summary>
+        /// Brings up the other weapon. The weapons stay in the slots the player put them in; only which one is in
+        /// hand changes. Returns false unless both slots hold a weapon.
+        /// </summary>
+        public bool SwitchHands()
+        {
+            if (Get(EquipSlot.Weapon) == null || Get(EquipSlot.Sidearm) == null)
+            {
+                return false;
+            }
+
+            InHand = Held == Get(EquipSlot.Weapon) ? EquipSlot.Sidearm : EquipSlot.Weapon;
+            Changed?.Invoke(EquipSlot.Weapon);
+            return true;
+        }
+
         /// <summary>Swaps the primary and secondary weapon slots (either may be empty).</summary>
         public void SwapWeapons()
         {

@@ -24,8 +24,8 @@ namespace Deepfall.EditorTools
             w.twoHanded = false;
             w.pivotOffset = new Vector3(0.18f, -0.22f, 0f);
             w.bladeStart = 0.04f;
-            w.bladeEnd = 0.3f;
-            w.traceRadius = 0.06f;
+            w.bladeEnd = 0.42f;
+            w.traceRadius = 0.08f;
             w.bleedChance = 0.25f;
             w.backstabMultiplier = 2.5f;
             w.traitDescription = "Heavy attacks on an enemy that is unaware, staggered or facing away do 2.5 times the damage. Can cause bleeding.";

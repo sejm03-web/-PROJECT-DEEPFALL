@@ -111,6 +111,9 @@ namespace Deepfall.Combat
 
         public event Action<WeaponDefinition> WeaponChanged;
 
+        /// <summary>Raised when a heavy attack is called off by letting go of attack during its wind-up.</summary>
+        public event System.Action HeavyCancelled;
+
         /// <summary>Raised when a heavy attack lands as a backstab.</summary>
         public event Action Backstabbed;
 
@@ -251,6 +254,15 @@ namespace Deepfall.Combat
                     break;
 
                 case State.Attacking:
+                    if (_isHeavy && _timeline.Phase == AttackPhase.Windup && !input.AttackHeld)
+                    {
+                        // Let go before the heavy swing lands: it is called off, and half its stamina comes back.
+                        stamina.Model.Restore(WeaponRules.StaminaCost(CurrentWeapon, CurrentWeapon.heavy) * 0.5f);
+                        ResetState();
+                        HeavyCancelled?.Invoke();
+                        break;
+                    }
+
                     _timeline.Tick(dt);
                     if (_timeline.Phase == AttackPhase.Active)
                     {

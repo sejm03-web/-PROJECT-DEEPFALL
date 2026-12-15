@@ -57,6 +57,7 @@ namespace Deepfall.EditorTools
             ["Cutlass"] = "Render/Cutlass",
             ["WardedCutlass"] = "Render/Cutlass",
             ["Bandage"] = "Render/Scroll",
+            ["HealthPotion"] = "Icons/Other/Misc/SmallPotion",
             ["BoneCharm"] = "Render/Skull",
             ["HoundFang"] = "Render/Bone",
             ["BrassCandlestick"] = "Render/Candlestick",

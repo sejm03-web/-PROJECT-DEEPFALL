@@ -85,7 +85,9 @@ Picked from the second playtest's requests (`Tests/Playtest_Reports/2026-12-15_P
 ### Build order
 1. Hit feedback (0.4.1): damage numbers, a hit marker, a hit-direction flash and damage taken by the health bar, with a setting to hide the numbers. **Done** (`Tests/M4-01_Hit_Feedback_Checklist.md`).
 2. Hotbar (0.4.2): main weapon, sidearm, throwable and healing item on keys 1 to 4, shown at the bottom of the screen. Also, at the owner's request, perfect blocks leave the attacker open (a gold glow and 50% more damage on your next blow) and bleeding leaves blood on the floor. **Done** (`Tests/M4-02_Hotbar_Checklist.md`). Also any weapon in either slot (now Primary and Secondary), breakable doors that hunting enemies bash down, and people at the hub stations.
-3. Patrols (0.4.3): Hollows and Brigands walk set routes through their room and its doorways, or stand guard watching the doors. **Built; awaiting playtest** (`Tests/M4-03_Patrols_Checklist.md`).
+3. Patrols (0.4.3): Hollows and Brigands walk set routes through their room and its doorways, or stand guard watching the doors. **Done** (`Tests/M4-03_Patrols_Checklist.md`).
+4. Fixes from the third playtest (0.4.4): weapons stay in their slots, the hotbar's own throwable box, quick loot, container glow, Health Potions, cloth for bleeding, held heavy attacks, gentler Brigands and hounds. **Done** (`Tests/M4-04_Playtest3_Fixes_Checklist.md`).
+5. Stash and containers (0.4.5): a Storage upgrade for the stash, and sacks, oil barrels and strongboxes at crate spots. **Done** (`Tests/M4-05_Stash_Containers_Checklist.md`).
 
 **Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
 

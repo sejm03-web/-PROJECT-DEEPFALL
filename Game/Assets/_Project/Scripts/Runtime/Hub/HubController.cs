@@ -168,7 +168,10 @@ namespace Deepfall.Hub
 
         private InventoryGrid LoadGrid(List<SavedItem> saved, LootContainer container)
         {
-            var grid = new InventoryGrid(container.Width, container.Height);
+            int rows = container == stash && _upgrades != null && _upgrades.Settings != null
+                ? UpgradeRules.StashRows(_upgrades.Settings, _save.upgrades, container.Height)
+                : container.Height;
+            var grid = new InventoryGrid(container.Width, rows);
             foreach (ItemStack overflow in InventorySaver.Read(saved, grid, catalogue))
             {
                 // Didn't fit (the container got smaller): it goes in the backpack instead.
@@ -462,9 +465,23 @@ namespace Deepfall.Hub
             _inventory.Pouch.Consume(settings.relic, relics - taken);
             _save.upgrades[(int)track]++;
             _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
+            if (track == UpgradeTrack.Storage)
+            {
+                ResizeStash();
+            }
+
             SaveNow();
             ShowMessage($"Trained {UpgradeRules.Name(track)} to rank {_save.upgrades[(int)track]}: {UpgradeRules.Effect(settings, track, _save.upgrades[(int)track])}.");
             return true;
+        }
+
+        /// <summary>Rebuilds the stash at its trained size, keeping everything where it was.</summary>
+        private void ResizeStash()
+        {
+            List<SavedItem> kept = InventorySaver.Write(stash.Contents);
+            stash.Contents.Changed -= RequestSave;
+            stash.UseGrid(LoadGrid(kept, stash));
+            stash.Contents.Changed += RequestSave;
         }
 
         /// <summary>Testing: Shift + F10 adds 10 gold to the purse and 3 Ancient Relics to the stash.</summary>

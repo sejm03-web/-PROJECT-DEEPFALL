@@ -331,7 +331,7 @@ namespace Deepfall.EditorTools
         private sealed class ItemSet
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
-            public ItemDefinition Copper, Gold, Relic;
+            public ItemDefinition Copper, Gold, Relic, HealthPotion;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
             public ItemDefinition Dagger, Cutlass, Hammer, Musket;
@@ -388,6 +388,13 @@ namespace Deepfall.EditorTools
             set.Handbell = Trinket("Abbot's Handbell", "The Carrion Abbot's own bell. Once a floor, a perfect block tolls it and staggers every enemy within 4 metres.", AccessoryEffect.Handbell, ItemRarity.Epic, 4000, new Color(0.75f, 0.6f, 0.3f));
             set.Fang = Item("Hound Fang", "A long yellow fang. Worth a few coppers to the right buyer.", ItemCategory.Valuable, 1, 1, 10, 8, new Color(0.9f, 0.85f, 0.6f));
             Price(set.Fang, ItemRarity.Common, 8);
+
+            // Cloth binds a bleeding wound without healing; a potion heals twice what a bandage does.
+            set.Cloth.stopsBleeding = true;
+            set.Cloth.description = "Rags. Binds a bleeding wound in a pinch, or becomes bandages at the armourer's bench.";
+            EditorUtility.SetDirty(set.Cloth);
+            set.HealthPotion = Item("Health Potion", "A stoppered vial of something red and bitter.", ItemCategory.Consumable, 1, 1, 3, 60, new Color(0.75f, 0.12f, 0.15f),
+                d => d.healAmount = 60f);
             CreateQuestItems(set);
             CreateLegendaries(set);
             PriceItems(set);
@@ -455,6 +462,9 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Crate, Entry(i.Powder, 2f, 1, 3), Entry(i.Firebomb, 1f));
             EnsureEntries(tables.Chest, Entry(i.Pistol, 0.7f), Entry(i.Powder, 2f, 2, 5), Entry(i.Firebomb, 1.5f, 1, 2));
             EnsureEntries(tables.Hollow, Entry(i.Powder, 0.5f));
+            EnsureEntries(tables.Chest, Entry(i.HealthPotion, 0.8f));
+            EnsureEntries(tables.Brigand, Entry(i.HealthPotion, 0.4f));
+            EnsureEntries(tables.Crate, Entry(i.HealthPotion, 0.25f));
             AddArsenalLoot(tables, i);
             AddGearLoot(tables, i);
             MigrateCoinLoot(tables, i);

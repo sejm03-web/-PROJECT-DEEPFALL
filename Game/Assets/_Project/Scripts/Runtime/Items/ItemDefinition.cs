@@ -120,8 +120,11 @@ namespace Deepfall.Items
         [Tooltip("Consumables: health restored when used.")]
         [Min(0f)] public float healAmount;
 
+        [Tooltip("Consumables: can be used to stop bleeding even if it heals nothing (cloth).")]
+        public bool stopsBleeding;
+
         public bool IsEquippable => equipSlot != EquipSlot.None;
-        public bool IsUsable => healAmount > 0f;
+        public bool IsUsable => healAmount > 0f || stopsBleeding;
         public bool IsStackable => maxStack > 1;
 
         /// <summary>Weapons and protective armour wear down with use and can be repaired and reinforced.</summary>

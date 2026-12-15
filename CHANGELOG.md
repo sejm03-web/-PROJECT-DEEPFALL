@@ -6,6 +6,44 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-15
+
+The owner's picks from the third playtest's ideas.
+
+### Fixed
+- **Carrion Abbot stuck invulnerable:** shooting the Abbot from outside his chamber woke him, he followed you out, and when you went back in the chamber saw nobody inside: the doors never sealed and he stayed untouchable for the rest of the fight. Now a hit before the doors seal neither wakes nor staggers him, and if he is ever drawn out, the chamber waits and seals the moment he is back inside with you.
+
+### Added
+- **Storage upgrade:** a sixth track at the trainer. Each rank adds two rows to the hub stash (10 by 8, up to 10 by 14), for gold and Ancient Relics like the others. Items keep their places when the stash grows.
+- **More containers:** crate spots now hold a sack (cloth, bandages, copper, some powder), an oil barrel (firebombs, powder, scrap) or, rarely, a strongbox (silver, rings, a chalice, potions, now and then gold) instead of the usual barrel. Roughly a quarter are sacks, one in seven an oil barrel and one in twelve a strongbox. A searched oil barrel tips over.
+
+### Changed
+- Picking a container kind uses the dungeon's seed, so the same seed gives a slightly different set of rooms' contents than before.
+
+## [0.4.4] - 2026-12-15
+
+Fixes and tweaks from the third playtest.
+
+### Fixed
+- **Floating on an invisible box:** a Bloated Crawler that burst left its solid corpse behind, invisible. Nothing is left now.
+- **Weapons trading slots on Q:** Q (and keys 1 and 2) now bring up the other weapon without moving either: a weapon stays in the slot you put it in for the whole run.
+- **Hub figures inside barrels:** the two barrels where the blacksmith and armourer stand now sit in the south corners.
+
+### Added
+- **Quick loot:** R takes everything that fits from an open container (not a trader's counter), topping up stacks you already carry.
+- **Container glow:** the container you can open glows softly.
+- **Health Potion:** restores 60 health and stops bleeding. Uncommon: found in chests, on Brigands and occasionally in crates, and two a visit at the merchant.
+- **Cloth binds wounds:** right-click cloth to stop bleeding (it heals nothing). The armourer's bench makes a bandage from two cloth.
+- **Heavy attacks are held:** let go of attack during a heavy wind-up to call it off; half its stamina comes back.
+- **Crawlers thrown back:** a heavy blow throws a Bloated Crawler up to 3.5 m away from you, so if it bursts its cloud goes up away from you.
+- **Empty bodies:** a searched, emptied body no longer blocks you, and disappears after a minute.
+
+### Changed
+- **Hotbar:** 1 and 2 are your primary and secondary weapons, 3 heals, and the throwable has its own box marked G, set apart.
+- **Brigand:** aims for 1.4 s (was 1.1), follows you at 70° a second while aiming (was 180°), then holds still for the last 0.4 s with a bright glow and a chime, so a late sidestep dodges the shot. His knife attacks wind up slower (0.6 and 0.75 s) and he waits longer between them.
+- **Knife reach:** both daggers reach a little further (blade 0.42 m, was 0.3) with a wider sweep.
+- **Tunnel Hound bite:** a shorter, narrower bite (starts from 1.9 m, was 2.1).
+
 ## [0.4.3] - 2026-12-15
 
 Milestone 4, readable fights: patrols. This completes milestone 4.

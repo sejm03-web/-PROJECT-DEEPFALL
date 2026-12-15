@@ -152,7 +152,7 @@ namespace Deepfall.EditorTools
             // The pistol has a blade fixed under the barrel: the knife it fights with up close.
             d.weapon = new SwingShape(new Vector3(0.3f, -0.25f, 0f), 0.1f, 0.6f, 0.08f);
             d.idlePose = new WeaponPose(15f, 40f, 0f, 0.55f);
-            d.attackCooldown = 0.7f;
+            d.attackCooldown = 1.1f;
             d.attacks = new[]
             {
                 new EnemyAttack
@@ -161,7 +161,7 @@ namespace Deepfall.EditorTools
                     attack = new AttackDefinition
                     {
                         damage = 12f, staminaCost = 0f, impact = 0.3f,
-                        windup = 0.4f, active = 0.12f, recovery = 0.5f,
+                        windup = 0.6f, active = 0.12f, recovery = 0.7f,
                         moveSpeedMultiplier = 0.6f, hitStop = 0f,
                         startPose = new WeaponPose(10f, 10f, 0f, 0.3f),
                         endPose = new WeaponPose(0f, 5f, 0f, 0.75f),
@@ -173,7 +173,7 @@ namespace Deepfall.EditorTools
                     attack = new AttackDefinition
                     {
                         damage = 15f, staminaCost = 0f, impact = 0.4f,
-                        windup = 0.5f, active = 0.15f, recovery = 0.6f,
+                        windup = 0.75f, active = 0.15f, recovery = 0.8f,
                         moveSpeedMultiplier = 0.5f, hitStop = 0f,
                         startPose = new WeaponPose(70f, 10f, -90f, 0.55f),
                         endPose = new WeaponPose(-60f, 15f, -90f, 0.55f),
@@ -186,7 +186,7 @@ namespace Deepfall.EditorTools
             d.shotImpact = 0.6f;
             d.shootRange = 18f;
             d.minShootDistance = 3f;
-            d.aimTime = 1.1f;
+            d.aimTime = 1.4f;
             d.shotSpread = 2f;
             d.reloadTime = 5f;
             d.aimPose = new WeaponPose(-8f, 4f, 0f, 0.6f);

@@ -2,6 +2,7 @@ using Deepfall.Audio;
 using System;
 using Deepfall.Combat;
 using Deepfall.Core;
+using Deepfall.Items;
 using UnityEngine;
 using UnityEngine.AI;
 using Random = UnityEngine.Random;
@@ -210,6 +211,7 @@ namespace Deepfall.Enemies
         {
             if (State == EnemyState.Dead)
             {
+                TickCorpse(Time.deltaTime);
                 return;
             }
 
@@ -710,8 +712,27 @@ namespace Deepfall.Enemies
             return false;
         }
 
+        /// <summary>Degrees a second a gunman turns to follow you while aiming.</summary>
+        public const float AimTurnSpeed = 70f;
+
+        /// <summary>Seconds before the shot when a gunman stops following you and holds his aim.</summary>
+        public const float AimSteadyTime = 0.4f;
+
+        /// <summary>Aiming and holding still: the shot is about to come.</summary>
+        public bool AimSteadied => State == EnemyState.Aiming && StateTime >= definition.aimTime - AimSteadyTime;
+
         private void UpdateAiming(float dt, bool targetValid)
         {
+            if (AimSteadied && !_steadyWarned)
+            {
+                _steadyWarned = true;
+                GameAudio.PlayAt(Sound.Chime, eyes.position, 1f, 30f);
+            }
+            else if (!AimSteadied)
+            {
+                _steadyWarned = false;
+            }
+
             Halt();
             if (!targetValid)
             {
@@ -719,7 +740,13 @@ namespace Deepfall.Enemies
                 return;
             }
 
-            TurnTowards(_target.position, definition.attackTurnSpeed * 1.5f);
+            // It follows you slowly while it aims, then holds still for the last moment before the shot,
+            // so a late sidestep gets you out of the line of fire.
+            if (!AimSteadied)
+            {
+                TurnTowards(_target.position, AimTurnSpeed);
+            }
+
             _aimLostTimer = CanSeeTarget ? 0f : _aimLostTimer + dt;
             if (_aimLostTimer > AimLostGrace)
             {
@@ -946,6 +973,44 @@ namespace Deepfall.Enemies
                 info.Amount *= OpeningDamageMultiplier;
                 _openUntil = -1f;
             }
+
+            // A heavy blow throws a crawler back before it bursts, so its cloud goes up away from you.
+            if (definition.cloudRadius > 0f && !_burst && info.Source != null && info.Source.transform.root.CompareTag("Player"))
+            {
+                PlayerCombat combat = info.Source.transform.root.GetComponentInChildren<PlayerCombat>();
+                if (combat != null && combat.IsHeavyAttack)
+                {
+                    ThrowBack(info.Source.transform.root.position);
+                }
+            }
+        }
+
+        /// <summary>How far a heavy blow throws a Bloated Crawler.</summary>
+        public const float CrawlerThrowDistance = 3.5f;
+
+        private void ThrowBack(Vector3 from)
+        {
+            Vector3 away = transform.position - from;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : transform.forward;
+            for (float distance = CrawlerThrowDistance; distance >= 1f; distance -= 0.75f)
+            {
+                Vector3 wanted = transform.position + away * distance;
+                if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1f, NavMesh.AllAreas)
+                    && !NavMesh.Raycast(transform.position, hit.position, out _, NavMesh.AllAreas))
+                {
+                    if (agent.isOnNavMesh)
+                    {
+                        agent.Warp(hit.position);
+                    }
+                    else
+                    {
+                        transform.position = hit.position;
+                    }
+
+                    return;
+                }
+            }
         }
 
         /// <summary>A dormant enemy with a wake range rises when it sees the player come close.</summary>
@@ -1034,6 +1099,13 @@ namespace Deepfall.Enemies
             }
 
             CheckEnrage();
+
+            // An untouchable enemy (the boss before its doors seal) ignores a hit from outside entirely: it neither
+            // wakes nor staggers, but waits for the doors to seal.
+            if (Untouchable)
+            {
+                return;
+            }
 
             if (State == EnemyState.Dormant)
             {
@@ -1179,9 +1251,64 @@ namespace Deepfall.Enemies
 
             agent.enabled = false;
             body.enabled = false;
+            if (_burst)
+            {
+                // Nothing is left of a crawler that burst: no body to stand on, so remove it.
+                foreach (Collider part in GetComponentsInChildren<Collider>())
+                {
+                    part.enabled = false;
+                }
+
+                Destroy(gameObject, 1f);
+                return;
+            }
+
             if (corpse != null)
             {
                 corpse.enabled = true;
+            }
+        }
+
+        /// <summary>Seconds an emptied corpse stays before it is removed.</summary>
+        public const float EmptyCorpseLifetime = 60f;
+
+        private bool _steadyWarned;
+        private LootContainer _remains;
+        private bool _remainsLooked;
+        private float _emptyFor;
+
+        /// <summary>Searched and emptied: the corpse no longer blocks you, and is removed after a minute.</summary>
+        public bool IsEmptyCorpse { get; private set; }
+
+        private void TickCorpse(float dt)
+        {
+            if (!_remainsLooked)
+            {
+                _remainsLooked = true;
+                _remains = GetComponentInChildren<LootContainer>(true);
+            }
+
+            bool empty = _remains == null || (_remains.HasBeenOpened && _remains.Contents.Items.Count == 0);
+            if (!empty)
+            {
+                _emptyFor = 0f;
+                return;
+            }
+
+            if (!IsEmptyCorpse)
+            {
+                IsEmptyCorpse = true;
+                if (corpse != null)
+                {
+                    // You walk through it now, though it can still be looked at.
+                    corpse.isTrigger = true;
+                }
+            }
+
+            _emptyFor += dt;
+            if (_emptyFor >= EmptyCorpseLifetime)
+            {
+                Destroy(gameObject);
             }
         }
 

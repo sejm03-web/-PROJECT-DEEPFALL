@@ -373,8 +373,9 @@ namespace Deepfall.EditorTools
             Piece(d, "Furniture/Fireplace", new Vector3(8f, 0f, -3.8f), -90f, Vector3.one, solid: true, lit: true);
             Piece(d, "Furniture/Carpet_Red", new Vector3(0f, 0.01f, -0.5f), 0f, Vector3.one);
             Piece(d, "Lamps/Chandelier", new Vector3(0f, 5f, 0f), 0f, Vector3.one);
-            Piece(d, "Furniture/Barrel_Closed", new Vector3(7.4f, 0f, 5.4f), 0f, Vector3.one, solid: true);
-            Piece(d, "Furniture/Barrel_Open", new Vector3(-7.4f, 0f, 5.4f), 0f, Vector3.one, solid: true);
+            // The north corners are where the blacksmith and armourer stand, so these barrels sit in the south corners.
+            Piece(d, "Furniture/Barrel_Closed", new Vector3(6.5f, 0f, -5.5f), 0f, Vector3.one, solid: true);
+            Piece(d, "Furniture/Barrel_Open", new Vector3(-6.4f, 0f, -5.5f), 0f, Vector3.one, solid: true);
             Piece(d, "Furniture/Barrel_Closed", new Vector3(7.4f, 0f, -5.4f), 0f, Vector3.one, solid: true);
             Piece(d, "Furniture/Barrel_Closed", new Vector3(-7.3f, 0f, -5.4f), 0f, Vector3.one, solid: true);
         }

@@ -24,6 +24,7 @@ namespace Deepfall.EditorTools
             Price(i.Scrap, ItemRarity.Common, 12);
             Price(i.Powder, ItemRarity.Common, 15);
             Price(i.Bandage, ItemRarity.Common, 25);
+            Price(i.HealthPotion, ItemRarity.Uncommon, 90);
             Price(i.Boots, ItemRarity.Common, 40);
 
             Price(i.Firebomb, ItemRarity.Uncommon, 70);
@@ -111,7 +112,7 @@ namespace Deepfall.EditorTools
         {
             ConfigureWares(merchant, new (ItemDefinition item, int stock)[]
             {
-                (i.Bandage, 0), (i.Firebomb, 0), (i.GraveSalt, 1), (i.PowderHorn, 1), (i.WolfTooth, 1),
+                (i.Bandage, 0), (i.HealthPotion, 2), (i.Firebomb, 0), (i.GraveSalt, 1), (i.PowderHorn, 1), (i.WolfTooth, 1),
             });
             AddWares(merchant, (i.Relic, 1, 4));
         }

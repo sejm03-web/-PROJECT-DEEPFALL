@@ -199,6 +199,25 @@ namespace Deepfall.Dungeon
         /// <summary>Reinforcements that arrive when the danger level rises.</summary>
         public static int ReinforcementCount(int newDanger) => 1 + ClampDanger(newDanger) / 2;
 
+        /// <summary>Chances for a crate spot's other containers, in order: sack, oil barrel, strongbox. The rest are barrels.</summary>
+        public static readonly float[] SmallContainerChances = { 0.25f, 0.15f, 0.08f };
+
+        /// <summary>Which of the other containers a roll picks (an index), or -1 for an ordinary barrel.</summary>
+        public static int PickSmallContainer(double roll, int available)
+        {
+            double edge = 0;
+            for (int i = 0; i < SmallContainerChances.Length && i < available; i++)
+            {
+                edge += SmallContainerChances[i];
+                if (roll < edge)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
         public static float CrateChance(RoomCategory category)
         {
             switch (category)

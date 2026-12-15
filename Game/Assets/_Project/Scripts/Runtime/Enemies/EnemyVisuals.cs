@@ -155,6 +155,12 @@ namespace Deepfall.Enemies
                 Renderer target = warningRenderers[i];
                 target.GetPropertyBlock(_block);
                 Color glow = controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant ? Color.black : Color.Lerp(eyeColour * 0.4f, warningColour * warningIntensity, warning);
+                if (controller.AimSteadied)
+                {
+                    // About to fire: twice as bright, so the shot is unmistakable.
+                    glow *= 2f;
+                }
+
                 Color baseColour = Color.Lerp(_warningBase[i], warningColour, warning);
                 if (open > 0f)
                 {
@@ -187,9 +193,14 @@ namespace Deepfall.Enemies
                     return 0.5f + 0.5f * Mathf.Sin(controller.StateTime * 20f);
                 case EnemyState.Aiming:
                 {
-                    // Builds up while aiming, flickering just before the shot.
+                    // Builds up while aiming, then burns at full brightness once he holds his aim for the shot.
+                    if (controller.AimSteadied)
+                    {
+                        return 1f;
+                    }
+
                     float t = Mathf.Clamp01(controller.StateTime / Mathf.Max(0.01f, controller.Definition.aimTime));
-                    return t > 0.75f ? 0.7f + 0.3f * Mathf.Sin(controller.StateTime * 40f) : t * 0.8f;
+                    return t * 0.7f;
                 }
 
                 case EnemyState.Attacking:

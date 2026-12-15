@@ -69,7 +69,7 @@ namespace Deepfall.Persistence
         public int[] upgrades = new int[UpgradeCount];
 
         /// <summary>Number of upgrade tracks (matches Progression.UpgradeSettings.TrackCount).</summary>
-        public const int UpgradeCount = 5;
+        public const int UpgradeCount = 6;
         public List<SavedItem> stash = new List<SavedItem>();
         /// <summary>Version 1 only: anything left in the old sell box. Moved to the stash on loading the hub.</summary>
         public List<SavedItem> sellBox = new List<SavedItem>();

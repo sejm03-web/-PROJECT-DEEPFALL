@@ -104,6 +104,13 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            // An ambusher still alive but out of the room (drawn out into the corridor): wait, and spring once it
+            // is back inside with you, rather than giving up on the ambush (which would leave a boss untouchable).
+            if (LivingInside() == 0 && AnyAlive())
+            {
+                return;
+            }
+
             foreach (EnemyController enemy in _ambushers)
             {
                 if (enemy != null)
@@ -129,6 +136,19 @@ namespace Deepfall.Dungeon
             Current = Stage.Cleared;
             GameAudio.PlayAt(Sound.Lever, _room.center, 1f, 40f);
             Changed?.Invoke(false);
+        }
+
+        private bool AnyAlive()
+        {
+            foreach (EnemyController enemy in _ambushers)
+            {
+                if (enemy != null && enemy.State != EnemyState.Dead)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Ambushers still alive and inside the room.</summary>

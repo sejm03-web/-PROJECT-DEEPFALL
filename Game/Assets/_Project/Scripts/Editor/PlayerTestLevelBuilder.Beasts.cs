@@ -48,7 +48,7 @@ namespace Deepfall.EditorTools
             d.loseInterestTime = 10f;
 
             // Its jaws, low and forward.
-            d.weapon = new SwingShape(new Vector3(0f, -0.1f, 0f), 0f, 0.45f, 0.13f);
+            d.weapon = new SwingShape(new Vector3(0f, -0.1f, 0f), 0f, 0.36f, 0.1f);
             d.idlePose = new WeaponPose(0f, 10f, 0f, 0.3f);
             d.attackCooldown = 1f;
             d.attacks = new[]
@@ -56,7 +56,7 @@ namespace Deepfall.EditorTools
                 // A crouch and a snarl, then a lunge.
                 new EnemyAttack
                 {
-                    name = "Lunging bite", range = 2.1f, weight = 1f, lungeDistance = 1.1f, bleedChance = 0.12f,
+                    name = "Lunging bite", range = 1.9f, weight = 1f, lungeDistance = 1.1f, bleedChance = 0.12f,
                     attack = new AttackDefinition
                     {
                         damage = 8f, staminaCost = 0f, impact = 0.4f,

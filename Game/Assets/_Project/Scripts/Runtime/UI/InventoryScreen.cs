@@ -138,6 +138,16 @@ namespace Deepfall.UI
                 return;
             }
 
+            // R: quick loot, everything that fits from the open container (not a trader's counter).
+            if (keyboard != null && keyboard.rKey.wasPressedThisFrame && _drag == null && _merchant == null
+                && inventory.OpenContainerTarget != null && inventory.TakeAll(inventory.OpenContainerTarget.Contents) > 0)
+            {
+                GameAudio.Play2D(Sound.Pickup, 0.7f);
+                _containerView.MarkDirty();
+                _backpackView.MarkDirty();
+                _pouchView.MarkDirty();
+            }
+
             HandleMouse(keyboard);
             Refresh();
         }
@@ -719,6 +729,10 @@ namespace Deepfall.UI
             if (d.healAmount > 0f)
             {
                 text.Append($"Restores {d.healAmount:0} health and stops bleeding.  ");
+            }
+            else if (d.stopsBleeding)
+            {
+                text.Append("Right-click to bind a bleeding wound (heals nothing). The workbench turns cloth into bandages.  ");
             }
 
             if (!string.IsNullOrEmpty(d.description))

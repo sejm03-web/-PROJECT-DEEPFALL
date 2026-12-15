@@ -140,9 +140,14 @@ namespace Deepfall.Tests
                 Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(club), "both: the main weapon is in hand");
                 Assert.That(inventory.SwapWeapons(), Is.True);
                 Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(pistol));
+                Assert.That(inventory.Equipment.Get(EquipSlot.Weapon).Definition, Is.SameAs(club), "the weapons stay in their slots");
+                Assert.That(inventory.Equipment.Get(EquipSlot.Sidearm).Definition, Is.SameAs(pistol));
+
+                Assert.That(inventory.SwapWeapons(), Is.True);
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(club), "and back");
 
                 inventory.Equipment.Unequip(EquipSlot.Weapon);
-                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(club), "the club, now the sidearm, is still usable alone");
+                Assert.That(inventory.HeldWeapon.Definition, Is.SameAs(pistol), "the secondary is still usable alone");
             }
             finally
             {

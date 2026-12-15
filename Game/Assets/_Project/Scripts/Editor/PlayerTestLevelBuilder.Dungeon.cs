@@ -25,6 +25,9 @@ namespace Deepfall.EditorTools
         private const string RoomsFolder = Root + "/Prefabs/Rooms";
         private const string CratePrefabPath = Root + "/Prefabs/Crate.prefab";
         private const string ChestPrefabPath = Root + "/Prefabs/Chest.prefab";
+        private const string SackPrefabPath = Root + "/Prefabs/Sack.prefab";
+        private const string OilBarrelPrefabPath = Root + "/Prefabs/OilBarrel.prefab";
+        private const string StrongboxPrefabPath = Root + "/Prefabs/Strongbox.prefab";
         private const string DoorPrefabPath = Root + "/Prefabs/DungeonDoor.prefab";
 
         private const float Cell = RoomTemplate.CellSize;
@@ -66,6 +69,7 @@ namespace Deepfall.EditorTools
             Assign(runner, "brigandPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(BrigandPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "cratePrefab", crate);
             Assign(runner, "chestPrefab", chest);
+            Assign(runner, "smallContainers", BuildSmallContainers(items, materials));
             Assign(runner, "doorPrefab", door);
             Assign(runner, "looseLoot", loot.Crate);
             Assign(runner, "starterItem", items.Club);

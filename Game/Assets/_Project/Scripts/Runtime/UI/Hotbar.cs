@@ -8,11 +8,11 @@ using UnityEngine.InputSystem;
 namespace Deepfall.UI
 {
     /// <summary>
-    /// Four boxes along the bottom of the screen, on keys 1 to 4: your two weapons (pressing a weapon's
-    /// key brings it up, as the swap key does), your throwable with how many are left (G still throws), and
-    /// a healing item from your pouch or backpack, pouch first. Binding a wound lowers your weapon for a
-    /// moment, so healing mid-fight is a risk you choose. The weapon boxes keep their order when you swap;
-    /// the one in hand is outlined. Created automatically; it finds the player in each scene.
+    /// Boxes along the bottom of the screen: 1 and 2 are your primary and secondary weapons (pressing a
+    /// weapon's key brings it up, as Q does; the one in hand is outlined), 3 is a healing item from your
+    /// pouch or backpack, pouch first, and set apart on the right is your throwable on G with how many are
+    /// left. Binding a wound lowers your weapon for a moment, so healing mid-fight is a risk you choose.
+    /// Created automatically; it finds the player in each scene.
     /// </summary>
     public sealed class Hotbar : MonoBehaviour
     {
@@ -27,8 +27,6 @@ namespace Deepfall.UI
         private PlayerInventory _inventory;
         private PlayerCombat _combat;
         private PlayerInputHandler _input;
-        private ItemStack _first;
-        private ItemStack _second;
         private GUIStyle _key;
         private GUIStyle _count;
 
@@ -38,40 +36,6 @@ namespace Deepfall.UI
             var bar = new GameObject("Hotbar");
             bar.AddComponent<Hotbar>();
             DontDestroyOnLoad(bar);
-        }
-
-        /// <summary>
-        /// Keeps the two weapon boxes in a fixed order while the weapons trade places between the weapon and
-        /// sidearm slots: a weapon keeps its box, and a newly equipped one fills an empty box (the first if both are).
-        /// </summary>
-        public static void AssignWeapons(ref ItemStack first, ref ItemStack second, ItemStack inHand, ItemStack holstered)
-        {
-            if (first != null && first != inHand && first != holstered)
-            {
-                first = null;
-            }
-
-            if (second != null && second != inHand && second != holstered)
-            {
-                second = null;
-            }
-
-            foreach (ItemStack weapon in new[] { inHand, holstered })
-            {
-                if (weapon == null || weapon == first || weapon == second)
-                {
-                    continue;
-                }
-
-                if (first == null)
-                {
-                    first = weapon;
-                }
-                else if (second == null)
-                {
-                    second = weapon;
-                }
-            }
         }
 
         private bool FindPlayer()
@@ -105,10 +69,6 @@ namespace Deepfall.UI
             }
 
             Equipment equipment = _inventory.Equipment;
-            ItemStack inHand = equipment.Get(EquipSlot.Weapon);
-            ItemStack holstered = equipment.Get(EquipSlot.Sidearm);
-            AssignWeapons(ref _first, ref _second, inHand, holstered);
-
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !CanAct)
             {
@@ -117,21 +77,22 @@ namespace Deepfall.UI
 
             if (keyboard.digit1Key.wasPressedThisFrame)
             {
-                BringUp(_first, holstered);
+                BringUp(equipment, EquipSlot.Weapon);
             }
             else if (keyboard.digit2Key.wasPressedThisFrame)
             {
-                BringUp(_second, holstered);
+                BringUp(equipment, EquipSlot.Sidearm);
             }
-            else if (keyboard.digit4Key.wasPressedThisFrame)
+            else if (keyboard.digit3Key.wasPressedThisFrame)
             {
                 Heal();
             }
         }
 
-        private void BringUp(ItemStack weapon, ItemStack holstered)
+        private void BringUp(Equipment equipment, EquipSlot slot)
         {
-            if (weapon != null && weapon == holstered && _combat != null)
+            ItemStack weapon = equipment.Get(slot);
+            if (weapon != null && weapon != equipment.Held && _combat != null)
             {
                 _combat.RequestSwap();
             }
@@ -174,18 +135,22 @@ namespace Deepfall.UI
             _key.fontSize = Mathf.RoundToInt(16f * unit);
             _count.fontSize = Mathf.RoundToInt(18f * unit);
 
-            ItemStack inHand = _inventory.Equipment.Get(EquipSlot.Weapon);
-            ItemStack throwable = _inventory.Equipment.Get(EquipSlot.Throwable);
+            Equipment equipment = _inventory.Equipment;
+            ItemStack inHand = equipment.Held;
+            ItemStack primary = equipment.Get(EquipSlot.Weapon);
+            ItemStack secondary = equipment.Get(EquipSlot.Sidearm);
+            ItemStack throwable = equipment.Get(EquipSlot.Throwable);
             bool hasHealing = _inventory.TryFindHealing(out GridItem healing, out _);
 
-            float size = 64f * unit, gap = 8f * unit;
-            float x = (Screen.width - (size * 4f + gap * 3f)) / 2f;
+            // Weapons and healing on 1 to 3, then the throwable on G, set a little apart.
+            float size = 64f * unit, gap = 8f * unit, apart = 28f * unit;
+            float x = (Screen.width - (size * 4f + gap * 2f + apart)) / 2f;
             float y = Screen.height - size - 22f * unit;
 
-            DrawBox(new Rect(x, y, size, size), "1", _first, _first != null && _first == inHand, 0);
-            DrawBox(new Rect(x + (size + gap), y, size, size), "2", _second, _second != null && _second == inHand, 0);
-            DrawBox(new Rect(x + (size + gap) * 2f, y, size, size), "3", throwable, false, throwable != null ? throwable.Count : 0);
-            DrawBox(new Rect(x + (size + gap) * 3f, y, size, size), "4", hasHealing ? healing.Stack : null, false, hasHealing ? _inventory.HealingCount() : 0);
+            DrawBox(new Rect(x, y, size, size), "1", primary, primary != null && primary == inHand, 0);
+            DrawBox(new Rect(x + (size + gap), y, size, size), "2", secondary, secondary != null && secondary == inHand, 0);
+            DrawBox(new Rect(x + (size + gap) * 2f, y, size, size), "3", hasHealing ? healing.Stack : null, false, hasHealing ? _inventory.HealingCount() : 0);
+            DrawBox(new Rect(x + (size + gap) * 2f + size + apart, y, size, size), "G", throwable, false, throwable != null ? throwable.Count : 0);
             GUI.color = Color.white;
         }
 

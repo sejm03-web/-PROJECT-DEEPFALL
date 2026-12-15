@@ -56,6 +56,8 @@ namespace Deepfall.Dungeon
         [Tooltip("How close the player must come before a sleeping elite rises.")]
         [SerializeField, Min(1f)] private float eliteWakeRange = 9f;
         [SerializeField] private LootContainer cratePrefab;
+        [Tooltip("Other containers a crate spot may hold instead of a barrel: a sack, an oil barrel, a strongbox.")]
+        [SerializeField] private LootContainer[] smallContainers = new LootContainer[0];
         [SerializeField] private LootContainer chestPrefab;
         [Tooltip("Ancient Relic: found in chests and on Brigands from danger 3.")]
         [SerializeField] private ItemDefinition relic;
@@ -646,6 +648,16 @@ namespace Deepfall.Dungeon
 
         private const float DoorWidth = 2f;
 
+        /// <summary>
+        /// What fills a crate spot: a barrel most often, otherwise a sack, an oil barrel or (rarely) a strongbox,
+        /// in the order the builder lists them.
+        /// </summary>
+        private LootContainer PickSmallContainer(Random random)
+        {
+            int index = DungeonPopulation.PickSmallContainer(random.NextDouble(), smallContainers.Length);
+            return index < 0 || smallContainers[index] == null ? cratePrefab : smallContainers[index];
+        }
+
         private void PlaceContainers(RoomTemplate room, Random random)
         {
             float crateChance = DungeonPopulation.CrateChance(room.Category);
@@ -653,7 +665,8 @@ namespace Deepfall.Dungeon
             {
                 if (random.NextDouble() < crateChance)
                 {
-                    LootContainer crate = Instantiate(cratePrefab, marker.transform.position, marker.transform.rotation, _root);
+                    LootContainer kind = PickSmallContainer(random);
+                    LootContainer crate = Instantiate(kind, marker.transform.position, marker.transform.rotation, _root);
                     crate.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: false) + Descent.DepthLootRolls(_floor);
                 }
             }

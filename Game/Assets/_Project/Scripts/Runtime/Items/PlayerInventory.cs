@@ -231,6 +231,35 @@ namespace Deepfall.Items
             return stack.Count < before;
         }
 
+        /// <summary>
+        /// Quick loot: takes everything from a container that fits on you, topping up matching stacks first.
+        /// What doesn't fit stays behind. Returns how many items (stacks) moved at least partly.
+        /// </summary>
+        public int TakeAll(InventoryGrid from)
+        {
+            if (from == null)
+            {
+                return 0;
+            }
+
+            int moved = 0;
+            var items = new System.Collections.Generic.List<GridItem>(from.Items);
+            foreach (GridItem item in items)
+            {
+                if (TryPickUp(item.Stack))
+                {
+                    moved++;
+                }
+
+                if (item.Stack.Count <= 0)
+                {
+                    from.Remove(item);
+                }
+            }
+
+            return moved;
+        }
+
         /// <summary>Moves as much of the stack as it can onto matching stacks already carried: equipped first, then the pouch, then the backpack.</summary>
         public void TopUpCarried(ItemStack stack)
         {
@@ -309,8 +338,7 @@ namespace Deepfall.Items
 
             if (definition.IsUsable)
             {
-                bool hurt = health.Model.Current < health.Model.Max;
-                if (!hurt && !bleeding.IsBleeding)
+                if (!WouldHelp(definition))
                 {
                     return false;
                 }
@@ -333,14 +361,24 @@ namespace Deepfall.Items
             return false;
         }
 
-        /// <summary>The healing item the hotbar would use: the first in the pouch, else the first in the backpack.</summary>
+        /// <summary>
+        /// Whether using a consumable now would do anything: something that heals helps when hurt or bleeding;
+        /// something that only stops bleeding (cloth) helps only while bleeding.
+        /// </summary>
+        public bool WouldHelp(ItemDefinition definition)
+        {
+            bool hurt = health.Model.Current < health.Model.Max;
+            return definition.healAmount > 0f ? hurt || bleeding.IsBleeding : definition.stopsBleeding && bleeding.IsBleeding;
+        }
+
+        /// <summary>The healing item the hotbar would use (one that restores health, not cloth): the first in the pouch, else the backpack.</summary>
         public bool TryFindHealing(out GridItem item, out InventoryGrid grid)
         {
             foreach (InventoryGrid candidate in new[] { Pouch, Backpack })
             {
                 foreach (GridItem each in candidate.Items)
                 {
-                    if (each.Stack.Definition.IsUsable)
+                    if (each.Stack.Definition.healAmount > 0f)
                     {
                         item = each;
                         grid = candidate;
@@ -362,7 +400,7 @@ namespace Deepfall.Items
             {
                 foreach (GridItem each in grid.Items)
                 {
-                    if (each.Stack.Definition.IsUsable)
+                    if (each.Stack.Definition.healAmount > 0f)
                     {
                         count += each.Stack.Count;
                     }
@@ -429,17 +467,11 @@ namespace Deepfall.Items
             Drop(stack);
         }
 
-        /// <summary>Swaps the main weapon and the sidearm. Returns false unless both are carried.</summary>
-        public bool SwapWeapons()
-        {
-            if (Equipment.Get(EquipSlot.Weapon) == null || Equipment.Get(EquipSlot.Sidearm) == null)
-            {
-                return false;
-            }
-
-            Equipment.SwapWeapons();
-            return true;
-        }
+        /// <summary>
+        /// Brings up the other weapon (Q). The weapons stay in their slots; only which is in hand changes.
+        /// Returns false unless both slots hold a weapon.
+        /// </summary>
+        public bool SwapWeapons() => Equipment.SwitchHands();
 
         /// <summary>How many of an item are in the backpack and pouch together.</summary>
         public int CountCarried(ItemDefinition definition) => Backpack.CountOf(definition) + Pouch.CountOf(definition);
@@ -481,10 +513,10 @@ namespace Deepfall.Items
         }
 
         /// <summary>
-        /// The weapon in hand: the main weapon, or the sidearm when there is no main weapon, so either
-        /// works on its own. With both, Q swaps between them.
+        /// The weapon in hand: the one in the slot in hand, or the other when that slot is empty, so either
+        /// works on its own. With both, Q switches between them.
         /// </summary>
-        public ItemStack HeldWeapon => Equipment.Get(EquipSlot.Weapon) ?? Equipment.Get(EquipSlot.Sidearm);
+        public ItemStack HeldWeapon => Equipment.Held;
 
         private void OnEquipmentChanged(EquipSlot slot)
         {

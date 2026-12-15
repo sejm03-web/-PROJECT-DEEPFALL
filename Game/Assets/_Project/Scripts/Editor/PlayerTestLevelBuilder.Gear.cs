@@ -132,7 +132,13 @@ namespace Deepfall.EditorTools
             AddWares(armourer, (i.MailCoif, 1, 1), (i.MailShirt, 1, 1),
                 (i.IronHelm, 1, 4), (i.Cuirass, 1, 4), (i.Gauntlets, 1, 4), (i.Greaves, 1, 4), (i.IronBoots, 1, 4));
             SetTrader(armourer, Trader.Armourer);
-            TraderBench(hub, controller, "ArmourerBench", Trade.Armourer, new Vector3(-5.6f, 0f, 3f), new Vector3(-4.6f, 0.9f, 3.8f), m.Wood);
+            Workbench bench = TraderBench(hub, controller, "ArmourerBench", Trade.Armourer, new Vector3(-5.6f, 0f, 3f), new Vector3(-4.6f, 0.9f, 3.8f), m.Wood);
+            Assign(bench, "craftInput", i.Cloth);
+            Assign(bench, "craftOutput", i.Bandage);
+            var recipe = new SerializedObject(bench);
+            recipe.FindProperty("craftInputCount").intValue = 2;
+            recipe.FindProperty("craftOutputCount").intValue = 1;
+            recipe.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Merchant TraderCounter(Transform hub, HubController controller, string name, Vector3 min, Vector3 max, Material material)

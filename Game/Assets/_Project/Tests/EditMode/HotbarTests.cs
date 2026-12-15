@@ -1,5 +1,4 @@
 using Deepfall.Items;
-using Deepfall.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -11,45 +10,50 @@ namespace Deepfall.Tests
         {
             var definition = ScriptableObject.CreateInstance<ItemDefinition>();
             definition.displayName = name;
+            definition.equipSlot = EquipSlot.Weapon;
             return new ItemStack(definition, 1);
         }
 
         [Test]
-        public void WeaponsKeepTheirBoxesWhenSwapped()
+        public void SwitchingHandsLeavesTheWeaponsInTheirSlots()
         {
             ItemStack club = Weapon("Club"), pistol = Weapon("Pistol");
-            ItemStack first = null, second = null;
+            var equipment = new Equipment();
+            equipment.Equip(pistol, EquipSlot.Weapon);
+            equipment.Equip(club, EquipSlot.Sidearm);
+            Assert.That(equipment.Held, Is.SameAs(pistol), "the primary starts in hand");
 
-            Hotbar.AssignWeapons(ref first, ref second, club, pistol);
-            Assert.That(first, Is.SameAs(club));
-            Assert.That(second, Is.SameAs(pistol));
+            Assert.That(equipment.SwitchHands(), Is.True);
+            Assert.That(equipment.Held, Is.SameAs(club));
+            Assert.That(equipment.Get(EquipSlot.Weapon), Is.SameAs(pistol), "the pistol stays in the primary slot");
+            Assert.That(equipment.Get(EquipSlot.Sidearm), Is.SameAs(club));
 
-            // Swapping trades the slots, not the boxes.
-            Hotbar.AssignWeapons(ref first, ref second, pistol, club);
-            Assert.That(first, Is.SameAs(club));
-            Assert.That(second, Is.SameAs(pistol));
+            Assert.That(equipment.SwitchHands(), Is.True);
+            Assert.That(equipment.Held, Is.SameAs(pistol));
         }
 
         [Test]
-        public void ANewWeaponTakesTheBoxOfTheOneItReplaced()
-        {
-            ItemStack club = Weapon("Club"), pistol = Weapon("Pistol"), cutlass = Weapon("Cutlass");
-            ItemStack first = club, second = pistol;
-
-            Hotbar.AssignWeapons(ref first, ref second, cutlass, pistol);
-            Assert.That(first, Is.SameAs(cutlass));
-            Assert.That(second, Is.SameAs(pistol));
-        }
-
-        [Test]
-        public void ASingleWeaponGoesInTheFirstBox()
+        public void ASingleWeaponIsHeldWhicheverSlotItIsIn()
         {
             ItemStack pistol = Weapon("Pistol");
-            ItemStack first = null, second = null;
+            var equipment = new Equipment();
+            equipment.Equip(pistol, EquipSlot.Sidearm);
+            Assert.That(equipment.Held, Is.SameAs(pistol));
+            Assert.That(equipment.SwitchHands(), Is.False, "nothing to switch to");
+        }
 
-            Hotbar.AssignWeapons(ref first, ref second, null, pistol);
-            Assert.That(first, Is.SameAs(pistol));
-            Assert.That(second, Is.Null);
+        [Test]
+        public void ReplacingTheWeaponInHandKeepsThatSlotInHand()
+        {
+            ItemStack club = Weapon("Club"), pistol = Weapon("Pistol"), cutlass = Weapon("Cutlass");
+            var equipment = new Equipment();
+            equipment.Equip(club, EquipSlot.Weapon);
+            equipment.Equip(pistol, EquipSlot.Sidearm);
+            equipment.SwitchHands();
+
+            equipment.Equip(cutlass, EquipSlot.Sidearm);
+            Assert.That(equipment.Held, Is.SameAs(cutlass));
+            Assert.That(equipment.Get(EquipSlot.Weapon), Is.SameAs(club));
         }
     }
 }
