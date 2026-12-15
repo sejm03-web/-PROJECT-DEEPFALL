@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-15: Milestone 4 is readable fights
+- Decision: After the second playtest the owner chose three of its requests as milestone 4: hit feedback (0.4.1), a hotbar on keys 1 to 4 (0.4.2) and enemy patrols (0.4.3). Hit feedback is one overlay that listens to every hit through a game-wide event raised by `Health`, so no weapon or enemy needed changing; its numbers can be turned off.
+- Reason: Fights were hard to read (how much damage, from where, whether armour soaked it), and these three answer the most common playtest notes without changing the design. The balance pass waits for run logs.
+- Alternatives considered: Scoring, breakable doors, burnable log piles and random throwables (left for the owner to decide); per-enemy health bars (more clutter than numbers).
+
 ### 2026-12-15: Weapon models, icons and recorded sounds follow the dressing rules
 - Decision: Held weapons get a `Dressing` (no shadows, tilted where needed) over their greybox shapes, keeping the greybox hand. Items name an icon (`iconKey`) and a model for lying in the world (`worldModel`); sounds the packs cover play recorded clips from the catalogue instead of generated ones. All of it is looked up by name in the Git-ignored catalogue, each pack is optional, and anything missing falls back to greybox shapes, coloured squares or generated sounds. Items the icon pack lacks get icons pictured from pack models by the builder, on the inventory's dark square, following the concept art in `Docs/Art/Concept/` (weapons diagonal, painted icons on dark). Weapons sharing a model are told apart by a tint (`modelTint`). Combat sounds stay generated until the owner has listened to the pack's.
 - Reason: Keeps the public repository free of licensed files and a fresh clone playable, while giving the inventory and weapons a readable, consistent look now.

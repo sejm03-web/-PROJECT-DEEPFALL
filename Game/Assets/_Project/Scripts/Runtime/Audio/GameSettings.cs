@@ -13,6 +13,7 @@ namespace Deepfall.Audio
 
         private const string VolumeKey = "deepfall.volume";
         private const string SensitivityKey = "deepfall.sensitivity";
+        private const string DamageNumbersKey = "deepfall.damageNumbers";
 
         /// <summary>Master volume, 0 to 1.</summary>
         public static float Volume
@@ -30,6 +31,13 @@ namespace Deepfall.Audio
         {
             get => Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
             set => PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, MinSensitivity, MaxSensitivity));
+        }
+
+        /// <summary>Whether damage numbers float up from hits. On unless the player turns them off.</summary>
+        public static bool DamageNumbers
+        {
+            get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;
+            set => PlayerPrefs.SetInt(DamageNumbersKey, value ? 1 : 0);
         }
 
         public static void Save() => PlayerPrefs.Save();

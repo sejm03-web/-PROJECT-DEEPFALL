@@ -75,6 +75,7 @@ namespace Deepfall.Core
             float applied = filtered.Amount > 0f ? Model.ApplyDamage(filtered.Amount) : 0f;
             filtered.Amount = applied;
             DamageTaken?.Invoke(filtered);
+            DamageEvents.Raise(this, info, filtered);
             return applied;
         }
 

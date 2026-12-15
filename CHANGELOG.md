@@ -6,6 +6,16 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-15
+
+Milestone 4, readable fights: hit feedback.
+
+### Added
+- **Damage numbers:** a number floats up from whatever you hit. White is a normal hit, yellow is extra damage on a staggered, exposed enemy, and grey is damage reduced by armour.
+- **Hit marker:** a brief cross at the crosshair when your swing, shot or firebomb lands.
+- **Where you were hit from:** the edge of the screen flashes red on the side the hit came from, and the damage you took floats up beside your health bar.
+- **Setting:** "Show damage numbers" in the pause menu turns the numbers off. It is kept between sessions.
+
 ## [0.3.10] - 2026-12-15
 
 Fixes and small requests from the second playtest (Krelsis; `Tests/Playtest_Reports/2026-12-15_Playtest_02.md`).

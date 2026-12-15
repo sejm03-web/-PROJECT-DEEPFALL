@@ -167,6 +167,14 @@ namespace Deepfall.UI
                 GameSettings.Volume = newVolume;
             }
 
+            GUILayout.Space(14f);
+            bool numbers = GameSettings.DamageNumbers;
+            bool newNumbers = GUILayout.Toggle(numbers, "  Show damage numbers", _label);
+            if (newNumbers != numbers)
+            {
+                GameSettings.DamageNumbers = newNumbers;
+            }
+
             GUILayout.Space(30f);
             if (_runner != null && Button("Abandon expedition"))
             {
