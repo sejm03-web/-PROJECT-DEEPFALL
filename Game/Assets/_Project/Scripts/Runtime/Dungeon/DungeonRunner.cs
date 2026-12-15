@@ -691,7 +691,14 @@ namespace Deepfall.Dungeon
             for (int i = 0; i < count; i++)
             {
                 EnemyKind kind = DungeonPopulation.PickKind(_faction, dangerLevel, random.NextDouble(), random.NextDouble());
-                SpawnKind(spots[i].transform, $"Enemy_{room.name}_{i}", random.NextDouble() < roamChance, kind, random);
+                bool roams = random.NextDouble() < roamChance;
+                double watchRoll = random.NextDouble(), guardRoll = random.NextDouble();
+                bool single = kind == EnemyKind.Hollow || kind == EnemyKind.Brigand;
+                EnemyController enemy = SpawnKind(spots[i].transform, $"Enemy_{room.name}_{i}", roams && !single, kind, random);
+                if (single && enemy != null)
+                {
+                    GiveWatch(enemy, room, DungeonPopulation.PickWatch(dangerLevel, watchRoll, guardRoll));
+                }
             }
         }
 
@@ -919,16 +926,14 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Places one kind of enemy at a spot: a hound pack is two or three hounds around it, hunting together.</summary>
-        private void SpawnKind(Transform spot, string name, bool roaming, EnemyKind kind, Random random)
+        private EnemyController SpawnKind(Transform spot, string name, bool roaming, EnemyKind kind, Random random)
         {
             switch (kind)
             {
                 case EnemyKind.Brigand:
-                    SpawnEnemy(spot, name, roaming, true);
-                    break;
+                    return SpawnEnemy(spot, name, roaming, true);
                 case EnemyKind.Crawler:
-                    SpawnPrefab(crawlerPrefab, spot.position, spot.rotation, name, roaming);
-                    break;
+                    return SpawnPrefab(crawlerPrefab, spot.position, spot.rotation, name, roaming);
                 case EnemyKind.HoundPack:
                     var pack = new EnemyPack();
                     int size = DungeonPopulation.PackSize(random.NextDouble());
@@ -941,10 +946,68 @@ namespace Deepfall.Dungeon
                         pack.Add(hound);
                     }
 
-                    break;
+                    return null;
                 default:
-                    SpawnEnemy(spot, name, roaming);
-                    break;
+                    return SpawnEnemy(spot, name, roaming);
+            }
+        }
+
+        /// <summary>
+        /// Sets a Hollow or Brigand to patrol its room (its post, the middle, and just inside each open doorway in
+        /// turn) or to stand guard watching the doorways. A room with no open doorway leaves it standing.
+        /// </summary>
+        private static void GiveWatch(EnemyController enemy, RoomTemplate room, DungeonPopulation.Watch watch)
+        {
+            if (watch == DungeonPopulation.Watch.Stand)
+            {
+                return;
+            }
+
+            Vector3 centre = room.transform.TransformPoint(new Vector3(room.Width * RoomTemplate.CellSize * 0.5f, 0f, room.Depth * RoomTemplate.CellSize * 0.5f));
+            var doors = new List<Vector3>();
+            foreach (RoomTemplate.Doorway doorway in room.Doorways)
+            {
+                if (doorway.plug == null || !doorway.plug.activeSelf)
+                {
+                    doors.Add(room.transform.TransformPoint(RoomTemplate.DoorwayCentre(doorway.socket)));
+                }
+            }
+
+            if (doors.Count == 0)
+            {
+                return;
+            }
+
+            if (watch == DungeonPopulation.Watch.Guard)
+            {
+                var watchPoints = new Vector3[doors.Count];
+                for (int i = 0; i < doors.Count; i++)
+                {
+                    watchPoints[i] = doors[i] + Vector3.up * 1.5f;
+                }
+
+                enemy.SetGuard(watchPoints);
+                return;
+            }
+
+            var route = new List<Vector3> { enemy.transform.position };
+            foreach (Vector3 door in doors)
+            {
+                Vector3 inward = centre - door;
+                inward.y = 0f;
+                Vector3 inside = door + (inward.sqrMagnitude > 0.01f ? inward.normalized : Vector3.zero) * 1.8f;
+                AddOnNavMesh(route, centre);
+                AddOnNavMesh(route, inside);
+            }
+
+            enemy.SetPatrol(route.ToArray());
+        }
+
+        private static void AddOnNavMesh(List<Vector3> route, Vector3 point)
+        {
+            if (UnityEngine.AI.NavMesh.SamplePosition(point, out UnityEngine.AI.NavMeshHit hit, 2.5f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                route.Add(hit.position);
             }
         }
 

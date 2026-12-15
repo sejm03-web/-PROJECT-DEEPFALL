@@ -88,6 +88,27 @@ namespace Deepfall.Dungeon
         /// <summary>Chance an enemy is wandering rather than standing at its post: 10% at danger 1, 70% at danger 5.</summary>
         public static float RoamChance(int danger) => 0.1f + 0.15f * (ClampDanger(danger) - 1);
 
+        /// <summary>What a Hollow or Brigand does before it notices you.</summary>
+        public enum Watch
+        {
+            /// <summary>Stands at its post.</summary>
+            Stand,
+            /// <summary>Walks a route through its room and to its doorways.</summary>
+            Patrol,
+            /// <summary>Stands at its post turning to watch each doorway.</summary>
+            Guard,
+        }
+
+        /// <summary>Chance a Hollow or Brigand walks a patrol route: 35% at danger 1, 75% at danger 5.</summary>
+        public static float PatrolChance(int danger) => 0.35f + 0.1f * (ClampDanger(danger) - 1);
+
+        /// <summary>Chance one that isn't patrolling stands guard over the doorways rather than just standing.</summary>
+        public const float GuardChance = 0.6f;
+
+        /// <summary>Picks how a Hollow or Brigand passes the time, from two rolls between 0 and 1.</summary>
+        public static Watch PickWatch(int danger, double roll, double guardRoll) =>
+            roll < PatrolChance(danger) ? Watch.Patrol : guardRoll < GuardChance ? Watch.Guard : Watch.Stand;
+
         /// <summary>Extra loot rolls for crates and chests: deeper danger, better pickings.</summary>
         public static int ExtraLootRolls(int danger, bool chest)
         {

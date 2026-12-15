@@ -6,6 +6,18 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-15
+
+Milestone 4, readable fights: patrols. This completes milestone 4.
+
+### Added
+- **Patrols:** Hollows and Brigands that haven't noticed you now walk a route through their room: from their post to the middle and just inside each open doorway in turn, stopping at each point to look around. 35% patrol at danger 1, rising to 75% at danger 5.
+- **Guards:** most of the rest stand at their post and turn to watch each doorway in turn, so slipping past one means timing it.
+- Patrollers and guards see and hear you exactly as before. Hound packs, Bloated Crawlers, the Grave Warden and the Carrion Abbot are unchanged.
+
+### Changed
+- Hollows and Brigands no longer wander at random around their post; patrols take its place. The same seed now gives a slightly different dungeon population.
+
 ## [0.4.2] - 2026-12-15
 
 Milestone 4, readable fights: the hotbar, plus two requests from the owner.
