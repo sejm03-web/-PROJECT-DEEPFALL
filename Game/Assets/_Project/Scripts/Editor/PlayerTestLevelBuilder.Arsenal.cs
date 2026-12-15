@@ -209,8 +209,7 @@ namespace Deepfall.EditorTools
             set.Dagger = WeaponItem("Dagger", "Short, quiet and cruel.", 1, 2, dagger, new Color(0.55f, 0.55f, 0.58f));
             set.Cutlass = WeaponItem("Cutlass", "A sailor's blade, notched from use.", 1, 3, cutlass, new Color(0.6f, 0.6f, 0.62f));
             set.Hammer = WeaponItem("War Hammer", "An iron head on an oak haft. Armour means nothing to it.", 2, 4, hammer, new Color(0.35f, 0.35f, 0.38f));
-            set.Musket = WeaponItem("Musket", "Long, heavy and accurate. Too big to carry as a sidearm.", 5, 1, musket, new Color(0.38f, 0.26f, 0.16f),
-                d => d.mainHandOnly = true);
+            set.Musket = WeaponItem("Musket", "Long, heavy and accurate.", 5, 1, musket, new Color(0.38f, 0.26f, 0.16f));
 
             Price(set.Dagger, ItemRarity.Common, 45);
             Price(set.Cutlass, ItemRarity.Uncommon, 220);

@@ -109,9 +109,8 @@ namespace Deepfall.Tests
             Assert.That(musket.firearm.damage, Is.GreaterThan(Weapon("FlintlockPistol").firearm.damage));
 
             var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Items + "Musket.asset");
-            Assert.That(item.mainHandOnly, Is.True);
-            Assert.That(Equipment.Fits(item, EquipSlot.Weapon), Is.True);
-            Assert.That(Equipment.Fits(item, EquipSlot.Sidearm), Is.False);
+            Assert.That(Equipment.Fits(item, EquipSlot.Weapon), Is.True, "primary");
+            Assert.That(Equipment.Fits(item, EquipSlot.Sidearm), Is.True, "secondary: any weapon fits either slot");
 
             var pistol = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Items + "FlintlockPistol.asset");
             Assert.That(Equipment.Fits(pistol, EquipSlot.Sidearm), Is.True);

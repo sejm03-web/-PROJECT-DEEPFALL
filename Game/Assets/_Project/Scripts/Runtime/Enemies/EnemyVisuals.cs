@@ -13,6 +13,7 @@ namespace Deepfall.Enemies
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private static readonly Color OpenColour = new Color(1f, 0.85f, 0.4f);
 
         [SerializeField] private EnemyController controller;
         [Tooltip("Visual root, pivoting at the feet. Tilted when staggered, laid down on death.")]
@@ -147,17 +148,26 @@ namespace Deepfall.Enemies
         private void UpdateColours()
         {
             float warning = WarningAmount();
+            // Left open by a perfect block: a pulsing pale gold, until struck.
+            float open = controller.IsOpen ? 0.65f + 0.35f * Mathf.Sin(Time.time * 12f) : 0f;
             for (int i = 0; i < warningRenderers.Length; i++)
             {
                 Renderer target = warningRenderers[i];
                 target.GetPropertyBlock(_block);
                 Color glow = controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant ? Color.black : Color.Lerp(eyeColour * 0.4f, warningColour * warningIntensity, warning);
-                _block.SetColor(BaseColorId, Color.Lerp(_warningBase[i], warningColour, warning));
+                Color baseColour = Color.Lerp(_warningBase[i], warningColour, warning);
+                if (open > 0f)
+                {
+                    glow = OpenColour * (3f * open);
+                    baseColour = Color.Lerp(baseColour, OpenColour, open);
+                }
+
+                _block.SetColor(BaseColorId, baseColour);
                 _block.SetColor(EmissionColorId, glow);
                 target.SetPropertyBlock(_block);
             }
 
-            Color flesh = Color.Lerp(fleshColour, flashColour, _flash);
+            Color flesh = Color.Lerp(Color.Lerp(fleshColour, OpenColour, open * 0.55f), flashColour, _flash);
             foreach (Renderer target in fleshRenderers)
             {
                 target.GetPropertyBlock(_block);

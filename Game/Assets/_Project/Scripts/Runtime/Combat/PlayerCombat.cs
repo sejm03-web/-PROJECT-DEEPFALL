@@ -76,6 +76,7 @@ namespace Deepfall.Combat
         private WeaponPose _lastSwingPose;
         private WeaponPose _recoveryFrom;
         private float _switchTimer;
+        private bool _swapQueued;
 
         public WeaponDefinition CurrentWeapon => _equipped != null ? _equipped : unarmed;
         public bool HasWeaponEquipped => _equipped != null;
@@ -296,7 +297,9 @@ namespace Deepfall.Combat
         private void TrySwap()
         {
             bool free = _state == State.Idle || (CurrentWeapon.isFirearm && _state != State.Switching);
-            if (!free || !input.SwapWeaponPressed || SwapRequested == null || !SwapRequested.Invoke())
+            bool pressed = input.SwapWeaponPressed || _swapQueued;
+            _swapQueued = false;
+            if (!free || !pressed || SwapRequested == null || !SwapRequested.Invoke())
             {
                 return;
             }
@@ -304,6 +307,24 @@ namespace Deepfall.Combat
             // The swap equips the other weapon (which resets the state), then it is brought up.
             _state = State.Switching;
             _switchTimer = switchDuration;
+        }
+
+        /// <summary>Asks for the other weapon to be brought up next frame, as if the swap key were pressed (used by the hotbar).</summary>
+        public void RequestSwap() => _swapQueued = true;
+
+        /// <summary>
+        /// Lowers the weapon for a moment to do something else, such as binding a wound. Refused unless idle.
+        /// </summary>
+        public bool TryOccupy(float seconds)
+        {
+            if (_state != State.Idle)
+            {
+                return false;
+            }
+
+            _state = State.Switching;
+            _switchTimer = seconds;
+            return true;
         }
 
         /// <summary>Raising the guard costs a little of the bar, and is refused while it is recovering from empty.</summary>
@@ -457,6 +478,13 @@ namespace Deepfall.Combat
 
             if (outcome == BlockOutcome.PerfectBlock)
             {
+                // The attacker is left open: it glows, and your next blow on it lands harder.
+                Deepfall.Enemies.EnemyController attacker = info.Source != null ? info.Source.GetComponentInParent<Deepfall.Enemies.EnemyController>() : null;
+                if (attacker != null)
+                {
+                    attacker.OpenAfterPerfectBlock();
+                }
+
                 if (weapon.perfectBlockRestores)
                 {
                     GuardMeter.Restore(1f);

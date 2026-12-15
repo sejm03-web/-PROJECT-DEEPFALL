@@ -333,6 +333,45 @@ namespace Deepfall.Items
             return false;
         }
 
+        /// <summary>The healing item the hotbar would use: the first in the pouch, else the first in the backpack.</summary>
+        public bool TryFindHealing(out GridItem item, out InventoryGrid grid)
+        {
+            foreach (InventoryGrid candidate in new[] { Pouch, Backpack })
+            {
+                foreach (GridItem each in candidate.Items)
+                {
+                    if (each.Stack.Definition.IsUsable)
+                    {
+                        item = each;
+                        grid = candidate;
+                        return true;
+                    }
+                }
+            }
+
+            item = null;
+            grid = null;
+            return false;
+        }
+
+        /// <summary>How many healing items are carried in the pouch and backpack.</summary>
+        public int HealingCount()
+        {
+            int count = 0;
+            foreach (InventoryGrid grid in new[] { Pouch, Backpack })
+            {
+                foreach (GridItem each in grid.Items)
+                {
+                    if (each.Stack.Definition.IsUsable)
+                    {
+                        count += each.Stack.Count;
+                    }
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>Equips an item from a grid. Whatever was in that slot goes back where the item was, or anywhere it fits.</summary>
         public void EquipFromGrid(GridItem item, InventoryGrid from)
         {

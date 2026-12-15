@@ -6,6 +6,20 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-15
+
+Milestone 4, readable fights: the hotbar, plus two requests from the owner.
+
+### Added
+- **Hotbar:** four boxes along the bottom of the screen. 1 and 2 bring up your primary and secondary weapons (the one in hand is outlined in gold, and each keeps its box when you swap with Q). 3 shows your throwable and how many are left (G still throws). 4 uses a healing item from your pouch, then your backpack, and shows how many you carry. Binding a wound this way lowers your weapon for just under a second.
+- **Perfect blocks leave the attacker open:** the enemy whose attack you perfectly blocked glows a pulsing pale gold, and your next blow on it does 50% more damage. The opening lasts until you strike it or for 4 seconds.
+- **Blood trails:** anything bleeding (Brigands, Tunnel Hounds and you) leaves drops of blood on the floor, which fade after about half a minute. Undead don't bleed, so Hollows and the Warden leave none.
+
+### Changed
+- **Primary and secondary weapon slots:** the main weapon and sidearm slots are now called Primary and Secondary, and any weapon fits either one. The musket could only go in the main slot before, though swapping weapons still moved it to the sidearm slot.
+- **Doors can be broken down:** a door takes 40 damage to break, a few blows from you or a Hollow. A hunting enemy with a closed door between it and you walks up to it and bashes it down instead of giving up, so you can't hide behind a door for long. Crawlers leave doors alone. A broken door is gone for good.
+- **People in the hub:** a simple figure stands beside each trader and the trainer: Odo the Merchant, Hild the Blacksmith, Bram the Armourer and Captain Vey. Their name and trade float above them when you are near, they turn their heads to watch you, and using them opens their counter or the training menu.
+
 ## [0.4.1] - 2026-12-15
 
 Milestone 4, readable fights: hit feedback.

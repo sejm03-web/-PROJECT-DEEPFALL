@@ -703,6 +703,10 @@ namespace Deepfall.EditorTools
             public readonly Material Brigand = Get("Greybox_Brigand", new Color(0.32f, 0.22f, 0.18f), 0.15f);
             public readonly Material Effect = Get("Greybox_Effect", new Color(0.9f, 0.9f, 0.9f), 0f, emissive: true);
             public readonly Material Cracked = Get("Greybox_Cracked", new Color(0.44f, 0.4f, 0.34f), 0.05f);
+            public readonly Material Cloth = Get("Greybox_Cloth", new Color(0.24f, 0.21f, 0.19f), 0.05f);
+            public readonly Material Leather = Get("Greybox_Leather", new Color(0.3f, 0.18f, 0.1f), 0.25f);
+            public readonly Material MerchantGreen = Get("Greybox_MerchantGreen", new Color(0.15f, 0.27f, 0.19f), 0.1f);
+            public readonly Material TrainerBlue = Get("Greybox_TrainerBlue", new Color(0.19f, 0.23f, 0.32f), 0.1f);
 
             private static Material Get(string name, Color colour, float smoothness, bool emissive = false)
             {

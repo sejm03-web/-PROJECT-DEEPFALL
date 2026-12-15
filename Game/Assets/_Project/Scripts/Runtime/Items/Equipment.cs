@@ -21,7 +21,7 @@ namespace Deepfall.Items
 
         public ItemStack Get(EquipSlot slot) => _equipped.TryGetValue(slot, out ItemStack stack) ? stack : null;
 
-        /// <summary>Whether an item can go in a slot. Weapons can be carried in either weapon slot.</summary>
+        /// <summary>Whether an item can go in a slot. Any weapon can be carried in either weapon slot (primary or secondary).</summary>
         public static bool Fits(ItemDefinition definition, EquipSlot slot)
         {
             if (definition == null || slot == EquipSlot.None)
@@ -31,7 +31,7 @@ namespace Deepfall.Items
 
             if (slot == EquipSlot.Sidearm)
             {
-                return definition.equipSlot == EquipSlot.Weapon && !definition.mainHandOnly;
+                return definition.equipSlot == EquipSlot.Weapon;
             }
 
             return definition.equipSlot == slot;
@@ -51,7 +51,7 @@ namespace Deepfall.Items
             return previous;
         }
 
-        /// <summary>Swaps the main weapon and sidearm slots (either may be empty).</summary>
+        /// <summary>Swaps the primary and secondary weapon slots (either may be empty).</summary>
         public void SwapWeapons()
         {
             ItemStack main = Get(EquipSlot.Weapon);

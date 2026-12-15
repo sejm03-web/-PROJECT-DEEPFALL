@@ -17,6 +17,7 @@ namespace Deepfall.Core
         [SerializeField, Min(0f)] private float damagePerSecond = 0.75f;
 
         private BleedModel _model;
+        private float _nextDrop;
 
         public BleedModel Model => _model ??= new BleedModel(chancePerHit, damagePerSecond);
         public bool IsBleeding => Model.IsBleeding;
@@ -37,6 +38,14 @@ namespace Deepfall.Core
             {
                 Model.Stop();
                 return;
+            }
+
+            // Leave a trail of blood on the floor while the wound is open.
+            if (Model.IsBleeding && Time.time >= _nextDrop)
+            {
+                _nextDrop = Time.time + BloodDrips.Interval * Random.Range(0.7f, 1.3f);
+                Vector2 offset = Random.insideUnitCircle * 0.25f;
+                BloodDrips.Drop(transform.position + new Vector3(offset.x, 0f, offset.y));
             }
 
             float damage = Model.Tick(Time.deltaTime);

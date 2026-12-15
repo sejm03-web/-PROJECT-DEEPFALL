@@ -97,8 +97,6 @@ namespace Deepfall.Items
         public EquipSlot equipSlot = EquipSlot.None;
         [Tooltip("Weapons: the combat data used while it is held.")]
         public WeaponDefinition weapon;
-        [Tooltip("Too big for the sidearm slot (a musket): only the main weapon slot takes it.")]
-        public bool mainHandOnly;
         [Tooltip("Armour: fraction of damage from attacks that this piece absorbs (0.1 = 10%).")]
         [Range(0f, 0.5f)] public float protection;
         public ArmourWeight armourWeight = ArmourWeight.None;

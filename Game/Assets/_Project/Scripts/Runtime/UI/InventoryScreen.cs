@@ -711,11 +711,6 @@ namespace Deepfall.UI
                 text.Append($"<color=#d8c47a>{EffectText(d.effect)}</color>  ");
             }
 
-            if (d.mainHandOnly)
-            {
-                text.Append("Main weapon slot only.  ");
-            }
-
             if (d.protection > 0f)
             {
                 text.Append($"Absorbs {Mathf.RoundToInt(d.protection * 100f)}% of attack damage.  ");
@@ -1139,7 +1134,7 @@ namespace Deepfall.UI
 
             public SlotView(RectTransform parent, EquipSlot slot, Vector2 topLeft, Font font)
             {
-                _slotName = slot.ToString();
+                _slotName = slot == EquipSlot.Weapon ? "Primary" : slot == EquipSlot.Sidearm ? "Secondary" : slot.ToString();
                 Panel = NewRect($"Slot_{slot}", parent);
                 Panel.anchorMin = Panel.anchorMax = new Vector2(0.5f, 0.5f);
                 Panel.pivot = new Vector2(0f, 1f);

@@ -405,6 +405,12 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            // A closed door in the way gets broken down rather than stopping the hunt.
+            if (BashDoor())
+            {
+                return;
+            }
+
             float distance = FlatDistance(_target.position);
             if (definition.hasFirearm && RangedChase(distance))
             {
@@ -458,6 +464,115 @@ namespace Deepfall.Enemies
             {
                 StartAttack(attack);
             }
+        }
+
+        // ------------------------------------------------------------ Doors
+
+        /// <summary>How close an enemy stands to a door to strike it.</summary>
+        private const float DoorReach = 1.6f;
+
+        /// <summary>Seconds between blows on a door.</summary>
+        private const float DoorBlowInterval = 1.3f;
+
+        private Deepfall.Interaction.Door _door;
+        private float _doorBlow;
+        private readonly Collider[] _doorOverlaps = new Collider[16];
+
+        /// <summary>The enemy is breaking down a door to get at you.</summary>
+        public bool IsBashingDoor => _door != null && _door.Blocks;
+
+        /// <summary>
+        /// While hunting, a closed door between the enemy and you (in its line of sight to you, or the only
+        /// way left on its path) is walked up to and struck until it breaks. Crawlers, which only burst,
+        /// leave doors alone. Returns true while it is busy with a door.
+        /// </summary>
+        private bool BashDoor()
+        {
+            if (definition.cloudRadius > 0f)
+            {
+                return false;
+            }
+
+            if (_door == null || !_door.Blocks)
+            {
+                _door = FindBlockingDoor();
+                if (_door == null)
+                {
+                    return false;
+                }
+
+                _doorBlow = 0.6f;
+            }
+
+            // Still hunting: it knows you are on the other side.
+            _timeSinceSeen = 0f;
+
+            Vector3 centre = _door.Centre;
+            if (FlatDistance(centre) > DoorReach)
+            {
+                MoveTo(centre, definition.chaseSpeed * SpeedFactor, DoorReach * 0.7f);
+                FaceMovement();
+                return true;
+            }
+
+            Halt();
+            TurnTowards(centre, definition.turnSpeed);
+            _doorBlow -= Time.deltaTime;
+            if (_doorBlow > 0f)
+            {
+                return true;
+            }
+
+            _doorBlow = DoorBlowInterval / Mathf.Max(0.1f, SpeedFactor);
+            float damage = definition.attacks.Length > 0 && definition.attacks[0].attack != null ? definition.attacks[0].attack.damage : 10f;
+            Vector3 direction = centre - transform.position;
+            direction.y = 0f;
+            _door.ApplyDamage(new DamageInfo(Mathf.Max(8f, damage), gameObject, direction.normalized, centre, 0f));
+            GameAudio.PlayAt(Sound.Swing, centre, 0.7f);
+            return true;
+        }
+
+        private Deepfall.Interaction.Door FindBlockingDoor()
+        {
+            // A door between its eyes and where it last knew you were.
+            Vector3 from = eyes != null ? eyes.position : transform.position + Vector3.up * 1.5f;
+            Vector3 to = _lastKnownPosition + Vector3.up;
+            Vector3 delta = to - from;
+            if (Physics.Raycast(from, delta.normalized, out RaycastHit hit, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var door = hit.collider.GetComponentInParent<Deepfall.Interaction.Door>();
+                if (door != null && door.Blocks)
+                {
+                    return door;
+                }
+            }
+
+            // Or no way round: its path stops short, with a closed door close by.
+            if (agent.isOnNavMesh && !agent.pathPending && agent.hasPath && agent.pathStatus != NavMeshPathStatus.PathComplete)
+            {
+                int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up, 2.5f, _doorOverlaps, ~0, QueryTriggerInteraction.Ignore);
+                Deepfall.Interaction.Door nearest = null;
+                float best = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    var door = _doorOverlaps[i].GetComponentInParent<Deepfall.Interaction.Door>();
+                    if (door == null || !door.Blocks)
+                    {
+                        continue;
+                    }
+
+                    float distance = FlatDistance(door.Centre);
+                    if (distance < best)
+                    {
+                        best = distance;
+                        nearest = door;
+                    }
+                }
+
+                return nearest;
+            }
+
+            return null;
         }
 
         private void StartAttack(EnemyAttack attack)
@@ -786,6 +901,20 @@ namespace Deepfall.Enemies
         /// <summary>Takes no damage at all while set: a boss waiting behind open doors can't be worn down from the doorway.</summary>
         public bool Untouchable { get; set; }
 
+        /// <summary>Extra damage your next blow does to an enemy you have just perfectly blocked.</summary>
+        public const float OpeningDamageMultiplier = 1.5f;
+
+        /// <summary>How long the opening lasts if you don't strike.</summary>
+        public const float OpeningDuration = 4f;
+
+        private float _openUntil = -1f;
+
+        /// <summary>Left open by a perfect block: glows, and the player's next blow lands harder.</summary>
+        public bool IsOpen => _openUntil > Time.time && State != EnemyState.Dead;
+
+        /// <summary>A perfect block of this enemy's attack leaves it open for a few seconds or until you strike.</summary>
+        public void OpenAfterPerfectBlock() => _openUntil = Time.time + OpeningDuration;
+
         public void Filter(ref DamageInfo info)
         {
             if (Untouchable)
@@ -801,6 +930,13 @@ namespace Deepfall.Enemies
             else if (definition.armour > 0f && !info.ArmourPiercing)
             {
                 info.Amount *= 1f - definition.armour;
+            }
+
+            // A blow from the player on an enemy left open by a perfect block lands harder, and uses up the opening.
+            if (IsOpen && info.Amount > 0f && info.Source != null && info.Source.transform.root.CompareTag("Player"))
+            {
+                info.Amount *= OpeningDamageMultiplier;
+                _openUntil = -1f;
             }
         }
 

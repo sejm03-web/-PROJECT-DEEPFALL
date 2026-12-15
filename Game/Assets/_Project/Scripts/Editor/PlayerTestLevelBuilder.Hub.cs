@@ -96,6 +96,8 @@ namespace Deepfall.EditorTools
             Light trainerLight = CreatePointLight("TrainerLight", hub, new Vector3(-4.3f, 2.4f, -4.8f), 4f, 1.5f);
             trainerLight.color = new Color(0.55f, 0.8f, 1f);
 
+            BuildHubNpcs(hub, wares, trainer, m);
+
             // Expedition gates in the north wall.
             CreateGate(hub, controller, "Shallow", 1, Descent.ExpeditionFloors, -5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
             CreateGate(hub, controller, "Deep", 3, Descent.ExpeditionFloors, 0f, m.Danger, new Color(1f, 0.35f, 0.25f), m);

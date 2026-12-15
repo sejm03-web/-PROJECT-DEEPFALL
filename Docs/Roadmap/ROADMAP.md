@@ -76,15 +76,15 @@ Goal: more ways to fight, gear worth investing in, a reason to finish an expedit
 3. The first boss (0.3.3): the Carrion Abbot at the end of every expedition and every fifth floor of endless descent. **Done** (`Tests/M3-03_Boss_Checklist.md`).
 4. Beasts (0.3.4): Tunnel Hounds and Bloated Crawlers, footstep hearing, a dominant faction per floor. **Done** (`Tests/M3-04_Beasts_Checklist.md`).
 5. Quests and reputation (0.3.5): a quest board, reputation with the merchant, blacksmith and armourer, and what it unlocks. **Done** (`Tests/M3-05_Quests_Checklist.md`).
-6. Feedback and build (0.3.6 onwards): first the groundwork (0.3.6): a playtest report form, a run log, an economy report and the reputation level 5 Legendary quests. **Done** (`Tests/M3-06_Groundwork_Checklist.md`). Then playtest reports, fixes, a balance pass and a new shareable build. 0.3.7: Tunnel Hounds toned down. **Done.** 0.3.8: first art pass, the Ultimate Low Poly Dungeon pack laid over the greybox. **Done** (`Tests/M3-07_Dressing_Checklist.md`). 0.3.9: weapon models, inventory icons and recorded sounds. **Done** (`Tests/M3-08_Kit_Checklist.md`). 0.3.10: fixes from the second playtest. **Built; awaiting playtest** (`Tests/M3-09_Playtest2_Fixes_Checklist.md`).
+6. Feedback and build (0.3.6 onwards): first the groundwork (0.3.6): a playtest report form, a run log, an economy report and the reputation level 5 Legendary quests. **Done** (`Tests/M3-06_Groundwork_Checklist.md`). Then playtest reports, fixes, a balance pass and a new shareable build. 0.3.7: Tunnel Hounds toned down. **Done.** 0.3.8: first art pass, the Ultimate Low Poly Dungeon pack laid over the greybox. **Done** (`Tests/M3-07_Dressing_Checklist.md`). 0.3.9: weapon models, inventory icons and recorded sounds. **Done** (`Tests/M3-08_Kit_Checklist.md`). 0.3.10: fixes from the second playtest. **Done** (`Tests/M3-09_Playtest2_Fixes_Checklist.md`).
 
 ## Milestone 4: Readable fights
 
 Picked from the second playtest's requests (`Tests/Playtest_Reports/2026-12-15_Playtest_02.md`): make fights easier to read and enemies feel alive. The milestone 3 balance pass carries on alongside, once testers' run logs come in.
 
 ### Build order
-1. Hit feedback (0.4.1): damage numbers, a hit marker, a hit-direction flash and damage taken by the health bar, with a setting to hide the numbers. **Built; awaiting playtest** (`Tests/M4-01_Hit_Feedback_Checklist.md`).
-2. Hotbar (0.4.2): main weapon, sidearm, throwable and healing item on keys 1 to 4, shown at the bottom of the screen.
+1. Hit feedback (0.4.1): damage numbers, a hit marker, a hit-direction flash and damage taken by the health bar, with a setting to hide the numbers. **Done** (`Tests/M4-01_Hit_Feedback_Checklist.md`).
+2. Hotbar (0.4.2): main weapon, sidearm, throwable and healing item on keys 1 to 4, shown at the bottom of the screen. Also, at the owner's request, perfect blocks leave the attacker open (a gold glow and 50% more damage on your next blow) and bleeding leaves blood on the floor. **Done** (`Tests/M4-02_Hotbar_Checklist.md`). Also any weapon in either slot (now Primary and Secondary), breakable doors that hunting enemies bash down, and people at the hub stations.
 3. Patrols (0.4.3): Hollows and Brigands walk set routes through their room and its doorways, or stand guard watching the doors.
 
 **Important:** Stage 0.3.6 remains the immediate outstanding priority. Phase 2 ideas should not displace it without an explicit planning decision.
