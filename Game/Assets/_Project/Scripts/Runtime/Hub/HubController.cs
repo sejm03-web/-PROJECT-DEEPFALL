@@ -239,12 +239,17 @@ namespace Deepfall.Hub
         }
 
         /// <summary>Saves and heads into a new dungeon at the given starting danger.</summary>
-        public void BeginExpedition(int danger)
+        public void BeginExpedition(string name, int danger, int floors)
         {
             SaveNow();
             _leaving = true;
             _save.inExpedition = true;
+            _save.expeditionName = name;
             _save.expeditionDanger = danger;
+            _save.floor = 1;
+            _save.maxFloors = floors;
+            _save.carriedHealth = -1f;
+            _save.carriedBleeding = false;
             _save.expeditions++;
             SaveSystem.Save(_save);
             SceneManager.LoadScene(dungeonScene);
@@ -276,7 +281,7 @@ namespace Deepfall.Hub
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
             _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
             GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>", _style);
+                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics</size>", _style);
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {

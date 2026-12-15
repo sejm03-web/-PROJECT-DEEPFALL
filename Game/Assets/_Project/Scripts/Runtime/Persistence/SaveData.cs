@@ -1,3 +1,4 @@
+using Deepfall.Dungeon;
 using System;
 using System.Collections.Generic;
 
@@ -68,6 +69,24 @@ namespace Deepfall.Persistence
         /// <summary>True from entering the dungeon until extracting or dying. Still true on loading means the run was abandoned.</summary>
         public bool inExpedition;
         public int expeditionDanger = 1;
+
+        /// <summary>The floor the expedition is on, from 1.</summary>
+        public int floor = 1;
+
+        /// <summary>How many floors the expedition has; 0 for endless descent.</summary>
+        public int maxFloors = Descent.ExpeditionFloors;
+
+        /// <summary>The name of the expedition chosen at the hub gate.</summary>
+        public string expeditionName = "Shallow";
+
+        /// <summary>Health carried down the stairs, or below 0 to arrive at full health.</summary>
+        public float carriedHealth = -1f;
+
+        /// <summary>True if the player was bleeding when they took the stairs.</summary>
+        public bool carriedBleeding;
+
+        /// <summary>The deepest floor ever reached.</summary>
+        public int deepestFloor;
 
         /// <summary>Shown once in the hub, then cleared.</summary>
         public string lastRunMessage;

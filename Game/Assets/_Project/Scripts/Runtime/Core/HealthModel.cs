@@ -91,6 +91,13 @@ namespace Deepfall.Core
             Changed?.Invoke();
         }
 
+        /// <summary>Sets current health directly (carried between floors), kept between 1 and the maximum.</summary>
+        public void SetCurrent(float value)
+        {
+            Current = Math.Max(1f, Math.Min(value, Max));
+            Changed?.Invoke();
+        }
+
         /// <summary>Returns to full health, including from death (e.g. on respawn).</summary>
         public void Restore()
         {

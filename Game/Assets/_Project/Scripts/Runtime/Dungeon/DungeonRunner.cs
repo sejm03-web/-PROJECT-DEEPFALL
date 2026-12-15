@@ -85,9 +85,15 @@ namespace Deepfall.Dungeon
         private Health _playerHealth;
         private bool _runOver;
         private int _reinforcementWave;
+        private int _floor = 1;
+        private int _maxFloors = Descent.ExpeditionFloors;
 
         public int Seed { get; private set; }
         public int DangerLevel => dangerLevel;
+        public int Floor => _floor;
+        public int MaxFloors => _maxFloors;
+        public bool HasStairs => Descent.HasStairs(_floor, _maxFloors);
+        public bool CanDescend => HasStairs && !_runOver && !IsExtracting;
         public DungeonLayout Layout { get; private set; }
         public Vector3 StartPosition { get; private set; }
         public Vector3 ExitPosition { get; private set; }
@@ -142,9 +148,18 @@ namespace Deepfall.Dungeon
                 // Played directly rather than from the hub: start an expedition now.
                 _save.inExpedition = true;
                 _save.expeditionDanger = dangerLevel;
+                _save.expeditionName = "Test";
+                _save.floor = 1;
+                _save.maxFloors = Descent.ExpeditionFloors;
+                _save.carriedHealth = -1f;
+                _save.carriedBleeding = false;
                 _save.expeditions++;
-                SaveSystem.Save(_save);
             }
+
+            _floor = Math.Max(1, _save.floor);
+            _maxFloors = Math.Max(0, _save.maxFloors);
+            _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
+            SaveSystem.Save(_save);
 
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null)
@@ -164,6 +179,17 @@ namespace Deepfall.Dungeon
                 }
 
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
+
+                // Wounds carry down the stairs: no free heal between floors.
+                if (_save.carriedHealth > 0f)
+                {
+                    _playerHealth.Model.SetCurrent(_save.carriedHealth);
+                }
+
+                if (_save.carriedBleeding && player.TryGetComponent(out Bleeding bleeding))
+                {
+                    bleeding.Model.Begin();
+                }
             }
 
             _clock = new DangerClock(dangerLevel, secondsPerDangerLevel);
@@ -222,7 +248,7 @@ namespace Deepfall.Dungeon
             _save.inExpedition = false;
             _save.extractions++;
             GameAudio.Play2D(Sound.Extracted);
-            _save.lastRunMessage = $"You escaped the dungeon with {Money.Format(value)} worth of goods.";
+            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.";
             SaveSystem.Save(_save);
             SceneManager.LoadScene(hubScene);
         }
@@ -234,7 +260,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            RecordLoss("You died in the dungeon");
+            RecordLoss($"You died on floor {_floor}");
             StartCoroutine(ReturnToHub(deathDelay));
         }
 
@@ -266,6 +292,29 @@ namespace Deepfall.Dungeon
             SaveSystem.Save(_save);
         }
 
+        /// <summary>
+        /// Takes the stairs: everything carried, current health and any bleeding go down to a new
+        /// floor, which starts one danger level higher than this one is now.
+        /// </summary>
+        public void Descend()
+        {
+            if (!CanDescend || _inventory == null)
+            {
+                return;
+            }
+
+            _runOver = true;
+            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.carriedHealth = _playerHealth.Model.Current;
+            _save.carriedBleeding = _inventory.TryGetComponent(out Bleeding bleeding) && bleeding.IsBleeding;
+            _save.floor = _floor + 1;
+            _save.expeditionDanger = Descent.NextFloorDanger(dangerLevel);
+            _save.deepestFloor = Math.Max(_save.deepestFloor, _save.floor);
+            SaveSystem.Save(_save);
+            GameAudio.Play2D(Sound.DangerRise);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
         private IEnumerator ReturnToHub(float delay)
         {
             yield return new WaitForSeconds(delay);
@@ -286,7 +335,7 @@ namespace Deepfall.Dungeon
             {
                 if (!container.HasBeenOpened && container.GetComponentInParent<EnemyController>() == null)
                 {
-                    container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12);
+                    container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12) + Descent.DepthLootRolls(_floor);
                     if (container.BonusItem != null)
                     {
                         container.BonusChance = ChestRelicChance(container);
@@ -376,6 +425,10 @@ namespace Deepfall.Dungeon
             {
                 RaiseDanger();
             }
+            else if (keyboard.f9Key.wasPressedThisFrame)
+            {
+                Descend();
+            }
         }
 
         /// <summary>Changes the danger level and rebuilds the same layout with it (testing).</summary>
@@ -441,6 +494,11 @@ namespace Deepfall.Dungeon
 
             PlacePlayer(rooms[Layout.Start.Index]);
             ExitPosition = rooms[Layout.Exit.Index].GetComponentInChildren<ExitPoint>().transform.position;
+            Stairwell stairs = rooms[Layout.Exit.Index].GetComponentInChildren<Stairwell>(true);
+            if (stairs != null)
+            {
+                stairs.gameObject.SetActive(HasStairs);
+            }
 
             Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms.");
             Generated?.Invoke();
@@ -532,7 +590,7 @@ namespace Deepfall.Dungeon
                 if (random.NextDouble() < crateChance)
                 {
                     LootContainer crate = Instantiate(cratePrefab, marker.transform.position, marker.transform.rotation, _root);
-                    crate.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: false);
+                    crate.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: false) + Descent.DepthLootRolls(_floor);
                 }
             }
 
@@ -540,7 +598,7 @@ namespace Deepfall.Dungeon
             foreach (RoomMarker marker in room.Markers(MarkerKind.Chest))
             {
                 LootContainer chest = Instantiate(chestPrefab, marker.transform.position, marker.transform.rotation, _root);
-                chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true);
+                chest.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, chest: true) + Descent.DepthLootRolls(_floor);
                 chest.BonusItem = relic;
                 if (room.Category == RoomCategory.Secret || room.Category == RoomCategory.Elite)
                 {
@@ -755,9 +813,9 @@ namespace Deepfall.Dungeon
         {
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 14 };
             _style.normal.textColor = new Color(0.85f, 0.82f, 0.75f);
-            var area = new Rect(Screen.width - 420f, 10f, 410f, 80f);
+            var area = new Rect(Screen.width - 420f, 10f, 410f, 100f);
             string rise = _clock == null || _clock.AtMaximum ? "maximum" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
-            GUI.Label(area, $"Danger {dangerLevel} ({rise})   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now", _style);
+            GUI.Label(area, $"{Descent.FloorLabel(_floor, _maxFloors)}   Danger {dangerLevel} ({rise})   Seed {Seed}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend", _style);
 
             if (IsExtracting)
             {

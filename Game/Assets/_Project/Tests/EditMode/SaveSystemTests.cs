@@ -53,6 +53,32 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void TheDescentIsSavedBetweenFloors()
+        {
+            var data = new SaveData { inExpedition = true, floor = 4, maxFloors = 0, expeditionName = "Endless descent", carriedHealth = 37.5f, carriedBleeding = true, deepestFloor = 6 };
+            SaveSystem.Save(data, _path);
+
+            SaveData loaded = SaveSystem.Load(_path);
+
+            Assert.That(loaded.floor, Is.EqualTo(4));
+            Assert.That(loaded.maxFloors, Is.EqualTo(0));
+            Assert.That(loaded.expeditionName, Is.EqualTo("Endless descent"));
+            Assert.That(loaded.carriedHealth, Is.EqualTo(37.5f));
+            Assert.That(loaded.carriedBleeding, Is.True);
+            Assert.That(loaded.deepestFloor, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void ANewSaveArrivesAtFullHealthOnTheFirstFloor()
+        {
+            SaveData data = SaveSystem.Load(_path);
+
+            Assert.That(data.floor, Is.EqualTo(1));
+            Assert.That(data.carriedHealth, Is.LessThan(0f));
+            Assert.That(data.carriedBleeding, Is.False);
+        }
+
+        [Test]
         public void WhatIsSavedComesBack()
         {
             var data = new SaveData { copper = 12345, inExpedition = true, expeditionDanger = 3, deaths = 2 };

@@ -34,6 +34,18 @@ namespace Deepfall.Core
             return true;
         }
 
+        /// <summary>Starts bleeding without a hit (a wound carried down from the floor above).</summary>
+        public void Begin()
+        {
+            if (IsBleeding)
+            {
+                return;
+            }
+
+            IsBleeding = true;
+            Started?.Invoke();
+        }
+
         /// <summary>Damage to deal this frame.</summary>
         public float Tick(float deltaTime) => IsBleeding ? DamagePerSecond * deltaTime : 0f;
 

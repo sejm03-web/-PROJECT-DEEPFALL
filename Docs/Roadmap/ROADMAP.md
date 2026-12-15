@@ -57,7 +57,7 @@ Goal: give the loop a purpose. Silver earned on expeditions should buy preparati
 3. Permanent upgrades: a training area selling expensive, hard-won upgrades (health, stamina, reload speed, backpack space, pouch size). **Done** (`Tests/M2-03_Upgrades_Checklist.md`).
 4. Room variety: trap rooms, ambush rooms and secret rooms. **Done** (`Tests/M2-04_Rooms_Checklist.md`).
 5. An elite enemy in its own encounter room at higher danger: the Grave Warden (`Tests/M2-05_Elite_Checklist.md`). **Done**.
-6. Descending: stairs in the exit chamber lead to deeper floors with higher starting danger and better loot.
+6. Descending: stairs in the exit chamber lead to deeper floors with higher starting danger and better loot; Shallow, Deep and Endless descent gates (`Tests/M2-06_Descent_Checklist.md`). **Done**.
 
 ### Housekeeping (alongside the steps)
 

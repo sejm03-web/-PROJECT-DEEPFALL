@@ -106,6 +106,19 @@ namespace Deepfall.EditorTools
                     Light glow = CreatePointLight("ExitGlow", room, new Vector3(6f, 1.2f, 6f), 7f, 3f);
                     glow.color = new Color(0.45f, 1f, 0.55f);
                     Marker(room, MarkerKind.Enemy, new Vector3(2.5f, 0f, 2.5f), 45f);
+
+                    // Stairs down in the far corner: a stone arch over a dark stairwell. The dungeon hides it on an expedition's last floor.
+                    Transform stairs = Group("Stairwell", room);
+                    stairs.gameObject.AddComponent<Stairwell>();
+                    Block("Kerb_S", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(11.6f, 0.3f, 8.7f), m.Wall);
+                    Block("Kerb_W", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(8.7f, 0.3f, 11.6f), m.Wall);
+                    Block("Descent", stairs, new Vector3(8.7f, 0f, 8.7f), new Vector3(11.6f, 0.05f, 11.6f), m.Effect);
+                    Block("Step_1", stairs, new Vector3(8.7f, 0f, 9.6f), new Vector3(11.6f, 0.2f, 10.2f), m.Wall);
+                    Block("Step_2", stairs, new Vector3(8.7f, 0f, 10.2f), new Vector3(11.6f, 0.1f, 10.8f), m.Wall);
+                    Block("Arch_L", stairs, new Vector3(8.4f, 0f, 11.2f), new Vector3(8.8f, 2.8f, 11.6f), m.Wall);
+                    Block("Arch_R", stairs, new Vector3(11.2f, 0f, 8.4f), new Vector3(11.6f, 2.8f, 8.8f), m.Wall);
+                    Light down = CreatePointLight("StairGlow", stairs, new Vector3(10.2f, 0.8f, 10.2f), 5f, 1.5f);
+                    down.color = new Color(0.55f, 0.6f, 1f);
                 }),
 
                 BuildRoom("Room_PillaredHall", RoomCategory.Combat, 2, 2, 2f, 4, m, room =>

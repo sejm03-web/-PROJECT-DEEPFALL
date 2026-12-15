@@ -6,6 +6,20 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-15
+
+Milestone 2, step 6: descending to deeper floors.
+
+### Added
+- Stairs down in the exit chamber, beside the extraction pad: reaching the exit now means choosing whether to get out or go deeper. A new floor is freshly generated and starts one danger level higher than you left the last one (up to 5).
+- You arrive on the next floor as you left: everything you carry, your current health and any bleeding come with you. Only stamina refills.
+- From floor 3, every crate and chest holds more, rising every two floors.
+- Three gates in the hub: Shallow (3 floors from danger 1), Deep (3 floors from danger 3) and Endless descent (from danger 1, no last floor). On an expedition's last floor the stairs are gone, leaving only extraction.
+- The dungeon shows the floor ("Floor 2 of 3", or "Floor 4" in endless descent) beside the danger level; run summaries say which floor you escaped or died on; the hub records your deepest floor.
+- Testing key F9 in the dungeon takes the stairs at once.
+- EditMode tests for floor danger, stairs, the depth loot bonus, carrying health and bleeding, and saving the descent.
+- Descending checklist in `Tests/`.
+
 ## [0.2.6] - 2026-12-15
 
 Milestone 2, step 5: the first elite enemy.

@@ -54,7 +54,10 @@ namespace Deepfall.Tests
             Assert.That(Find<HubController>().Count, Is.EqualTo(1));
             Assert.That(Find<Merchant>().Count, Is.EqualTo(1));
             Assert.That(Find<Trainer>().Count, Is.EqualTo(1));
-            Assert.That(Find<ExpeditionGate>().Count, Is.EqualTo(2));
+            List<ExpeditionGate> gates = Find<ExpeditionGate>();
+            Assert.That(gates.Count, Is.EqualTo(3), "Shallow, Deep and Endless descent");
+            Assert.That(gates.Exists(g => g.Floors == 0), Is.True, "an endless gate");
+            Assert.That(gates.FindAll(g => g.Floors == Deepfall.Dungeon.Descent.ExpeditionFloors).Count, Is.EqualTo(2), "two three-floor expeditions");
         }
 
         [Test]

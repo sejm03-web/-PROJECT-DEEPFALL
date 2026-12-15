@@ -89,6 +89,7 @@ namespace Deepfall.Tests
                         break;
                     case RoomCategory.Exit:
                         Assert.That(template.GetComponentInChildren<ExitPoint>(), Is.Not.Null, template.name);
+                        Assert.That(template.GetComponentInChildren<Stairwell>(true), Is.Not.Null, $"{template.name}: needs stairs down");
                         break;
                     case RoomCategory.Treasure:
                         Assert.That(template.Markers(MarkerKind.Chest), Is.Not.Empty, template.name);

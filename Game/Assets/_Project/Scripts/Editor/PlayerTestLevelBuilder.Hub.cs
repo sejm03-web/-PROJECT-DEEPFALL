@@ -1,4 +1,5 @@
 using Deepfall.Combat;
+using Deepfall.Dungeon;
 using Deepfall.Hub;
 using Deepfall.Items;
 using UnityEditor;
@@ -88,8 +89,9 @@ namespace Deepfall.EditorTools
             trainerLight.color = new Color(0.55f, 0.8f, 1f);
 
             // Expedition gates in the north wall.
-            CreateGate(hub, controller, "Shallow", 1, -3.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
-            CreateGate(hub, controller, "Deep", 3, 3.5f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
+            CreateGate(hub, controller, "Shallow", 1, Descent.ExpeditionFloors, -5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
+            CreateGate(hub, controller, "Deep", 3, Descent.ExpeditionFloors, 0f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
+            CreateGate(hub, controller, "Endless descent", 1, 0, 5f, m.Effect, new Color(0.55f, 0.6f, 1f), m);
 
             Assign(controller, "catalogue", catalogue);
             Assign(controller, "stash", stash);
@@ -104,14 +106,14 @@ namespace Deepfall.EditorTools
             Debug.Log($"DEEPFALL: built {HubScenePath}.");
         }
 
-        private static void CreateGate(Transform parent, HubController controller, string name, int danger, float x, Material portalMaterial, Color glow, LevelMaterials m)
+        private static void CreateGate(Transform parent, HubController controller, string name, int danger, int floors, float x, Material portalMaterial, Color glow, LevelMaterials m)
         {
             Transform gate = Group($"Gate_{name}", parent);
             Block("Pillar_L", gate, new Vector3(x - 1.5f, 0f, 5.4f), new Vector3(x - 1.1f, 3f, 6f), m.Wall);
             Block("Pillar_R", gate, new Vector3(x + 1.1f, 0f, 5.4f), new Vector3(x + 1.5f, 3f, 6f), m.Wall);
             Block("Lintel", gate, new Vector3(x - 1.5f, 3f, 5.4f), new Vector3(x + 1.5f, 3.4f, 6f), m.Wall);
             GameObject portal = Block("Portal", gate, new Vector3(x - 1.1f, 0f, 5.8f), new Vector3(x + 1.1f, 3f, 6f), portalMaterial);
-            portal.AddComponent<ExpeditionGate>().Configure(controller, name, danger);
+            portal.AddComponent<ExpeditionGate>().Configure(controller, name, danger, floors);
             Light light = CreatePointLight("Glow", gate, new Vector3(x, 1.5f, 5f), 5f, 2f);
             light.color = glow;
         }
