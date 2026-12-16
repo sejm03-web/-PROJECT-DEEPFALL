@@ -389,6 +389,7 @@ GameObject:
   - component: {fileID: 1015028441181434963}
   - component: {fileID: 4136576426015534895}
   - component: {fileID: 4814222848986533980}
+  - component: {fileID: 3497390016081979540}
   m_Layer: 0
   m_Name: Hollow
   m_TagString: Untagged
@@ -560,6 +561,35 @@ MonoBehaviour:
   fleshColour: {r: 0.42, g: 0.44, b: 0.38, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &3497390016081979540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3344001084120961185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 635c5d107dcc26a429032f31181366bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyBody
+  model: Monster/Skeleton
+  controller: {fileID: 1563965611222926792}
+  visuals: {fileID: 4814222848986533980}
+  bodyRoot: {fileID: 834336390696825368}
+  grip: {fileID: 1869118722623865766}
+  greybox:
+  - {fileID: 9012496648204587739}
+  - {fileID: 8320798210819734140}
+  - {fileID: 8941038616589605684}
+  - {fileID: 5953370167227735611}
+  - {fileID: 1711265001807069552}
+  - {fileID: 8186837194885396181}
+  eyes:
+  - {fileID: 2261980412837233107}
+  - {fileID: 5704182067212427800}
+  tint: {r: 0.78, g: 0.8, b: 0.72, a: 1}
+  slump: 10
 --- !u!1 &4276156700407756280
 GameObject:
   m_ObjectHideFlags: 0

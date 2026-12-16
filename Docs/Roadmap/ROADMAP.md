@@ -108,6 +108,14 @@ Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multipl
 6. Sessions and a co-op build (0.5.6): enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers. **Built; awaiting playtest** (`Tests/M5-05_Sessions_Checklist.md`).
    - Co-op playtest fixes (0.5.7): a joined player's blows count again, bleeding, damage numbers and teammates' sounds shared, pings, gentler enemy health in groups, storing joins part-filled piles, a wind-up before throws, and common items glow. **Built; awaiting playtest** (`Tests/M5-06_Coop_Feedback_Checklist.md`).
 
+## Milestone 6: Monsters that move
+
+Started 2026-12-16 at the owner's request, to make the game feel more alive. The monsters take bodies from the Low Poly Monster Character Pack (kept out of Git; the greybox stays when it is missing), animated in code from what each enemy is doing, so attacks line up exactly with the moments that hit. Proper animation clips can replace the code later, one move at a time.
+
+### Build order
+0. The Hollow as a skeleton (0.6.0): the rigged pack models exported with Blender, and the Hollow's body animated in code: idle, walk, run, wind-up, strike, recovery, flinch, stagger and death. **Done** (`Tests/M6-00_Animated_Hollow_Checklist.md`).
+1. The rest of the cast: the Brigand (Orc), Grave Warden (Minotaur), Carrion Abbot (Skeleton Mage, scaled up) and Tunnel Hounds (Werewolf). The Bloated Crawler stays greybox until a fitting model is found.
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

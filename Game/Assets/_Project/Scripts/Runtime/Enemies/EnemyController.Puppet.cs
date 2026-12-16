@@ -37,6 +37,12 @@ namespace Deepfall.Enemies
         /// </summary>
         public bool Puppet => _puppet;
 
+        /// <summary>The attack phase as shown on this game: the host's word for a copy, else its own (for animation).</summary>
+        public AttackPhase ShownAttackPhase => !_puppet ? AttackPhase : State == EnemyState.Attacking && _puppetAttack != null ? _puppetPhase : AttackPhase.None;
+
+        /// <summary>How far through the shown attack phase, 0 to 1.</summary>
+        public float ShownAttackProgress => _puppet ? _puppetProgress : AttackPhaseProgress;
+
         /// <summary>Stops thinking for itself and follows the host's word instead.</summary>
         public void BecomePuppet()
         {

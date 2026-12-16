@@ -6,6 +6,26 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+The first animated monster: the Hollow is now a skeleton that moves.
+
+### Added
+- **The Hollow is a skeleton** from the Low Poly Monster Character Pack, in place of its grey boxes. Its glowing eyes sit in the skull, and it still flashes when hit and glows when it's open to a blow.
+- **Animation, driven by what the Hollow is doing:**
+  - a sway and a slump while it stands, a stride while it walks, and a longer, faster stride while it chases, paced so its feet keep up with the ground rather than running on the spot;
+  - its head follows where it's looking;
+  - on an attack, the chest draws back and the weapon arm rises on the wind-up, then turns through the strike and settles on the recovery;
+  - a flinch when hit, a reel when staggered, and limp limbs once dead.
+- **Attacks look as they hit:** the animation follows the same timing the game uses for blows, so the moment the blade swings through is the moment it can hit you. Blocking and dodging work exactly as before.
+- **Glowing eyes in the sockets:** where the eyes go is measured from each monster's skull when it is built.
+- **For the editor:** DEEPFALL > Render Monster Poses saves pictures of a monster in each pose, in `Builds/Poses`.
+
+### Notes
+- The pack stays out of Git, like the other packs. Without it, the Hollow keeps its greybox body.
+- The skeleton's arms are shorter than the reach its blows are traced with, so its blade is carried in its hand at the angle the game traces it. Where it can be hit from is unchanged.
+- In co-op the same animation plays on every screen, from the enemy updates the host already sends.
+
 ## [0.5.8] - 2026-12-16
 
 ### Changed

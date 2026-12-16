@@ -1,0 +1,89 @@
+using Deepfall.World;
+using UnityEngine;
+
+namespace Deepfall.Enemies
+{
+    /// <summary>
+    /// Swaps an enemy's greybox body for a rigged monster from the art packs (0.6.0), when the pack is in the project:
+    /// the model is taken from the dressing catalogue by name, the greybox shapes are hidden, the glowing eyes move
+    /// onto its skull, and <see cref="EnemyRig"/> animates it. Without the pack the greybox body stays, as before.
+    /// </summary>
+    public sealed class EnemyBody : MonoBehaviour
+    {
+        [Tooltip("The catalogue name of the rigged model, such as Monster/Skeleton.")]
+        [SerializeField] private string model = "Monster/Skeleton";
+        [SerializeField] private EnemyController controller;
+        [SerializeField] private EnemyVisuals visuals;
+        [Tooltip("The body root the model goes under; it tilts as the enemy reels and falls.")]
+        [SerializeField] private Transform bodyRoot;
+        [Tooltip("Where the weapon is held: the weapon arm reaches for it.")]
+        [SerializeField, Deepfall.Core.Optional] private Transform grip;
+        [Tooltip("Greybox shapes hidden when the model is used.")]
+        [SerializeField] private Renderer[] greybox = new Renderer[0];
+        [Tooltip("Glowing eyes moved onto the model's head.")]
+        [SerializeField] private Renderer[] eyes = new Renderer[0];
+        [Tooltip("Tint over the model's texture, also used when it flashes from a hit.")]
+        [SerializeField] private Color tint = new Color(0.78f, 0.8f, 0.72f);
+        [Tooltip("How far the chest hangs forward at rest, in degrees.")]
+        [SerializeField] private float slump = 10f;
+
+        /// <summary>The rigged model in use, or null while the greybox body shows.</summary>
+        public Transform Model { get; private set; }
+
+        private void Awake()
+        {
+            GameObject prefab = DressingCatalogue.Active != null ? DressingCatalogue.Active.Find(model) : null;
+            if (prefab == null)
+            {
+                return;
+            }
+
+            Transform body = Instantiate(prefab, bodyRoot, false).transform;
+            body.name = "Model";
+            EnemyRig rig = EnemyRig.Attach(controller, bodyRoot, grip, body);
+            if (rig == null)
+            {
+                Debug.LogWarning($"DEEPFALL: {model} has no rig this game can animate; keeping the greybox body.");
+                Destroy(body.gameObject);
+                return;
+            }
+
+            Model = body;
+            rig.Slump = slump;
+            foreach (Renderer shape in greybox)
+            {
+                if (shape != null)
+                {
+                    shape.enabled = false;
+                }
+            }
+
+            // The glowing eyes go into the skull's sockets, measured when the monster was built.
+            var sockets = body.GetComponent<MonsterEyes>();
+            for (int i = 0; i < eyes.Length; i++)
+            {
+                Renderer eye = eyes[i];
+                if (eye == null)
+                {
+                    continue;
+                }
+
+                if (sockets == null || sockets.Head == null)
+                {
+                    eye.enabled = false;
+                    continue;
+                }
+
+                Transform socket = eye.transform;
+                socket.SetParent(sockets.Head, false);
+                socket.localPosition = i % 2 == 0 ? sockets.Left : sockets.Right;
+                socket.rotation = bodyRoot.rotation;
+                Vector3 lossy = sockets.Head.lossyScale;
+                socket.localScale = new Vector3(sockets.Size / lossy.x, sockets.Size * 0.7f / lossy.y, sockets.Size * 0.4f / lossy.z);
+            }
+
+            visuals.UseFlesh(body.GetComponentsInChildren<Renderer>(), tint);
+        }
+
+    }
+}

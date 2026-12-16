@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-16: Monsters from the Low Poly Monster pack, animated in code
+- Decision: Milestone 6 gives the monsters bodies from the Low Poly Monster Character Pack. Its rigged models exist only in a Blender file, so they are exported with Blender (outside Unity, once) into the ignored pack folder. They are animated in code by a component (`EnemyRig`) that bends the bones from the enemy's own state and attack timing: a stride by speed, a sway at rest, the weapon arm reaching for the grip the game traces blows from, the chest drawing back and turning through each attack, a flinch when hit, a reel when staggered, limp limbs once dead. Mapping: Hollow to Skeleton (0.6.0); Brigand to Orc, Grave Warden to Minotaur, Carrion Abbot to Skeleton Mage, Tunnel Hound to Werewolf (next); the Bloated Crawler stays greybox.
+- Why: The owner chose the pack's own rigs (2026-12-16). The pack has no animation clips, and code-driven poses keep every attack in step with the moments it hits, so fights stay as readable and fair as they are. It also works in co-op with no extra network traffic.
+- Alternatives considered: Mixamo rigs and clips (better motion, but a manual download per monster and per move, and attacks would need re-timing to match the game); the GanzSe modular humans (human only).
+
 ### 2026-12-16: Co-op playtest fixes: shared feedback goes through the host
 - Decision: In 0.5.7 the host shares what only its game knows: damage numbers for every blow on an enemy (skipping the striker, who already saw theirs) and whether each enemy is bleeding (a flag in the enemy updates, shown on the other games as a blood trail only). Players' own sounds and pings go to the host, which passes them on to the others in the same place. Enemy health in groups is eased to 15% more per extra player, now that a joined player's blows count.
 - Why: The owner's first co-op playtest found the joined player couldn't see blood or damage numbers, nor hear teammates, and that enemies were far too tough; the last was mostly a bug that sent a joined player's blows at zero damage.

@@ -53,6 +53,13 @@ namespace Deepfall.Enemies
             }
         }
 
+        /// <summary>A rigged model took over from the greybox (0.6.0): these renderers flash and tint instead.</summary>
+        public void UseFlesh(Renderer[] renderers, Color colour)
+        {
+            fleshRenderers = renderers ?? new Renderer[0];
+            fleshColour = colour;
+        }
+
         private void OnEnable()
         {
             controller.Health.DamageTaken += OnDamageTaken;
