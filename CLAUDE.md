@@ -9,6 +9,7 @@ PROJECT: DEEPFALL is a first-person dark fantasy dungeon survival roguelite for 
 ## Working rules
 
 - **Do not make any changes until you have 95% confidence in what you need to build.** Ask the owner follow-up questions until you reach that confidence.
+- **Keep work lean on tokens.** Combine tool calls; read only the lines needed (grep or line ranges, not whole files); build and run tests once per change; take screenshots only for visual changes; batch questions; keep replies short.
 - **Always ask the owner to review changes before committing.** Show what changed (file list and contents or a diff) and wait for approval. Never commit or push without it.
 - Do not rewrite or reinterpret the GDD without being asked. Propose changes and let the owner decide.
 - Record notable design or technical decisions in `Docs/Decisions/DECISIONS.md`.
