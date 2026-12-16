@@ -6,6 +6,11 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-16
+
+### Added
+- **Welcome popup:** when the game starts, a framed popup in the hub says "Welcome to Deepfall Alpha 0.6.4. Your feedback is appreciated, enjoy the playtest!" with an OK button (or Enter). It appears once per launch. If the last expedition's result is waiting, that popup follows when you press OK.
+
 ## [0.6.3] - 2026-12-16
 
 The screens get one look, following the owner's concept art.

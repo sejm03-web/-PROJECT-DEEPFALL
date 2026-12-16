@@ -103,6 +103,13 @@ namespace Deepfall.Hub
                 QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
             }
 
+            // The welcome comes first, once per launch; a run's result waits behind it.
+            if (!_welcomed && !Application.isBatchMode)
+            {
+                _welcomed = true;
+                ShowResult("Deepfall", WelcomeText(Application.version));
+            }
+
             if (title != null && message != null)
             {
                 ShowResult(title, message);
@@ -565,9 +572,29 @@ namespace Deepfall.Hub
         private string _resultBody;
         private Deepfall.Player.PlayerInputHandler _resultInput;
 
-        /// <summary>Shows the last run's result in a popup, freeing the mouse until it's dismissed.</summary>
+        /// <summary>The welcome shown once each time the game is launched (0.6.4), before anything else.</summary>
+        public static string WelcomeText(string version) =>
+            $"Welcome to Deepfall {Deepfall.UI.VersionLabel.Stage} {version}.\nYour feedback is appreciated, enjoy the playtest!";
+
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static bool _welcomed;
+
+        private string _queuedTitle;
+        private string _queuedBody;
+
+        /// <summary>
+        /// Shows a popup (the welcome, or the last run's result), freeing the mouse until it's dismissed. If one is
+        /// already open, this one waits and opens when it closes.
+        /// </summary>
         public void ShowResult(string title, string body)
         {
+            if (_resultTitle != null)
+            {
+                _queuedTitle = title;
+                _queuedBody = body;
+                return;
+            }
+
             _resultTitle = title.ToUpperInvariant();
             _resultBody = body;
             _resultInput = Deepfall.Player.Players.Local != null ? Deepfall.Player.Players.Local.GetComponent<Deepfall.Player.PlayerInputHandler>() : null;
@@ -583,6 +610,13 @@ namespace Deepfall.Hub
             if (_resultInput != null)
             {
                 _resultInput.MenuOpen = false;
+            }
+
+            if (_queuedTitle != null)
+            {
+                string title = _queuedTitle;
+                _queuedTitle = null;
+                ShowResult(title, _queuedBody);
             }
         }
 

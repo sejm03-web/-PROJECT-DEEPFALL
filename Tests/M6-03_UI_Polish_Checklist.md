@@ -29,6 +29,7 @@ Try it at your usual screen size and, if you can, at another (Windows display se
 - [ ] Near the screen's edges it flips to stay fully on screen, and it hides while dragging.
 
 ## Hub and menus
+- [ ] Starting the game shows a welcome popup naming the version ("Welcome to Deepfall Alpha 0.6.4..."); OK or Enter closes it. It doesn't come back until you restart the game, and a waiting expedition result follows it.
 - [ ] Money reads in words with coloured coins ("4 Silver 15 Copper") in tooltips, at the merchant, on the boards, in the purse and in the result popup.
 - [ ] Coming home shows a framed popup saying how it ended; OK (or Enter) closes it and lets you move.
 - [ ] The quest board, trainer, workbench, records, co-op board and pause menu are framed panels with serif text, and their buttons work as before.

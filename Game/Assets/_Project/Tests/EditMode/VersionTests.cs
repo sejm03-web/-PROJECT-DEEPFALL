@@ -26,5 +26,12 @@ namespace Deepfall.Tests
         {
             Assert.That(Deepfall.UI.VersionLabel.Describe("0.5.8"), Is.EqualTo("Development Build   Alpha 0.5.8"));
         }
+
+        [Test]
+        public void TheWelcomeNamesTheVersion()
+        {
+            Assert.That(Deepfall.Hub.HubController.WelcomeText("0.6.4"),
+                Is.EqualTo("Welcome to Deepfall Alpha 0.6.4.\nYour feedback is appreciated, enjoy the playtest!"));
+        }
     }
 }

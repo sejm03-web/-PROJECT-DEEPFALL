@@ -55,6 +55,9 @@ namespace Deepfall.UI
                     hub.AcceptQuest(offers[i]);
                 }
 
+                hub.ShowResult("Deepfall", HubController.WelcomeText(Application.version));
+                yield return Shot("0_welcome");
+                hub.CloseResult();
                 hub.ShowResult("You've escaped", $"You escaped from floor 2 with {Deepfall.Items.Money.Rich(14015)} worth of goods. Score 1,250. You put {Deepfall.Items.Money.Rich(300)} in your purse.");
                 yield return Shot("1_hub_result");
                 hub.CloseResult();
