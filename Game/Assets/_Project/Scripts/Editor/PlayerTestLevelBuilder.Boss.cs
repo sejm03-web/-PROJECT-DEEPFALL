@@ -218,6 +218,9 @@ namespace Deepfall.EditorTools
             Assign(visuals, "warningRenderers", warning.ToArray());
             Assign(visuals, "fleshRenderers", flesh.ToArray());
 
+            // With the monster pack: a skeleton mage, grown to the Abbot's height (0.6.1).
+            AddMonsterBody(root, body, hand, "Monster/SkeletonMage", new Color(0.8f, 0.78f, 0.74f), 2.5f, 12f);
+
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, AbbotPrefabPath);
             Object.DestroyImmediate(root);
             return prefab;

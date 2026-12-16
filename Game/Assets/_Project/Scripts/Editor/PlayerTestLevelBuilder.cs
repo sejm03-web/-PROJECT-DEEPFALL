@@ -643,13 +643,7 @@ namespace Deepfall.EditorTools
             Assign(visuals, "fleshRenderers", flesh.ToArray());
 
             // With the monster pack: a rigged skeleton in place of the boxes (0.6.0).
-            var monster = root.AddComponent<EnemyBody>();
-            Assign(monster, "controller", controller);
-            Assign(monster, "visuals", visuals);
-            Assign(monster, "bodyRoot", body);
-            Assign(monster, "grip", hand);
-            Assign(monster, "greybox", flesh.ToArray());
-            Assign(monster, "eyes", new[] { warning[0], warning[1] });
+            AddMonsterBody(root, body, hand, "Monster/Skeleton", new Color(0.78f, 0.8f, 0.72f), 1.8f, 10f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, HollowPrefabPath);
             Object.DestroyImmediate(root);

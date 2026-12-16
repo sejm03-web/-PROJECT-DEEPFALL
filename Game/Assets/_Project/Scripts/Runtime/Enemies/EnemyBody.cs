@@ -26,6 +26,8 @@ namespace Deepfall.Enemies
         [SerializeField] private Color tint = new Color(0.78f, 0.8f, 0.72f);
         [Tooltip("How far the chest hangs forward at rest, in degrees.")]
         [SerializeField] private float slump = 10f;
+        [Tooltip("How tall the model is made to stand, in metres; 0 keeps its own size.")]
+        [SerializeField] private float height;
 
         /// <summary>The rigged model in use, or null while the greybox body shows.</summary>
         public Transform Model { get; private set; }
@@ -40,6 +42,12 @@ namespace Deepfall.Enemies
 
             Transform body = Instantiate(prefab, bodyRoot, false).transform;
             body.name = "Model";
+            var measured = body.GetComponent<MonsterEyes>();
+            if (height > 0f && measured != null && measured.Height > 0.1f)
+            {
+                body.localScale *= height / measured.Height;
+            }
+
             EnemyRig rig = EnemyRig.Attach(controller, bodyRoot, grip, body);
             if (rig == null)
             {
@@ -79,7 +87,8 @@ namespace Deepfall.Enemies
                 socket.localPosition = i % 2 == 0 ? sockets.Left : sockets.Right;
                 socket.rotation = bodyRoot.rotation;
                 Vector3 lossy = sockets.Head.lossyScale;
-                socket.localScale = new Vector3(sockets.Size / lossy.x, sockets.Size * 0.7f / lossy.y, sockets.Size * 0.4f / lossy.z);
+                float across = sockets.Size * body.localScale.x;
+                socket.localScale = new Vector3(across / lossy.x, across * 0.7f / lossy.y, across * 0.4f / lossy.z);
             }
 
             visuals.UseFlesh(body.GetComponentsInChildren<Renderer>(), tint);

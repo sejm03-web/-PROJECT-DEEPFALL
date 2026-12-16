@@ -163,7 +163,7 @@ namespace Deepfall.Enemies
             float front = float.MinValue;
             foreach (Vector3 point in points)
             {
-                if (Mathf.Abs(point.y - height) < extent.y * 0.15f)
+                if (Mathf.Abs(point.y - height) < extent.y * 0.06f)
                 {
                     front = Mathf.Max(front, point.z);
                 }

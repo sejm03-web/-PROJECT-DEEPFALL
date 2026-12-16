@@ -774,6 +774,7 @@ GameObject:
   - component: {fileID: 4976776037958946107}
   - component: {fileID: 4088998837913310036}
   - component: {fileID: 1831060910639524849}
+  - component: {fileID: 8088587577816534281}
   m_Layer: 0
   m_Name: GraveWarden
   m_TagString: Untagged
@@ -941,6 +942,39 @@ MonoBehaviour:
   fleshColour: {r: 0.42, g: 0.44, b: 0.38, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &8088587577816534281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4262334264945773946}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 635c5d107dcc26a429032f31181366bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyBody
+  model: Monster/Minotaur
+  controller: {fileID: 238913267941239767}
+  visuals: {fileID: 1831060910639524849}
+  bodyRoot: {fileID: 6215666137893558385}
+  grip: {fileID: 9217246701089324634}
+  greybox:
+  - {fileID: 6221740214281426794}
+  - {fileID: 5122719824094169910}
+  - {fileID: 6350179939418637481}
+  - {fileID: 7231209214858714813}
+  - {fileID: 311931307625035208}
+  - {fileID: 5228502530711933684}
+  - {fileID: 3991437855493838675}
+  - {fileID: 4948468058811419631}
+  - {fileID: 4940399455480301892}
+  eyes:
+  - {fileID: 1410997333031628907}
+  - {fileID: 2949318772896927034}
+  tint: {r: 0.82, g: 0.8, b: 0.78, a: 1}
+  slump: 6
+  height: 2.25
 --- !u!1 &4905675318307492964
 GameObject:
   m_ObjectHideFlags: 0

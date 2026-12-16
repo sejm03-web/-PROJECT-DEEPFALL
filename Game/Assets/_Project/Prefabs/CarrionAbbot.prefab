@@ -409,6 +409,7 @@ GameObject:
   - component: {fileID: 7576836285414682330}
   - component: {fileID: 4740143738602618920}
   - component: {fileID: 8101391715894662270}
+  - component: {fileID: 4633103854915366452}
   m_Layer: 0
   m_Name: CarrionAbbot
   m_TagString: Untagged
@@ -601,6 +602,37 @@ MonoBehaviour:
   fleshColour: {r: 0.42, g: 0.44, b: 0.38, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &4633103854915366452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3275864846280749011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 635c5d107dcc26a429032f31181366bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyBody
+  model: Monster/SkeletonMage
+  controller: {fileID: 7704016399503165292}
+  visuals: {fileID: 8101391715894662270}
+  bodyRoot: {fileID: 2240305833327845297}
+  grip: {fileID: 1731255736098244188}
+  greybox:
+  - {fileID: 6422329340016072282}
+  - {fileID: 3247816519287365237}
+  - {fileID: 3541771719479532232}
+  - {fileID: 7992648454912849618}
+  - {fileID: 3333717206137244909}
+  - {fileID: 9179782329069117544}
+  - {fileID: 8378676351208689656}
+  eyes:
+  - {fileID: 3024372502905327771}
+  - {fileID: 7808798976765872203}
+  tint: {r: 0.8, g: 0.78, b: 0.74, a: 1}
+  slump: 12
+  height: 2.5
 --- !u!1 &3804786024377139120
 GameObject:
   m_ObjectHideFlags: 0

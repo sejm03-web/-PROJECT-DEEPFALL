@@ -288,6 +288,9 @@ namespace Deepfall.EditorTools
             serializedVisuals.FindProperty("warningColour").colorValue = new Color(1f, 0.85f, 0.45f);
             serializedVisuals.ApplyModifiedPropertiesWithoutUndo();
 
+            // With the monster pack: an orc raider (0.6.1).
+            AddMonsterBody(root, body, hand, "Monster/Orc", new Color(0.85f, 0.85f, 0.85f), 1.85f, 4f);
+
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, BrigandPrefabPath);
             Object.DestroyImmediate(root);
             return prefab;

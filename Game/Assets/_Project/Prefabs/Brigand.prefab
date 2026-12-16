@@ -107,6 +107,7 @@ GameObject:
   - component: {fileID: 3694451444709080353}
   - component: {fileID: 5061180570717160515}
   - component: {fileID: 6553028353145169062}
+  - component: {fileID: 5607357233739000937}
   m_Layer: 0
   m_Name: Brigand
   m_TagString: Untagged
@@ -290,6 +291,37 @@ MonoBehaviour:
   fleshColour: {r: 0.32, g: 0.22, b: 0.18, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &5607357233739000937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 840581316144125055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 635c5d107dcc26a429032f31181366bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyBody
+  model: Monster/Orc
+  controller: {fileID: 4732961634747257770}
+  visuals: {fileID: 6553028353145169062}
+  bodyRoot: {fileID: 7099122265790385204}
+  grip: {fileID: 5995748168236144360}
+  greybox:
+  - {fileID: 946434732891783451}
+  - {fileID: 8518538683696187239}
+  - {fileID: 6621352440639101859}
+  - {fileID: 4353834412820939758}
+  - {fileID: 6842516002157666483}
+  - {fileID: 8048451356033949174}
+  - {fileID: 523049653515192472}
+  - {fileID: 3025760326240354510}
+  - {fileID: 5223934619501960992}
+  eyes: []
+  tint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  slump: 4
+  height: 1.85
 --- !u!1 &878594919515073966
 GameObject:
   m_ObjectHideFlags: 0

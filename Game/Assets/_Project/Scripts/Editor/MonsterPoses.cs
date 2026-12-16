@@ -12,15 +12,27 @@ namespace Deepfall.EditorTools
     /// standing, walking, running, each phase of its first attack, staggered and dead. Saved as PNGs in
     /// Builds/Poses. Needs the monster pack and a built level (DEEPFALL > Build Player Test Level).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class MonsterPoses
     {
         private const int Size = 512;
 
         [MenuItem("DEEPFALL/Render Monster Poses")]
-        public static void Render() => Render("Skeleton", "Assets/_Project/Data/Enemies/Hollow.asset");
-
-        public static void Render(string monster, string definitionPath)
+        public static void Render()
         {
+            const string data = "Assets/_Project/Data/Enemies/";
+            Render("Skeleton", data + "Hollow.asset", 1.8f, 1.62f);
+            Render("Orc", data + "Brigand.asset", 1.85f, 1.66f);
+            Render("Minotaur", data + "GraveWarden.asset", 2.25f, 2.02f);
+            Render("SkeletonMage", data + "CarrionAbbot.asset", 2.5f, 2.28f);
+        }
+
+        /// <summary>Framing grows with the monster: a 1.8 m monster is framed as is.</summary>
+        private static float _frame = 1f;
+
+        public static void Render(string monster, string definitionPath, float height, float eyeHeight)
+        {
+            _frame = height / 1.8f;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_PackDressing/Monsters/{monster}.prefab");
             var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(definitionPath);
             if (prefab == null || definition == null)
@@ -40,9 +52,15 @@ namespace Deepfall.EditorTools
             Transform body = new GameObject("Body").transform;
             body.SetParent(enemy.transform, false);
             Transform model = Object.Instantiate(prefab, body, false).transform;
+            var measured = model.GetComponent<MonsterEyes>();
+            if (measured != null && measured.Height > 0.1f)
+            {
+                model.localScale *= height / measured.Height;
+            }
+
             Transform eyes = new GameObject("Eyes").transform;
             eyes.SetParent(body, false);
-            eyes.localPosition = new Vector3(0f, 1.62f, 0f);
+            eyes.localPosition = new Vector3(0f, eyeHeight, 0f);
             Transform pivot = new GameObject("WeaponPivot").transform;
             pivot.SetParent(eyes, false);
             Transform grip = new GameObject("Hand").transform;
@@ -73,7 +91,8 @@ namespace Deepfall.EditorTools
                     eye.transform.localPosition = socket;
                     eye.transform.rotation = body.rotation;
                     Vector3 lossy = sockets.Head.lossyScale;
-                    eye.transform.localScale = new Vector3(sockets.Size / lossy.x, sockets.Size * 0.7f / lossy.y, sockets.Size * 0.4f / lossy.z);
+                    float size = sockets.Size * model.localScale.x;
+                    eye.transform.localScale = new Vector3(size / lossy.x, size * 0.7f / lossy.y, size * 0.4f / lossy.z);
                 }
             }
 
@@ -101,8 +120,12 @@ namespace Deepfall.EditorTools
 
             var face = new Texture2D(Size * 2, Size, TextureFormat.RGB24, false);
             rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
-            Capture(camera, new Vector3(0.25f, 1.75f, 0.9f), face, 0, new Vector3(0f, 1.68f, 0f));
-            Capture(camera, new Vector3(0.9f, 1.7f, 0.25f), face, Size, new Vector3(0f, 1.68f, 0f));
+            Vector3 headAt = sockets != null && sockets.Head != null ? (sockets.Head.TransformPoint(sockets.Left) + sockets.Head.TransformPoint(sockets.Right)) * 0.5f : new Vector3(0f, 1.68f, 0f) * _frame;
+            float framed = _frame;
+            _frame = 1f;
+            Capture(camera, headAt + new Vector3(0.25f, 0.07f, 0.9f) * framed, face, 0, headAt);
+            Capture(camera, headAt + new Vector3(0.9f, 0.02f, 0.25f) * framed, face, Size, headAt);
+            _frame = framed;
             File.WriteAllBytes(Path.Combine(folder, $"{monster}_9_face.png"), face.EncodeToPNG());
             Object.DestroyImmediate(face);
 
@@ -110,19 +133,6 @@ namespace Deepfall.EditorTools
             Shot(rig, camera, folder, monster, "7_stagger", EnemyState.Staggered, AttackPhase.None, 0f, 0f, 0f, definition.idlePose, definition, pivot, grip, body);
             body.localRotation = Quaternion.Euler(-85f, 0f, 8f);
             Shot(rig, camera, folder, monster, "8_dead", EnemyState.Dead, AttackPhase.None, 0f, 0f, 0f, definition.idlePose, definition, pivot, grip, body);
-
-            // The pack's own unrigged model beside ours, to compare.
-            var original = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Monster Pack/Prefabs/{monster}.prefab");
-            if (original != null)
-            {
-                enemy.SetActive(false);
-                Object.Instantiate(original);
-                var sheet = new Texture2D(Size * 2, Size, TextureFormat.RGB24, false);
-                Capture(camera, new Vector3(1.6f, 1.5f, 3.2f), sheet, 0);
-                Capture(camera, new Vector3(1.6f, 1.5f, -3.2f), sheet, Size);
-                File.WriteAllBytes(Path.Combine(folder, $"{monster}_0_original.png"), sheet.EncodeToPNG());
-                Object.DestroyImmediate(sheet);
-            }
 
             camera.targetTexture = null;
             Object.DestroyImmediate(target);
@@ -154,8 +164,8 @@ namespace Deepfall.EditorTools
 
         private static void Capture(Camera camera, Vector3 position, Texture2D into, int x, Vector3? look = null)
         {
-            camera.transform.position = position;
-            camera.transform.LookAt(look ?? new Vector3(0f, 0.95f, 0f));
+            camera.transform.position = position * _frame;
+            camera.transform.LookAt((look ?? new Vector3(0f, 0.95f, 0f)) * _frame);
             camera.Render();
             RenderTexture.active = camera.targetTexture;
             into.ReadPixels(new Rect(0, 0, Size, Size), x, 0);

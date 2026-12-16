@@ -205,6 +205,9 @@ namespace Deepfall.EditorTools
             serializedVisuals.FindProperty("fleshColour").colorValue = new Color(0.42f, 0.44f, 0.38f);
             serializedVisuals.ApplyModifiedPropertiesWithoutUndo();
 
+            // With the monster pack: a minotaur (0.6.1).
+            AddMonsterBody(root, body, hand, "Monster/Minotaur", new Color(0.82f, 0.8f, 0.78f), 2.25f, 6f);
+
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, WardenPrefabPath);
             Object.DestroyImmediate(root);
             return prefab;

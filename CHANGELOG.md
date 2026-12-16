@@ -6,6 +6,21 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-16
+
+Three more monsters move: the Brigand, the Grave Warden and the Carrion Abbot.
+
+### Added
+- **The Brigand is an orc raider**, with its pistol and blade in its hand.
+- **The Grave Warden is a minotaur**, about 2.25 m tall, with glowing eyes and its greatblade.
+- **The Carrion Abbot is a robed skeleton mage**, grown to 2.5 m, with glowing eyes under its hat and its crozier and censer in hand.
+- All three are animated in the same way as the Hollow: idle, walking and running strides paced to the ground, wind-up, strike and recovery on the game's own attack timing, a flinch when hit, a reel when staggered, and limp limbs once dead. The Brigand's arm follows its aim and reload too.
+- **Each monster is sized to its enemy:** the model is scaled to the height the enemy has always had, so its reach, hit area and doorways are unchanged.
+
+### Notes
+- Without the Monster Pack, all three keep their greybox bodies.
+- The Tunnel Hounds come next, as werewolves.
+
 ## [0.6.0] - 2026-12-16
 
 The first animated monster: the Hollow is now a skeleton that moves.
