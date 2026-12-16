@@ -274,7 +274,7 @@ namespace Deepfall.Progression
 
             if (quest.rewardCopper > 0)
             {
-                rewards.Add(Deepfall.Items.Money.Format(quest.rewardCopper));
+                rewards.Add(Deepfall.Items.Money.Rich(quest.rewardCopper));
             }
 
             string message = rewards.Count > 0 ? $"{quest.title} done. {string.Join(", and ", rewards)}." : $"{quest.title} done.";

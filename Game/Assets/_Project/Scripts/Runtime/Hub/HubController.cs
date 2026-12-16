@@ -64,6 +64,7 @@ namespace Deepfall.Hub
             }
 
             string message = _save.lastRunMessage;
+            string title = _save.lastRunTitle;
             if (_save.expedition.inExpedition)
             {
                 RunLog.Append(_save, RunOutcome.Closed, null, _inventory.AtRiskValue);
@@ -71,9 +72,11 @@ namespace Deepfall.Hub
                 _save.expedition.inExpedition = false;
                 _save.deaths++;
                 message = "Your last expedition was abandoned. Everything you carried, apart from your pouch, is lost.";
+                title = "Expedition abandoned";
             }
 
             _save.lastRunMessage = null;
+            _save.lastRunTitle = null;
 
             stash.UseGrid(LoadGrid(_save.stash, stash));
 
@@ -92,7 +95,7 @@ namespace Deepfall.Hub
             if (banked > 0)
             {
                 _save.copper += banked;
-                message = (message != null ? message + " " : string.Empty) + $"You put {Money.Format(banked)} in your purse.";
+                message = (message != null ? message + " " : string.Empty) + $"You put {Money.Rich(banked)} in your purse.";
             }
 
             if (QuestRules.NeedsRefresh(_save))
@@ -100,7 +103,14 @@ namespace Deepfall.Hub
                 QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
             }
 
-            ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
+            if (title != null && message != null)
+            {
+                ShowResult(title, message);
+            }
+            else
+            {
+                ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
+            }
 
             stash.Contents.Changed += RequestSave;
             _inventory.Backpack.Changed += RequestSave;
@@ -545,7 +555,36 @@ namespace Deepfall.Hub
             _messageUntil = Time.unscaledTime + 8f;
         }
 
-        private GUIStyle _style;
+        // The corners and popups (0.6.3): the objective tracker top left, the purse and records on a plaque top right,
+        // passing messages on a plate under them, and the last run's result as a framed popup on arrival.
+        private GUIStyle _plaqueTitle;
+        private GUIStyle _plaqueLine;
+        private GUIStyle _messageStyle;
+        private float _styledFor;
+        private string _resultTitle;
+        private string _resultBody;
+        private Deepfall.Player.PlayerInputHandler _resultInput;
+
+        /// <summary>Shows the last run's result in a popup, freeing the mouse until it's dismissed.</summary>
+        public void ShowResult(string title, string body)
+        {
+            _resultTitle = title.ToUpperInvariant();
+            _resultBody = body;
+            _resultInput = Deepfall.Player.Players.Local != null ? Deepfall.Player.Players.Local.GetComponent<Deepfall.Player.PlayerInputHandler>() : null;
+            if (_resultInput != null)
+            {
+                _resultInput.MenuOpen = true;
+            }
+        }
+
+        public void CloseResult()
+        {
+            _resultTitle = null;
+            if (_resultInput != null)
+            {
+                _resultInput.MenuOpen = false;
+            }
+        }
 
         private void OnGUI()
         {
@@ -554,15 +593,57 @@ namespace Deepfall.Hub
                 return;
             }
 
-            _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 16, richText = true };
-            _style.normal.textColor = new Color(0.9f, 0.84f, 0.65f);
-            GUI.Label(new Rect(Screen.width - 520f, 10f, 510f, 90f),
-                $"Purse: {Money.Format(_save.copper)}\nExpeditions {_save.expeditions}   Escaped {_save.extractions}   Died {_save.deaths}   Deepest floor {_save.deepestFloor}\nExpeditions completed {_save.expeditionsCompleted}   Bosses defeated {_save.bossesDefeated}{(Debug.isDebugBuild ? "\n<size=12>Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics, Shift + F11 raises reputation</size>" : string.Empty)}", _style);
+            float unit = Deepfall.UI.UiTheme.Unit;
+            if (_plaqueTitle == null || !Mathf.Approximately(unit, _styledFor))
+            {
+                _styledFor = unit;
+                _plaqueTitle = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Heading, 22, Deepfall.UI.UiTheme.Gold, TextAnchor.MiddleCenter);
+                _plaqueLine = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Small, 15, Deepfall.UI.UiTheme.Grey, TextAnchor.UpperCenter);
+                _messageStyle = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Body, 19, Deepfall.UI.UiTheme.Parchment, TextAnchor.MiddleCenter);
+            }
+
+            if (Deepfall.UI.InventoryScreen.AnyOpen)
+            {
+                return;
+            }
+
+            float m = Deepfall.UI.UiTheme.SafeMargin;
+            float U(float v) => Deepfall.UI.UiTheme.U(v);
+            if (_resultTitle == null)
+            {
+                Deepfall.UI.ObjectiveTracker.Draw(new List<string> { "Choose an expedition at the gates" }, Deepfall.UI.ObjectiveTracker.QuestLines(_save, OwnedFor));
+            }
+
+            float w = U(400f);
+            var plaque = new Rect(Screen.width - m - w, m, w, U(112f));
+            Deepfall.UI.UiTheme.Plate(plaque);
+            GUI.Label(new Rect(plaque.x, plaque.y + U(8f), w, U(34f)), $"Purse  {Money.Rich(_save.copper)}", _plaqueTitle);
+            Deepfall.UI.UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + U(44f), w * 0.5f, U(6f)));
+            GUI.Label(new Rect(plaque.x + U(12f), plaque.y + U(54f), w - U(24f), U(54f)),
+                $"Expeditions {_save.expeditions}  •  Escaped {_save.extractions}  •  Died {_save.deaths}\nDeepest floor {_save.deepestFloor}  •  Completed {_save.expeditionsCompleted}  •  Bosses {_save.bossesDefeated}", _plaqueLine);
+            if (Debug.isDebugBuild)
+            {
+                GUI.Label(new Rect(plaque.x - U(120f), plaque.yMax + U(6f), w + U(120f), U(40f)),
+                    "Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics, Shift + F11 raises reputation", _plaqueLine);
+            }
+
+            if (_resultTitle != null)
+            {
+                if (Deepfall.UI.UiTheme.Modal(_resultTitle, _resultBody, "OK") || Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+                {
+                    CloseResult();
+                }
+
+                return;
+            }
 
             if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
             {
-                var messageStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter, fontSize = 20, wordWrap = true };
-                GUI.Label(new Rect(Screen.width * 0.15f, Screen.height * 0.12f, Screen.width * 0.7f, 60f), _message, messageStyle);
+                float width = Mathf.Min(Screen.width * 0.6f, _messageStyle.CalcSize(new GUIContent(_message)).x + U(60f));
+                float height = _messageStyle.CalcHeight(new GUIContent(_message), width - U(40f)) + U(22f);
+                var rect = new Rect((Screen.width - width) / 2f, Screen.height * 0.16f, width, height);
+                Deepfall.UI.UiTheme.Plate(rect);
+                Deepfall.UI.UiTheme.Shadowed(new Rect(rect.x + U(20f), rect.y, rect.width - U(40f), rect.height), _message, _messageStyle);
             }
         }
     }

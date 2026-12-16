@@ -19,16 +19,13 @@ namespace Deepfall.UI
         /// <summary>How long binding a wound from the hotbar keeps your weapon lowered.</summary>
         public const float HealTime = 0.9f;
 
-        private static readonly Color BoxColour = new Color(0.08f, 0.07f, 0.06f, 0.75f);
-        private static readonly Color EmptyColour = new Color(0.08f, 0.07f, 0.06f, 0.35f);
-        private static readonly Color EdgeColour = new Color(0.45f, 0.4f, 0.32f, 0.9f);
-        private static readonly Color ActiveColour = new Color(0.95f, 0.8f, 0.4f, 1f);
 
         private PlayerInventory _inventory;
         private PlayerCombat _combat;
         private PlayerInputHandler _input;
         private GUIStyle _key;
         private GUIStyle _count;
+        private float _styledFor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -115,17 +112,13 @@ namespace Deepfall.UI
                 return;
             }
 
-            float unit = Screen.height / 1080f;
-            if (_key == null)
+            float unit = UiTheme.Unit;
+            if (_key == null || !Mathf.Approximately(unit, _styledFor))
             {
-                _key = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, fontStyle = FontStyle.Bold };
-                _count = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold };
-                _key.normal.textColor = new Color(0.9f, 0.85f, 0.72f);
-                _count.normal.textColor = Color.white;
+                _styledFor = unit;
+                _key = UiTheme.Variant(UiTheme.Number, 15, UiTheme.Parchment, TextAnchor.UpperLeft);
+                _count = UiTheme.Variant(UiTheme.Number, 18, Color.white, TextAnchor.LowerRight);
             }
-
-            _key.fontSize = Mathf.RoundToInt(16f * unit);
-            _count.fontSize = Mathf.RoundToInt(18f * unit);
 
             Equipment equipment = _inventory.Equipment;
             ItemStack inHand = equipment.Held;
@@ -135,9 +128,9 @@ namespace Deepfall.UI
             bool hasHealing = _inventory.TryFindHealing(out GridItem healing, out _);
 
             // Weapons and healing on 1 to 3, then the throwable on G, set a little apart.
-            float size = 64f * unit, gap = 8f * unit, apart = 28f * unit;
+            float size = 74f * unit, gap = 10f * unit, apart = 30f * unit;
             float x = (Screen.width - (size * 4f + gap * 2f + apart)) / 2f;
-            float y = Screen.height - size - 22f * unit;
+            float y = Screen.height - size - UiTheme.U(30f);
 
             DrawBox(new Rect(x, y, size, size), "1", primary, primary != null && primary == inHand, 0);
             DrawBox(new Rect(x + (size + gap), y, size, size), "2", secondary, secondary != null && secondary == inHand, 0);
@@ -148,12 +141,20 @@ namespace Deepfall.UI
 
         private void DrawBox(Rect rect, string key, ItemStack stack, bool active, int count)
         {
-            float edge = active ? 3f : 1.5f;
-            GUI.color = active ? ActiveColour : EdgeColour;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            // A framed slot (0.6.3); the item in hand is edged in gold.
+            UiTheme.Slot(rect);
+            if (active)
+            {
+                float t = Mathf.Max(2f, Mathf.Round(UiTheme.U(2f)));
+                Color gold = UiTheme.Gold;
+                UiTheme.Fill(new Rect(rect.x, rect.y, rect.width, t), gold);
+                UiTheme.Fill(new Rect(rect.x, rect.yMax - t, rect.width, t), gold);
+                UiTheme.Fill(new Rect(rect.x, rect.y, t, rect.height), gold);
+                UiTheme.Fill(new Rect(rect.xMax - t, rect.y, t, rect.height), gold);
+            }
+
+            float edge = UiTheme.U(4f);
             Rect inner = new Rect(rect.x + edge, rect.y + edge, rect.width - edge * 2f, rect.height - edge * 2f);
-            GUI.color = stack != null ? BoxColour : EmptyColour;
-            GUI.DrawTexture(inner, Texture2D.whiteTexture);
 
             if (stack != null)
             {

@@ -1,4 +1,5 @@
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -59,15 +60,15 @@ namespace Deepfall.Net
                 return;
             }
 
-            _style ??= new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            const float width = 320f;
+            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(18, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
+            float width = UiTheme.U(320f);
             float x = (Screen.width - width) / 2f;
             float y = Screen.height * 0.62f;
-            GUI.Label(new Rect(x, y - 28f, width, 26f), $"Helping {_target.PlayerName} up: stay close", _style);
+            GUI.Label(new Rect(x, y - UiTheme.U(28f), width, UiTheme.U(26f)), $"Helping {_target.PlayerName} up: stay close", _style);
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(x, y, width, 14f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x, y, width, UiTheme.U(14f)), Texture2D.whiteTexture);
             GUI.color = new Color(0.5f, 0.85f, 0.5f);
-            GUI.DrawTexture(new Rect(x + 2f, y + 2f, (width - 4f) * Mathf.Clamp01(_progress / ReviveTime), 10f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x + UiTheme.U(2f), y + UiTheme.U(2f), (width - UiTheme.U(4f)) * Mathf.Clamp01(_progress / ReviveTime), UiTheme.U(10f)), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
     }

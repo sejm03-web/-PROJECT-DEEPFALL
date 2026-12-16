@@ -174,8 +174,8 @@ namespace Deepfall.Tests
 
             Assert.That(lines["Bosses beaten"], Is.EqualTo("2"));
             Assert.That(lines["Enemies slain"], Is.EqualTo("40"));
-            Assert.That(lines["Coin brought home"], Is.EqualTo(Money.Format(1234)));
-            Assert.That(lines["Loot value brought home"], Is.EqualTo(Money.Format(5000)));
+            Assert.That(lines["Coin brought home"], Is.EqualTo(Money.Rich(1234)));
+            Assert.That(lines["Loot value brought home"], Is.EqualTo(Money.Rich(5000)));
             Assert.That(lines["Time below"], Is.EqualTo("1h 02m"));
         }
 

@@ -112,6 +112,8 @@ namespace Deepfall.Persistence
 
         /// <summary>Shown once in the hub, then cleared.</summary>
         public string lastRunMessage;
+        /// <summary>The last run's popup title in the hub, such as "You've escaped" (0.6.3).</summary>
+        public string lastRunTitle;
 
         public int expeditions;
         public int extractions;

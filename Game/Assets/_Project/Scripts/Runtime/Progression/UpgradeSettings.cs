@@ -76,7 +76,7 @@ namespace Deepfall.Progression
             (int copper, int needed) = NextCost(settings, ranks, track);
             if (purse < copper)
             {
-                return $"Needs {Money.Format(copper)}";
+                return $"Needs {Money.Rich(copper)}";
             }
 
             return relics < needed ? $"Needs {needed} Ancient Relic{(needed == 1 ? string.Empty : "s")}" : null;

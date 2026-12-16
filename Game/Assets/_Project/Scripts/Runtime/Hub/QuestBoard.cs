@@ -5,6 +5,7 @@ using Deepfall.Items;
 using Deepfall.Persistence;
 using Deepfall.Player;
 using Deepfall.Progression;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,6 +27,7 @@ namespace Deepfall.Hub
         private int _openedFrame;
         private Vector2 _scroll;
         private GUIStyle _title;
+        private float _styledFor;
         private GUIStyle _text;
         private GUIStyle _button;
 
@@ -82,20 +84,21 @@ namespace Deepfall.Hub
                 return;
             }
 
-            if (_title == null)
+            if (_title == null || UiTheme.Rescaled(ref _styledFor))
             {
-                _title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true, wordWrap = true };
-                _button = new GUIStyle(GUI.skin.button) { fontSize = 16, wordWrap = true };
+                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(16 + 2, UiTheme.Unit), richText = true, wordWrap = true };
+                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(16 + 1, UiTheme.Unit), wordWrap = true };
             }
 
             GUI.color = new Color(0f, 0f, 0f, 0.78f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float width = 980f;
-            GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Screen.height * 0.06f, width, Screen.height * 0.9f));
-            GUILayout.Label("QUEST BOARD", _title, GUILayout.Height(46f));
+            float width = UiTheme.U(980f);
+            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.06f, width, Screen.height * 0.9f));
+            GUILayout.Label("QUEST BOARD", _title, GUILayout.Height(UiTheme.U(46f)));
+            UiTheme.LayoutDivider();
 
             GUILayout.BeginHorizontal();
             for (int i = 0; i < ReputationRules.TraderCount; i++)
@@ -110,8 +113,8 @@ namespace Deepfall.Hub
             }
 
             GUILayout.EndHorizontal();
-            GUILayout.Label($"<color=#a89f8c>Take on up to {QuestRules.MaxAccepted} at once. New requests are posted after each expedition. Purse: {Money.Format(hub.Purse)}.</color>", _text);
-            GUILayout.Space(8f);
+            GUILayout.Label($"<color=#a89f8c>Take on up to {QuestRules.MaxAccepted} at once. New requests are posted after each expedition. Purse: {Money.Rich(hub.Purse)}.</color>", _text);
+            GUILayout.Space(UiTheme.U(8f));
 
             _scroll = GUILayout.BeginScrollView(_scroll);
             SavedQuest[] accepted = QuestRules.Accepted(hub.Data).ToArray();
@@ -128,7 +131,7 @@ namespace Deepfall.Hub
                 DrawQuest(quest, QuestRules.ProgressText(quest, owned), ready ? "Hand in" : null, () => hub.TryHandIn(quest), "Give up", () => hub.AbandonQuest(quest));
             }
 
-            GUILayout.Space(10f);
+            GUILayout.Space(UiTheme.U(10f));
             GUILayout.Label("<b>Requests</b>", _text);
             SavedQuest[] offers = QuestRules.Offers(hub.Data).ToArray();
             if (offers.Length == 0)
@@ -144,8 +147,8 @@ namespace Deepfall.Hub
 
             GUILayout.EndScrollView();
 
-            GUILayout.Space(6f);
-            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(40f)))
+            GUILayout.Space(UiTheme.U(6f));
+            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(40f))))
             {
                 Close();
             }
@@ -155,24 +158,24 @@ namespace Deepfall.Hub
 
         private void DrawQuest(SavedQuest quest, string progress, string action, System.Action onAction, string second, System.Action onSecond, string blocker = null)
         {
-            GUILayout.BeginHorizontal(GUI.skin.box);
+            GUILayout.BeginHorizontal(UiTheme.Box);
             GUILayout.BeginVertical();
-            string reward = quest.rewardCopper > 0 ? $"{Money.Format(quest.rewardCopper)} and " : string.Empty;
+            string reward = quest.rewardCopper > 0 ? $"{Money.Rich(quest.rewardCopper)} and " : string.Empty;
             GUILayout.Label($"<b>{quest.title}</b>   <color=#a89f8c>for the {ReputationRules.Name((Trader)quest.trader)}</color>", _text);
             GUILayout.Label(quest.description, _text);
             GUILayout.Label($"<color=#f0d890>Reward: {reward}{quest.rewardReputation} reputation</color>{(progress != null ? $"     {progress}" : string.Empty)}", _text);
             GUILayout.EndVertical();
 
-            GUILayout.BeginVertical(GUILayout.Width(200f));
+            GUILayout.BeginVertical(GUILayout.Width(UiTheme.U(200f)));
             GUI.enabled = action != null;
-            if (GUILayout.Button(action ?? blocker ?? "In progress", _button, GUILayout.Height(40f)))
+            if (GUILayout.Button(action ?? blocker ?? "In progress", _button, GUILayout.Height(UiTheme.U(40f))))
             {
                 GameAudio.Play2D(Sound.UiClick, 0.6f);
                 onAction?.Invoke();
             }
 
             GUI.enabled = true;
-            if (second != null && GUILayout.Button(second, _button, GUILayout.Height(28f)))
+            if (second != null && GUILayout.Button(second, _button, GUILayout.Height(UiTheme.U(28f))))
             {
                 GameAudio.Play2D(Sound.UiClick, 0.6f);
                 onSecond?.Invoke();
@@ -180,7 +183,7 @@ namespace Deepfall.Hub
 
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            GUILayout.Space(4f);
+            GUILayout.Space(UiTheme.U(4f));
         }
     }
 }

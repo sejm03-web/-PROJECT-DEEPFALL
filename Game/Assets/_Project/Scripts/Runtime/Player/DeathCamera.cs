@@ -1,5 +1,6 @@
 using Deepfall.Core;
 using Deepfall.Enemies;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Player
@@ -92,7 +93,7 @@ namespace Deepfall.Player
             }
 
             float scale = Screen.height / 1080f;
-            _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            _style ??= new GUIStyle(UiTheme.Title) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             _style.fontSize = Mathf.RoundToInt(34f * scale);
             float alpha = Mathf.Clamp01((_age - 0.6f) * 2f);
             var rect = new Rect(0f, Screen.height * 0.62f, Screen.width, 60f * scale);

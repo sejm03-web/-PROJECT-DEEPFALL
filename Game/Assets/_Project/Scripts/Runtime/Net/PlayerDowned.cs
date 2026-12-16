@@ -2,6 +2,7 @@ using Deepfall.Audio;
 using Deepfall.Core;
 using Deepfall.Items;
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -226,18 +227,18 @@ namespace Deepfall.Net
                 return;
             }
 
-            _big ??= new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _small ??= new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+            _big ??= new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(34, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _small ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(20, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
 
             GUI.color = new Color(0.4f, 0f, 0f, 0.35f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 0.35f, 0.3f);
             float y = Screen.height * 0.38f;
-            GUI.Label(new Rect(0f, y, Screen.width, 50f), "YOU ARE DOWN", _big);
+            GUI.Label(new Rect(0f, y, Screen.width, UiTheme.U(50f)), "YOU ARE DOWN", _big);
             GUI.color = Color.white;
             string help = FriendStanding() ? "A friend can help you up: they need to stay beside you." : "Nobody is left standing.";
-            GUI.Label(new Rect(0f, y + 50f, Screen.width, 30f), help, _small);
-            GUI.Label(new Rect(0f, y + 80f, Screen.width, 30f), $"Bleeding out in {Mathf.CeilToInt(Mathf.Max(0f, _left))}s", _small);
+            GUI.Label(new Rect(0f, y + UiTheme.U(50f), Screen.width, UiTheme.U(30f)), help, _small);
+            GUI.Label(new Rect(0f, y + UiTheme.U(80f), Screen.width, UiTheme.U(30f)), $"Bleeding out in {Mathf.CeilToInt(Mathf.Max(0f, _left))}s", _small);
         }
     }
 }

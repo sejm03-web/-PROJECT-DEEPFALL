@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -117,7 +118,7 @@ namespace Deepfall.Net
                 return;
             }
 
-            _style ??= new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(20, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
             string top = _watching != null
                 ? $"Watching {_watching.PlayerName}{(_watching.IsDowned ? " (down)" : string.Empty)}"
                 : "Nobody is left standing.";
@@ -125,10 +126,10 @@ namespace Deepfall.Net
                 ? "Click: next player    Enter: go home (ends the run for everyone)"
                 : "Click: next player    Enter: go home";
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(new Rect(0f, Screen.height - 92f, Screen.width, 76f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0f, Screen.height - UiTheme.U(92f), Screen.width, UiTheme.U(76f)), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(0f, Screen.height - 88f, Screen.width, 32f), top, _style);
-            GUI.Label(new Rect(0f, Screen.height - 56f, Screen.width, 32f), keys, _style);
+            GUI.Label(new Rect(0f, Screen.height - UiTheme.U(88f), Screen.width, UiTheme.U(32f)), top, _style);
+            GUI.Label(new Rect(0f, Screen.height - UiTheme.U(56f), Screen.width, UiTheme.U(32f)), keys, _style);
         }
     }
 }

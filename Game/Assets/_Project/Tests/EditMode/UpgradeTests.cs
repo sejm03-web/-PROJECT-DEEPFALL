@@ -58,7 +58,7 @@ namespace Deepfall.Tests
             int[] ranks = new int[UpgradeSettings.TrackCount];
             int gold = Money.CopperPerGold;
 
-            Assert.That(UpgradeRules.Blocker(_settings, ranks, UpgradeTrack.Vitality, gold - 1, 5), Does.StartWith("Needs 1g"));
+            Assert.That(UpgradeRules.Blocker(_settings, ranks, UpgradeTrack.Vitality, gold - 1, 5), Does.StartWith("Needs " + Deepfall.Items.Money.Rich(10000)));
             Assert.That(UpgradeRules.Blocker(_settings, ranks, UpgradeTrack.Vitality, gold, 0), Does.Contain("Relic"));
             Assert.That(UpgradeRules.Blocker(_settings, ranks, UpgradeTrack.Vitality, gold, 1), Is.Null);
 

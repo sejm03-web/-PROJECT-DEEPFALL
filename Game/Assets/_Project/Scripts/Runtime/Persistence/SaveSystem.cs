@@ -50,6 +50,11 @@ namespace Deepfall.Persistence
                     {
                         return "deepfall_save_testjoin.json";
                     }
+
+                    if (arg == "-deepfallUiShots")
+                    {
+                        return "deepfall_save_uishots.json";
+                    }
                 }
             }
 

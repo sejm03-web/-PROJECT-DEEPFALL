@@ -69,22 +69,22 @@ namespace Deepfall.UI
 
         private void OnGUI()
         {
-            if (_runner == null || Deepfall.Core.GameClock.IsPaused)
+            if (_runner == null || Deepfall.Core.GameClock.IsPaused || InventoryScreen.AnyOpen)
             {
                 return;
             }
 
-            float scale = Screen.height / 1080f;
-            _total ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontStyle = FontStyle.Bold };
-            _award ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight };
-            _total.fontSize = Mathf.RoundToInt(26f * scale * (1f + 0.25f * (1f - _pulse)));
-            _award.fontSize = Mathf.RoundToInt(19f * scale);
+            float scale = UiTheme.Unit;
+            _total ??= new GUIStyle(UiTheme.Heading) { alignment = TextAnchor.UpperRight, wordWrap = false };
+            _award ??= new GUIStyle(UiTheme.Body) { alignment = TextAnchor.UpperRight, wordWrap = false };
+            _total.fontSize = Mathf.RoundToInt(24f * scale * (1f + 0.25f * (1f - _pulse)));
+            _award.fontSize = Mathf.RoundToInt(18f * scale);
 
-            // Well below the top edge, clear of a webcam sitting on the monitor.
-            float right = Screen.width - 40f * scale;
-            float y = 120f * scale;
-            Shadowed(new Rect(right - 400f * scale, y, 400f * scale, 40f * scale), $"Score {_runner.Score}", _total, new Color(1f, 0.86f, 0.45f));
-            y += 38f * scale;
+            // Under the depth plaque in the top-right corner, inside the safe margin (0.6.3).
+            float right = Screen.width - UiTheme.SafeMargin - 6f * scale;
+            float y = UiTheme.SafeMargin + 96f * scale;
+            Shadowed(new Rect(right - 400f * scale, y, 400f * scale, 40f * scale), $"Score {_runner.Score}", _total, UiTheme.Gold);
+            y += 36f * scale;
             foreach (Popup popup in _popups)
             {
                 float alpha = 1f - popup.Age / PopupTime;

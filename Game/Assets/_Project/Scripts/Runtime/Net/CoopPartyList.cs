@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -36,8 +37,8 @@ namespace Deepfall.Net
                 return;
             }
 
-            _name ??= new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
-            _status ??= new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleRight };
+            _name ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(15, UiTheme.Unit), fontStyle = FontStyle.Bold };
+            _status ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(13, UiTheme.Unit), alignment = TextAnchor.MiddleRight };
 
             _rows.Clear();
             foreach (CoopAvatar avatar in CoopAvatar.All)
@@ -49,36 +50,36 @@ namespace Deepfall.Net
             }
 
             _rows.Sort((a, b) => a.OwnerClientId.CompareTo(b.OwnerClientId));
-            float x = 14f;
+            float x = UiTheme.SafeMargin;
             float y = Screen.height * 0.3f;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(x - 6f, y - 6f, Width + 12f, _rows.Count * RowHeight + 8f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - UiTheme.U(6f), y - UiTheme.U(6f), UiTheme.U(Width) + UiTheme.U(12f), _rows.Count * UiTheme.U(RowHeight) + UiTheme.U(8f)), Texture2D.whiteTexture);
             foreach (CoopAvatar avatar in _rows)
             {
                 Color colour = CoopAvatar.ColourFor(avatar.OwnerClientId);
                 GUI.color = colour;
-                GUI.DrawTexture(new Rect(x, y + 3f, 6f, RowHeight - 10f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(x, y + UiTheme.U(3f), UiTheme.U(6f), UiTheme.U(RowHeight) - UiTheme.U(10f)), Texture2D.whiteTexture);
                 GUI.color = Color.Lerp(colour, Color.white, 0.6f);
                 string name = string.IsNullOrEmpty(avatar.PlayerName) ? "Player" : avatar.PlayerName;
-                GUI.Label(new Rect(x + 12f, y, Width - 12f, 20f), avatar.IsOwner ? $"{name} (you)" : name, _name);
+                GUI.Label(new Rect(x + UiTheme.U(12f), y, UiTheme.U(Width) - UiTheme.U(12f), UiTheme.U(20f)), avatar.IsOwner ? $"{name} (you)" : name, _name);
 
                 bool here = avatar.IsOwner || avatar.IsHere;
                 string status = StatusOf(here, avatar.Place, avatar.State);
                 if (status != null)
                 {
                     GUI.color = avatar.State == CoopAvatar.StateDown && here ? new Color(1f, 0.45f, 0.35f) : new Color(0.8f, 0.8f, 0.8f);
-                    GUI.Label(new Rect(x + 12f, y, Width - 12f, 20f), status, _status);
+                    GUI.Label(new Rect(x + UiTheme.U(12f), y, UiTheme.U(Width) - UiTheme.U(12f), UiTheme.U(20f)), status, _status);
                 }
                 else
                 {
                     float share = avatar.HealthShare;
                     GUI.color = new Color(0f, 0f, 0f, 0.6f);
-                    GUI.DrawTexture(new Rect(x + 12f, y + 21f, Width - 12f, 6f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(x + UiTheme.U(12f), y + UiTheme.U(21f), UiTheme.U(Width) - UiTheme.U(12f), UiTheme.U(6f)), Texture2D.whiteTexture);
                     GUI.color = Color.Lerp(new Color(0.75f, 0.15f, 0.12f), new Color(0.35f, 0.75f, 0.3f), share);
-                    GUI.DrawTexture(new Rect(x + 12f, y + 21f, (Width - 12f) * share, 6f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(x + UiTheme.U(12f), y + UiTheme.U(21f), (UiTheme.U(Width) - UiTheme.U(12f)) * share, UiTheme.U(6f)), Texture2D.whiteTexture);
                 }
 
-                y += RowHeight;
+                y += UiTheme.U(RowHeight);
             }
 
             GUI.color = Color.white;

@@ -9,6 +9,7 @@ using Deepfall.Items;
 using Deepfall.Persistence;
 using Deepfall.Player;
 using Unity.AI.Navigation;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -710,30 +711,77 @@ namespace Deepfall.Dungeon
             }
         }
 
-        // Prototype overlay: which dungeon this is, and the testing keys.
-        private GUIStyle _style;
+        // The corners (0.6.3): the objective tracker top left, the depth plaque top right (the score sits under it),
+        // and the extraction countdown and notices on plates in the middle. The testing keys show in development builds.
+        private GUIStyle _plaqueTitle;
+        private GUIStyle _plaqueLine;
+        private GUIStyle _centre;
+        private float _styledFor;
+
+        /// <summary>How many of a quest's items the player carries (for the tracker; the hub also counts the stash).</summary>
+        private int QuestOwned(SavedQuest quest)
+        {
+            ItemDefinition item = catalogue != null ? catalogue.Find(quest.target) : null;
+            return item != null && _inventory != null ? _inventory.CountCarried(item) : 0;
+        }
 
         private void OnGUI()
         {
-            _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontSize = 14 };
-            _style.normal.textColor = new Color(0.85f, 0.82f, 0.75f);
-            var area = new Rect(Screen.width - 420f, 10f, 410f, 100f);
-            string rise = _clock == null || _clock.AtMaximum ? "maximum" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
-            string testing = Debug.isDebugBuild ? $"   Seed {Seed}   {_faction}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend\nShift + F5 boss floor   Shift + F6 next faction" : string.Empty;
-            GUI.Label(area, $"{Descent.FloorLabel(_floor, _maxFloors)}   Danger {dangerLevel} ({rise}){testing}", _style);
+            if (Deepfall.Core.GameClock.IsPaused)
+            {
+                return;
+            }
+
+            float unit = UiTheme.Unit;
+            if (_plaqueTitle == null || !Mathf.Approximately(unit, _styledFor))
+            {
+                _styledFor = unit;
+                _plaqueTitle = UiTheme.Variant(UiTheme.Heading, 23, UiTheme.Parchment, TextAnchor.MiddleCenter);
+                _plaqueLine = UiTheme.Variant(UiTheme.Small, 16, UiTheme.Grey, TextAnchor.MiddleCenter);
+                _centre = UiTheme.Variant(UiTheme.Heading, 24, UiTheme.Parchment, TextAnchor.MiddleCenter);
+            }
+
+            float m = UiTheme.SafeMargin;
+            bool atMax = _clock == null || _clock.AtMaximum;
+            if (!InventoryScreen.AnyOpen)
+            {
+                List<string> quests = ObjectiveTracker.QuestLines(_save, QuestOwned);
+                float trackerBottom = ObjectiveTracker.Draw(
+                    ObjectiveTracker.DungeonGoals(IsExtracting, IsExtracting ? _extraction.Remaining : 0f, BossAlive, IsBossFloor, HasStairs, atMax), quests);
+
+                float w = UiTheme.U(300f);
+                var plaque = new Rect(Screen.width - m - w, m, w, UiTheme.U(84f));
+                UiTheme.Plate(plaque);
+                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(8f), w, UiTheme.U(34f)), Descent.FloorLabel(_floor, _maxFloors), _plaqueTitle);
+                UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + UiTheme.U(44f), w * 0.5f, UiTheme.U(6f)));
+                string rise = atMax ? "at its height" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
+                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(52f), w, UiTheme.U(24f)), $"Danger {dangerLevel}  •  {rise}", _plaqueLine);
+
+                if (Debug.isDebugBuild)
+                {
+                    GUI.Label(new Rect(m, trackerBottom + UiTheme.U(8f), UiTheme.U(560f), UiTheme.U(70f)),
+                        $"Seed {Seed}   {_faction}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend\nShift + F5 boss floor   Shift + F6 next faction", UiTheme.Small);
+                }
+            }
 
             if (IsExtracting)
             {
-                var extractStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter, fontSize = 26 };
-                extractStyle.normal.textColor = new Color(0.55f, 1f, 0.6f);
-                GUI.Label(new Rect(0f, Screen.height * 0.36f, Screen.width, 40f), $"Extracting... {_extraction.Remaining:0.0}", extractStyle);
+                CentrePlate(Screen.height * 0.34f, $"Extracting...  {_extraction.Remaining:0.0}", new Color(0.62f, 0.92f, 0.66f));
             }
 
             if (!string.IsNullOrEmpty(_notice) && Time.time < _noticeTime)
             {
-                var noticeStyle = new GUIStyle(_style) { alignment = TextAnchor.MiddleCenter, fontSize = 18 };
-                GUI.Label(new Rect(0f, Screen.height * 0.3f, Screen.width, 40f), _notice, noticeStyle);
+                CentrePlate(Screen.height * 0.27f, _notice, UiTheme.Parchment);
             }
+        }
+
+        private void CentrePlate(float y, string text, Color colour)
+        {
+            _centre.normal.textColor = colour;
+            float width = Mathf.Min(Screen.width - UiTheme.SafeMargin * 2f, _centre.CalcSize(new GUIContent(text)).x + UiTheme.U(60f));
+            var rect = new Rect((Screen.width - width) / 2f, y, width, UiTheme.U(50f));
+            UiTheme.Plate(rect);
+            UiTheme.Shadowed(rect, text, _centre);
         }
     }
 }

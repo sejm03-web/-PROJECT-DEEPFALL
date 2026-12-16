@@ -25,7 +25,7 @@ namespace Deepfall.UI
             }
 
             float protection = inventory.Equipment.TotalProtection;
-            _valueText.text = $"At risk if you die: {Money.Format(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
+            _valueText.text = $"At risk if you die: {Money.Rich(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
             if (_action != null)
             {
                 _actionLabel.text = _action.ActionLabel;
@@ -40,7 +40,7 @@ namespace Deepfall.UI
             {
                 _ghost.SetAsLastSibling();
                 _ghostLabel.text = Label(_drag.Stack);
-                _tooltip.text = string.Empty;
+                _tooltip.Hide();
             }
         }
 
@@ -79,6 +79,12 @@ namespace Deepfall.UI
 
         private void UpdateTooltip(Vector2 pointer)
         {
+            if (_previewTooltip)
+            {
+                _tooltip.KeepOnTop();
+                return;
+            }
+
             ItemStack stack = null;
             bool ware = false;
             foreach (GridView view in GridViews())
@@ -98,86 +104,18 @@ namespace Deepfall.UI
                 }
             }
 
-            _tooltip.text = stack != null ? Describe(stack) + Trade(stack, ware) : string.Empty;
-        }
-
-        private static string EffectText(AccessoryEffect effect)
-        {
-            switch (effect)
+            if (stack == null || _drag != null)
             {
-                case AccessoryEffect.BleedResistance: return "Halves your chance of starting to bleed.";
-                case AccessoryEffect.FasterReload: return "Firearms reload 10% faster.";
-                case AccessoryEffect.BeastWary: return "Beasts take longer to notice you.";
-                case AccessoryEffect.QuietPassing: return "Dormant enemies don't wake while you creep past crouched.";
-                case AccessoryEffect.Handbell: return "Once per floor, a perfect block tolls the bell and staggers enemies around you.";
-                case AccessoryEffect.Prospector: return "Chests and crates you open hold an extra roll of loot.";
-                case AccessoryEffect.BleedImmunity: return "You can't start bleeding.";
-                default: return string.Empty;
-            }
-        }
-
-        private static string Describe(ItemStack stack)
-        {
-            ItemDefinition d = stack.Definition;
-            var text = new StringBuilder();
-            string rarity = ColorUtility.ToHtmlStringRGB(Rarity.Colour(d.rarity));
-            string kind = d.isCoin ? "Coin" : $"{Rarity.Name(d.rarity)} {Kind(d).ToLowerInvariant()}";
-            text.Append($"<b><color=#{rarity}>{stack}</color></b>    <color=#a89f8c>{kind} · {d.width}×{d.height} · worth {Money.Format(d.value)} each</color>\n");
-            if (d.weapon != null && d.weapon.isFirearm)
-            {
-                text.Append($"Shot {d.weapon.firearm.damage:0} damage, less beyond {d.weapon.firearm.falloffStart:0} m.  ");
-            }
-            else if (d.weapon != null)
-            {
-                text.Append($"Light {d.weapon.light.damage:0} · Heavy {d.weapon.heavy.damage:0} damage.  ");
+                _tooltip.Hide();
+                return;
             }
 
-            if (d.weapon != null && !string.IsNullOrEmpty(d.weapon.traitDescription))
-            {
-                text.Append($"<color=#d8c47a>{d.weapon.traitDescription}</color>  ");
-            }
-
-            if (d.HasCondition)
-            {
-                string reinforced = GearRules.ReinforcementName(d, stack.Reinforced);
-                string condition = stack.Broken ? "<color=#e06050>Broken</color>" : $"Condition {Mathf.RoundToInt(stack.Condition * 100f)}%";
-                text.Append(reinforced != null ? $"{condition}, {reinforced}.  " : $"{condition}.  ");
-            }
-
-            if (d.armourWeight == ArmourWeight.Medium || d.armourWeight == ArmourWeight.Heavy)
-            {
-                text.Append($"{d.armourWeight} armour: slows you and your stamina recovery.  ");
-            }
-
-            if (d.effect != AccessoryEffect.None)
-            {
-                text.Append($"<color=#d8c47a>{EffectText(d.effect)}</color>  ");
-            }
-
-            if (d.protection > 0f)
-            {
-                text.Append($"Absorbs {Mathf.RoundToInt(d.protection * 100f)}% of attack damage.  ");
-            }
-
-            if (d.healAmount > 0f)
-            {
-                text.Append($"Restores {d.healAmount:0} health and stops bleeding.  ");
-            }
-            else if (d.repairKit != RepairKit.None)
-            {
-                text.Append(FieldRepair.Describe(d.repairKit, d.repairAmount) + "  ");
-            }
-            else if (d.stopsBleeding)
-            {
-                text.Append("Right-click to bind a bleeding wound (heals nothing). The workbench turns cloth into bandages.  ");
-            }
-
-            if (!string.IsNullOrEmpty(d.description))
-            {
-                text.Append($"<i>{d.description}</i>");
-            }
-
-            return text.ToString();
+            _tooltip.Show(stack, IconFor(stack.Definition), Trade(stack, ware));
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer, null, out Vector2 local);
+            float scale = Mathf.Max(0.01f, _root.localScale.x);
+            Vector2 visibleHalf = ((RectTransform)_root.parent).rect.size * 0.5f / scale;
+            _tooltip.MoveTo(local, visibleHalf);
+            _tooltip.KeepOnTop();
         }
 
         /// <summary>Price line when the merchant is open: what a ware costs, or what yours sells for.</summary>
@@ -191,32 +129,19 @@ namespace Deepfall.UI
             ItemDefinition d = stack.Definition;
             if (ware && _merchant.IsBuyback(stack))
             {
-                return $"\n<color=#f0d890>You sold this. Buy one back for {Money.Format(_merchant.PriceOf(stack))}, what you were paid, until you next set out. Right-click to buy.</color>";
+                return $"You sold this. Buy one back for {Money.Rich(_merchant.PriceOf(stack))}, what you were paid, until you next set out. Right-click to buy.";
             }
 
             if (ware)
             {
                 string stock = _merchant.IsUnlimited(d) ? "never runs out" : $"{stack.Count} in stock";
-                return $"\n<color=#f0d890>Buy one for {Money.Format(_merchant.BuyPrice(d))} ({stock}). Right-click to buy.</color>";
+                return $"Buy one for {Money.Rich(_merchant.BuyPrice(d))} ({stock}). Right-click to buy.";
             }
 
             int each = _merchant.SellPrice(d);
             return each > 0
-                ? $"\n<color=#f0d890>Sells for {Money.Format(each * stack.Count)}. Drop it on the counter or right-click to sell.</color>"
-                : "\n<color=#a89f8c>The merchant won't buy this.</color>";
-        }
-
-        /// <summary>What an item is called in its details: accessories (charms, rings, pouches) by their slot, the rest by category.</summary>
-        private static string Kind(ItemDefinition d) => d.equipSlot == EquipSlot.Accessory ? "Accessory" : Category(d.category);
-
-        private static string Category(ItemCategory category)
-        {
-            switch (category)
-            {
-                case ItemCategory.CraftingMaterial: return "Crafting material";
-                case ItemCategory.QuestItem: return "Quest item";
-                default: return category.ToString();
-            }
+                ? $"Sells for {Money.Rich(each * stack.Count)}. Drop it on the counter or right-click to sell."
+                : "The merchant won't buy this.";
         }
 
         private static string Label(ItemStack stack) => stack.Count > 1 ? $"{stack.Definition.displayName}\n<b>x{stack.Count}</b>" : stack.Definition.displayName;

@@ -236,6 +236,7 @@ namespace Deepfall.Dungeon
             _save.expedition.inExpedition = false;
             NoteTimeBelow();
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
+            _save.lastRunTitle = "Home safe";
             _save.lastRunMessage = message;
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.

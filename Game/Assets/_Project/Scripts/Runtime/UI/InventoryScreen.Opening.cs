@@ -17,6 +17,7 @@ namespace Deepfall.UI
         public void Open()
         {
             IsOpen = true;
+            AnyOpen = true;
             _openedFrame = Time.frameCount;
             _root.gameObject.SetActive(true);
             input.MenuOpen = true;
@@ -26,8 +27,38 @@ namespace Deepfall.UI
             Refresh();
         }
 
+        /// <summary>Testing (-deepfallUiShots): shows the tooltip of the first equipped or carried item beside it.</summary>
+        public bool PreviewTooltip()
+        {
+            _previewTooltip = true;
+            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
+            {
+                ItemStack stack = inventory.Equipment.Get(pair.Key);
+                if (stack != null)
+                {
+                    _tooltip.Show(stack, IconFor(stack.Definition), null);
+                    Vector2 corner = pair.Value.Panel.anchoredPosition + new Vector2(SlotSize, -SlotSize * 0.5f);
+                    float scale = Mathf.Max(0.01f, _root.localScale.x);
+                    _tooltip.MoveTo(corner, ((RectTransform)_root.parent).rect.size * 0.5f / scale);
+                    return true;
+                }
+            }
+
+            foreach (GridItem item in inventory.Backpack.Items)
+            {
+                _tooltip.Show(item.Stack, IconFor(item.Stack.Definition), null);
+                _tooltip.MoveTo(new Vector2(-240f + (item.X + item.Width) * Cell, PanelTop - item.Y * Cell),
+                    ((RectTransform)_root.parent).rect.size * 0.5f / Mathf.Max(0.01f, _root.localScale.x));
+                return true;
+            }
+
+            return false;
+        }
+
         public void Close()
         {
+            _previewTooltip = false;
+            AnyOpen = false;
             CancelDrag();
             IsOpen = false;
             _root.gameObject.SetActive(false);

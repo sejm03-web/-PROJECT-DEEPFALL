@@ -63,7 +63,7 @@ namespace Deepfall.UI
         private IMerchant _merchant;
         private Text _containerTitle;
         private Text _valueText;
-        private Text _tooltip;
+        private TooltipView _tooltip;
         private Text _pouchTitle;
         private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
         private Text _hint;
@@ -76,6 +76,12 @@ namespace Deepfall.UI
         private int _openedFrame = -1;
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>True while the player's inventory screen is open (the corner plaques stand aside for it).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static bool AnyOpen;
+
+        private bool _previewTooltip;
 
         private void Awake()
         {

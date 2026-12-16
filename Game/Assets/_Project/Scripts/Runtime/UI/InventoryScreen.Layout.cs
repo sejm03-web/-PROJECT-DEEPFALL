@@ -16,6 +16,7 @@ namespace Deepfall.UI
 
         private void BuildLayout()
         {
+            font = UiTheme.Font;
             _root = NewRect("Inventory", transform);
             Stretch(_root);
             _root.SetAsLastSibling();
@@ -35,12 +36,14 @@ namespace Deepfall.UI
             _containerTitle = Title(_root, string.Empty, new Vector2(500f, 280f));
 
             _actionButton = NewRect("ActionButton", _root);
-            _actionButton.gameObject.AddComponent<Image>().color = new Color(0.25f, 0.2f, 0.12f, 0.95f);
+            Image actionFrame = _actionButton.gameObject.AddComponent<Image>();
+            actionFrame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Button);
+            actionFrame.type = Image.Type.Sliced;
             _actionLabel = MakeText(_actionButton, "Label", 22, TextAnchor.MiddleCenter);
             Stretch(_actionLabel.rectTransform);
             _actionButton.gameObject.SetActive(false);
 
-            Title(_root, "Equipment", new Vector2(-560f, 280f));
+            Title(_root, "Equipment", new Vector2(-420f, 280f));
             for (int i = 0; i < Equipment.Slots.Length; i++)
             {
                 EquipSlot slot = Equipment.Slots[i];
@@ -51,12 +54,9 @@ namespace Deepfall.UI
             _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
             Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
 
-            _tooltip = MakeText(_root, "Tooltip", 20, TextAnchor.UpperCenter);
-            Place(_tooltip.rectTransform, new Vector2(0f, 425f), new Vector2(1300f, 90f));
-
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             _hint = hint;
-            hint.color = new Color(0.7f, 0.66f, 0.58f);
+            hint.color = UiTheme.Grey;
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
             Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
@@ -73,6 +73,7 @@ namespace Deepfall.UI
             _ghostIcon.raycastTarget = false;
             _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.UpperLeft);
             Stretch(_ghostLabel.rectTransform, 4f);
+            _tooltip = new TooltipView(_root);
             _ghost.gameObject.SetActive(false);
             LayoutPlayerGrids();
         }
@@ -131,7 +132,7 @@ namespace Deepfall.UI
                 Include(slot.Panel, 50f);
             }
 
-            const float top = 170f;    // item details, kept well clear of the screen's top edge (webcams sit there)
+            const float top = 60f;     // kept clear of the screen's top edge (webcams sit there)
             const float bottom = 70f;  // hints
             const float side = 30f;
             float halfWidth = screen.width * 0.5f;
@@ -144,14 +145,15 @@ namespace Deepfall.UI
             scale = Mathf.Max(1f, scale);
 
             _root.localScale = new Vector3(scale, scale, 1f);
-            // The details and hints stay at the screen's edges.
-            Place(_tooltip.rectTransform, new Vector2(0f, (halfHeight - 115f) / scale), new Vector2(1300f, 90f));
+            // The hints stay at the screen's bottom edge.
             Place(_hint.rectTransform, new Vector2(0f, -(halfHeight - 32f) / scale), new Vector2(1300f, 50f));
         }
 
         private Text Title(RectTransform parent, string text, Vector2 position)
         {
             Text title = MakeText(parent, "Title", 24, TextAnchor.LowerLeft);
+            title.font = UiTheme.TitleFont;
+            title.color = UiTheme.Gold;
             title.text = text;
             Place(title.rectTransform, position + new Vector2(0f, 20f), new Vector2(480f, 34f));
             return title;
@@ -164,7 +166,7 @@ namespace Deepfall.UI
             text.font = font;
             text.fontSize = size;
             text.alignment = alignment;
-            text.color = new Color(0.92f, 0.87f, 0.76f);
+            text.color = UiTheme.Parchment;
             text.supportRichText = true;
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;

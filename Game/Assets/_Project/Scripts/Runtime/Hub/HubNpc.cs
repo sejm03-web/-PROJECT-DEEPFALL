@@ -1,4 +1,5 @@
 using Deepfall.Interaction;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Hub
@@ -101,8 +102,8 @@ namespace Deepfall.Hub
             float unit = Screen.height / 1080f;
             if (_name == null)
             {
-                _name = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Bold };
-                _role = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+                _name = new GUIStyle(UiTheme.Body) { alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Bold };
+                _role = new GUIStyle(UiTheme.Body) { alignment = TextAnchor.UpperCenter };
             }
 
             _name.fontSize = Mathf.RoundToInt(22f * unit);

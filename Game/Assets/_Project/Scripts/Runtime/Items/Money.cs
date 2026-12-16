@@ -39,6 +39,45 @@ namespace Deepfall.Items
             return silver > 0 ? $"{silver}s {coppers:00}c" : $"{coppers}c";
         }
 
+        /// <summary>An amount in words, largest coin first, leaving out empty coins: "4 Silver 15 Copper", "1 Gold", "0 Copper".</summary>
+        public static string Words(int copper) => Spell(copper, false);
+
+        /// <summary>The same words with each coin in its own colour (gold, silver, copper), for on-screen text.</summary>
+        public static string Rich(int copper) => Spell(copper, true);
+
+        public const string GoldColour = "#e0b84a";
+        public const string SilverColour = "#a9bad4";
+        public const string CopperColour = "#c97b48";
+
+        private static string Spell(int copper, bool rich)
+        {
+            string sign = copper < 0 ? "-" : string.Empty;
+            copper = Math.Abs(copper);
+            var parts = new System.Collections.Generic.List<string>(3);
+            void Add(int amount, string name, string colour)
+            {
+                string text = $"{amount} {name}";
+                parts.Add(rich ? $"<color={colour}>{text}</color>" : text);
+            }
+
+            if (Gold(copper) > 0)
+            {
+                Add(Gold(copper), "Gold", GoldColour);
+            }
+
+            if (Silver(copper) > 0)
+            {
+                Add(Silver(copper), "Silver", SilverColour);
+            }
+
+            if (Copper(copper) > 0 || parts.Count == 0)
+            {
+                Add(Copper(copper), "Copper", CopperColour);
+            }
+
+            return sign + string.Join(" ", parts);
+        }
+
         /// <summary>What a merchant charges for something worth <paramref name="value"/> copper.</summary>
         public static int BuyPrice(int value, float markup = DefaultMarkup) => (int)Math.Ceiling(value * Math.Max(1f, markup));
 

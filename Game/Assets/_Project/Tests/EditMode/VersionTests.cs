@@ -22,9 +22,9 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void TheCornerSaysAlpha()
+        public void TheCornerSaysDevelopmentBuildAndAlpha()
         {
-            Assert.That(Deepfall.UI.VersionLabel.Describe("0.5.8"), Is.EqualTo("DEEPFALL Alpha v0.5.8"));
+            Assert.That(Deepfall.UI.VersionLabel.Describe("0.5.8"), Is.EqualTo("Development Build   Alpha 0.5.8"));
         }
     }
 }

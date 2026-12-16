@@ -218,7 +218,7 @@ namespace Deepfall.UI
             float unit = Screen.height / 1080f;
             if (_style == null)
             {
-                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                _style = new GUIStyle(UiTheme.Body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
                 _style.normal.textColor = Color.white;
             }
 

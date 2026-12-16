@@ -23,9 +23,9 @@ namespace Deepfall.Hub
             lines.Add(("Bosses beaten", save.bossesDefeated.ToString()));
             lines.Add(("Elites felled", save.elitesDefeated.ToString()));
             lines.Add(("Enemies slain", save.enemiesSlain.ToString()));
-            lines.Add(("Coin brought home", Money.Format(save.coinExtracted)));
-            lines.Add(("Loot value brought home", Money.Format(save.valueExtracted)));
-            lines.Add(("Richest escape", Money.Format(save.bestHaul)));
+            lines.Add(("Coin brought home", Money.Rich(save.coinExtracted)));
+            lines.Add(("Loot value brought home", Money.Rich(save.valueExtracted)));
+            lines.Add(("Richest escape", Money.Rich(save.bestHaul)));
             lines.Add(("Best score", save.bestScore.ToString()));
             lines.Add(("Quests completed", save.questsCompleted.ToString()));
             lines.Add(("Time below", Duration(save.secondsBelow)));

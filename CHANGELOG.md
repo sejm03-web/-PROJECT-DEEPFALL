@@ -6,6 +6,43 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-16
+
+The screens get one look, following the owner's concept art.
+
+### Changed
+- **One look:**
+  - **Panels:** charcoal, framed in thin silver double lines with diamond studs at the corners.
+  - **Text:** serif throughout. Cinzel for titles and headings, EB Garamond for everything else, in parchment, gold and grey.
+  - **Scaling:** everything is sized from a 1080-line screen, so text and panels stay the same size at 1440p and 4K instead of shrinking. The hub boards, pause menu and co-op messages were fixed pixel sizes before.
+- **Item tooltip:**
+  - **Where:** beside the item you point at, instead of one long line at the top of the screen.
+  - **What it shows:** the item's icon; its name in its rarity's colour; its kind and rarity; a table of stats; a condition bar; traits and effects in gold; flavour in italic; what it's worth; and, at the merchant, the price.
+  - **On screen:** it flips sides near the screen's edges, so it stays on screen.
+- **Inventory:** framed grids, slots and button, with gold titles.
+- **HUD:**
+  - **Bars:** health (red) and stamina (green) on a framed plate in the bottom-left corner, labelled, with the numbers centred.
+  - **Hotbar:** framed slots, with the item in hand edged in gold.
+  - **Interact prompt:** sits on a plate, with the key first in gold.
+- **Hub boards and pause menu:** framed panels with a title, a divider and framed buttons. The co-op messages, name tags and boss bar match.
+- **Version label:** in the bottom-left corner, under the bars, reading "Development Build   Alpha 0.6.3".
+
+### Added
+- **Weapon panel:** bottom right, with the weapon in hand's picture and name, and its state: loaded or empty, powder and shot, throwables, and notices.
+- **Objective tracker:**
+  - **Where:** top left.
+  - **What it shows:** your name and what to do next: find the stairs or an exit, slay the boss to open the way, extracting, or a warning at the height of danger.
+  - **In the hub:** it points to the gates.
+  - **Quests:** every quest you've taken on, with its progress. It says "Completed" in green once you can hand it in, and drops off the list when you do.
+- **Depth plaque:** top right, with the floor and the danger and when it rises. The score sits under it.
+- **Coins in words and colour:** wherever money appears on screen it reads "4 Silver 15 Copper" instead of "4s 15c", with each coin in its own colour (gold, silver, copper), as in the owner's reference from Hunger. Coins worth nothing are left out ("1 Gold 5 Copper"). The run log keeps the short form.
+- **Run result:** coming home shows a framed popup ("You've escaped", "You died", "Expedition abandoned" or "Home safe") with what happened, and an OK button.
+- **Testing switch:** `-deepfallUiShots` photographs the main screens and quits, using a save of its own.
+
+### Notes
+- **Fonts:** Cinzel and EB Garamond are free fonts under the SIL Open Font Licence, included with their licences in `Resources/Fonts`.
+- **Frames:** drawn in code. A UI art pack can replace them in one place, `UiTheme`.
+
 ## [0.6.2] - 2026-12-16
 
 The Tunnel Hounds become werewolves.

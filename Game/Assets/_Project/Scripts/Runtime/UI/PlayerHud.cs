@@ -47,10 +47,16 @@ namespace Deepfall.UI
         [SerializeField] private GameObject deathMessage;
         [Tooltip("Shown briefly in the middle of the screen when an attack is blocked.")]
         [SerializeField] private Text blockText;
+        [Tooltip("The weapon panel's second text: loaded or empty, ammunition, throwables, notices (0.6.3).")]
+        [SerializeField, Optional] private Text weaponStatus;
+        [Tooltip("The weapon panel's picture of the weapon in hand.")]
+        [SerializeField, Optional] private Image weaponIcon;
+        [Tooltip("The framed plate behind the interact prompt, shown only while there is one.")]
+        [SerializeField, Optional] private GameObject promptPlate;
 
         [Header("Colours")]
-        [SerializeField] private Color staminaColour = new Color(0.78f, 0.66f, 0.3f);
-        [SerializeField] private Color staminaExhaustedColour = new Color(0.38f, 0.3f, 0.14f);
+        [SerializeField] private Color staminaColour = new Color(0.25f, 0.54f, 0.33f);
+        [SerializeField] private Color staminaExhaustedColour = new Color(0.16f, 0.28f, 0.2f);
         [SerializeField] private Color guardColour = new Color(0.55f, 0.65f, 0.75f);
         [SerializeField] private Color guardExhaustedColour = new Color(0.28f, 0.32f, 0.38f);
         [SerializeField] private Color healthColour = new Color(0.62f, 0.1f, 0.08f);
@@ -122,7 +128,11 @@ namespace Deepfall.UI
             UpdateNumbers();
 
             string prompt = interactor.CurrentPrompt;
-            promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : $"{prompt}  [{input.InteractBindingDisplay}]";
+            promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : $"<color=#d9b45a>[{input.InteractBindingDisplay}]</color>  {prompt}";
+            if (promptPlate != null && promptPlate.activeSelf == string.IsNullOrEmpty(prompt))
+            {
+                promptPlate.SetActive(!string.IsNullOrEmpty(prompt));
+            }
 
             string weaponName = combat.CurrentWeapon.displayName;
             if (combat.IsGuardBroken)
@@ -137,11 +147,22 @@ namespace Deepfall.UI
             }
             else if (held != null && held.Condition < 0.995f)
             {
-                weaponName += $"  <size=18>({Mathf.RoundToInt(held.Condition * 100f)}%)</size>";
+                weaponName += $"  <size=17><color=#9a9188>{Mathf.RoundToInt(held.Condition * 100f)}%</color></size>";
             }
 
-            string broke = inventory != null && Time.time < _brokeUntil ? $"\n<size=18><color=#e06050>{_brokeName} broke: have it repaired in the hub</color></size>" : string.Empty;
-            weaponText.text = weaponName + FirearmStatus() + ThrowableStatus() + broke;
+            string broke = inventory != null && Time.time < _brokeUntil ? $"\n<color=#e06050>{_brokeName} broke: have it repaired in the hub</color>" : string.Empty;
+            string status = (FirearmStatus() + ThrowableStatus() + broke).TrimStart('\n');
+            if (weaponStatus != null)
+            {
+                weaponText.text = weaponName;
+                weaponStatus.text = status;
+            }
+            else
+            {
+                weaponText.text = status.Length > 0 ? weaponName + "\n<size=18>" + status + "</size>" : weaponName;
+            }
+
+            ShowWeaponIcon(held);
 
             _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 1.5f);
             Color flashColour = damageFlash.color;
@@ -183,15 +204,15 @@ namespace Deepfall.UI
                 state = "<color=#e08a7a>Empty: hold R to reload</color>";
             }
 
-            string line = $"\n<size=18>{state}    Powder and shot: {firearm.AmmunitionCarried}</size>";
+            string line = $"\n{state}    <color=#9a9188>Powder and shot</color> {firearm.AmmunitionCarried}";
             string notice = firearm.Notice;
-            return notice != null ? line + $"\n<size=18>{notice}</size>" : line;
+            return notice != null ? line + $"\n{notice}" : line;
         }
 
         private string ThrowableStatus()
         {
             Deepfall.Items.ItemStack equipped = throwing != null ? throwing.Equipped : null;
-            return equipped != null ? $"\n<size=18>{equipped.Definition.displayName} x{equipped.Count}  [G]</size>" : string.Empty;
+            return equipped != null ? $"\n<color=#9a9188>[G]</color> {equipped.Definition.displayName} x{equipped.Count}" : string.Empty;
         }
 
         private void UpdateNumbers()
@@ -205,7 +226,7 @@ namespace Deepfall.UI
                 _shownHealth = current;
                 _shownMaxHealth = max;
                 _shownBleeding = bleedingNow;
-                healthText.text = bleedingNow ? $"Health  {current} / {max}  (bleeding: use a bandage)" : $"Health  {current} / {max}";
+                healthText.text = bleedingNow ? $"{current} / {max}   bleeding: use a bandage" : $"{current} / {max}";
             }
 
             int energy = Mathf.FloorToInt(stamina.Model.Current);
@@ -216,7 +237,7 @@ namespace Deepfall.UI
                 _shownStamina = energy;
                 _shownMaxStamina = maxEnergy;
                 _shownExhausted = exhausted;
-                staminaText.text = exhausted ? $"Stamina  {energy} / {maxEnergy}  (exhausted)" : $"Stamina  {energy} / {maxEnergy}";
+                staminaText.text = exhausted ? $"{energy} / {maxEnergy}   exhausted" : $"{energy} / {maxEnergy}";
             }
 
             int guard = Mathf.FloorToInt(combat.GuardMeter.Normalised * 100f);
@@ -225,7 +246,7 @@ namespace Deepfall.UI
             {
                 _shownGuard = guard;
                 _shownGuardExhausted = guardExhausted;
-                guardText.text = guardExhausted ? $"Guard  {guard}%  (recovering)" : $"Guard  {guard}%";
+                guardText.text = guardExhausted ? $"Guard {guard}%  recovering" : $"Guard {guard}%";
             }
         }
 
@@ -259,6 +280,23 @@ namespace Deepfall.UI
             blockText.fontSize = size;
             blockText.color = colour;
             _blockTextTime = Time.unscaledTime;
+        }
+
+        private Deepfall.Items.ItemStack _iconFor;
+
+        /// <summary>The weapon panel's picture: the icon of the weapon in hand, if it has one.</summary>
+        private void ShowWeaponIcon(Deepfall.Items.ItemStack held)
+        {
+            if (weaponIcon == null || held == _iconFor && weaponIcon.enabled == (held != null))
+            {
+                return;
+            }
+
+            _iconFor = held;
+            Deepfall.World.DressingCatalogue catalogue = Deepfall.World.DressingCatalogue.Active;
+            Sprite icon = held != null && catalogue != null ? catalogue.FindSprite(held.Definition.iconKey) : null;
+            weaponIcon.sprite = icon;
+            weaponIcon.enabled = icon != null;
         }
 
         private static void SetFill(RectTransform fill, float amount)

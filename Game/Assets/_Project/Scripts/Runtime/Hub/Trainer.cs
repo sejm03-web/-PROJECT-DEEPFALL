@@ -3,6 +3,7 @@ using Deepfall.Interaction;
 using Deepfall.Items;
 using Deepfall.Player;
 using Deepfall.Progression;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,6 +25,7 @@ namespace Deepfall.Hub
         private Transform _player;
         private int _openedFrame;
         private GUIStyle _title;
+        private float _styledFor;
         private GUIStyle _text;
         private GUIStyle _button;
 
@@ -76,25 +78,26 @@ namespace Deepfall.Hub
                 return;
             }
 
-            if (_title == null)
+            if (_title == null || UiTheme.Rescaled(ref _styledFor))
             {
-                _title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(GUI.skin.label) { fontSize = 17, richText = true, wordWrap = true };
-                _button = new GUIStyle(GUI.skin.button) { fontSize = 18 };
+                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17 + 2, UiTheme.Unit), richText = true, wordWrap = true };
+                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(18 + 1, UiTheme.Unit) };
             }
 
             GUI.color = new Color(0f, 0f, 0f, 0.75f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float width = 900f;
-            GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Screen.height * 0.1f, width, Screen.height * 0.85f));
-            GUILayout.Label("TRAINER", _title, GUILayout.Height(50f));
+            float width = UiTheme.U(900f);
+            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.1f, width, Screen.height * 0.85f));
+            GUILayout.Label("TRAINER", _title, GUILayout.Height(UiTheme.U(50f)));
+            UiTheme.LayoutDivider();
 
             int relics = hub.CountOwned(settings.relic);
-            GUILayout.Label($"Purse: <b>{Money.Format(hub.Purse)}</b>      Ancient Relics (backpack, pouch and stash): <b>{relics}</b>", _text);
+            GUILayout.Label($"Purse: <b>{Money.Rich(hub.Purse)}</b>      Ancient Relics (backpack, pouch and stash): <b>{relics}</b>", _text);
             GUILayout.Label("<color=#a89f8c>Upgrades are permanent. Relics are found only deep in the dungeon, from danger 3, in chests and on Brigands.</color>", _text);
-            GUILayout.Space(14f);
+            GUILayout.Space(UiTheme.U(14f));
 
             int[] ranks = hub.UpgradeRanks;
             for (int i = 0; i < UpgradeSettings.TrackCount; i++)
@@ -103,21 +106,21 @@ namespace Deepfall.Hub
                 int rank = UpgradeRules.Rank(ranks, track);
                 bool maxed = UpgradeRules.IsMaxed(settings, ranks, track);
 
-                GUILayout.BeginHorizontal(GUI.skin.box);
+                GUILayout.BeginHorizontal(UiTheme.Box);
                 GUILayout.BeginVertical();
                 GUILayout.Label($"<b>{UpgradeRules.Name(track)}</b>   rank {rank} of {settings.MaxRank}", _text);
                 GUILayout.Label($"Now: {UpgradeRules.Effect(settings, track, rank)}", _text);
                 if (!maxed)
                 {
                     (int copper, int needed) = UpgradeRules.NextCost(settings, ranks, track);
-                    GUILayout.Label($"Next: {UpgradeRules.Effect(settings, track, rank + 1)}   <color=#f0d890>Cost: {Money.Format(copper)} and {needed} relic{(needed == 1 ? string.Empty : "s")}</color>", _text);
+                    GUILayout.Label($"Next: {UpgradeRules.Effect(settings, track, rank + 1)}   <color=#f0d890>Cost: {Money.Rich(copper)} and {needed} relic{(needed == 1 ? string.Empty : "s")}</color>", _text);
                 }
 
                 GUILayout.EndVertical();
 
                 string blocker = UpgradeRules.Blocker(settings, ranks, track, hub.Purse, relics);
                 GUI.enabled = blocker == null;
-                if (GUILayout.Button(blocker ?? "Train", _button, GUILayout.Width(250f), GUILayout.Height(60f)))
+                if (GUILayout.Button(blocker ?? "Train", _button, GUILayout.Width(UiTheme.U(250f)), GUILayout.Height(UiTheme.U(60f))))
                 {
                     GameAudio.Play2D(Sound.UiClick, 0.6f);
                     hub.TryTrain(settings, track);
@@ -125,11 +128,11 @@ namespace Deepfall.Hub
 
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
-                GUILayout.Space(6f);
+                GUILayout.Space(UiTheme.U(6f));
             }
 
-            GUILayout.Space(10f);
-            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(44f)))
+            GUILayout.Space(UiTheme.U(10f));
+            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(44f))))
             {
                 Close();
             }

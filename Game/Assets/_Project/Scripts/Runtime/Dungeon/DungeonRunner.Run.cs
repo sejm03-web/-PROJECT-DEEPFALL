@@ -160,7 +160,8 @@ namespace Deepfall.Dungeon
             }
             GameAudio.Play2D(Sound.Extracted);
             ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
-            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Format(value)} worth of goods.{ScoreLine()}";
+            _save.lastRunTitle = "You've escaped";
+            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Rich(value)} worth of goods.{ScoreLine()}";
             if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
             {
                 _save.lastRunMessage += " Rest by the hearth to recover.";
@@ -229,7 +230,8 @@ namespace Deepfall.Dungeon
             _save.deaths++;
             NoteTimeBelow();
             _save.homeHealth = -1f;
-            _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
+            _save.lastRunTitle = outcome == RunOutcome.Abandoned ? "Expedition abandoned" : "You died";
+            _save.lastRunMessage = $"{what} and lost {Money.Rich(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
             RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);
         }

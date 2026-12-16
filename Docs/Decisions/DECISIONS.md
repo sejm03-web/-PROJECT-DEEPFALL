@@ -15,6 +15,18 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-16: One UI look, drawn in code, with open-licence fonts
+- Decision: Version 0.6.3 gathers the game's look into one place, `UiTheme`:
+  - colours, and serif fonts (Cinzel for titles, EB Garamond for text);
+  - frames drawn in code: charcoal panels with silver double lines and diamond studs, inset slots, framed buttons and plates;
+  - every size given for a 1080-line screen and scaled from it.
+
+  The two fonts are under the SIL Open Font Licence and go into Git with their licences. Unlike the Asset Store packs, they may be redistributed.
+
+  The concept art's minimap, compass, character stats, menu tabs, portrait and medallion are left out: they are new features, not polish.
+- Why: The owner supplied concept art and chose frames drawn in code now, art later. They asked for scaling across a mix of screen sizes, and for a free font. Text was sized in each file at fixed pixels, so menus shrank on large screens; one theme keeps everything consistent and makes the later swap to real UI art one change.
+- Alternatives considered: A UI art pack from the Asset Store now (the owner chose to wait); scaling whole screens with `GUI.matrix` (blurs text at 4K).
+
 ### 2026-12-16: Monsters from the Low Poly Monster pack, animated in code
 - Decision: Milestone 6 gives the monsters bodies from the Low Poly Monster Character Pack. Its rigged models exist only in a Blender file, so they are exported with Blender (outside Unity, once) into the ignored pack folder. They are animated in code by a component (`EnemyRig`) that bends the bones from the enemy's own state and attack timing: a stride by speed, a sway at rest, the weapon arm reaching for the grip the game traces blows from, the chest drawing back and turning through each attack, a flinch when hit, a reel when staggered, limp limbs once dead. Mapping: Hollow to Skeleton (0.6.0); Brigand to Orc, Grave Warden to Minotaur, Carrion Abbot to Skeleton Mage, Tunnel Hound to Werewolf (next); the Bloated Crawler stays greybox.
 - Why: The owner chose the pack's own rigs (2026-12-16). The pack has no animation clips, and code-driven poses keep every attack in step with the moments it hits, so fights stay as readable and fair as they are. It also works in co-op with no extra network traffic.

@@ -1,6 +1,7 @@
 using System.IO;
 using Deepfall.Dungeon;
 using Deepfall.Hub;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -168,11 +169,11 @@ namespace Deepfall.Net
                 return;
             }
 
-            _style ??= new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            var rect = new Rect(0f, Screen.height * 0.28f, Screen.width, 50f);
+            _style ??= new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(28, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            var rect = new Rect(0f, Screen.height * 0.28f, Screen.width, UiTheme.U(50f));
             string text = $"Setting out for {_expedition} in {Mathf.CeilToInt(_countdown)}...";
             GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), text, _style);
+            GUI.Label(new Rect(rect.x + UiTheme.U(2f), rect.y + UiTheme.U(2f), rect.width, rect.height), text, _style);
             GUI.color = new Color(1f, 0.85f, 0.55f);
             GUI.Label(rect, text, _style);
             GUI.color = Color.white;

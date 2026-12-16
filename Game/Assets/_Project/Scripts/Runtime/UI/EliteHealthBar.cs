@@ -15,6 +15,7 @@ namespace Deepfall.UI
         private EnemyController _shown;
         private float _searchTimer;
         private GUIStyle _style;
+        private float _styledFor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -71,23 +72,25 @@ namespace Deepfall.UI
                 return;
             }
 
-            _style ??= new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, richText = true };
+            // A framed bar at the top centre, the name in small capitals above it (0.6.3).
+            if (_style == null || !Mathf.Approximately(_styledFor, UiTheme.Unit))
+            {
+                _styledFor = UiTheme.Unit;
+                _style = UiTheme.Variant(UiTheme.Heading, 22, UiTheme.Parchment, TextAnchor.MiddleCenter);
+            }
 
-            const float width = 600f;
+            float width = UiTheme.U(640f);
             float x = (Screen.width - width) / 2f;
+            float top = UiTheme.SafeMargin;
             float fraction = Mathf.Clamp01(_shown.Health.Model.Current / _shown.Health.Model.Max);
             AbbotBoss boss = _shown.GetComponent<AbbotBoss>();
             string state = boss != null
                 ? (boss.Phase == 2 ? "  <color=#ff8040>(phase two: the censer)</color>" : "  (phase one: the bell)")
                 : _shown.Enraged ? "  <color=#ff5040>(enraged)</color>" : string.Empty;
             string name = _shown.Definition.displayName + state;
-            GUI.Label(new Rect(x, 34f, width, 28f), name, _style);
-
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(new Rect(x, 64f, width, 16f), Texture2D.whiteTexture);
-            GUI.color = _shown.Enraged ? new Color(0.85f, 0.15f, 0.1f) : new Color(0.6f, 0.12f, 0.1f);
-            GUI.DrawTexture(new Rect(x + 2f, 66f, (width - 4f) * fraction, 12f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            UiTheme.Shadowed(new Rect(x, top, width, UiTheme.U(32f)), name, _style);
+            UiTheme.Bar(new Rect(x, top + UiTheme.U(36f), width, UiTheme.U(20f)), fraction,
+                _shown.Enraged ? new Color(0.85f, 0.15f, 0.1f) : UiTheme.HealthRed, null);
         }
     }
 }

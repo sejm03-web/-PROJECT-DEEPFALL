@@ -90,6 +90,14 @@ namespace Deepfall.UI
                 Panel.sizeDelta = new Vector2(grid.Width * Cell, grid.Height * Cell);
                 Panel.SetSiblingIndex(1);
 
+                // A framed backdrop a little larger than the cells (0.6.3).
+                RectTransform backdrop = NewRect("Backdrop", Panel);
+                Stretch(backdrop, -10f);
+                var frame = backdrop.gameObject.AddComponent<Image>();
+                frame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+                frame.type = Image.Type.Sliced;
+                frame.raycastTarget = false;
+
                 for (int y = 0; y < grid.Height; y++)
                 {
                     for (int x = 0; x < grid.Width; x++)
@@ -97,7 +105,9 @@ namespace Deepfall.UI
                         RectTransform cell = NewRect("Cell", Panel);
                         Box(cell, x * Cell + 1f, y * Cell + 1f, Cell - 2f, Cell - 2f);
                         var image = cell.gameObject.AddComponent<Image>();
-                        image.color = _cellColour;
+                        image.sprite = UiTheme.FrameSprite(UiTheme.Frame.Slot);
+                        image.type = Image.Type.Sliced;
+                        image.color = _cellColour == CellColour ? Color.white : new Color(1f, 0.86f, 0.66f);
                         image.raycastTarget = false;
                     }
                 }
@@ -159,6 +169,10 @@ namespace Deepfall.UI
                     var label = labelRect.gameObject.AddComponent<Text>();
                     label.font = font;
                     label.fontSize = icon != null ? 12 : 14;
+                    label.resizeTextForBestFit = true;
+                    label.resizeTextMinSize = 8;
+                    label.resizeTextMaxSize = label.fontSize;
+                    label.horizontalOverflow = HorizontalWrapMode.Wrap;
                     label.alignment = icon != null ? TextAnchor.LowerLeft : TextAnchor.UpperLeft;
                     label.color = Color.white;
                     label.supportRichText = true;
@@ -199,7 +213,8 @@ namespace Deepfall.UI
                 Panel.anchoredPosition = topLeft;
                 Panel.sizeDelta = new Vector2(SlotSize, SlotSize);
                 var background = Panel.gameObject.AddComponent<Image>();
-                background.color = CellColour;
+                background.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+                background.type = Image.Type.Sliced;
                 background.raycastTarget = false;
 
                 RectTransform fill = NewRect("Fill", Panel);

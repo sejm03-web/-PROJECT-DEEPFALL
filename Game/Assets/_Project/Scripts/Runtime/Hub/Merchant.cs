@@ -117,7 +117,7 @@ namespace Deepfall.Hub
             int price = PriceOf(ware.Stack);
             if (hub.Purse < price)
             {
-                hub.ShowMessage($"{item.displayName} costs {Money.Format(price)}. You have {Money.Format(hub.Purse)}.");
+                hub.ShowMessage($"{item.displayName} costs {Money.Rich(price)}. You have {Money.Rich(hub.Purse)}.");
                 return false;
             }
 
@@ -137,7 +137,7 @@ namespace Deepfall.Hub
             }
 
             GameAudio.Play2D(Sound.Trade, 0.7f);
-            hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {item.displayName} for {Money.Format(price)}. Purse: {Money.Format(hub.Purse)}.");
+            hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {item.displayName} for {Money.Rich(price)}. Purse: {Money.Rich(hub.Purse)}.");
             return true;
         }
 
@@ -164,7 +164,7 @@ namespace Deepfall.Hub
             stack.Count = 0;
             hub.Earn(total);
             GameAudio.Play2D(Sound.Trade, 0.7f);
-            hub.ShowMessage($"Sold {what} for {Money.Format(total)}. Purse: {Money.Format(hub.Purse)}.");
+            hub.ShowMessage($"Sold {what} for {Money.Rich(total)}. Purse: {Money.Rich(hub.Purse)}.");
             return true;
         }
     }

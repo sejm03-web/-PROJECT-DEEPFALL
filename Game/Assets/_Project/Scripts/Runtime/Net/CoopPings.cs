@@ -5,6 +5,7 @@ using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Items;
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -163,7 +164,7 @@ namespace Deepfall.Net
             }
 
             Camera view = Camera.main;
-            _style ??= new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter };
+            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(14, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter };
             _expired.Clear();
             foreach (KeyValuePair<ulong, Mark> pair in _marks)
             {
@@ -200,9 +201,9 @@ namespace Deepfall.Net
                 int metres = Mathf.RoundToInt(Vector3.Distance(view.transform.position, mark.Position));
                 string text = string.IsNullOrEmpty(mark.Label) ? $"{metres} m" : $"{mark.Label}\n{metres} m";
                 GUI.color = new Color(0f, 0f, 0f, 0.8f * fade);
-                GUI.Label(new Rect(x - 99f, y + pulse + 3f, 200f, 40f), text, _style);
+                GUI.Label(new Rect(x - UiTheme.U(99f), y + pulse + UiTheme.U(3f), UiTheme.U(200f), UiTheme.U(40f)), text, _style);
                 GUI.color = new Color(Mathf.Lerp(colour.r, 1f, 0.5f), Mathf.Lerp(colour.g, 1f, 0.5f), Mathf.Lerp(colour.b, 1f, 0.5f), fade);
-                GUI.Label(new Rect(x - 100f, y + pulse + 2f, 200f, 40f), text, _style);
+                GUI.Label(new Rect(x - UiTheme.U(100f), y + pulse + UiTheme.U(2f), UiTheme.U(200f), UiTheme.U(40f)), text, _style);
             }
 
             foreach (ulong owner in _expired)

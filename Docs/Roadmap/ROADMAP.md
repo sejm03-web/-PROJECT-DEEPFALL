@@ -117,6 +117,8 @@ Started 2026-12-16 at the owner's request, to make the game feel more alive. The
 1. The Brigand as an Orc, the Grave Warden as a Minotaur and the Carrion Abbot as a Skeleton Mage (0.6.1), each sized to its enemy. **Built; awaiting playtest** (`Tests/M6-01_Animated_Cast_Checklist.md`).
 2. The Tunnel Hounds as werewolves on all fours (0.6.2). **Built; awaiting playtest** (`Tests/M6-02_Werewolf_Hounds_Checklist.md`). The Bloated Crawler stays greybox until a fitting model is found.
 
+3. UI and text polish (0.6.3), following the owner's concept art: one look (charcoal panels, silver frames, serif text) at every screen size; an item tooltip beside the item; framed HUD bars and hotbar; a weapon panel; an objective tracker; a depth plaque; a run-result popup. **Built; awaiting playtest** (`Tests/M6-03_UI_Polish_Checklist.md`).
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

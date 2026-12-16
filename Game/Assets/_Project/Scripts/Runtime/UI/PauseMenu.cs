@@ -22,6 +22,7 @@ namespace Deepfall.UI
         private DungeonRunner _runner;
         private bool _confirmingAbandon;
         private GUIStyle _title;
+        private float _styledFor;
         private GUIStyle _label;
         private GUIStyle _button;
 
@@ -105,20 +106,20 @@ namespace Deepfall.UI
                 return;
             }
 
-            if (_title == null)
+            if (_title == null || UiTheme.Rescaled(ref _styledFor))
             {
-                _title = new GUIStyle(GUI.skin.label) { fontSize = 34, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _label = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
-                _button = new GUIStyle(GUI.skin.button) { fontSize = 20 };
+                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(34, UiTheme.Unit), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                _label = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(18 + 2, UiTheme.Unit), wordWrap = true };
+                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(20 + 1, UiTheme.Unit) };
             }
 
             GUI.color = new Color(0f, 0f, 0f, 0.7f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float width = 420f;
-            var area = new Rect((Screen.width - width) / 2f, Screen.height * 0.18f, width, Screen.height * 0.7f);
-            GUILayout.BeginArea(area);
+            float width = UiTheme.U(420f);
+            var area = new Rect((Screen.width - width) / 2f, (Screen.height - UiTheme.U(470f)) / 2f, width, UiTheme.U(470f));
+            UiTheme.BeginBoard(area);
 
             if (_confirmingAbandon)
             {
@@ -134,8 +135,9 @@ namespace Deepfall.UI
 
         private void DrawMain()
         {
-            GUILayout.Label("PAUSED", _title, GUILayout.Height(60f));
-            GUILayout.Space(10f);
+            GUILayout.Label("PAUSED", _title, GUILayout.Height(UiTheme.U(60f)));
+            UiTheme.LayoutDivider();
+            GUILayout.Space(UiTheme.U(10f));
 
             if (Button("Resume"))
             {
@@ -143,7 +145,7 @@ namespace Deepfall.UI
                 return;
             }
 
-            GUILayout.Space(20f);
+            GUILayout.Space(UiTheme.U(20f));
             float sensitivity = GameSettings.Sensitivity;
             GUILayout.Label($"Mouse sensitivity: {sensitivity:0.00}x", _label);
             float newSensitivity = GUILayout.HorizontalSlider(sensitivity, GameSettings.MinSensitivity, GameSettings.MaxSensitivity);
@@ -156,7 +158,7 @@ namespace Deepfall.UI
                 }
             }
 
-            GUILayout.Space(14f);
+            GUILayout.Space(UiTheme.U(14f));
             float volume = GameSettings.Volume;
             GUILayout.Label($"Volume: {Mathf.RoundToInt(volume * 100f)}%", _label);
             float newVolume = GUILayout.HorizontalSlider(volume, 0f, 1f);
@@ -165,9 +167,9 @@ namespace Deepfall.UI
                 GameSettings.Volume = newVolume;
             }
 
-            GUILayout.Space(14f);
+            GUILayout.Space(UiTheme.U(14f));
             bool numbers = GameSettings.DamageNumbers;
-            bool newNumbers = GUILayout.Toggle(numbers, "  Show damage numbers", _label);
+            bool newNumbers = GUILayout.Button(numbers ? "Damage numbers: shown" : "Damage numbers: hidden", _button, GUILayout.Height(UiTheme.U(40f))) ? !numbers : numbers;
             if (newNumbers != numbers)
             {
                 GameSettings.DamageNumbers = newNumbers;
@@ -175,7 +177,7 @@ namespace Deepfall.UI
 
             if (Deepfall.Net.CoopSession.Active)
             {
-                GUILayout.Space(20f);
+                GUILayout.Space(UiTheme.U(20f));
                 GUILayout.Label(Deepfall.Net.CoopSession.IsHost
                     ? $"Co-op: hosting, code {Deepfall.Net.CoopSession.Code} ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause."
                     : $"Co-op: joined ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause.", _label);
@@ -190,7 +192,7 @@ namespace Deepfall.UI
                 }
             }
 
-            GUILayout.Space(30f);
+            GUILayout.Space(UiTheme.U(30f));
             if (_runner != null && Button("Abandon expedition"))
             {
                 _confirmingAbandon = true;
@@ -209,9 +211,10 @@ namespace Deepfall.UI
 
         private void DrawAbandonConfirmation()
         {
-            GUILayout.Label("Abandon the expedition?", _title, GUILayout.Height(60f));
+            GUILayout.Label("Abandon the expedition?", _title, GUILayout.Height(UiTheme.U(60f)));
+            UiTheme.LayoutDivider();
             GUILayout.Label("It counts as a death: you lose everything you carry except your pouch, and return to the hub.", _label);
-            GUILayout.Space(20f);
+            GUILayout.Space(UiTheme.U(20f));
             if (Button("Abandon"))
             {
                 Resume();
@@ -226,7 +229,7 @@ namespace Deepfall.UI
 
         private bool Button(string text)
         {
-            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(44f));
+            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(UiTheme.U(44f)));
             if (pressed)
             {
                 GameAudio.Play2D(Sound.UiClick, 0.6f, ignorePause: true);

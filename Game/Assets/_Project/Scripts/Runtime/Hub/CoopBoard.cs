@@ -2,6 +2,7 @@ using Deepfall.Audio;
 using Deepfall.Interaction;
 using Deepfall.Net;
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -25,6 +26,7 @@ namespace Deepfall.Hub
         private string _name;
         private bool _showTesting;
         private GUIStyle _title;
+        private float _styledFor;
         private GUIStyle _text;
         private GUIStyle _button;
         private GUIStyle _field;
@@ -136,26 +138,27 @@ namespace Deepfall.Hub
                 return;
             }
 
-            if (_title == null)
+            if (_title == null || UiTheme.Rescaled(ref _styledFor))
             {
-                _title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(GUI.skin.label) { fontSize = 17, richText = true, wordWrap = true };
-                _button = new GUIStyle(GUI.skin.button) { fontSize = 18 };
-                _field = new GUIStyle(GUI.skin.textField) { fontSize = 20 };
-                _big = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17 + 2, UiTheme.Unit), richText = true, wordWrap = true };
+                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(18 + 1, UiTheme.Unit) };
+                _field = new GUIStyle(UiTheme.Field) { fontSize = UiTheme.FontSize(20, UiTheme.Unit) };
+                _big = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(40, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             }
 
             GUI.color = new Color(0f, 0f, 0f, 0.75f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float width = 560f;
-            GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Screen.height * 0.12f, width, Screen.height * 0.8f));
-            GUILayout.Label("PLAY TOGETHER", _title, GUILayout.Height(50f));
+            float width = UiTheme.U(560f);
+            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.12f, width, Screen.height * 0.8f));
+            GUILayout.Label("PLAY TOGETHER", _title, GUILayout.Height(UiTheme.U(50f)));
+            UiTheme.LayoutDivider();
 
             GUILayout.Label("Your name", _text);
-            _name = GUILayout.TextField(_name ?? string.Empty, Deepfall.Net.SessionRules.MaxNameLength, _field, GUILayout.Height(34f));
-            GUILayout.Space(12f);
+            _name = GUILayout.TextField(_name ?? string.Empty, Deepfall.Net.SessionRules.MaxNameLength, _field, GUILayout.Height(UiTheme.U(34f)));
+            GUILayout.Space(UiTheme.U(12f));
 
             switch (CoopSession.State)
             {
@@ -171,7 +174,7 @@ namespace Deepfall.Hub
                     break;
             }
 
-            GUILayout.Space(16f);
+            GUILayout.Space(UiTheme.U(16f));
             if (Button("Close (Esc)"))
             {
                 Close();
@@ -188,18 +191,18 @@ namespace Deepfall.Hub
                 GUILayout.Label($"<color=#f0d890>{CoopSession.Status}</color>", _text);
             }
 
-            GUILayout.Space(8f);
+            GUILayout.Space(UiTheme.U(8f));
             if (Button("Host a session"))
             {
                 Remember();
                 CoopSession.HostOnline(avatarPrefab);
             }
 
-            GUILayout.Space(10f);
+            GUILayout.Space(UiTheme.U(10f));
             GUILayout.Label("Join a friend: type their code", _text);
             GUILayout.BeginHorizontal();
-            _code = GUILayout.TextField(_code, 12, _field, GUILayout.Height(40f));
-            if (GUILayout.Button("Join", _button, GUILayout.Width(120f), GUILayout.Height(40f)))
+            _code = GUILayout.TextField(_code, 12, _field, GUILayout.Height(UiTheme.U(40f)));
+            if (GUILayout.Button("Join", _button, GUILayout.Width(UiTheme.U(120f)), GUILayout.Height(UiTheme.U(40f))))
             {
                 Click();
                 Remember();
@@ -208,7 +211,7 @@ namespace Deepfall.Hub
 
             GUILayout.EndHorizontal();
 
-            GUILayout.Space(14f);
+            GUILayout.Space(UiTheme.U(14f));
             _showTesting = GUILayout.Toggle(_showTesting, "  Testing: play on this PC or network (no code)", _text);
             if (!_showTesting)
             {
@@ -223,8 +226,8 @@ namespace Deepfall.Hub
 
             GUILayout.Label("Join by address (leave blank for this PC)", _text);
             GUILayout.BeginHorizontal();
-            _address = GUILayout.TextField(_address, 40, _field, GUILayout.Height(40f));
-            if (GUILayout.Button("Join", _button, GUILayout.Width(120f), GUILayout.Height(40f)))
+            _address = GUILayout.TextField(_address, 40, _field, GUILayout.Height(UiTheme.U(40f)));
+            if (GUILayout.Button("Join", _button, GUILayout.Width(UiTheme.U(120f)), GUILayout.Height(UiTheme.U(40f))))
             {
                 Click();
                 Remember();
@@ -237,7 +240,7 @@ namespace Deepfall.Hub
         private void DrawInSession()
         {
             GUILayout.Label(CoopSession.IsHost ? "You are hosting. Join code:" : "In a session. Code:", _text);
-            GUILayout.Label(CoopSession.Code ?? "-", _big, GUILayout.Height(60f));
+            GUILayout.Label(CoopSession.Code ?? "-", _big, GUILayout.Height(UiTheme.U(60f)));
             if (CoopSession.IsHost && Button("Copy the code"))
             {
                 GUIUtility.systemCopyBuffer = CoopSession.Code;
@@ -249,7 +252,7 @@ namespace Deepfall.Hub
                 GUILayout.Label($"<color=#a89f8c>{CoopSession.Status}</color>", _text);
             }
 
-            GUILayout.Space(8f);
+            GUILayout.Space(UiTheme.U(8f));
             if (Button(CoopSession.IsHost ? "End the session" : "Leave the session"))
             {
                 CoopSession.Leave();
@@ -265,7 +268,7 @@ namespace Deepfall.Hub
 
         private bool Button(string text)
         {
-            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(44f));
+            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(UiTheme.U(44f)));
             if (pressed)
             {
                 Click();

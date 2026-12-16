@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Deepfall.Interaction;
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -19,6 +20,7 @@ namespace Deepfall.Hub
         private Transform _player;
         private int _openedFrame;
         private GUIStyle _title;
+        private float _styledFor;
         private GUIStyle _label;
         private GUIStyle _value;
         private GUIStyle _button;
@@ -74,33 +76,34 @@ namespace Deepfall.Hub
                 return;
             }
 
-            if (_title == null)
+            if (_title == null || UiTheme.Rescaled(ref _styledFor))
             {
-                _title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _label = new GUIStyle(GUI.skin.label) { fontSize = 19 };
-                _value = new GUIStyle(GUI.skin.label) { fontSize = 19, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
-                _button = new GUIStyle(GUI.skin.button) { fontSize = 16 };
+                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                _label = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(19 + 2, UiTheme.Unit) };
+                _value = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(19 + 2, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(16 + 1, UiTheme.Unit) };
             }
 
             GUI.color = new Color(0f, 0f, 0f, 0.78f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            const float width = 640f;
-            GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Screen.height * 0.08f, width, Screen.height * 0.86f));
-            GUILayout.Label("RECORDS", _title, GUILayout.Height(48f));
-            GUILayout.Space(8f);
+            float width = UiTheme.U(640f);
+            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.08f, width, Screen.height * 0.86f));
+            GUILayout.Label("RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
+            UiTheme.LayoutDivider();
+            GUILayout.Space(UiTheme.U(8f));
             List<(string label, string value)> lines = HubRecords.Lines(hub.Records);
             foreach ((string label, string value) in lines)
             {
-                GUILayout.BeginHorizontal(GUI.skin.box);
+                GUILayout.BeginHorizontal(UiTheme.Box);
                 GUILayout.Label(label, _label);
-                GUILayout.Label(value, _value, GUILayout.Width(220f));
+                GUILayout.Label(value, _value, GUILayout.Width(UiTheme.U(220f)));
                 GUILayout.EndHorizontal();
             }
 
-            GUILayout.Space(10f);
-            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(40f)))
+            GUILayout.Space(UiTheme.U(10f));
+            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(40f))))
             {
                 Close();
             }

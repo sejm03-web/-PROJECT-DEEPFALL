@@ -4,6 +4,7 @@ using Deepfall.Core;
 using Deepfall.Player;
 using Unity.Collections;
 using Unity.Netcode;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -322,12 +323,12 @@ namespace Deepfall.Net
                 return;
             }
 
-            _tag ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _tag ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(16, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             Color colour = ColourFor(OwnerClientId);
             string label = _state.Value == StateDown ? $"{PlayerName} is down" : PlayerName;
-            var rect = new Rect(screen.x - 150f, Screen.height - screen.y - 12f, 300f, 24f);
+            var rect = new Rect(screen.x - UiTheme.U(150f), Screen.height - screen.y - UiTheme.U(12f), UiTheme.U(300f), UiTheme.U(24f));
             GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), label, _tag);
+            GUI.Label(new Rect(rect.x + UiTheme.U(1f), rect.y + UiTheme.U(1f), rect.width, rect.height), label, _tag);
             GUI.color = Color.Lerp(colour, Color.white, 0.55f);
             GUI.Label(rect, label, _tag);
             GUI.color = Color.white;

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Deepfall.UI
 {
     /// <summary>
-    /// Shows the game's version in the top-left corner of every scene, so playtest notes and
+    /// Shows the game's version in the bottom-left corner of every scene, so playtest notes and
     /// screenshots say which build they came from. The version is the project's Version setting
     /// (Project Settings > Player), kept in step with the newest entry in CHANGELOG.md (tested).
     /// Created automatically when the game starts; nothing needs adding to a scene.
@@ -13,11 +13,15 @@ namespace Deepfall.UI
         /// <summary>The stage of development, shown with the version (from 0.5.8).</summary>
         public const string Stage = "Alpha";
 
-        /// <summary>What the corner shows for a version, such as "DEEPFALL Alpha v0.5.8".</summary>
-        public static string Describe(string version) => $"DEEPFALL {Stage} v{version}";
+        /// <summary>The kind of build, shown first (from 0.6.3).</summary>
+        public const string Build = "Development Build";
+
+        /// <summary>What the corner shows for a version, such as "Development Build   Alpha 0.6.3".</summary>
+        public static string Describe(string version) => $"{Build}   {Stage} {version}";
 
         private GUIStyle _style;
         private string _text;
+        private float _styledFor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -29,14 +33,16 @@ namespace Deepfall.UI
 
         private void OnGUI()
         {
-            if (_style == null)
+            // Small and grey in the bottom-left corner, under the health and stamina (0.6.3).
+            if (_style == null || !Mathf.Approximately(_styledFor, UiTheme.Unit))
             {
-                _style = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft };
-                _style.normal.textColor = new Color(0.85f, 0.8f, 0.7f, 0.6f);
+                _styledFor = UiTheme.Unit;
+                _style = UiTheme.Variant(UiTheme.Small, 14, new Color(0.78f, 0.74f, 0.68f, 0.9f), TextAnchor.LowerLeft);
                 _text = Describe(Application.version);
             }
 
-            GUI.Label(new Rect(10f, 6f, 300f, 24f), _text, _style);
+            float m = UiTheme.SafeMargin;
+            GUI.Label(new Rect(m, Screen.height - UiTheme.U(36f), UiTheme.U(300f), UiTheme.U(30f)), _text, _style);
         }
     }
 }
