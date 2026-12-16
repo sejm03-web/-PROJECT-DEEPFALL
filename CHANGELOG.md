@@ -6,6 +6,11 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-16
+
+### Fixed
+- **Empty popup after the welcome:** pressing OK on the welcome opened a second, blank popup. The save stores "no last run" as empty text rather than nothing, and the hub took that as a result to show. A popup now needs both a title and some text, so only a real expedition result follows the welcome.
+
 ## [0.6.4] - 2026-12-16
 
 ### Added

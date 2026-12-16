@@ -28,6 +28,15 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void APopupNeedsATitleAndText()
+        {
+            Assert.That(Deepfall.Hub.HubController.HasResult("You died", "Lost it all."), Is.True);
+            Assert.That(Deepfall.Hub.HubController.HasResult(string.Empty, string.Empty), Is.False, "a save stores no last run as empty text");
+            Assert.That(Deepfall.Hub.HubController.HasResult(null, "Text"), Is.False);
+            Assert.That(Deepfall.Hub.HubController.HasResult("Title", null), Is.False);
+        }
+
+        [Test]
         public void TheWelcomeNamesTheVersion()
         {
             Assert.That(Deepfall.Hub.HubController.WelcomeText("0.6.4"),

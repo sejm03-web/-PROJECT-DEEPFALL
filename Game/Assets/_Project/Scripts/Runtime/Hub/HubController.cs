@@ -63,8 +63,9 @@ namespace Deepfall.Hub
                 _health.Model.SetCurrent(Mathf.Min(_save.homeHealth, _health.Model.Max));
             }
 
-            string message = _save.lastRunMessage;
-            string title = _save.lastRunTitle;
+            // A save stores "no last run" as empty text, not nothing: treat both alike.
+            string message = string.IsNullOrEmpty(_save.lastRunMessage) ? null : _save.lastRunMessage;
+            string title = string.IsNullOrEmpty(_save.lastRunTitle) ? null : _save.lastRunTitle;
             if (_save.expedition.inExpedition)
             {
                 RunLog.Append(_save, RunOutcome.Closed, null, _inventory.AtRiskValue);
@@ -110,7 +111,7 @@ namespace Deepfall.Hub
                 ShowResult("Deepfall", WelcomeText(Application.version));
             }
 
-            if (title != null && message != null)
+            if (HasResult(title, message))
             {
                 ShowResult(title, message);
             }
@@ -572,6 +573,9 @@ namespace Deepfall.Hub
         private string _resultBody;
         private Deepfall.Player.PlayerInputHandler _resultInput;
 
+        /// <summary>Whether there is a popup to show: both a title and some text (0.6.5: an empty one appeared after the welcome).</summary>
+        public static bool HasResult(string title, string body) => !string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(body);
+
         /// <summary>The welcome shown once each time the game is launched (0.6.4), before anything else.</summary>
         public static string WelcomeText(string version) =>
             $"Welcome to Deepfall {Deepfall.UI.VersionLabel.Stage} {version}.\nYour feedback is appreciated, enjoy the playtest!";
@@ -588,6 +592,11 @@ namespace Deepfall.Hub
         /// </summary>
         public void ShowResult(string title, string body)
         {
+            if (!HasResult(title, body))
+            {
+                return;
+            }
+
             if (_resultTitle != null)
             {
                 _queuedTitle = title;
