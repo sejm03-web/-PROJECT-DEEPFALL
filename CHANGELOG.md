@@ -6,6 +6,11 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-16
+
+### Changed
+- **The version in the top-left corner now says Alpha**, for example "DEEPFALL Alpha v0.5.8", so screenshots and playtest notes show the stage of development. The run log and version number themselves are unchanged.
+
 ## [0.5.7] - 2026-12-16
 
 Fixes and additions from the first co-op playtest.

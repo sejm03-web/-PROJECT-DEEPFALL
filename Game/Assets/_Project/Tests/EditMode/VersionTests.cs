@@ -20,5 +20,11 @@ namespace Deepfall.Tests
             Assert.That(PlayerSettings.bundleVersion, Is.EqualTo(newest.Groups[1].Value),
                 "Project Settings > Player > Version should match the newest changelog version.");
         }
+
+        [Test]
+        public void TheCornerSaysAlpha()
+        {
+            Assert.That(Deepfall.UI.VersionLabel.Describe("0.5.8"), Is.EqualTo("DEEPFALL Alpha v0.5.8"));
+        }
     }
 }
