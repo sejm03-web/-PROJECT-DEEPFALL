@@ -12,6 +12,7 @@ namespace Deepfall.Hub
     /// join theirs. Also hosts or joins on this PC or network by address, for testing without Unity Cloud. A
     /// placeholder drawn with Unity's immediate-mode GUI, like the trainer. Closes with Escape or by walking away.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CoopBoard : MonoBehaviour, IInteractable
     {
         [SerializeField] private GameObject avatarPrefab;
@@ -58,6 +59,30 @@ namespace Deepfall.Hub
             {
                 string address = join + 1 < args.Length && !args[join + 1].StartsWith("-") ? args[join + 1] : null;
                 CoopSession.JoinDirect(avatarPrefab, address);
+            }
+
+            // -deepfallCoopSetOut: once a second player is in, the host sets out on the first expedition (testing).
+            if (System.Array.IndexOf(args, "-deepfallCoopSetOut") >= 0 && !_testSetOut)
+            {
+                StartCoroutine(SetOutWhenJoined());
+            }
+        }
+
+        private static bool _testSetOut;
+
+        private System.Collections.IEnumerator SetOutWhenJoined()
+        {
+            while (!CoopSession.IsHost || CoopSession.PlayerCount < 2)
+            {
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(2f);
+            ExpeditionGate gate = FindAnyObjectByType<ExpeditionGate>();
+            if (gate != null && !_testSetOut)
+            {
+                _testSetOut = true;
+                gate.Interact(null);
             }
         }
 

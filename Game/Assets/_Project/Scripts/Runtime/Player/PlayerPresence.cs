@@ -23,8 +23,11 @@ namespace Deepfall.Player
 
         public Health Health => _health != null ? _health : _health = GetComponent<Health>();
 
+        /// <summary>Another player's figure (co-op) whose player is down: no longer a target.</summary>
+        public bool RemoteDown { get; set; }
+
         /// <summary>Alive and in the world: a valid target, and someone who can be healed.</summary>
-        public bool IsAlive => isActiveAndEnabled && (Health == null || !Health.IsDead);
+        public bool IsAlive => isActiveAndEnabled && !RemoteDown && (Health == null || !Health.IsDead);
 
         private void OnEnable() => Players.Register(this);
 

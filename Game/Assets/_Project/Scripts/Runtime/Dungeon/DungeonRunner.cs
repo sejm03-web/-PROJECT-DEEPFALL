@@ -140,12 +140,14 @@ namespace Deepfall.Dungeon
         {
             ScoreEvents.Awarded += OnScored;
             BeginRun();
-            Generate(fixedSeed != 0 ? fixedSeed : NewSeed());
+            Generate(ChooseSeed());
+            ShareFloor();
         }
 
         private void OnDestroy()
         {
             ScoreEvents.Awarded -= OnScored;
+            ForgetSession();
             if (_playerHealth != null)
             {
                 _playerHealth.Model.Died -= OnPlayerDied;
@@ -163,7 +165,8 @@ namespace Deepfall.Dungeon
             _save.expedition.run.seconds += Time.deltaTime;
             HandleTestingKeys();
 
-            if (_clock.Tick(Time.deltaTime))
+            // In co-op the host's clock rules: a joined player's danger rises when the host's does.
+            if (!Following && _clock.Tick(Time.deltaTime))
             {
                 RaiseDanger();
             }

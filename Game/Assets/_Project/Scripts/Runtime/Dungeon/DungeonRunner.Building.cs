@@ -24,6 +24,7 @@ namespace Deepfall.Dungeon
         public void Generate(int seed)
         {
             ClearPrevious();
+            _enemyOrder.Clear();
 
             if (_blueprints.Count == 0)
             {
@@ -274,8 +275,11 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            NoteBuilt(enemy);
+
             string id = enemy.Definition != null ? enemy.Definition.name : null;
             string shown = enemy.Definition != null ? enemy.Definition.displayName : null;
+            bool elite = enemy.Definition != null && enemy.Definition.isElite;
             int points = enemy.GetComponent<Deepfall.Enemies.AbbotBoss>() != null ? ScoreRules.Boss
                 : enemy.Definition != null && enemy.Definition.isElite ? ScoreRules.Elite
                 : ScoreRules.Kill(enemy.Health.Model.Max);
@@ -284,6 +288,12 @@ namespace Deepfall.Dungeon
                 if (_save != null && id != null)
                 {
                     Deepfall.Progression.QuestRules.RecordKill(_save, id);
+                    _save.enemiesSlain++;
+                    if (elite)
+                    {
+                        _save.elitesDefeated++;
+                    }
+
                     _save.expedition.run.AddKill(shown);
                     ScoreEvents.Award(points, shown);
                 }
@@ -606,6 +616,8 @@ namespace Deepfall.Dungeon
                 }
             }
 
+            AnnounceSpawn(enemy, brigand, roaming);
+
             return enemy;
         }
 
@@ -647,16 +659,15 @@ namespace Deepfall.Dungeon
             Transform spot = starts.Count > 0 ? starts[0].transform : startRoom.transform;
             StartPosition = spot.position;
 
-            // Every player starts here, side by side.
-            int index = 0;
+            // Every player starts here, side by side: in co-op each game places its own player by their seat.
+            int index = StartSeat();
             foreach (PlayerPresence player in Players.List)
             {
-                if (player.TryGetComponent(out PlayerMotor motor))
+                if (player.IsLocal && player.TryGetComponent(out PlayerMotor motor))
                 {
                     motor.Teleport(spot.position + spot.right * (1.2f * index) + Vector3.up * 0.05f, spot.rotation);
+                    index++;
                 }
-
-                index++;
             }
         }
 

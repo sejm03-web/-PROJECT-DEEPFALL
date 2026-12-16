@@ -193,6 +193,19 @@ namespace Deepfall.Enemies
 
         private void Start()
         {
+            if (_puppet)
+            {
+                // Followed in co-op: no navigation here, and the host says when it wakes.
+                _home = transform.position;
+                _homeRotation = transform.rotation;
+                if (_startDormant)
+                {
+                    Enter(EnemyState.Dormant);
+                }
+
+                return;
+            }
+
             if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
             {
                 agent.Warp(hit.position);
@@ -213,6 +226,12 @@ namespace Deepfall.Enemies
             if (State == EnemyState.Dead)
             {
                 TickCorpse(Time.deltaTime);
+                return;
+            }
+
+            if (_puppet)
+            {
+                TickPuppet(Time.deltaTime);
                 return;
             }
 

@@ -7,7 +7,6 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Multiplayer;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Deepfall.Net
 {
@@ -49,6 +48,36 @@ namespace Deepfall.Net
         /// <summary>The latest word on the session, for menus: what is happening, or what went wrong.</summary>
         public static string Status { get; private set; }
 
+        /// <summary>Raised when a session ends, with why (a joined player whose host left, say).</summary>
+        public static event Action<string> Ended;
+
+        /// <summary>
+        /// Where this player stands among the others (0 for the host), so players starting side by side don't land
+        /// on each other.
+        /// </summary>
+        public static int Seat
+        {
+            get
+            {
+                if (!Active)
+                {
+                    return 0;
+                }
+
+                ulong me = CoopLink.LocalId;
+                int seat = 0;
+                foreach (CoopAvatar avatar in CoopAvatar.All)
+                {
+                    if (avatar != null && avatar.OwnerClientId < me)
+                    {
+                        seat++;
+                    }
+                }
+
+                return seat;
+            }
+        }
+
         /// <summary>Players in the session, you included.</summary>
         public static int PlayerCount => Active ? Mathf.Max(1, CoopAvatar.All.Count) : 1;
 
@@ -59,6 +88,7 @@ namespace Deepfall.Net
             State = CoopState.Offline;
             Code = null;
             Status = null;
+            Ended = null;
         }
 
         /// <summary>Hosts a session through Unity's relay; the join code appears once it is ready.</summary>
@@ -202,6 +232,11 @@ namespace Deepfall.Net
             Status = status;
             _joinDeadline = 0f;
             GameClock.SetOnline(true);
+            CoopLink.Attach(_network);
+            if (GetComponent<CoopDirector>() == null)
+            {
+                gameObject.AddComponent<CoopDirector>();
+            }
         }
 
         private void CreateNetwork(GameObject avatarPrefab)
@@ -214,21 +249,22 @@ namespace Deepfall.Net
                 PlayerPrefab = avatarPrefab,
                 ConnectionApproval = true,
 
-                // Everyone stays in their own copy of the hub; only the players' figures are shared in 5.1.
+                // Each player loads the hub and the dungeon themselves; the dungeon is the same for everyone because
+                // it is built from the host's seed (5.2).
                 EnableSceneManagement = false,
             };
             _network.ConnectionApprovalCallback = Approve;
             _network.OnClientConnectedCallback += OnClientConnected;
             _network.OnClientDisconnectCallback += OnClientDisconnected;
-            SceneManager.activeSceneChanged += OnSceneChanged;
         }
 
         private void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
             bool room = SessionRules.CanAccept(_network.ConnectedClientsIds.Count);
-            response.Approved = room;
-            response.CreatePlayerObject = room;
-            response.Reason = room ? null : "The session is full.";
+            bool home = !CoopRun.InGroupRun;
+            response.Approved = room && home;
+            response.CreatePlayerObject = room && home;
+            response.Reason = !room ? "The session is full." : !home ? "The group is on an expedition. Try again when they are back." : null;
         }
 
         private void OnClientConnected(ulong clientId)
@@ -258,12 +294,10 @@ namespace Deepfall.Net
 
         private void OnRemovedFromSession() => Close("You were removed from the session.");
 
-        // Co-op stays in the hub in 5.1: leaving it ends the session.
-        private void OnSceneChanged(Scene from, Scene to) => Close("Co-op ended when you left the hub.");
-
         private async void Close(string why)
         {
-            SceneManager.activeSceneChanged -= OnSceneChanged;
+            CoopLink.Detach();
+            CoopRun.End();
             ISession session = _session;
             _session = null;
             if (session != null)
@@ -292,6 +326,7 @@ namespace Deepfall.Net
             }
 
             Destroy(gameObject);
+            Ended?.Invoke(why);
             if (session != null)
             {
                 try

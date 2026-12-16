@@ -67,7 +67,8 @@ namespace Deepfall.Player
         }
 
         /// <summary>True if the object is, or belongs to, a player (a player's weapon, say).</summary>
-        public static bool IsPlayer(GameObject thing) => thing != null && thing.transform.root.CompareTag(Tag);
+        public static bool IsPlayer(GameObject thing) =>
+            thing != null && (thing.transform.root.CompareTag(Tag) || thing.transform.root.GetComponent<PlayerPresence>() != null);
 
         /// <summary>True if the object is, or belongs to, the player at this screen.</summary>
         public static bool IsLocalPlayer(GameObject thing)

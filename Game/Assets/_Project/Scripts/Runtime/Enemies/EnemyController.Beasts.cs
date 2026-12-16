@@ -95,7 +95,7 @@ namespace Deepfall.Enemies
         /// </summary>
         public void Stun(float seconds)
         {
-            if (State == EnemyState.Dead || State == EnemyState.Dormant)
+            if (_puppet || State == EnemyState.Dead || State == EnemyState.Dormant)
             {
                 return;
             }

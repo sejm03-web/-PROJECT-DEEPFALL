@@ -45,6 +45,21 @@ namespace Deepfall.Items
         BleedImmunity,
     }
 
+    /// <summary>What a field repair kit mends, in the dungeon (0.5.4).</summary>
+    public enum RepairKit
+    {
+        None,
+
+        /// <summary>A whetstone: melee weapons.</summary>
+        Melee,
+
+        /// <summary>A cleaning kit: firearms.</summary>
+        Firearm,
+
+        /// <summary>Armour patches: armour.</summary>
+        Armour,
+    }
+
     public enum EquipSlot
     {
         None,
@@ -123,8 +138,13 @@ namespace Deepfall.Items
         [Tooltip("Consumables: can be used to stop bleeding even if it heals nothing (cloth).")]
         public bool stopsBleeding;
 
+        [Tooltip("Field repair kits: what it mends on the gear you have equipped.")]
+        public RepairKit repairKit = RepairKit.None;
+        [Tooltip("Field repair kits: condition restored (0 to 1).")]
+        [Range(0f, 1f)] public float repairAmount = 0.35f;
+
         public bool IsEquippable => equipSlot != EquipSlot.None;
-        public bool IsUsable => healAmount > 0f || stopsBleeding;
+        public bool IsUsable => healAmount > 0f || stopsBleeding || repairKit != RepairKit.None;
         public bool IsStackable => maxStack > 1;
 
         /// <summary>Weapons and protective armour wear down with use and can be repaired and reinforced.</summary>

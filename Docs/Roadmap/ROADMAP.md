@@ -100,8 +100,9 @@ Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multipl
 ### Build order
 0. Groundwork, with no networking (0.5.0): a list of players instead of "the" player, enemies choosing among players, pause and hit-stop through one game clock, the expedition in its own part of the save, and the three largest files split along their sections. Solo play unchanged. **Done** (`Tests/M5-00_Groundwork_Checklist.md`).
 1. First steps together (0.5.1): host a session, others join with a code, up to four players walk the hub. **Done** (`Tests/M5-01_First_Steps_Checklist.md`).
-2. A shared dungeon: everyone enters the same dungeon from a shared seed; the host runs enemies, doors, containers and traps.
-3. Fighting together: the host confirms hits; enemies choose between players.
+2. A shared dungeon (0.5.2): everyone enters the same dungeon from a shared seed; the host runs the enemies, ambushes and danger, and doors are shared. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
+3. Fighting together (0.5.3): every player's blows land through the host; enemies choose between players. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
+   - Playtest feedback (0.5.4): smiths offer only equipped gear, field repair kits, a board of records, new gear into empty slots, thrown weapons back into their slot, and the Grave Warden's lunge fixed. **Built; awaiting playtest** (`Tests/M5-03_Feedback_Fixes_Checklist.md`).
 4. Loot, death and extraction: shared loot, first come first served; revive or spectate, gear left on the body; extract together or apart.
 5. The hub and saves: each player trades, stores and trains from their own save.
 6. Sessions and a co-op build: enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers.

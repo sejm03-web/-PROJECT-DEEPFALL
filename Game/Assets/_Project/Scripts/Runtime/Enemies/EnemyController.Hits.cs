@@ -16,7 +16,7 @@ namespace Deepfall.Enemies
 
         private void OnDamageTaken(DamageInfo info)
         {
-            if (State == EnemyState.Dead)
+            if (_puppet || State == EnemyState.Dead)
             {
                 return;
             }

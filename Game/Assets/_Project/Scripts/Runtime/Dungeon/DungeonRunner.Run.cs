@@ -6,6 +6,7 @@ using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Interaction;
 using Deepfall.Items;
+using Deepfall.Net;
 using Deepfall.Persistence;
 using Deepfall.Player;
 using Unity.AI.Navigation;
@@ -110,6 +111,8 @@ namespace Deepfall.Dungeon
             if (_extraction.Tick(Time.deltaTime, offset.magnitude <= extractionRadius))
             {
                 CompleteExtraction();
+                // Escaping alone from the group's dungeon leaves the group.
+                LeaveGroupQuietly();
             }
             else if (_extraction.State == ExtractionState.Interrupted)
             {
@@ -137,6 +140,10 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.inExpedition = false;
             _save.extractions++;
+            _save.valueExtracted += value;
+            _save.coinExtracted += CoinCarried();
+            _save.bestHaul = Math.Max(_save.bestHaul, value);
+            NoteTimeBelow();
             // You come home as hurt as you left; bleeding stops once you are out.
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
             if (_maxFloors > 0 && _floor >= _maxFloors)
@@ -153,6 +160,12 @@ namespace Deepfall.Dungeon
             }
             RunLog.Append(_save, RunOutcome.Extracted, null, value);
             SaveSystem.Save(_save);
+            if (CoopRun.Leading)
+            {
+                // Those standing on the pad with the host go home too.
+                CoopDirector.HostExtracted();
+            }
+
             SceneManager.LoadScene(hubScene);
         }
 
@@ -165,6 +178,7 @@ namespace Deepfall.Dungeon
 
             string cause = _playerHealth != null ? _playerHealth.LastCause : null;
             RecordLoss(string.IsNullOrEmpty(cause) ? $"You died on floor {_floor}" : $"You were killed by {cause} on floor {_floor}", RunOutcome.Died, cause);
+            EndGroupRun("the host died");
             StartCoroutine(ReturnToHub(deathDelay));
         }
 
@@ -180,6 +194,7 @@ namespace Deepfall.Dungeon
             }
 
             RecordLoss("You abandoned the expedition", RunOutcome.Abandoned, null);
+            EndGroupRun("the host gave up");
             SceneManager.LoadScene(hubScene);
         }
 
@@ -192,6 +207,7 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.inExpedition = false;
             _save.deaths++;
+            NoteTimeBelow();
             _save.homeHealth = -1f;
             _save.lastRunMessage = $"{what} and lost {Money.Format(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
             RunLog.Append(_save, outcome, cause, lost);
@@ -209,17 +225,80 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            if (Following)
+            {
+                ShowNotice("The host leads the way down.");
+                return;
+            }
+
+            int nextDanger = Descent.NextFloorDanger(dangerLevel);
+            if (CoopRun.Leading)
+            {
+                // Everyone goes down together, to the same next floor.
+                int seed = CoopRun.NewSeed();
+                CoopRun.NextFloor(seed);
+                CoopDirector.HostDescend(seed, nextDanger);
+            }
+
+            GoDown(nextDanger);
+        }
+
+        private void GoDown(int nextDanger)
+        {
             _runOver = true;
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.carriedHealth = _playerHealth.Model.Current;
             _save.expedition.carriedBleeding = _inventory.TryGetComponent(out Bleeding bleeding) && bleeding.IsBleeding;
             ScoreEvents.Award(ScoreRules.NewFloor, "Deeper");
             _save.expedition.floor = _floor + 1;
-            _save.expedition.expeditionDanger = Descent.NextFloorDanger(dangerLevel);
+            _save.expedition.expeditionDanger = nextDanger;
             _save.deepestFloor = Math.Max(_save.deepestFloor, _save.expedition.floor);
             SaveSystem.Save(_save);
             GameAudio.Play2D(Sound.DangerRise);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>
+        /// This player's run is over by death or giving up. The host's ends the group's run (everyone else goes home
+        /// with their gear); a joined player's takes them out of the group.
+        /// </summary>
+        private void EndGroupRun(string why)
+        {
+            if (CoopRun.Leading)
+            {
+                CoopDirector.HostRunOver(why);
+            }
+            else
+            {
+                LeaveGroupQuietly();
+            }
+        }
+
+        /// <summary>Adds this expedition's time to the records, once, when it ends.</summary>
+        private void NoteTimeBelow()
+        {
+            if (_save.expedition.run != null)
+            {
+                _save.secondsBelow += _save.expedition.run.seconds;
+            }
+        }
+
+        /// <summary>Coin carried, in copper.</summary>
+        private int CoinCarried()
+        {
+            int copper = 0;
+            foreach (InventoryGrid grid in new[] { _inventory.Backpack, _inventory.Pouch })
+            {
+                foreach (GridItem item in grid.Items)
+                {
+                    if (item.Stack.Definition.isCoin)
+                    {
+                        copper += item.Stack.Definition.value * item.Stack.Count;
+                    }
+                }
+            }
+
+            return copper;
         }
 
         private IEnumerator ReturnToHub(float delay)

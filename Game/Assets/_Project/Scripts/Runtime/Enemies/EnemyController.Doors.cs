@@ -157,6 +157,13 @@ namespace Deepfall.Enemies
 
             if (_timeline.Phase == AttackPhase.Active)
             {
+                if (IsLongLunge(_currentAttack) && targetValid)
+                {
+                    // A long lunge keeps turning on its target: a sidestep still helps, but standing a little off
+                    // the line no longer makes it miss.
+                    TurnTowards(_target.position, definition.attackTurnSpeed);
+                }
+
                 if (_currentAttack.lungeDistance > 0f && agent.isOnNavMesh)
                 {
                     float duration = Mathf.Max(0.05f, _currentAttack.attack.active);
@@ -181,7 +188,7 @@ namespace Deepfall.Enemies
             if (phase == AttackPhase.Active)
             {
                 _lastSwingPose = attack.startPose;
-                _tracer.Begin(definition.weapon, attack.startPose);
+                _tracer.Begin(HitShape(), attack.startPose);
                 if (_currentAttack != null && _currentAttack.shockwaveRadius > 0f)
                 {
                     Shockwave(_currentAttack);
@@ -205,12 +212,39 @@ namespace Deepfall.Enemies
             _lastPhase = phase;
         }
 
+        /// <summary>A lunge of at least this many metres is a thrust that closes the gap (the Warden's, the Abbot's).</summary>
+        public const float LongLunge = 2f;
+
+        /// <summary>How thick a long lunge's thrust is, at least, in metres.</summary>
+        public const float LungeHitRadius = 0.3f;
+
+        public static bool IsLongLunge(EnemyAttack attack) => attack != null && attack.lungeDistance >= LongLunge;
+
+        /// <summary>
+        /// What the current attack strikes with. A long lunge's thrust is traced along the enemy's centre line and a
+        /// little thicker than its blade: held from the shoulder, the thin blade passed beside anyone not exactly on
+        /// its line, so the Grave Warden's lunge often did nothing (0.5.4).
+        /// </summary>
+        private SwingShape HitShape() => HitShapeFor(definition.weapon, _currentAttack);
+
+        public static SwingShape HitShapeFor(SwingShape weapon, EnemyAttack attack)
+        {
+            if (!IsLongLunge(attack))
+            {
+                return weapon;
+            }
+
+            weapon.pivotOffset.x = 0f;
+            weapon.radius = Mathf.Max(weapon.radius, LungeHitRadius);
+            return weapon;
+        }
+
         private void SweepTo(float progress)
         {
             AttackDefinition attack = _timeline.Attack;
             WeaponPose pose = WeaponPose.Lerp(attack.startPose, attack.endPose, Ease(progress));
             _lastSwingPose = pose;
-            if (_tracer.SweepTo(definition.weapon, pose))
+            if (_tracer.SweepTo(HitShape(), pose))
             {
                 // Struck a wall: the swing stops dead and recovery takes longer.
                 _endedEarly = true;

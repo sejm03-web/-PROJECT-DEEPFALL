@@ -24,10 +24,23 @@ namespace Deepfall.Dungeon
         private void RaiseDanger()
         {
             dangerLevel = _clock.Level;
+            ApplyDanger(spawn: true);
+            if (_world != null)
+            {
+                _world.SendDanger(dangerLevel);
+            }
+        }
+
+        /// <summary>
+        /// The danger has risen to <see cref="dangerLevel"/>. Only the game that runs the enemies brings reinforcements;
+        /// in co-op they reach everyone else from the host.
+        /// </summary>
+        private void ApplyDanger(bool spawn)
+        {
             _save.expedition.run.NoteDanger(dangerLevel);
             _reinforcementWave++;
             GameAudio.Play2D(Sound.DangerRise);
-            int spawned = SpawnReinforcements();
+            int spawned = spawn ? SpawnReinforcements() : 0;
 
             // Containers nobody has opened yet now hold more.
             foreach (LootContainer container in _root.GetComponentsInChildren<LootContainer>())

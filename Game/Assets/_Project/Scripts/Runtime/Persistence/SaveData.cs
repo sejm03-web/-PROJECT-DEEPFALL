@@ -120,6 +120,18 @@ namespace Deepfall.Persistence
         /// <summary>The highest score of any expedition.</summary>
         public int bestScore;
 
+        // Records for the hub's board (0.5.4).
+        public int enemiesSlain;
+        public int elitesDefeated;
+        /// <summary>Everything brought home by escaping, in copper: coin and goods.</summary>
+        public int valueExtracted;
+        /// <summary>Coin alone brought home by escaping, in copper.</summary>
+        public int coinExtracted;
+        /// <summary>The most valuable single escape, in copper.</summary>
+        public int bestHaul;
+        /// <summary>Seconds spent in the dungeon, all expeditions together.</summary>
+        public float secondsBelow;
+
         /// <summary>Brings a save from an older version up to date.</summary>
         public void Upgrade()
         {

@@ -14,7 +14,13 @@ namespace Deepfall.Enemies
     {
         // ------------------------------------------------------------ Target and senses
 
-        private bool TargetIsValid => _target != null && _targetHealth != null && !_targetHealth.IsDead;
+        // Another player's figure in co-op has no health of its own here: whether it is still standing comes from its
+        // place on the list of players.
+        private bool TargetIsValid => _target != null && (_targetPresence != null
+            ? _targetPresence.IsAlive
+            : _targetHealth != null && !_targetHealth.IsDead);
+
+        private Deepfall.Player.PlayerPresence _targetPresence;
 
         private readonly List<Vector3> _candidatePositions = new List<Vector3>();
         private readonly List<bool> _candidateAlive = new List<bool>();
@@ -55,6 +61,7 @@ namespace Deepfall.Enemies
             GameObject player = players[pick].gameObject;
             _target = player.transform;
             _targetHealth = player.GetComponent<Health>();
+            _targetPresence = players[pick];
             _targetCollider = player.GetComponent<Collider>();
         }
 

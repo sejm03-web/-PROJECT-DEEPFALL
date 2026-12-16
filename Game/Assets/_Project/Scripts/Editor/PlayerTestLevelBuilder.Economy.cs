@@ -25,6 +25,9 @@ namespace Deepfall.EditorTools
             Price(i.Powder, ItemRarity.Common, 15);
             Price(i.Bandage, ItemRarity.Common, 25);
             Price(i.HealthPotion, ItemRarity.Uncommon, 90);
+            Price(i.Whetstone, ItemRarity.Rare, 320);
+            Price(i.CleaningKit, ItemRarity.Rare, 450);
+            Price(i.ArmourPatch, ItemRarity.Rare, 380);
             Price(i.Boots, ItemRarity.Common, 40);
 
             Price(i.Firebomb, ItemRarity.Uncommon, 70);

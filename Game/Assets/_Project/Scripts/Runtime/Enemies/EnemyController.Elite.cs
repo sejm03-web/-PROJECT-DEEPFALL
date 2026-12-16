@@ -34,10 +34,22 @@ namespace Deepfall.Enemies
 
         public void Filter(ref DamageInfo info)
         {
+            if (_puppet)
+            {
+                FilterAsPuppet(ref info);
+                return;
+            }
+
             if (Untouchable)
             {
                 info.Amount = 0f;
                 return;
+            }
+
+            // Struck by another co-op player (5.3): their perfect block may have left it open on their screen.
+            if (_strikeOpen)
+            {
+                _openUntil = Time.time + 0.1f;
             }
 
             if (State == EnemyState.Staggered)
@@ -60,7 +72,7 @@ namespace Deepfall.Enemies
             if (definition.cloudRadius > 0f && !_burst && Deepfall.Player.Players.IsPlayer(info.Source))
             {
                 PlayerCombat combat = info.Source.transform.root.GetComponentInChildren<PlayerCombat>();
-                if (combat != null && combat.IsHeavyAttack)
+                if (_strikeHeavy || (combat != null && combat.IsHeavyAttack))
                 {
                     ThrowBack(info.Source.transform.root.position);
                 }

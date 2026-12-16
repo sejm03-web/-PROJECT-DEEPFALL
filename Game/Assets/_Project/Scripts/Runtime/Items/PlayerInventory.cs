@@ -225,10 +225,61 @@ namespace Deepfall.Items
             TopUpCarried(stack);
             if (stack.Count > 0)
             {
+                TryAutoEquip(stack);
+            }
+
+            if (stack.Count > 0)
+            {
                 Backpack.TryAdd(stack);
             }
 
             return stack.Count < before;
+        }
+
+        // The throwable last thrown until none were left: picked up again, it goes straight back in the slot (0.5.4).
+        private ItemDefinition _thrownAway;
+        private bool _quietThrowable;
+
+        /// <summary>The throwable the slot is kept for, after the last of it was thrown (null if none).</summary>
+        public ItemDefinition ThrowableKeptFor => _thrownAway;
+
+        /// <summary>
+        /// New gear goes straight into an empty slot it fits (0.5.4): a weapon into the main slot, else the second; armour,
+        /// an accessory or a throwable into its own. A throwable slot emptied by throwing is kept for that throwable,
+        /// until the player equips something else there or takes it off. Returns true if the stack was equipped.
+        /// </summary>
+        public bool TryAutoEquip(ItemStack stack)
+        {
+            ItemDefinition definition = stack != null ? stack.Definition : null;
+            if (definition == null || stack.Count <= 0 || !definition.IsEquippable)
+            {
+                return false;
+            }
+
+            EquipSlot slot = definition.equipSlot;
+            if (slot == EquipSlot.Weapon && Equipment.Get(EquipSlot.Weapon) != null)
+            {
+                slot = EquipSlot.Sidearm;
+            }
+
+            if (Equipment.Get(slot) != null || !Equipment.Fits(definition, slot))
+            {
+                return false;
+            }
+
+            if (slot == EquipSlot.Throwable && _thrownAway != null && _thrownAway != definition)
+            {
+                return false;
+            }
+
+            var taken = new ItemStack(definition, stack.Count);
+            taken.CopyStateFrom(stack);
+            stack.Count = 0;
+            _quietThrowable = true;
+            Equipment.Equip(taken, slot);
+            _quietThrowable = false;
+            GameAudio.Play2D(Sound.Equip, 0.7f);
+            return true;
         }
 
         /// <summary>
@@ -336,6 +387,21 @@ namespace Deepfall.Items
         {
             ItemDefinition definition = item.Stack.Definition;
 
+            if (definition.repairKit != RepairKit.None)
+            {
+                ItemStack target = FieldRepair.Target(definition.repairKit, Equipment.All);
+                if (target == null)
+                {
+                    return false;
+                }
+
+                target.Condition += definition.repairAmount;
+                item.Stack.Count--;
+                from.NotifyChanged();
+                GameAudio.Play2D(Sound.Equip, 0.8f);
+                return true;
+            }
+
             if (definition.IsUsable)
             {
                 if (!WouldHelp(definition))
@@ -367,6 +433,11 @@ namespace Deepfall.Items
         /// </summary>
         public bool WouldHelp(ItemDefinition definition)
         {
+            if (definition.repairKit != RepairKit.None)
+            {
+                return FieldRepair.Target(definition.repairKit, Equipment.All) != null;
+            }
+
             bool hurt = health.Model.Current < health.Model.Max;
             return definition.healAmount > 0f ? hurt || bleeding.IsBleeding : definition.stopsBleeding && bleeding.IsBleeding;
         }
@@ -500,15 +571,18 @@ namespace Deepfall.Items
 
             ItemDefinition definition = stack.Definition;
             stack.Count--;
+            _quietThrowable = true;
             if (stack.Count <= 0)
             {
                 Equipment.Unequip(EquipSlot.Throwable);
+                _thrownAway = definition;
             }
             else
             {
                 Equipment.NotifyChanged(EquipSlot.Throwable);
             }
 
+            _quietThrowable = false;
             return definition;
         }
 
@@ -520,6 +594,12 @@ namespace Deepfall.Items
 
         private void OnEquipmentChanged(EquipSlot slot)
         {
+            // The player chose what goes in the throwable slot: it is no longer kept for the old one.
+            if (slot == EquipSlot.Throwable && !_quietThrowable)
+            {
+                _thrownAway = null;
+            }
+
             if ((slot == EquipSlot.Weapon || slot == EquipSlot.Sidearm) && combat != null)
             {
                 ItemStack held = HeldWeapon;

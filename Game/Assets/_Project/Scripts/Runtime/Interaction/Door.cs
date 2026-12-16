@@ -76,16 +76,50 @@ namespace Deepfall.Interaction
             {
                 IsOpen = false;
                 _targetAngle = 0f;
+            }
+            else
+            {
+                IsOpen = true;
+
+                // A positive angle swings the panel towards the hinge's -Z side, so pick the side
+                // facing away from the user.
+                Vector3 toUser = interactor.transform.position - transform.position;
+                float side = Vector3.Dot(transform.forward, toUser) >= 0f ? 1f : -1f;
+                _targetAngle = openAngle * side;
+            }
+
+            Deepfall.Net.CoopHooks.DoorChanged?.Invoke(this);
+        }
+
+        /// <summary>Which way it is swinging to (degrees from closed).</summary>
+        public float TargetAngle => _targetAngle;
+
+        /// <summary>Damage it has taken so far.</summary>
+        public float Damage => _damage;
+
+        /// <summary>
+        /// Takes on a door's state as another co-op player's game has it (5.2): open or closed, how battered, and
+        /// whether broken. Not passed on again.
+        /// </summary>
+        public void MatchOthers(bool open, float targetAngle, float damage, bool broken)
+        {
+            if (IsBroken)
+            {
                 return;
             }
 
-            IsOpen = true;
+            if (open != IsOpen)
+            {
+                GameAudio.PlayAt(Sound.Door, transform.position + Vector3.up, 0.8f);
+            }
 
-            // A positive angle swings the panel towards the hinge's -Z side, so pick the side
-            // facing away from the user.
-            Vector3 toUser = interactor.transform.position - transform.position;
-            float side = Vector3.Dot(transform.forward, toUser) >= 0f ? 1f : -1f;
-            _targetAngle = openAngle * side;
+            IsOpen = open;
+            _targetAngle = open ? targetAngle : 0f;
+            _damage = Mathf.Max(_damage, damage);
+            if (broken)
+            {
+                Break();
+            }
         }
 
         public float ApplyDamage(in DamageInfo info)
@@ -106,6 +140,7 @@ namespace Deepfall.Interaction
                 GameAudio.PlayAt(Sound.HitWall, Centre, 0.9f);
             }
 
+            Deepfall.Net.CoopHooks.DoorChanged?.Invoke(this);
             return taken;
         }
 

@@ -335,6 +335,19 @@ namespace Deepfall.Enemies
             Vector3 velocity = (target - origin - 0.5f * Physics.gravity * time * time) / time;
             Firebomb.Throw(incense, origin, velocity, GetComponentsInChildren<Collider>(), fireMaterial);
             GameAudio.PlayAt(Sound.Throw, origin, 1f, 30f);
+            Deepfall.Net.CoopHooks.IncenseThrown?.Invoke(this, origin, velocity);
+        }
+
+        /// <summary>Throws incense as the host's Abbot did (co-op): it lands and burns here too, for this player.</summary>
+        public void ThrowAsHostDid(Vector3 origin, Vector3 velocity)
+        {
+            if (incense == null)
+            {
+                return;
+            }
+
+            Firebomb.Throw(incense, origin, velocity, GetComponentsInChildren<Collider>(), fireMaterial);
+            GameAudio.PlayAt(Sound.Throw, origin, 1f, 30f);
         }
     }
 }

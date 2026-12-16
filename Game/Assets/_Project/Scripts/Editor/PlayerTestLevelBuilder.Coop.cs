@@ -72,5 +72,15 @@ namespace Deepfall.EditorTools
             Light light = CreatePointLight("CoopBoardLight", hub, new Vector3(-2.5f, 2.4f, 5f), 3f, 1.2f);
             light.color = new Color(1f, 0.85f, 0.6f);
         }
+
+        /// <summary>The board of records (0.5.4), on the south wall between the start and the quest board.</summary>
+        private static void BuildRecordsBoard(Transform hub, HubController controller, LevelMaterials m)
+        {
+            GameObject board = Block("RecordsBoard", hub, new Vector3(1f, 0f, -5.95f), new Vector3(2.6f, 2.2f, -5.75f), m.Wood);
+            Box("Plaque", board.transform.parent, new Vector3(1.8f, 1.5f, -5.73f), new Vector3(1.2f, 0.9f, 0.04f), Quaternion.identity, m.Paper);
+            board.AddComponent<RecordsBoard>().Configure(controller);
+            Light light = CreatePointLight("RecordsBoardLight", hub, new Vector3(1.8f, 2.4f, -5.2f), 3f, 1.1f);
+            light.color = new Color(1f, 0.85f, 0.6f);
+        }
     }
 }

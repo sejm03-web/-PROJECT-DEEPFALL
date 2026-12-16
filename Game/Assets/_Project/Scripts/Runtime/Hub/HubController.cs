@@ -34,6 +34,9 @@ namespace Deepfall.Hub
         /// <summary>Money in the purse, in copper.</summary>
         public int Purse => _save?.copper ?? 0;
 
+        /// <summary>The save, for the board of records.</summary>
+        public Deepfall.Persistence.SaveData Records => _save;
+
         /// <summary>Rank of each permanent upgrade.</summary>
         public int[] UpgradeRanks => _save?.upgrades;
 
@@ -41,6 +44,9 @@ namespace Deepfall.Hub
         {
             // Traders may already have read it, for their reputation, if their Start ran first.
             _save ??= SaveSystem.Load();
+
+            // Home again: the group's run is over, and others may join the session once more.
+            Deepfall.Net.CoopRun.End();
 
             GameObject player = Deepfall.Player.Players.Local.gameObject;
             _inventory = player.GetComponent<PlayerInventory>();
@@ -239,8 +245,8 @@ namespace Deepfall.Hub
             return true;
         }
 
-        /// <summary>Every weapon or piece of armour the player owns that matches: equipped, carried or in the stash.</summary>
-        public System.Collections.Generic.List<ItemStack> OwnedGear(System.Func<ItemDefinition, bool> match)
+        /// <summary>The weapons or armour the player has equipped that match: the smiths work only on gear in use.</summary>
+        public System.Collections.Generic.List<ItemStack> EquippedGear(System.Func<ItemDefinition, bool> match)
         {
             var gear = new System.Collections.Generic.List<ItemStack>();
             foreach (ItemStack stack in _inventory.Equipment.All)
@@ -248,17 +254,6 @@ namespace Deepfall.Hub
                 if (stack.Definition.HasCondition && match(stack.Definition))
                 {
                     gear.Add(stack);
-                }
-            }
-
-            foreach (InventoryGrid grid in new[] { _inventory.Backpack, _inventory.Pouch, stash.Contents })
-            {
-                foreach (GridItem item in grid.Items)
-                {
-                    if (item.Stack.Definition.HasCondition && match(item.Stack.Definition))
-                    {
-                        gear.Add(item.Stack);
-                    }
                 }
             }
 

@@ -52,11 +52,21 @@ namespace Deepfall.Dungeon
             return taken;
         }
 
-        public void Break()
+        public void Break() => Break(true);
+
+        /// <summary>Breaks it because another co-op player did (5.2): not passed on again.</summary>
+        public void BreakAsOthersDid() => Break(false);
+
+        private void Break(bool tellOthers)
         {
             if (IsDead)
             {
                 return;
+            }
+
+            if (tellOthers)
+            {
+                Deepfall.Net.CoopHooks.WallBroken?.Invoke(this);
             }
 
             IsDead = true;

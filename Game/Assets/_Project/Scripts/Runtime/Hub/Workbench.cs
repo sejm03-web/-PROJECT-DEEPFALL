@@ -16,8 +16,8 @@ namespace Deepfall.Hub
     }
 
     /// <summary>
-    /// The blacksmith's anvil or the armourer's bench: repairs and reinforces the player's weapons or
-    /// armour, wherever they are (worn, carried or in the stash), and the blacksmith also turns scrap
+    /// The blacksmith's anvil or the armourer's bench: repairs and reinforces the weapons or armour the
+    /// player has equipped (only what is worn or in hand, so the list stays short), and the blacksmith also turns scrap
     /// into powder and shot. A placeholder menu drawn with Unity's immediate-mode GUI, like the trainer.
     /// </summary>
     public sealed class Workbench : MonoBehaviour, IInteractable
@@ -135,11 +135,11 @@ namespace Deepfall.Hub
                 GUILayout.Space(6f);
             }
 
-            List<ItemStack> gear = hub.OwnedGear(item => Serves(trade, item));
+            List<ItemStack> gear = hub.EquippedGear(item => Serves(trade, item));
             _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(Screen.height * 0.58f));
             if (gear.Count == 0)
             {
-                GUILayout.Label(trade == Trade.Blacksmith ? "You have no weapons to work on." : "You have no armour to work on.", _text);
+                GUILayout.Label(trade == Trade.Blacksmith ? "You have no weapons equipped. Equip the weapon you want worked on." : "You have no armour equipped. Wear the armour you want worked on.", _text);
             }
 
             foreach (ItemStack stack in gear)

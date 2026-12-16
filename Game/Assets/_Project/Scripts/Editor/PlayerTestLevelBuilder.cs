@@ -331,7 +331,7 @@ namespace Deepfall.EditorTools
         private sealed class ItemSet
         {
             public ItemDefinition Club, Bandage, Coins, Ring, Candlestick, Chalice, Scrap, Cloth;
-            public ItemDefinition Copper, Gold, Relic, HealthPotion;
+            public ItemDefinition Copper, Gold, Relic, HealthPotion, Whetstone, CleaningKit, ArmourPatch;
             public ItemDefinition ThrowingKnife, ThrowingAxe, Javelin, HuntingSpear, Rock, Bottle;
             public ItemDefinition Cap, Jerkin, Gloves, Trousers, Boots, Charm;
             public ItemDefinition Pistol, Powder, Firebomb;
@@ -396,6 +396,14 @@ namespace Deepfall.EditorTools
             EditorUtility.SetDirty(set.Cloth);
             set.HealthPotion = Item("Health Potion", "A stoppered vial of something red and bitter.", ItemCategory.Consumable, 1, 1, 3, 60, new Color(0.75f, 0.12f, 0.15f),
                 d => d.healAmount = 60f);
+
+            // Field repair kits (0.5.4): rare, and the only way to mend gear in the dungeon.
+            set.Whetstone = Item("Whetstone", "A worn grey stone, cupped from years of use.", ItemCategory.Consumable, 1, 1, 3, 40, new Color(0.55f, 0.56f, 0.6f),
+                d => { d.repairKit = RepairKit.Melee; d.repairAmount = 0.35f; });
+            set.CleaningKit = Item("Cleaning Kit", "Rod, rag and a little oil, rolled in leather.", ItemCategory.Consumable, 2, 1, 2, 60, new Color(0.45f, 0.35f, 0.25f),
+                d => { d.repairKit = RepairKit.Firearm; d.repairAmount = 0.4f; });
+            set.ArmourPatch = Item("Armour Patches", "Leather offcuts, rivets and an awl.", ItemCategory.Consumable, 1, 1, 3, 50, new Color(0.5f, 0.4f, 0.3f),
+                d => { d.repairKit = RepairKit.Armour; d.repairAmount = 0.35f; });
             CreateQuestItems(set);
             CreateLegendaries(set);
             CreateThrowing(set);
@@ -470,6 +478,12 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Hollow, Entry(i.Rock, 1f, 1, 2));
             EnsureEntries(tables.Brigand, Entry(i.ThrowingKnife, 1f, 1, 3), Entry(i.ThrowingAxe, 0.4f));
             EnsureEntries(tables.Chest, Entry(i.Javelin, 0.5f, 1, 2), Entry(i.ThrowingAxe, 0.5f, 1, 2), Entry(i.HuntingSpear, 0.2f));
+
+            // Field repair kits: rare finds.
+            EnsureEntries(tables.Chest, Entry(i.Whetstone, 0.9f), Entry(i.CleaningKit, 0.8f), Entry(i.ArmourPatch, 0.9f));
+            EnsureEntries(tables.Crate, Entry(i.Whetstone, 0.35f), Entry(i.ArmourPatch, 0.35f));
+            EnsureEntries(tables.Brigand, Entry(i.CleaningKit, 0.7f));
+            EnsureEntries(tables.Hollow, Entry(i.Whetstone, 0.35f));
             AddArsenalLoot(tables, i);
             AddGearLoot(tables, i);
             MigrateCoinLoot(tables, i);

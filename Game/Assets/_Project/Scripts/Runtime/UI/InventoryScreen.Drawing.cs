@@ -163,6 +163,10 @@ namespace Deepfall.UI
             {
                 text.Append($"Restores {d.healAmount:0} health and stops bleeding.  ");
             }
+            else if (d.repairKit != RepairKit.None)
+            {
+                text.Append(FieldRepair.Describe(d.repairKit, d.repairAmount) + "  ");
+            }
             else if (d.stopsBleeding)
             {
                 text.Append("Right-click to bind a bleeding wound (heals nothing). The workbench turns cloth into bandages.  ");

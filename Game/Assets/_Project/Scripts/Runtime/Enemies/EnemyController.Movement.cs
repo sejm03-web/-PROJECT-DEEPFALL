@@ -242,6 +242,11 @@ namespace Deepfall.Enemies
                 return WeaponPose.Lerp(idle, reload, Ease(StateTime / 0.4f));
             }
 
+            if (_puppet && State == EnemyState.Attacking)
+            {
+                return PuppetAttackPose(idle);
+            }
+
             if (State != EnemyState.Attacking || !_timeline.IsRunning)
             {
                 return idle;

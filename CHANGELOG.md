@@ -6,6 +6,55 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-16
+
+Fixes and additions from playtest feedback.
+
+### Added
+- **Field repair kits**, rare finds you can use anywhere, even in the dungeon: right-click one to restore condition to your most worn equipped piece of its kind, broken ones included. A **Whetstone** mends a melee weapon (35%), a **Cleaning Kit** a firearm (40%), and **Armour Patches** a piece of armour (35%). Found in chests, and now and then in crates, on Hollows (whetstones) and on Brigands (cleaning kits). A kit with nothing to mend isn't used up.
+- **The board of records** in the hub, on the south wall by the quest board: expeditions, escapes and deaths, expeditions completed, deepest floor, bosses beaten, elites felled, enemies slain, coin and loot value brought home, the richest escape, best score, quests completed and time spent below. Counting starts with this version; earlier escapes and kills aren't included in the new totals.
+
+### Changed
+- **New gear goes straight into an empty slot.** Picking up or looting a weapon, piece of armour, accessory or throwable equips it if its slot is free: the first weapon in your main slot, a second in the other. Anything else goes to the backpack as before.
+- **Thrown weapons go back where they came from.** Throw your last javelin and the throwable slot is kept for javelins: picking them back up puts them straight into the slot, even if you pick up something else throwable first. Equipping something else there, or taking the slot's item off yourself, ends this.
+- **The blacksmith and armourer only offer your equipped gear**, so the list is short and you know what you're paying for. Equip a weapon or put on armour to have it worked on.
+
+### Fixed
+- **The Grave Warden's lunging thrust** often did nothing: its blade is held from the right shoulder and the hit was traced along that thin line, so it missed anyone not standing exactly on it. A long lunge (the Warden's, and the Carrion Abbot's crozier thrust) is now traced down the middle of the enemy and a little thicker, and keeps turning towards you as it comes, so a sidestep still helps but standing slightly off its line doesn't. Short lunges, like a hound's bite, are unchanged.
+
+## [0.5.3] - 2026-12-16
+
+Fighting together (milestone 5, step 3): every player's blows now land on enemies.
+
+### Added
+- **Every player hurts enemies.** A joined player's blows and shots are passed to the host's game, which lands them on the real enemy: armour, staggered enemies taking extra, a heavy blow throwing a Bloated Crawler back, and the bonus after a perfect block all work as for the host. The damage number and hit marker show at once on your own screen; the enemy is only killed when the host's game says so, a moment later.
+- **Enemies turn on whoever hurts them**, joined players included, as they already did for the host.
+
+### Not yet
+- A joined player's firebombs and fire don't hurt enemies yet; thrown weapons, swings and gunshots do.
+- Points for kills go to everyone in the group, not only to whoever landed the blow.
+
+## [0.5.2] - 2026-12-16
+
+Into the dungeon together (milestone 5, step 2): the group sets out together and shares one dungeon.
+
+### Added
+- **Setting out together.** In a session the host chooses an expedition at the gates; everyone sees "Setting out..." count down from 5 and goes down together, each with their own gear, health and save. Other players' gates say the host chooses. While the group is away, nobody new can join ("The group is on an expedition").
+- **The same dungeon.** Every player's game builds the floor from the host's seed, so the rooms, doors, containers and enemies are the same for everyone. Players start side by side.
+- **The host runs the enemies.** On the host's game enemies think, chase and fight; everyone else's copies follow what the host sends ten times a second, attacks and staggers included. Enemies hunt any player, and an enemy's blow on a joined player lands on that player's own game, so blocking, perfect blocks and bleeding work as usual.
+- **Shared world.** Doors opened, closed, battered or broken by anyone change for everyone, and so do cracked walls broken through. Ambush rooms and the Carrion Abbot's chamber seal and clear by the host's game. Rising danger comes from the host's clock, and reinforcements and the Abbot's risen dead appear for everyone. Brigand gunshots and the Abbot's thrown incense are seen by all.
+- **Ending a floor.** When the host takes the stairs, everyone follows to the same next floor, carrying everything, wounds included; other players' stairs say the host leads the way down. When the host escapes, everyone on the pad escapes with them; anyone elsewhere is left behind, out of the group, to find their own way out.
+- **When things go wrong.** A joined player who dies, gives up or escapes alone leaves the group, with the usual losses. If the host dies or gives up, everyone else comes home with everything they carried. If the host leaves the session, the others come home with their gear too.
+- **Testing:** starting the host with `-deepfallCoopSetOut` sets out on the first expedition once a second player has joined.
+
+### Changed
+- The session no longer ends when you leave the hub, and players' figures go with them between the hub and the dungeon.
+
+### Not yet
+- Containers, bodies and loose items are still each player's own, so two players can both loot the same chest (step 4).
+- Scores, quests and run logs are still each player's own.
+- Traps fire on each player's own game for whoever steps on them.
+
 ## [0.5.1] - 2026-12-15
 
 First steps together (milestone 5, step 1): up to four players can walk the hub together.

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Deepfall.Audio;
+using Deepfall.Core;
 using Deepfall.Player;
 using Unity.Collections;
 using Unity.Netcode;
@@ -37,16 +38,41 @@ namespace Deepfall.Net
             new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<bool> _crouching =
             new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<bool> _down =
+            new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         private Transform _follow;
         private PlayerLook _look;
         private PlayerMotor _motor;
+        private Health _health;
         private GUIStyle _tag;
+
+        // Another player's figure: a body enemies can see and strike, and a place on the list of players.
+        private CapsuleCollider _body;
+        private PlayerPresence _presence;
+        private PlayerPresence _ignoring;
 
         /// <summary>Every player's figure in the session, yours included.</summary>
         public static IReadOnlyList<CoopAvatar> All => Avatars;
 
         public string PlayerName => _name.Value.ToString();
+
+        /// <summary>The figure of the player with this id, if they are in the session.</summary>
+        public static CoopAvatar Of(ulong player)
+        {
+            foreach (CoopAvatar avatar in Avatars)
+            {
+                if (avatar != null && avatar.OwnerClientId == player)
+                {
+                    return avatar;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>The player is dead (or gone): not a target any more.</summary>
+        public bool IsDown => _down.Value;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay() => Avatars.Clear();
@@ -59,8 +85,12 @@ namespace Deepfall.Net
             Avatars.Add(this);
             Debug.Log($"DEEPFALL: co-op player {OwnerClientId} is here ({Avatars.Count} in the session).");
             Tint(ColourFor(OwnerClientId));
+
+            // Figures go with the group from the hub to the dungeon and back (5.2).
+            DontDestroyOnLoad(gameObject);
             if (!IsOwner)
             {
+                BecomeBody();
                 return;
             }
 
@@ -70,14 +100,35 @@ namespace Deepfall.Net
                 part.enabled = false;
             }
 
+            FindLocalPlayer();
+            Follow();
+        }
+
+        /// <summary>Another player's figure becomes solid to enemies and joins the list of players, as someone else.</summary>
+        private void BecomeBody()
+        {
+            _body = gameObject.AddComponent<CapsuleCollider>();
+            _body.height = 1.8f;
+            _body.radius = 0.35f;
+            _body.center = new Vector3(0f, 0.9f, 0f);
+            gameObject.AddComponent<RemoteBody>().Bind(this);
+            _presence = gameObject.AddComponent<PlayerPresence>();
+            _presence.IsLocal = false;
+        }
+
+        /// <summary>Finds this screen's player again: a new one is made in each scene.</summary>
+        private void FindLocalPlayer()
+        {
             PlayerPresence local = Players.Local;
-            if (local != null)
+            if (local == null)
             {
-                _follow = local.transform;
-                _look = local.GetComponentInChildren<PlayerLook>();
-                _motor = local.GetComponent<PlayerMotor>();
-                Follow();
+                return;
             }
+
+            _follow = local.transform;
+            _look = local.GetComponentInChildren<PlayerLook>();
+            _motor = local.GetComponent<PlayerMotor>();
+            _health = local.Health;
         }
 
         public override void OnNetworkDespawn() => Avatars.Remove(this);
@@ -97,8 +148,33 @@ namespace Deepfall.Net
 
             if (IsOwner)
             {
+                if (_follow == null)
+                {
+                    FindLocalPlayer();
+                }
+
                 Follow();
                 return;
+            }
+
+            if (_presence != null)
+            {
+                _presence.RemoteDown = _down.Value;
+            }
+
+            if (_body != null)
+            {
+                // Players walk through each other; enemies, traps and gunshots still find the body.
+                _body.enabled = !_down.Value;
+                PlayerPresence local = Players.Local;
+                if (local != null && local != _ignoring)
+                {
+                    _ignoring = local;
+                    foreach (Collider part in local.GetComponentsInChildren<Collider>())
+                    {
+                        Physics.IgnoreCollision(_body, part);
+                    }
+                }
             }
 
             if (head != null)
@@ -133,6 +209,12 @@ namespace Deepfall.Net
             if (crouching != _crouching.Value)
             {
                 _crouching.Value = crouching;
+            }
+
+            bool down = _health != null && _health.IsDead;
+            if (down != _down.Value)
+            {
+                _down.Value = down;
             }
         }
 

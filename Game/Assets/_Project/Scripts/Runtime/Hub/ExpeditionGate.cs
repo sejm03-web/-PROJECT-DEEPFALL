@@ -19,20 +19,36 @@ namespace Deepfall.Hub
         public int StartDanger => startDanger;
         public int Floors => floors;
 
-        public string GetPrompt(PlayerInteractor interactor) => Deepfall.Net.CoopSession.Active
-            ? "Expeditions together arrive in a later update. Leave the co-op session to go down alone."
-            : floors > 0
-            ? $"Begin expedition: {expeditionName} ({floors} floors, starts at danger {startDanger})"
-            : $"Begin {expeditionName} (no last floor, starts at danger {startDanger})";
+        public string GetPrompt(PlayerInteractor interactor)
+        {
+            string what = floors > 0
+                ? $"{expeditionName} ({floors} floors, starts at danger {startDanger})"
+                : $"{expeditionName} (no last floor, starts at danger {startDanger})";
+            if (Deepfall.Net.CoopSession.Active && !Deepfall.Net.CoopSession.IsHost)
+            {
+                return $"{what}: the host chooses the expedition.";
+            }
+
+            if (Deepfall.Net.CoopDirector.SettingOut)
+            {
+                return "Setting out...";
+            }
+
+            return Deepfall.Net.CoopSession.IsHost ? $"Set out together: {what}" : $"Begin expedition: {what}";
+        }
 
         public bool CanInteract(PlayerInteractor interactor) => true;
 
         public void Interact(PlayerInteractor interactor)
         {
-            // In 5.1 co-op stays in the hub.
             if (!Deepfall.Net.CoopSession.Active)
             {
                 hub.BeginExpedition(expeditionName, startDanger, floors);
+            }
+            else if (Deepfall.Net.CoopSession.IsHost)
+            {
+                // In co-op the host chooses, and everyone sets out together (5.2).
+                Deepfall.Net.CoopDirector.HostSetOut(expeditionName, startDanger, floors);
             }
         }
 

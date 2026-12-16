@@ -99,6 +99,7 @@ namespace Deepfall.EditorTools
 
             BuildHubNpcs(hub, wares, trainer, m);
             BuildCoopBoard(hub, BuildCoopAvatar(m), m);
+            BuildRecordsBoard(hub, controller, m);
 
             // Expedition gates in the north wall.
             CreateGate(hub, controller, "Shallow", 1, Descent.ExpeditionFloors, -5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);

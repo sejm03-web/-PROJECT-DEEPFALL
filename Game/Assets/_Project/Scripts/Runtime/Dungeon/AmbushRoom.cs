@@ -67,8 +67,35 @@ namespace Deepfall.Dungeon
             _gates.Add(gate);
         }
 
+        /// <summary>
+        /// Follows the host in co-op (5.2): it springs and clears when the host's game says, not on its own.
+        /// </summary>
+        public bool Follower { get; set; }
+
+        /// <summary>Springs or clears because the host's ambush did (co-op).</summary>
+        public void MatchHost(bool sprung)
+        {
+            if (sprung && Current == Stage.Waiting)
+            {
+                Current = Stage.Sprung;
+                _lockedTime = 0f;
+                GameAudio.PlayAt(Sound.Smash, transform.position + _room.extents.y * Vector3.up, 1f, 40f);
+                Changed?.Invoke(true);
+            }
+            else if (!sprung && Current != Stage.Cleared)
+            {
+                Clear();
+            }
+        }
+
         private void Update()
         {
+            if (Follower)
+            {
+                MoveGates(Current == Stage.Sprung);
+                return;
+            }
+
             switch (Current)
             {
                 case Stage.Waiting:

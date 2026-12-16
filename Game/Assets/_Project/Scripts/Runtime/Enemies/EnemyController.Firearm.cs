@@ -199,6 +199,7 @@ namespace Deepfall.Enemies
 
             ShotEffects.MuzzleBlast(origin, direction, effectMaterial);
             ShotEffects.Tracer(origin, end, effectMaterial);
+            Deepfall.Net.CoopHooks.EnemyShot?.Invoke(this, origin, end, best < float.MaxValue, nearest.point, nearest.normal);
         }
 
         /// <summary>
@@ -213,10 +214,21 @@ namespace Deepfall.Enemies
 
         /// <summary>Wakes a dormant enemy: it rises and turns on the player at once.</summary>
         /// <summary>The player has just died to this enemy: it stops and gloats over the body.</summary>
-        public void Gloat(Vector3 body) => Gloating.Begin(this, body, agent);
+        public void Gloat(Vector3 body)
+        {
+            if (!_puppet)
+            {
+                Gloating.Begin(this, body, agent);
+            }
+        }
 
         public void Awaken()
         {
+            if (_puppet)
+            {
+                return;
+            }
+
             _startDormant = false;
             if (State != EnemyState.Dormant)
             {
@@ -239,7 +251,7 @@ namespace Deepfall.Enemies
         /// </summary>
         public bool HearNoise(Vector3 position)
         {
-            if (State == EnemyState.Dead || State == EnemyState.Dormant)
+            if (_puppet || State == EnemyState.Dead || State == EnemyState.Dormant)
             {
                 return false;
             }
