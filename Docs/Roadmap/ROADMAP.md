@@ -119,7 +119,7 @@ Started 2026-12-16 at the owner's request, to make the game feel more alive. The
 
 3. UI and text polish (0.6.3), following the owner's concept art: one look (charcoal panels, silver frames, serif text) at every screen size; an item tooltip beside the item; framed HUD bars and hotbar; a weapon panel; an objective tracker; a depth plaque; a run-result popup. **Built; awaiting playtest** (`Tests/M6-03_UI_Polish_Checklist.md`).
 
-4. Welcome popup on launch (0.6.4). Its blank follow-up popup fixed in 0.6.5. **Done** **Built; awaiting playtest** (`Tests/M6-03_UI_Polish_Checklist.md`).
+4. Welcome popup on launch (0.6.4). Its blank follow-up popup fixed in 0.6.5. **Done** (`Tests/M6-03_UI_Polish_Checklist.md`).
 
 ## Phase 2: World, identity and discovery (proposed direction)
 
