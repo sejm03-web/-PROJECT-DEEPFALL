@@ -25,12 +25,13 @@ namespace Deepfall.EditorTools
             Render("Orc", data + "Brigand.asset", 1.85f, 1.66f);
             Render("Minotaur", data + "GraveWarden.asset", 2.25f, 2.02f);
             Render("SkeletonMage", data + "CarrionAbbot.asset", 2.5f, 2.28f);
+            Render("Werewolf", data + "TunnelHound.asset", 1.6f, 0.7f, true, -0.15f, 0.55f);
         }
 
         /// <summary>Framing grows with the monster: a 1.8 m monster is framed as is.</summary>
         private static float _frame = 1f;
 
-        public static void Render(string monster, string definitionPath, float height, float eyeHeight)
+        public static void Render(string monster, string definitionPath, float height, float eyeHeight, bool prowl = false, float prowlShift = 0f, float eyesAhead = 0f)
         {
             _frame = height / 1.8f;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_PackDressing/Monsters/{monster}.prefab");
@@ -60,7 +61,7 @@ namespace Deepfall.EditorTools
 
             Transform eyes = new GameObject("Eyes").transform;
             eyes.SetParent(body, false);
-            eyes.localPosition = new Vector3(0f, eyeHeight, 0f);
+            eyes.localPosition = new Vector3(0f, eyeHeight, eyesAhead);
             Transform pivot = new GameObject("WeaponPivot").transform;
             pivot.SetParent(eyes, false);
             Transform grip = new GameObject("Hand").transform;
@@ -76,6 +77,9 @@ namespace Deepfall.EditorTools
                 Debug.LogError($"DEEPFALL: {monster} has no rig to pose.");
                 return;
             }
+
+            rig.Prowl = prowl;
+            rig.ProwlShift = prowlShift;
 
             // Glowing eyes in the measured sockets, as in the game.
             var sockets = model.GetComponent<MonsterEyes>();

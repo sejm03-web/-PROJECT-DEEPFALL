@@ -115,7 +115,7 @@ Started 2026-12-16 at the owner's request, to make the game feel more alive. The
 ### Build order
 0. The Hollow as a skeleton (0.6.0): the rigged pack models exported with Blender, and the Hollow's body animated in code: idle, walk, run, wind-up, strike, recovery, flinch, stagger and death. **Done** (`Tests/M6-00_Animated_Hollow_Checklist.md`).
 1. The Brigand as an Orc, the Grave Warden as a Minotaur and the Carrion Abbot as a Skeleton Mage (0.6.1), each sized to its enemy. **Built; awaiting playtest** (`Tests/M6-01_Animated_Cast_Checklist.md`).
-2. The Tunnel Hounds as Werewolves. The Bloated Crawler stays greybox until a fitting model is found.
+2. The Tunnel Hounds as werewolves on all fours (0.6.2). **Built; awaiting playtest** (`Tests/M6-02_Werewolf_Hounds_Checklist.md`). The Bloated Crawler stays greybox until a fitting model is found.
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

@@ -28,6 +28,10 @@ namespace Deepfall.Enemies
         [SerializeField] private float slump = 10f;
         [Tooltip("How tall the model is made to stand, in metres; 0 keeps its own size.")]
         [SerializeField] private float height;
+        [Tooltip("Moves on all fours, the arms as front legs (a beast such as a hound).")]
+        [SerializeField] private bool prowl;
+        [Tooltip("When prowling, how far back the model sits so its head is where the bite is traced, in metres.")]
+        [SerializeField] private float prowlShift;
 
         /// <summary>The rigged model in use, or null while the greybox body shows.</summary>
         public Transform Model { get; private set; }
@@ -58,6 +62,8 @@ namespace Deepfall.Enemies
 
             Model = body;
             rig.Slump = slump;
+            rig.Prowl = prowl;
+            rig.ProwlShift = prowlShift;
             foreach (Renderer shape in greybox)
             {
                 if (shape != null)

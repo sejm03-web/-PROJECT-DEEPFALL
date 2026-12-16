@@ -140,7 +140,9 @@ namespace Deepfall.EditorTools
             Assign(drops, "requireDead", health);
             AddEnemyBleeding(root, health);
 
-            FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, HoundPrefabPath, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 1.1f));
+            FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, HoundPrefabPath, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 1.1f),
+                // With the monster pack: a werewolf on all fours (0.6.2).
+                () => AddMonsterBody(root, body, hand, "Monster/Werewolf", new Color(0.8f, 0.78f, 0.76f), 1.6f, 0f, prowl: true, prowlShift: -0.15f));
             return AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath);
         }
 
@@ -210,7 +212,8 @@ namespace Deepfall.EditorTools
         }
 
         private static void FinishBeast(GameObject root, EnemyController controller, Transform body, Transform weaponPivot, Transform hand,
-            List<Object> warning, List<Object> flesh, LevelMaterials m, string path, Vector3 corpseCentre, Vector3 corpseSize)
+            List<Object> warning, List<Object> flesh, LevelMaterials m, string path, Vector3 corpseCentre, Vector3 corpseSize,
+            System.Action beforeSave = null)
         {
             Assign(controller, "eyes", body.Find("Eyes"));
             Assign(controller, "effectMaterial", m.Effect);
@@ -231,6 +234,7 @@ namespace Deepfall.EditorTools
             Assign(visuals, "hand", hand);
             Assign(visuals, "warningRenderers", warning.ToArray());
             Assign(visuals, "fleshRenderers", flesh.ToArray());
+            beforeSave?.Invoke();
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

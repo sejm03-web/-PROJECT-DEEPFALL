@@ -6,6 +6,23 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-16
+
+The Tunnel Hounds become werewolves.
+
+### Added
+- **The Tunnel Hounds are werewolves running on all fours**, with glowing eyes. The pack's werewolf stands on two legs, so it's posed in code as a beast: back pitched forward from the waist, arms walking as front legs, and head turned to face its bite.
+- **Hound animation:**
+  - a trot that keeps pace with the ground, each front foot moving with the opposite hind foot;
+  - a breathing bob when still;
+  - its head swings into the lunging bite on the game's own attack timing;
+  - a flinch when hit, rearing up when staggered, and limp limbs once dead.
+- **Their size is unchanged:** the hounds are as fast as before, with the same hit area and bite reach.
+
+### Notes
+- Without the Monster Pack, the hounds keep their greybox bodies.
+- The Bloated Crawler is the only enemy still in greybox; nothing in the pack suits it.
+
 ## [0.6.1] - 2026-12-16
 
 Three more monsters move: the Brigand, the Grave Warden and the Carrion Abbot.

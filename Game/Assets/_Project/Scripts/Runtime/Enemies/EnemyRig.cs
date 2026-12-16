@@ -111,6 +111,7 @@ namespace Deepfall.Enemies
             rig._hips = thighL.parent;
             rig._head = DeepestSpine(rig._chest);
             rig.Remember(body);
+            rig.BindProwl(body, model);
             return rig;
         }
 
@@ -415,6 +416,12 @@ namespace Deepfall.Enemies
                 _gait += dt * StrideCycles(_speed) * Mathf.PI * 2f * (pace > 0.02f ? 1f : 0f);
             }
 
+            if (Prowl)
+            {
+                PoseProwling(dead, pace);
+                return;
+            }
+
             Vector3 up = _body.up;
             Vector3 right = _body.right;
             Vector3 forward = _body.forward;
@@ -459,6 +466,107 @@ namespace Deepfall.Enemies
 
             // The other arm: swings while walking, reaches out while chasing, rises for balance in an attack.
             Hang(_armL, -1f, dead, pace, 0f, reachArm + (state == EnemyState.Chasing ? 0.6f : 0f) + stagger * 0.8f);
+        }
+
+        // ------------------------------------------------------------------ On all fours (0.6.2)
+
+        /// <summary>
+        /// Moves on all fours, like a hound: the spine pitched forward from the waist, the arms walking as front legs,
+        /// and the head turned to face the grip, which for a beast is where its bite is traced from.
+        /// </summary>
+        public bool Prowl { get; set; }
+
+        /// <summary>How far forward the spine pitches when prowling, in degrees.</summary>
+        public float ProwlPitch { get; set; } = 88f;
+
+        /// <summary>How far the hips sink when prowling, as a share of their standing height.</summary>
+        public float ProwlDrop { get; set; } = 0.18f;
+
+        /// <summary>How far back the model sits when prowling, in metres, so its head is where the bite is traced.</summary>
+        public float ProwlShift { get; set; }
+
+        private Transform _model;
+        private Vector3 _modelRest;
+        private Transform _waist;
+        private Transform _neck;
+        private Vector3 _neckFacing;
+        private float _hipHeight;
+
+        private void BindProwl(Transform body, Transform model)
+        {
+            _model = model;
+            _modelRest = model.localPosition;
+            _waist = ChildLike(_hips, "spine");
+            _neck = ChildLike(_chest, "spine");
+            _hipHeight = body.InverseTransformPoint(_hips.position).y;
+            if (_neck != null)
+            {
+                _neckFacing = Quaternion.Inverse(_neck.rotation) * body.forward;
+            }
+
+            foreach (Transform bone in new[] { _waist, _neck })
+            {
+                if (bone != null && !_bones.Contains(bone))
+                {
+                    _bones.Add(bone);
+                    _rest.Add(bone.localRotation);
+                }
+            }
+        }
+
+        private void PoseProwling(bool dead, float pace)
+        {
+            Vector3 up = _body.up;
+            Vector3 right = _body.right;
+            Vector3 forward = _body.forward;
+            _model.localPosition = dead ? _modelRest : _modelRest + new Vector3(0f, -_hipHeight * ProwlDrop / Mathf.Max(0.01f, _body.lossyScale.y), -ProwlShift);
+            if (dead)
+            {
+                Leg(_legL, 0f, 0f, 0f);
+                Leg(_legR, 0f, 0f, 0f);
+                Hang(_armR, 1f, true, 0f, 0f);
+                Hang(_armL, -1f, true, 0f, 0f);
+                return;
+            }
+
+            ShapeAttack(out float lean, out float twist, out _);
+            float stagger = _state == EnemyState.Staggered ? 1f : 0f;
+            float bob = Mathf.Sin(_gait * 2f) * 3f * pace + Mathf.Sin(_breath * 2.4f) * 1.5f;
+            float pitch = ProwlPitch + lean * 0.4f + bob - 14f * _flinch - 18f * stagger;
+            if (_waist != null)
+            {
+                _waist.rotation = Quaternion.AngleAxis(twist * 0.4f, up) * Quaternion.AngleAxis(pitch, right) * _waist.rotation;
+            }
+
+            // Hind legs stride from the hips; front legs from the shoulders, a trot (each front foot with the opposite hind).
+            float stride = StrideReach(_speed) * 0.8f;
+            Leg(_legL, _gait, stride, pace);
+            Leg(_legR, _gait + Mathf.PI, stride, pace);
+            float paw = _hipHeight * 0.05f;
+            FrontLeg(_armL, _gait + Mathf.PI, stride, pace, paw);
+            FrontLeg(_armR, _gait, stride, pace, paw);
+
+            // The head turns to face its bite.
+            if (_neck != null && _grip != null)
+            {
+                Vector3 facing = _neck.rotation * _neckFacing;
+                Vector3 wanted = _grip.position - _neck.position;
+                if (wanted.sqrMagnitude > 0.0001f)
+                {
+                    Quaternion turn = Quaternion.FromToRotation(facing, wanted.normalized);
+                    _neck.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.85f) * _neck.rotation;
+                }
+            }
+        }
+
+        private void FrontLeg(Limb arm, float phase, float stride, float pace, float paw)
+        {
+            Vector3 shoulder = arm.Upper.position;
+            Vector3 ground = _body.InverseTransformPoint(shoulder);
+            ground.y = paw;
+            ground.z += Mathf.Sin(phase) * stride + 0.05f;
+            ground.y += Mathf.Max(0f, Mathf.Cos(phase)) * 0.1f * pace;
+            Solve(arm, _body.TransformPoint(ground), -_body.forward + _body.up * 0.2f);
         }
 
         /// <summary>Lean (back is negative) and twist for the current attack phase, and how far the free arm rises.</summary>

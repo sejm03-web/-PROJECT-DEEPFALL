@@ -86,7 +86,7 @@ namespace Deepfall.EditorTools
                 }
 
                 // Eye sockets, measured from the skull while meshes can still be read (they can't in a built game).
-                Transform head = EnemyRig.FindHead(instance.transform);
+                Transform head = model.name == "Werewolf" ? HeaviestBone(instance) : EnemyRig.FindHead(instance.transform);
                 if (head != null && skull && model.name == "SkeletonMage")
                 {
                     Vector3 ahead = (root.transform.forward * 0.6f - root.transform.up * 0.7f) * skullSize;
@@ -108,6 +108,67 @@ namespace Deepfall.EditorTools
                 PrefabUtility.SaveAsPrefabAsset(root, $"{MonsterFolder}/{model.name}.prefab");
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>
+        /// The werewolf's head: of the bones above its shoulders (neck, skull, jaw, ears), the one carrying most of
+        /// the mesh, which is its skull.
+        /// </summary>
+        private static Transform HeaviestBone(GameObject instance)
+        {
+            Transform neck = EnemyRig.FindHead(instance.transform);
+            var counts = new Dictionary<Transform, int>();
+            foreach (SkinnedMeshRenderer skin in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skin.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                foreach (BoneWeight weight in skin.sharedMesh.boneWeights)
+                {
+                    Transform bone = weight.boneIndex0 < skin.bones.Length ? skin.bones[weight.boneIndex0] : null;
+                    if (bone != null)
+                    {
+                        counts.TryGetValue(bone, out int n);
+                        counts[bone] = n + 1;
+                    }
+                }
+            }
+
+            // Climb from the deepest spine bone to the shoulders' level, then pick the heaviest bone in that neck.
+            Transform top = neck;
+            while (top != null && top.parent != null && top.parent.name.StartsWith("spine") && !HasChildLike(top.parent, "shoulder"))
+            {
+                top = top.parent;
+            }
+
+            Transform best = neck;
+            int most = -1;
+            foreach (Transform bone in top != null ? top.GetComponentsInChildren<Transform>(true) : new Transform[0])
+            {
+                counts.TryGetValue(bone, out int n);
+                if (n > most)
+                {
+                    most = n;
+                    best = bone;
+                }
+            }
+
+            return best;
+        }
+
+        private static bool HasChildLike(Transform parent, string prefix)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name.StartsWith(prefix))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>The plain skeleton's eye sockets, relative to its head bone.</summary>
@@ -177,13 +238,15 @@ namespace Deepfall.EditorTools
         /// when the model is used, except its weapon (under <paramref name="hand"/>); shapes named Eye_L and Eye_R
         /// become its glowing eyes, set in the model's sockets.
         /// </summary>
-        private static void AddMonsterBody(GameObject root, Transform body, Transform hand, string model, Color tint, float height, float slump)
+        private static void AddMonsterBody(GameObject root, Transform body, Transform hand, string model, Color tint, float height, float slump,
+            bool prowl = false, float prowlShift = 0f)
         {
             var greybox = new List<Object>();
             var eyes = new List<Object>();
             foreach (Renderer shape in body.GetComponentsInChildren<Renderer>(true))
             {
-                if (shape.transform.IsChildOf(hand))
+                // A weapon in the hand stays; a beast's head and jaws there are its body, and go with the greybox.
+                if (shape.transform.IsChildOf(hand) && !prowl)
                 {
                     continue;
                 }
@@ -211,6 +274,8 @@ namespace Deepfall.EditorTools
             serialized.FindProperty("tint").colorValue = tint;
             serialized.FindProperty("height").floatValue = height;
             serialized.FindProperty("slump").floatValue = slump;
+            serialized.FindProperty("prowl").boolValue = prowl;
+            serialized.FindProperty("prowlShift").floatValue = prowlShift;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

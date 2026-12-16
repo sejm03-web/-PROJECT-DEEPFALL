@@ -90,6 +90,28 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void AProwlingBeastLeansForwardAndSinks()
+        {
+            GameObject host = Make("Enemy");
+            Transform body = Make("Body").transform;
+            Transform model = BuildRig(body);
+            Transform grip = Make("Grip").transform;
+            grip.SetParent(body, false);
+            grip.localPosition = new Vector3(0f, 0.6f, 0.9f);
+
+            EnemyRig rig = EnemyRig.Attach(null, body, grip, model, host);
+            rig.Prowl = true;
+            rig.Preview(EnemyState.Chasing, AttackPhase.None, 0f, 3f, 0f);
+
+            Transform neck = model.Find("spine/spine.001/spine.002");
+            Assert.That(neck.position.z, Is.GreaterThan(0.2f), "the head goes forward of the hips");
+            Assert.That(model.localPosition.y, Is.LessThan(0f), "the hips sink");
+
+            rig.Preview(EnemyState.Dead, AttackPhase.None, 0f, 0f, 0f);
+            Assert.That(model.localPosition.y, Is.EqualTo(0f).Within(0.0001f), "a dead beast lies where it fell");
+        }
+
+        [Test]
         public void FeetKeepPaceWithTheGround()
         {
             foreach (float speed in new[] { 0.5f, 1.2f, 3f, 5f })

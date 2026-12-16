@@ -623,6 +623,7 @@ GameObject:
   - component: {fileID: 6023007561072716542}
   - component: {fileID: 4733950133718338055}
   - component: {fileID: 5471838207181545602}
+  - component: {fileID: 3798528430702146284}
   m_Layer: 0
   m_Name: TunnelHound
   m_TagString: Untagged
@@ -810,6 +811,40 @@ MonoBehaviour:
   fleshColour: {r: 0.42, g: 0.44, b: 0.38, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &3798528430702146284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4864616789025729174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 635c5d107dcc26a429032f31181366bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyBody
+  model: Monster/Werewolf
+  controller: {fileID: 6589017834198900237}
+  visuals: {fileID: 5471838207181545602}
+  bodyRoot: {fileID: 9151858509870457537}
+  grip: {fileID: 3765142484903520205}
+  greybox:
+  - {fileID: 2718440375092977359}
+  - {fileID: 8919151635536062620}
+  - {fileID: 8772301840272941050}
+  - {fileID: 3582889252511588706}
+  - {fileID: 4974044088818228299}
+  - {fileID: 9147932740632944604}
+  - {fileID: 3411656306394442050}
+  - {fileID: 1405790822130809114}
+  eyes:
+  - {fileID: 2919634406090628021}
+  - {fileID: 2881274106419111611}
+  tint: {r: 0.8, g: 0.78, b: 0.76, a: 1}
+  slump: 0
+  height: 1.6
+  prowl: 1
+  prowlShift: -0.15
 --- !u!1 &5892430509313644801
 GameObject:
   m_ObjectHideFlags: 0
