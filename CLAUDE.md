@@ -13,8 +13,8 @@ PROJECT: DEEPFALL is a first-person dark fantasy dungeon survival roguelite for 
 - Do not rewrite or reinterpret the GDD without being asked. Propose changes and let the owner decide.
 - Record notable design or technical decisions in `Docs/Decisions/DECISIONS.md`.
 - Update `CHANGELOG.md` for notable changes.
-- Keep to the agreed roadmap and the immediate priorities in GDD section 22; do not add features outside them unprompted. Phase 2 ideas in the GDD and `Docs/GameDesign/WORLD_AND_NARRATIVE.md` are proposals, not commitments.
-- Build in small, independently testable milestones (GDD section 23).
+- Keep to the agreed roadmap and the immediate priorities in GDD section 14; do not add features outside them unprompted. Phase 2 ideas in the GDD and `Docs/GameDesign/WORLD_AND_NARRATIVE.md` are proposals, not commitments.
+- Build in small, independently testable milestones (GDD section 15).
 
 ## Structure
 

@@ -6,6 +6,9 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+### Changed
+- **Game Design Document v1.2:** the owner's updated GDD replaces v1.1, tidied into proper lists. Co-op is described as built (Milestone 5), section 14 reflects the project at 0.6.5, and short "Implemented" notes cover throwing weapons, animated monsters, the hotbar, hub additions, records and the interface. CLAUDE.md now points to the new section numbers (14 for priorities, 15 for development philosophy).
+
 ## [0.6.5] - 2026-12-16
 
 ### Fixed
