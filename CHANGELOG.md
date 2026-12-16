@@ -6,6 +6,33 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-16
+
+Milestone 5, steps 5 and 6: the hub and saves, and sessions ready for testers.
+
+### Added
+- **Enemies scale with the group.** The number who set out together is fixed for the whole run. Each player beyond the first brings about a third more enemies to each room (never more than it has places for), a quarter more enemy health, and one more enemy in each wave of reinforcements. Playing alone is unchanged.
+- **The party list:** everyone in the session down the left of the screen, in their own colour, with their health, or whether they are down, dead, in the hub or below.
+- **A save of its own for each copy:** starting the game with `-deepfallSave NAME` uses its own save file, so two copies on one PC can test co-op without sharing a save. Each slot keeps its own run log. The automated co-op test switches now always use test saves of their own.
+- **Co-op in the testers' sheet:** "How to play.txt" in the build explains hosting, joining and what is shared.
+
+### Changed
+- The hub in a session was already each player's own (stash, coin, upgrades, quests and reputation come from their own save, as since 0.5.1); this is now confirmed by its own checklist.
+- Leaving: as before, the host leaving sends everyone else home with what they carry, and a joined player leaving frees anything they were searching.
+
+## [0.5.5] - 2026-12-16
+
+Milestone 5, step 4: shared loot, going down and watching.
+
+### Added
+- **Shared loot, first come first served.** Chests, crates, coffins, urns, sacks and enemy bodies hold the same things for everyone: the host's game keeps what is in each, and what one player takes is gone for the others. One player searches a container at a time; anyone else trying is told who is searching it. Items on the floor are shared too: whoever reaches one first gets it, and items dropped, or thrown weapons that come to rest, appear for everyone.
+- **Going down.** A blow that would kill you while a friend is still on their feet on the same floor leaves you down instead: on the floor, unable to act, ignored by enemies, with 60 seconds before you bleed out. A friend who looks at you and presses E, then stays beside you for 3.5 seconds, helps you up with 30% of your health. If nobody is left standing, you die after a few seconds. Bleeding stops when you go down. Going down interrupts extracting.
+- **Bodies and watching.** A player who dies on the group's floor leaves a body with the gear they carried (not the pouch), which anyone can search. The loss counts as a death as usual. They then watch the group: click to move to the next player, Enter to go home. A joined player who goes home stays in the session and meets the group in the hub. The host's game keeps the floor running while the host watches; the host going home ends the run for everyone else, who keep what they carry. With nobody left to watch, you go home.
+- Other players' figures show only when they are in the same place as you (the hub, or the same floor), and lie down when they are down.
+
+### Changed
+- A joined player who dies no longer leaves the group at once, and the host dying no longer ends the run for everyone.
+
 ## [0.5.4] - 2026-12-16
 
 Fixes and additions from playtest feedback.

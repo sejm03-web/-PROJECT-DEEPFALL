@@ -116,6 +116,9 @@ namespace Deepfall.Net
 
         private EnemyController Enemy(ushort id) => id < _enemies.Count ? _enemies[id] : null;
 
+        /// <summary>The enemy with this id on this floor, if there is one.</summary>
+        public EnemyController EnemyById(ushort id) => Enemy(id);
+
         private void OnEnable()
         {
             CoopHooks.DoorChanged += OnDoorChanged;

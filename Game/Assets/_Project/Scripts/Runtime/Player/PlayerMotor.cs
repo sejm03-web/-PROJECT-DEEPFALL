@@ -23,6 +23,14 @@ namespace Deepfall.Player
 
         public bool IsGrounded => _controller.isGrounded;
         public bool IsCrouching { get; private set; }
+
+        /// <summary>Down in co-op (5.4): on the floor, the view low.</summary>
+        public bool Downed { get; set; }
+
+        private bool _downedApplied;
+
+        /// <summary>How far the view drops below crouching height when down.</summary>
+        private const float DownedEyeDrop = 0.5f;
         public bool IsSprinting { get; private set; }
         public Vector3 Velocity => _horizontalVelocity + Vector3.up * _verticalVelocity;
 
@@ -160,7 +168,13 @@ namespace Deepfall.Player
 
         private void UpdateCrouch(float dt)
         {
-            bool wantsCrouch = input.CrouchHeld;
+            bool wantsCrouch = input.CrouchHeld || Downed;
+            if (Downed != _downedApplied)
+            {
+                // Going down or getting up: the view drops to the floor, or rises again.
+                _downedApplied = Downed;
+                ApplyHeight(_height);
+            }
 
             // Stay crouched under low ceilings even if the key is released.
             if (!wantsCrouch && IsCrouching && !CanStandUp())
@@ -196,7 +210,7 @@ namespace Deepfall.Player
 
             float t = Mathf.InverseLerp(settings.crouchHeight, settings.standingHeight, height);
             Vector3 eye = cameraPivot.localPosition;
-            eye.y = Mathf.Lerp(settings.crouchEyeHeight, settings.standingEyeHeight, t);
+            eye.y = Mathf.Lerp(settings.crouchEyeHeight, settings.standingEyeHeight, t) - (_downedApplied ? DownedEyeDrop : 0f);
             cameraPivot.localPosition = eye;
         }
     }

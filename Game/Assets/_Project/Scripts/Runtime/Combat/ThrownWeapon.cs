@@ -137,7 +137,8 @@ namespace Deepfall.Combat
             {
                 // Dropped just short of what it hit, so it can be picked up again.
                 Vector3 drop = point - GetComponent<Rigidbody>().linearVelocity.normalized * 0.3f + Vector3.up * 0.2f;
-                WorldItem.Create(new ItemStack(_definition.recover, 1), drop, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), _material);
+                WorldItem recovered = WorldItem.Create(new ItemStack(_definition.recover, 1), drop, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), _material);
+                Deepfall.Net.CoopHooks.ItemDropped?.Invoke(recovered);
             }
 
             Destroy(gameObject);

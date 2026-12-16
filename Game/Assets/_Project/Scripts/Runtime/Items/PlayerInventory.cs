@@ -373,6 +373,7 @@ namespace Deepfall.Items
             Vector3 position = dropOrigin.position + forward * 0.6f - Vector3.up * 0.3f;
             WorldItem dropped = WorldItem.Create(stack, position, Quaternion.LookRotation(forward), itemMaterial);
             dropped.GetComponent<Rigidbody>().linearVelocity = forward * 1.5f;
+            Deepfall.Net.CoopHooks.ItemDropped?.Invoke(dropped);
             return dropped;
         }
 

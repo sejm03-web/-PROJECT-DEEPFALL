@@ -78,7 +78,12 @@ namespace Deepfall.Persistence
             "# DEEPFALL run log: one line per expedition.\n" +
             "# started | version | expedition | how it ended | cause | highest danger | time in dungeon | kills | value | purse afterwards | upgrade ranks (vitality, endurance, gunsmithing, packing, hidden pocket)\n";
 
-        public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>The run log in use: a save of its own (-deepfallSave, or a co-op test) keeps a log of its own too.</summary>
+        public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileNameFor(SaveSystem.SlotFileName(System.Environment.GetCommandLineArgs())));
+
+        public static string FileNameFor(string saveFile) => saveFile == SaveSystem.FileName
+            ? FileName
+            : $"DEEPFALL run log ({Path.GetFileNameWithoutExtension(saveFile)}).txt";
 
         /// <summary>One log line. Value is what was carried out (extracted) or lost (otherwise), in copper.</summary>
         public static string Format(SaveData save, RunOutcome outcome, string cause, int value, string version)

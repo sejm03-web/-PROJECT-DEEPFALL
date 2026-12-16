@@ -26,8 +26,11 @@ namespace Deepfall.Player
         /// <summary>Another player's figure (co-op) whose player is down: no longer a target.</summary>
         public bool RemoteDown { get; set; }
 
+        /// <summary>This player is down in co-op (5.4), waiting for a friend to help them up: not a target.</summary>
+        public bool Downed { get; set; }
+
         /// <summary>Alive and in the world: a valid target, and someone who can be healed.</summary>
-        public bool IsAlive => isActiveAndEnabled && !RemoteDown && (Health == null || !Health.IsDead);
+        public bool IsAlive => isActiveAndEnabled && !RemoteDown && !Downed && (Health == null || !Health.IsDead);
 
         private void OnEnable() => Players.Register(this);
 

@@ -105,6 +105,13 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            if (PlayerDowned.Local != null && PlayerDowned.Local.IsDown)
+            {
+                _extraction.Interrupt();
+                ShowNotice("Extraction interrupted: you went down.");
+                return;
+            }
+
             int secondBefore = Mathf.CeilToInt(_extraction.Remaining);
             Vector3 offset = _inventory.transform.position - ExitPosition;
             offset.y = 0f;
@@ -177,7 +184,14 @@ namespace Deepfall.Dungeon
             }
 
             string cause = _playerHealth != null ? _playerHealth.LastCause : null;
-            RecordLoss(string.IsNullOrEmpty(cause) ? $"You died on floor {_floor}" : $"You were killed by {cause} on floor {_floor}", RunOutcome.Died, cause);
+            string what = string.IsNullOrEmpty(cause) ? $"You died on floor {_floor}" : $"You were killed by {cause} on floor {_floor}";
+            if (DiedInGroup(what, cause))
+            {
+                // The group plays on: watch them (5.4).
+                return;
+            }
+
+            RecordLoss(what, RunOutcome.Died, cause);
             EndGroupRun("the host died");
             StartCoroutine(ReturnToHub(deathDelay));
         }
@@ -188,6 +202,12 @@ namespace Deepfall.Dungeon
         /// </summary>
         public void Abandon()
         {
+            if (_dead)
+            {
+                GoHomeDead();
+                return;
+            }
+
             if (_runOver)
             {
                 return;

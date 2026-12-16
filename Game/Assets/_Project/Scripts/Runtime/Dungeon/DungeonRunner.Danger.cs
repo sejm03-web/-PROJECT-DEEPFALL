@@ -83,7 +83,7 @@ namespace Deepfall.Dungeon
             }
 
             Shuffle(spots, random);
-            int count = Math.Min(DungeonPopulation.ReinforcementCount(dangerLevel), spots.Count);
+            int count = Math.Min(DungeonPopulation.GroupReinforcements(DungeonPopulation.ReinforcementCount(dangerLevel), Deepfall.Net.CoopRun.GroupSize), spots.Count);
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {

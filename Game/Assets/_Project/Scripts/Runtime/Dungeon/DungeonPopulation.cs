@@ -59,6 +59,34 @@ namespace Deepfall.Dungeon
             return Math.Max(0, Math.Min(count, spots));
         }
 
+        /// <summary>
+        /// More enemies for a bigger group (5.6): about a third more for each player beyond the first, rounded by a
+        /// roll, and never more than the room has places for. A group of one gets exactly <paramref name="count"/>.
+        /// </summary>
+        public static int GroupEnemyCount(int count, int spots, int groupSize, Random random)
+        {
+            if (groupSize <= 1 || count <= 0)
+            {
+                return count;
+            }
+
+            double extra = count * GroupEnemyShare * (groupSize - 1);
+            int scaled = count + (int)Math.Floor(extra + random.NextDouble());
+            return Math.Max(count, Math.Min(scaled, spots));
+        }
+
+        /// <summary>Extra enemies per extra player, as a share of the usual number.</summary>
+        public const double GroupEnemyShare = 0.35;
+
+        /// <summary>Extra enemy health per extra player, as a share of the usual.</summary>
+        public const float GroupHealthShare = 0.25f;
+
+        /// <summary>How much tougher enemies are for a group (5.6): a quarter more health per player beyond the first.</summary>
+        public static float GroupHealthMultiplier(int groupSize) => 1f + GroupHealthShare * Math.Max(0, groupSize - 1);
+
+        /// <summary>Reinforcements for a group: one more for each player beyond the first.</summary>
+        public static int GroupReinforcements(int count, int groupSize) => count + Math.Max(0, groupSize - 1);
+
         /// <summary>Enemies lying in wait in an ambush room: 2 at danger 1, rising to 5 at danger 5.</summary>
         public static int AmbushCount(int danger) => 1 + (ClampDanger(danger) + 1) / 2 + (ClampDanger(danger) >= 5 ? 1 : 0);
 

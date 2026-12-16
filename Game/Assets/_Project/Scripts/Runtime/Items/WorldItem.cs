@@ -6,6 +6,7 @@ using UnityEngine;
 namespace Deepfall.Items
 {
     /// <summary>An item lying in the world. Look at it and press interact to put it in your backpack.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class WorldItem : MonoBehaviour, IInteractable
     {
         [SerializeField] private ItemStack stack;
@@ -181,10 +182,18 @@ namespace Deepfall.Items
 
         public bool CanInteract(PlayerInteractor interactor) => stack != null && stack.Count > 0;
 
+        /// <summary>Co-op (5.4): when set and it returns true, picking up is handled elsewhere (the host decides who gets it).</summary>
+        public static System.Func<WorldItem, PlayerInventory, bool> PickUpShared;
+
         public void Interact(PlayerInteractor interactor)
         {
             var inventory = interactor.GetComponent<PlayerInventory>();
-            if (inventory != null && inventory.TryPickUp(stack) && stack.Count == 0)
+            if (inventory == null || (PickUpShared != null && PickUpShared(this, inventory)))
+            {
+                return;
+            }
+
+            if (inventory.TryPickUp(stack) && stack.Count == 0)
             {
                 GameAudio.Play2D(Sound.Pickup, 0.6f);
                 Destroy(gameObject);

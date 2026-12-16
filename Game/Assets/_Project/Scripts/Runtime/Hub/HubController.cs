@@ -47,6 +47,7 @@ namespace Deepfall.Hub
 
             // Home again: the group's run is over, and others may join the session once more.
             Deepfall.Net.CoopRun.End();
+            Deepfall.Net.CoopPlace.Here = Deepfall.Net.CoopPlace.Hub;
 
             GameObject player = Deepfall.Player.Players.Local.gameObject;
             _inventory = player.GetComponent<PlayerInventory>();

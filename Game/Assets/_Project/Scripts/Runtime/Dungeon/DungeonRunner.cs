@@ -7,6 +7,7 @@ using Deepfall.Enemies;
 using Deepfall.Interaction;
 using Deepfall.Items;
 using Deepfall.Persistence;
+using Deepfall.Net;
 using Deepfall.Player;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -140,7 +141,9 @@ namespace Deepfall.Dungeon
         {
             ScoreEvents.Awarded += OnScored;
             BeginRun();
-            Generate(ChooseSeed());
+            int seed = ChooseSeed();
+            Generate(seed);
+            CoopPlace.Here = CoopRun.InGroupRun && CoopSession.Active ? seed : CoopPlace.Alone;
             ShareFloor();
         }
 

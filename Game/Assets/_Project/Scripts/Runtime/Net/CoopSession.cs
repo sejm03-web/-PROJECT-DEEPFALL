@@ -237,6 +237,11 @@ namespace Deepfall.Net
             {
                 gameObject.AddComponent<CoopDirector>();
             }
+
+            if (GetComponent<CoopPartyList>() == null)
+            {
+                gameObject.AddComponent<CoopPartyList>();
+            }
         }
 
         private void CreateNetwork(GameObject avatarPrefab)

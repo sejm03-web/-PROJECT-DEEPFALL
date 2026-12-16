@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using Deepfall.Audio;
 using Deepfall.Enemies;
+using Deepfall.Items;
 using Deepfall.Net;
 using Deepfall.Persistence;
+using Deepfall.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -18,7 +21,19 @@ namespace Deepfall.Dungeon
         // Every enemy in the order it was made: the same on every player's game, so the order is its id.
         private readonly List<EnemyController> _enemyOrder = new List<EnemyController>();
         private CoopWorld _world;
+        private CoopLoot _loot;
         private bool _spawningForHost;
+
+        // Dead in co-op (5.4): watching the group until going home.
+        private bool _dead;
+        private bool _goingHome;
+
+        public ItemCatalogue Catalogue => catalogue;
+
+        public Material ItemMaterial => itemMaterial;
+
+        /// <summary>Shows a short message on screen.</summary>
+        public void Notice(string text) => ShowNotice(text);
 
         /// <summary>This floor's enemies in the order they were made: in co-op, the order is each one's id.</summary>
         public IReadOnlyList<EnemyController> EnemyOrder => _enemyOrder;
@@ -47,6 +62,13 @@ namespace Deepfall.Dungeon
             }
 
             _world = CoopWorld.Share(this, _root, _enemyOrder);
+            _loot = CoopLoot.Share(this, _root, catalogue, itemMaterial);
+            PlayerPresence local = Players.Local;
+            if (local != null && !local.TryGetComponent(out PlayerDowned _))
+            {
+                local.gameObject.AddComponent<PlayerDowned>();
+            }
+
             CoopSession.Ended += OnSessionEnded;
         }
 
@@ -100,6 +122,12 @@ namespace Deepfall.Dungeon
         /// </summary>
         public void FollowDescent(int seed, int nextDanger)
         {
+            if (_dead)
+            {
+                GoHomeDead();
+                return;
+            }
+
             if (_runOver || _inventory == null)
             {
                 return;
@@ -115,6 +143,12 @@ namespace Deepfall.Dungeon
         /// </summary>
         public void HostExtracted()
         {
+            if (_dead)
+            {
+                GoHomeDead();
+                return;
+            }
+
             if (_runOver || _inventory == null)
             {
                 return;
@@ -134,6 +168,12 @@ namespace Deepfall.Dungeon
         /// <summary>The host's run ended (they died or gave up): everyone else goes home with what they carry.</summary>
         public void HostRunEnded(string why)
         {
+            if (_dead)
+            {
+                GoHomeDead();
+                return;
+            }
+
             if (_runOver)
             {
                 return;
@@ -156,11 +196,8 @@ namespace Deepfall.Dungeon
         private void LeaveGroup(string notice)
         {
             ForgetSession();
-            if (_world != null)
-            {
-                _world.Release();
-                _world = null;
-            }
+            StopSharing();
+            CoopPlace.Here = CoopPlace.Alone;
 
             CoopSession.Leave(notice);
             ShowNotice(notice);
@@ -169,14 +206,20 @@ namespace Deepfall.Dungeon
         private void OnSessionEnded(string why)
         {
             ForgetSession();
+            if (_dead)
+            {
+                GoHomeDead();
+                return;
+            }
+
             if (_runOver || _world == null)
             {
                 return;
             }
 
             bool wasFollowing = !_world.IsHost;
-            _world.Release();
-            _world = null;
+            StopSharing();
+            CoopPlace.Here = CoopPlace.Alone;
             if (wasFollowing)
             {
                 // The host has gone: home with everything, as agreed for co-op.
@@ -196,6 +239,83 @@ namespace Deepfall.Dungeon
             _save.lastRunMessage = message;
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.
+            SceneManager.LoadScene(hubScene);
+        }
+
+        /// <summary>Stops sharing this floor: the enemies, containers and items here are this player's own again.</summary>
+        private void StopSharing()
+        {
+            if (_world != null)
+            {
+                _world.Release();
+                _world = null;
+            }
+
+            if (_loot != null)
+            {
+                _loot.Release();
+                _loot = null;
+            }
+        }
+
+        /// <summary>
+        /// Died on the group's floor (5.4): the body stays with the gear on it for the others to search, the loss is
+        /// recorded as usual, and this player watches the group until going home. Returns false when not in a group.
+        /// </summary>
+        private bool DiedInGroup(string what, string cause)
+        {
+            if (_world == null || !CoopSession.Active)
+            {
+                return false;
+            }
+
+            if (_loot != null)
+            {
+                _loot.ShareBody(_inventory, GameSettings.PlayerName);
+            }
+
+            RecordLoss(what, RunOutcome.Died, cause);
+            _dead = true;
+            StartCoroutine(WatchAfter(deathDelay));
+            return true;
+        }
+
+        private System.Collections.IEnumerator WatchAfter(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            PlayerPresence local = Players.Local;
+            if (_goingHome)
+            {
+                yield break;
+            }
+
+            if (local == null || !CoopSession.Active)
+            {
+                GoHomeDead();
+                yield break;
+            }
+
+            local.gameObject.AddComponent<CoopSpectator>().Begin(GoHomeDead, CoopRun.Leading);
+        }
+
+        /// <summary>
+        /// A dead player goes home (the loss is already saved). The host going home ends the run for the others, who
+        /// go home with what they carry; anyone else stays in the session and meets the group again in the hub.
+        /// </summary>
+        private void GoHomeDead()
+        {
+            if (_goingHome)
+            {
+                return;
+            }
+
+            _goingHome = true;
+            ForgetSession();
+            if (CoopRun.Leading && CoopSession.Active)
+            {
+                CoopDirector.HostRunOver("the host went home");
+            }
+
             SceneManager.LoadScene(hubScene);
         }
 

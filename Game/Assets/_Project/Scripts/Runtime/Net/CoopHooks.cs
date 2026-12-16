@@ -29,6 +29,9 @@ namespace Deepfall.Net
         /// <summary>This player struck an enemy the host runs (5.3): the blow, whether heavy, and whether it was open.</summary>
         public static Action<EnemyController, DamageInfo, bool, bool> PlayerStruck;
 
+        /// <summary>The local player dropped an item, or a weapon they threw came to rest (5.4).</summary>
+        public static Action<Deepfall.Items.WorldItem> ItemDropped;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
         {
@@ -37,6 +40,7 @@ namespace Deepfall.Net
             EnemyShot = null;
             IncenseThrown = null;
             PlayerStruck = null;
+            ItemDropped = null;
         }
     }
 
@@ -63,13 +67,21 @@ namespace Deepfall.Net
         {
             InGroupRun = false;
             _pendingSeed = 0;
+            GroupSize = 1;
         }
 
-        /// <summary>The next floor is built from this seed.</summary>
-        public static void Begin(int seed)
+        /// <summary>
+        /// How many set out together (5.6): fixed for the whole run, so every game builds floors with the same number
+        /// of enemies however many are still standing. 1 when not on a group run.
+        /// </summary>
+        public static int GroupSize { get; private set; } = 1;
+
+        /// <summary>The group sets out: the first floor is built from this seed, for this many players.</summary>
+        public static void Begin(int seed, int groupSize = 1)
         {
             InGroupRun = true;
             _pendingSeed = seed;
+            GroupSize = System.Math.Max(1, System.Math.Min(SessionRules.MaxPlayers, groupSize));
         }
 
         public static void NextFloor(int seed) => _pendingSeed = seed;
@@ -87,9 +99,31 @@ namespace Deepfall.Net
         {
             InGroupRun = false;
             _pendingSeed = 0;
+            GroupSize = 1;
         }
 
         /// <summary>A new seed for a floor.</summary>
         public static int NewSeed() => UnityEngine.Random.Range(1, 1000000);
+    }
+}
+
+namespace Deepfall.Net
+{
+    /// <summary>
+    /// Where this player is (5.4): 0 in the hub, the floor's seed on a shared floor, something of their own when
+    /// playing alone. Other players' figures are only shown, and only count as company, in the same place.
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public static class CoopPlace
+    {
+        public const int Hub = 0;
+
+        public static int Here { get; set; }
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => Here = Hub;
+
+        /// <summary>A place no one else is in: this player's solo dungeon.</summary>
+        public static int Alone => -1 - (int)(CoopLink.LocalId % 1000);
     }
 }

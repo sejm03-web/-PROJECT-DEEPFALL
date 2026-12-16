@@ -22,6 +22,7 @@ namespace Deepfall.Net
         private int _danger;
         private int _floors;
         private int _seed;
+        private int _size = 1;
         private float _countdown = -1f;
         private GUIStyle _style;
 
@@ -59,14 +60,16 @@ namespace Deepfall.Net
             }
 
             int seed = CoopRun.NewSeed();
+            int size = Mathf.Clamp(CoopAvatar.All.Count, 1, SessionRules.MaxPlayers);
             CoopLink.Send(CoopMessage.SetOut, CoopCodec.Write(writer =>
             {
                 writer.Write(expedition ?? string.Empty);
                 writer.Write(danger);
                 writer.Write(floors);
                 writer.Write(seed);
+                writer.Write(size);
             }));
-            _instance.BeginCountdown(expedition, danger, floors, seed);
+            _instance.BeginCountdown(expedition, danger, floors, seed, size);
         }
 
         /// <summary>The host is taking the stairs: everyone follows to a floor built from this seed.</summary>
@@ -88,17 +91,18 @@ namespace Deepfall.Net
         private void OnSetOut(ulong sender, byte[] data)
         {
             using BinaryReader reader = CoopCodec.Read(data);
-            BeginCountdown(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            BeginCountdown(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
         }
 
-        private void BeginCountdown(string expedition, int danger, int floors, int seed)
+        private void BeginCountdown(string expedition, int danger, int floors, int seed, int size)
         {
+            _size = size;
             _expedition = expedition;
             _danger = danger;
             _floors = floors;
             _seed = seed;
             _countdown = CountdownTime;
-            Debug.Log($"DEEPFALL: co-op setting out on {expedition} (seed {seed}).");
+            Debug.Log($"DEEPFALL: co-op setting out on {expedition} (seed {seed}, {size} players).");
         }
 
         private void Update()
@@ -121,7 +125,7 @@ namespace Deepfall.Net
                 return;
             }
 
-            CoopRun.Begin(_seed);
+            CoopRun.Begin(_seed, _size);
             hub.BeginExpedition(_expedition, _danger, _floors);
         }
 

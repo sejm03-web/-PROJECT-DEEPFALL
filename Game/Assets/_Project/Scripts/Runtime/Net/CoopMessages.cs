@@ -47,7 +47,44 @@ namespace Deepfall.Net
         /// <summary>Host to all: something an enemy did that everyone should see (a gunshot, thrown incense).</summary>
         public const string Effect = "df.effect";
 
-        public static readonly string[] All = { SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect };
+        /// <summary>A player to the host: let me search this container (5.4).</summary>
+        public const string LootOpen = "df.loot.open";
+
+        /// <summary>Host to one player: it's yours to search, and this is what is in it.</summary>
+        public const string LootGrant = "df.loot.grant";
+
+        /// <summary>Host to one player: someone else is searching it.</summary>
+        public const string LootBusy = "df.loot.busy";
+
+        /// <summary>The searcher to the host, and the host to all: what is in a container now.</summary>
+        public const string LootState = "df.loot.state";
+
+        /// <summary>A player to the host: I closed it.</summary>
+        public const string LootClose = "df.loot.close";
+
+        /// <summary>Anyone: an item landed on the floor (dropped, or a thrown weapon came to rest).</summary>
+        public const string ItemNew = "df.item.new";
+
+        /// <summary>A player to the host: let me pick this up.</summary>
+        public const string ItemTake = "df.item.take";
+
+        /// <summary>Host to one player: it's yours, and this is it.</summary>
+        public const string ItemGrant = "df.item.grant";
+
+        /// <summary>Host to all: someone picked this up.</summary>
+        public const string ItemGone = "df.item.gone";
+
+        /// <summary>A player who died, to the host and on to all: my body, and the gear on it.</summary>
+        public const string Body = "df.body";
+
+        /// <summary>Anyone: help this downed player up.</summary>
+        public const string Revive = "df.revive";
+
+        public static readonly string[] All =
+        {
+            SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
+            LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
+        };
     }
 
     /// <summary>What an enemy is doing, as the host sends it many times a second.</summary>
@@ -153,6 +190,57 @@ namespace Deepfall.Net
             }
 
             return list;
+        }
+
+        /// <summary>Writes items as they are saved: what, how many, where in a grid, and their condition.</summary>
+        public static void WriteItems(this BinaryWriter writer, IReadOnlyList<Deepfall.Persistence.SavedItem> items)
+        {
+            writer.Write((ushort)items.Count);
+            foreach (Deepfall.Persistence.SavedItem item in items)
+            {
+                writer.WriteItem(item);
+            }
+        }
+
+        public static List<Deepfall.Persistence.SavedItem> ReadItems(this BinaryReader reader)
+        {
+            int count = reader.ReadUInt16();
+            var items = new List<Deepfall.Persistence.SavedItem>(count);
+            for (int i = 0; i < count; i++)
+            {
+                items.Add(reader.ReadItem());
+            }
+
+            return items;
+        }
+
+        public static void WriteItem(this BinaryWriter writer, Deepfall.Persistence.SavedItem item)
+        {
+            writer.Write(item.id ?? string.Empty);
+            writer.Write((ushort)Mathf.Clamp(item.count, 0, ushort.MaxValue));
+            writer.Write((byte)Mathf.Clamp(item.x, 0, 255));
+            writer.Write((byte)Mathf.Clamp(item.y, 0, 255));
+            writer.Write(item.rotated);
+            writer.Write(item.loaded);
+            writer.Write((byte)Mathf.Clamp(item.extraRounds, 0, 255));
+            writer.Write(item.condition);
+            writer.Write((byte)Mathf.Clamp(item.reinforced, 0, 255));
+        }
+
+        public static Deepfall.Persistence.SavedItem ReadItem(this BinaryReader reader)
+        {
+            return new Deepfall.Persistence.SavedItem
+            {
+                id = reader.ReadString(),
+                count = reader.ReadUInt16(),
+                x = reader.ReadByte(),
+                y = reader.ReadByte(),
+                rotated = reader.ReadBoolean(),
+                loaded = reader.ReadBoolean(),
+                extraRounds = reader.ReadByte(),
+                condition = reader.ReadSingle(),
+                reinforced = reader.ReadByte(),
+            };
         }
 
         private static ushort PackAngle(float degrees)

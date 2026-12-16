@@ -9,6 +9,7 @@ namespace Deepfall.Items
     /// A chest, crate or body that can be searched. Its contents are rolled from a loot table the
     /// first time it is opened; after that it keeps whatever is left in it, including things put in.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class LootContainer : MonoBehaviour, IInteractable
     {
         [SerializeField] private string displayName = "Chest";
@@ -83,25 +84,36 @@ namespace Deepfall.Items
 
         public bool CanInteract(PlayerInteractor interactor) => IsAvailable && !Sealed;
 
+        /// <summary>
+        /// Co-op (5.4): when set and it returns true, opening is handled elsewhere (the host decides who searches a
+        /// shared container, and what is in it) and the container is opened later with <see cref="OpenFor"/>.
+        /// </summary>
+        public static System.Func<LootContainer, PlayerInventory, bool> OpenShared;
+
         public void Interact(PlayerInteractor interactor)
         {
             var inventory = interactor.GetComponent<PlayerInventory>();
-            if (inventory != null)
+            if (inventory != null && (OpenShared == null || !OpenShared(this, inventory)))
             {
-                // The Prospector's Lodestone: one more roll in chests and crates, not bodies or the stash.
-                if (!_filled && requireDead == null && inventory.Equipment.HasEffect(AccessoryEffect.Prospector))
-                {
-                    ExtraRolls++;
-                }
-
-                inventory.OpenContainer(this);
-                GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
-                if (!WasSearched)
-                {
-                    WasSearched = true;
-                    Searched?.Invoke();
-                }
+                OpenFor(inventory);
             }
+        }
+
+        /// <summary>True if the Prospector's Lodestone would add a roll here: a chest or crate not yet rolled.</summary>
+        public bool ProspectorApplies => !_filled && requireDead == null;
+
+        /// <summary>Opens it for this player now.</summary>
+        public void OpenFor(PlayerInventory inventory)
+        {
+            // The Prospector's Lodestone: one more roll in chests and crates, not bodies or the stash.
+            if (!_filled && requireDead == null && inventory.Equipment.HasEffect(AccessoryEffect.Prospector))
+            {
+                ExtraRolls++;
+            }
+
+            inventory.OpenContainer(this);
+            GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
+            MarkSearched();
         }
 
         /// <summary>Uses an existing grid as the contents (such as the stash, loaded from the save) instead of rolling loot.</summary>
@@ -109,6 +121,33 @@ namespace Deepfall.Items
         {
             _contents = grid;
             _filled = true;
+        }
+
+        /// <summary>The contents without rolling any loot: for co-op, where the host's game rolls and says what is in it.</summary>
+        public InventoryGrid ContentsAsTold()
+        {
+            _contents ??= new InventoryGrid(width, height);
+            _filled = true;
+            return _contents;
+        }
+
+        /// <summary>Shows it as searched (someone else searched it, in co-op).</summary>
+        public void MarkSearched()
+        {
+            if (!WasSearched)
+            {
+                WasSearched = true;
+                Searched?.Invoke();
+            }
+        }
+
+        /// <summary>Sets up a container made while playing (a fallen co-op player's body).</summary>
+        public void Configure(string name, string verb, int width, int height)
+        {
+            displayName = name;
+            actionVerb = verb;
+            this.width = width;
+            this.height = height;
         }
 
         private void Fill()

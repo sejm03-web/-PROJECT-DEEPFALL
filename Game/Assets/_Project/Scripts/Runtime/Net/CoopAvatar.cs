@@ -38,8 +38,20 @@ namespace Deepfall.Net
             new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<bool> _crouching =
             new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        private readonly NetworkVariable<bool> _down =
-            new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Standing, down (waiting to be helped up) or dead (5.4), and where they are.
+        private readonly NetworkVariable<byte> _state =
+            new NetworkVariable<byte>(StateStanding, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<int> _place =
+            new NetworkVariable<int>(CoopPlace.Hub, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<byte> _healthShare =
+            new NetworkVariable<byte>(255, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public const byte StateStanding = 0;
+        public const byte StateDown = 1;
+        public const byte StateDead = 2;
+
+        private Renderer[] _renderers = new Renderer[0];
+        private ReviveSpot _reviveSpot;
 
         private Transform _follow;
         private PlayerLook _look;
@@ -71,8 +83,29 @@ namespace Deepfall.Net
             return null;
         }
 
-        /// <summary>The player is dead (or gone): not a target any more.</summary>
-        public bool IsDown => _down.Value;
+        /// <summary>In the same place as this screen's player (the hub, or the same floor).</summary>
+        public bool IsHere => _place.Value == CoopPlace.Here;
+
+        /// <summary>Here and on their feet.</summary>
+        public bool IsStanding => IsHere && _state.Value == StateStanding;
+
+        /// <summary>Here and down, waiting for someone to help them up.</summary>
+        public bool IsDowned => IsHere && _state.Value == StateDown;
+
+        /// <summary>Not standing here (down, dead or elsewhere): not a target.</summary>
+        public bool IsDown => !IsStanding;
+
+        /// <summary>Standing, down or dead (see the State constants).</summary>
+        public byte State => _state.Value;
+
+        /// <summary>Where they are: <see cref="CoopPlace.Hub"/>, or a floor.</summary>
+        public int Place => _place.Value;
+
+        /// <summary>Their health, from 0 to 1, for the party list.</summary>
+        public float HealthShare => _healthShare.Value / 255f;
+
+        /// <summary>Where the head is, for the name above it and for watching them.</summary>
+        public Transform Head => head != null ? head : transform;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay() => Avatars.Clear();
@@ -114,6 +147,9 @@ namespace Deepfall.Net
             gameObject.AddComponent<RemoteBody>().Bind(this);
             _presence = gameObject.AddComponent<PlayerPresence>();
             _presence.IsLocal = false;
+            _reviveSpot = gameObject.AddComponent<ReviveSpot>();
+            _reviveSpot.Bind(this);
+            _renderers = GetComponentsInChildren<Renderer>();
         }
 
         /// <summary>Finds this screen's player again: a new one is made in each scene.</summary>
@@ -157,15 +193,31 @@ namespace Deepfall.Net
                 return;
             }
 
+            bool here = IsHere;
+            bool shown = here && _state.Value != StateDead;
             if (_presence != null)
             {
-                _presence.RemoteDown = _down.Value;
+                _presence.RemoteDown = _state.Value != StateStanding;
+                // Only those in the same place are on the list of players (targets, company).
+                if (_presence.enabled != here)
+                {
+                    _presence.enabled = here;
+                }
+            }
+
+            foreach (Renderer part in _renderers)
+            {
+                if (part != null && part.enabled != shown)
+                {
+                    part.enabled = shown;
+                }
             }
 
             if (_body != null)
             {
-                // Players walk through each other; enemies, traps and gunshots still find the body.
-                _body.enabled = !_down.Value;
+                // Players walk through each other; enemies, traps and gunshots still find the body. A downed one
+                // stays solid so a friend can reach them, but no blow lands on it.
+                _body.enabled = shown;
                 PlayerPresence local = Players.Local;
                 if (local != null && local != _ignoring)
                 {
@@ -184,6 +236,9 @@ namespace Deepfall.Net
 
             if (body != null)
             {
+                // Down: lying on the floor.
+                Quaternion lying = _state.Value == StateDown ? Quaternion.Euler(-80f, 0f, 0f) : Quaternion.identity;
+                body.localRotation = Quaternion.RotateTowards(body.localRotation, lying, Time.deltaTime * 240f);
                 float target = _crouching.Value ? 0.72f : 1f;
                 Vector3 scale = body.localScale;
                 scale.y = Mathf.MoveTowards(scale.y, target, Time.deltaTime * 3f);
@@ -211,10 +266,23 @@ namespace Deepfall.Net
                 _crouching.Value = crouching;
             }
 
-            bool down = _health != null && _health.IsDead;
-            if (down != _down.Value)
+            byte state = _health != null && _health.IsDead ? StateDead
+                : PlayerDowned.Local != null && PlayerDowned.Local.IsDown ? StateDown
+                : StateStanding;
+            if (state != _state.Value)
             {
-                _down.Value = down;
+                _state.Value = state;
+            }
+
+            if (_place.Value != CoopPlace.Here)
+            {
+                _place.Value = CoopPlace.Here;
+            }
+
+            byte share = _health != null ? (byte)Mathf.RoundToInt(Mathf.Clamp01(_health.Model.Normalised) * 255f) : (byte)255;
+            if (share != _healthShare.Value)
+            {
+                _healthShare.Value = share;
             }
         }
 
@@ -236,7 +304,7 @@ namespace Deepfall.Net
 
         private void OnGUI()
         {
-            if (!IsSpawned || IsOwner || head == null)
+            if (!IsSpawned || IsOwner || head == null || !IsHere || _state.Value == StateDead)
             {
                 return;
             }
@@ -256,11 +324,12 @@ namespace Deepfall.Net
 
             _tag ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             Color colour = ColourFor(OwnerClientId);
-            var rect = new Rect(screen.x - 100f, Screen.height - screen.y - 12f, 200f, 24f);
+            string label = _state.Value == StateDown ? $"{PlayerName} is down" : PlayerName;
+            var rect = new Rect(screen.x - 150f, Screen.height - screen.y - 12f, 300f, 24f);
             GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), PlayerName, _tag);
+            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), label, _tag);
             GUI.color = Color.Lerp(colour, Color.white, 0.55f);
-            GUI.Label(rect, PlayerName, _tag);
+            GUI.Label(rect, label, _tag);
             GUI.color = Color.white;
         }
 

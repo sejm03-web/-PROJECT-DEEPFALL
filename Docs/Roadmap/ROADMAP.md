@@ -103,9 +103,9 @@ Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multipl
 2. A shared dungeon (0.5.2): everyone enters the same dungeon from a shared seed; the host runs the enemies, ambushes and danger, and doors are shared. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
 3. Fighting together (0.5.3): every player's blows land through the host; enemies choose between players. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
    - Playtest feedback (0.5.4): smiths offer only equipped gear, field repair kits, a board of records, new gear into empty slots, thrown weapons back into their slot, and the Grave Warden's lunge fixed. **Built; awaiting playtest** (`Tests/M5-03_Feedback_Fixes_Checklist.md`).
-4. Loot, death and extraction: shared loot, first come first served; revive or spectate, gear left on the body; extract together or apart.
-5. The hub and saves: each player trades, stores and trains from their own save.
-6. Sessions and a co-op build: enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers.
+4. Loot, death and extraction (0.5.5): shared loot, first come first served; going down and being helped up, or watching once dead, with gear left on the body; extract together or apart. **Built; awaiting playtest** (`Tests/M5-04_Loot_And_Death_Checklist.md`).
+5. The hub and saves (0.5.6): each player trades, stores and trains from their own save; a save of its own for each copy of the game. **Built; awaiting playtest** (`Tests/M5-05_Sessions_Checklist.md`).
+6. Sessions and a co-op build (0.5.6): enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers. **Built; awaiting playtest** (`Tests/M5-05_Sessions_Checklist.md`).
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

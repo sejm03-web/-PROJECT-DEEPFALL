@@ -230,6 +230,7 @@ namespace Deepfall.Dungeon
             List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
             Shuffle(spots, random);
             int count = DungeonPopulation.EnemyCount(room.Category, spots.Count, dangerLevel, random);
+            count = DungeonPopulation.GroupEnemyCount(count, spots.Count, Deepfall.Net.CoopRun.GroupSize, random);
             float roamChance = DungeonPopulation.RoamChance(dangerLevel);
             for (int i = 0; i < count; i++)
             {
@@ -273,6 +274,13 @@ namespace Deepfall.Dungeon
             if (enemy == null || enemy.Health == null)
             {
                 return;
+            }
+
+            // Tougher for a bigger group (5.6); the same on every player's game, so health reads alike everywhere.
+            if (Deepfall.Net.CoopRun.GroupSize > 1)
+            {
+                Deepfall.Core.HealthModel model = enemy.Health.Model;
+                model.SetMax(model.Max * DungeonPopulation.GroupHealthMultiplier(Deepfall.Net.CoopRun.GroupSize), true);
             }
 
             NoteBuilt(enemy);
@@ -377,6 +385,7 @@ namespace Deepfall.Dungeon
             List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
             Shuffle(spots, random);
             int count = DungeonPopulation.EnemyCount(RoomCategory.Ambush, spots.Count, dangerLevel, random);
+            count = DungeonPopulation.GroupEnemyCount(count, spots.Count, Deepfall.Net.CoopRun.GroupSize, random);
             for (int i = 0; i < count; i++)
             {
                 bool brigand = random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel);

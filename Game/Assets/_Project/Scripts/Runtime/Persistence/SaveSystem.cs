@@ -9,7 +9,52 @@ namespace Deepfall.Persistence
     {
         public const string FileName = "deepfall_save.json";
 
-        public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>
+        /// The save in use: <see cref="FileName"/>, or with -deepfallSave NAME on the command line, a save of its own
+        /// (5.5), so two copies of the game on one PC can each keep their own in a co-op test.
+        /// </summary>
+        public static string DefaultPath => Path.Combine(Application.persistentDataPath, SlotFileName(Environment.GetCommandLineArgs()));
+
+        /// <summary>The save's file name for these command-line arguments.</summary>
+        public static string SlotFileName(string[] args)
+        {
+            for (int i = 0; args != null && i < args.Length - 1; i++)
+            {
+                if (args[i] == "-deepfallSave")
+                {
+                    string slot = args[i + 1];
+                    foreach (char c in Path.GetInvalidFileNameChars())
+                    {
+                        slot = slot.Replace(c.ToString(), string.Empty);
+                    }
+
+                    if (slot.Length > 0)
+                    {
+                        return $"deepfall_save_{slot}.json";
+                    }
+                }
+            }
+
+            // The automated co-op test switches never touch the player's own save: stopping a test mid-expedition
+            // would count as abandoning it.
+            if (args != null)
+            {
+                foreach (string arg in args)
+                {
+                    if (arg == "-deepfallCoopHostOnline" || arg == "-deepfallCoopHost")
+                    {
+                        return "deepfall_save_testhost.json";
+                    }
+
+                    if (arg == "-deepfallCoopJoinCode" || arg == "-deepfallCoopJoin")
+                    {
+                        return "deepfall_save_testjoin.json";
+                    }
+                }
+            }
+
+            return FileName;
+        }
 
         public static SaveData Load()
         {
