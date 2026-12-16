@@ -242,6 +242,16 @@ namespace Deepfall.Net
             {
                 gameObject.AddComponent<CoopPartyList>();
             }
+
+            if (GetComponent<CoopSounds>() == null)
+            {
+                gameObject.AddComponent<CoopSounds>();
+            }
+
+            if (GetComponent<CoopPings>() == null)
+            {
+                gameObject.AddComponent<CoopPings>();
+            }
         }
 
         private void CreateNetwork(GameObject avatarPrefab)
@@ -330,7 +340,6 @@ namespace Deepfall.Net
                 _instance = null;
             }
 
-            Destroy(gameObject);
             Ended?.Invoke(why);
             if (session != null)
             {
@@ -342,6 +351,19 @@ namespace Deepfall.Net
                 {
                     Debug.LogWarning($"DEEPFALL: leaving the session didn't finish cleanly ({exception.Message}).");
                 }
+            }
+
+            // Let the network finish shutting down before its object goes: destroying it part-way through made the
+            // transport throw (seen when leaving in 0.5.6).
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (_network != null && _network.ShutdownInProgress && Time.realtimeSinceStartup < deadline)
+            {
+                await Task.Yield();
+            }
+
+            if (this != null)
+            {
+                Destroy(gameObject);
             }
         }
 

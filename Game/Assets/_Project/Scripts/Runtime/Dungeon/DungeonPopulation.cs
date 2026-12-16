@@ -79,9 +79,9 @@ namespace Deepfall.Dungeon
         public const double GroupEnemyShare = 0.35;
 
         /// <summary>Extra enemy health per extra player, as a share of the usual.</summary>
-        public const float GroupHealthShare = 0.25f;
+        public const float GroupHealthShare = 0.15f;
 
-        /// <summary>How much tougher enemies are for a group (5.6): a quarter more health per player beyond the first.</summary>
+        /// <summary>How much tougher enemies are for a group (5.6): 15% more health per player beyond the first (0.5.7; was a quarter).</summary>
         public static float GroupHealthMultiplier(int groupSize) => 1f + GroupHealthShare * Math.Max(0, groupSize - 1);
 
         /// <summary>Reinforcements for a group: one more for each player beyond the first.</summary>

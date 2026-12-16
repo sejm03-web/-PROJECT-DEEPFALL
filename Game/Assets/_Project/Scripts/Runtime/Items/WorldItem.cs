@@ -37,10 +37,13 @@ namespace Deepfall.Items
 
         private Light _glow;
 
-        /// <summary>Anything better than common gives off a faint glow in its rarity's colour, so it catches the eye.</summary>
+        /// <summary>
+        /// Everything on the floor gives off a faint glow in its rarity's colour, so it catches the eye: common items a dim
+        /// white (0.5.7), the rest brighter.
+        /// </summary>
         private void ApplyGlow()
         {
-            if (!Application.isPlaying || _glow != null || stack.Definition.rarity == ItemRarity.Common)
+            if (!Application.isPlaying || _glow != null)
             {
                 return;
             }
@@ -50,9 +53,9 @@ namespace Deepfall.Items
             glow.transform.localPosition = Vector3.zero;
             _glow = glow.AddComponent<Light>();
             _glow.type = LightType.Point;
-            _glow.color = Rarity.Colour(stack.Definition.rarity);
+            _glow.color = GlowColour(stack.Definition.rarity);
             _glow.range = 1.2f + 0.3f * (int)stack.Definition.rarity;
-            _glow.intensity = 0.5f + 0.3f * (int)stack.Definition.rarity;
+            _glow.intensity = GlowStrength(stack.Definition.rarity);
             _glow.shadows = LightShadows.None;
         }
 
@@ -62,9 +65,15 @@ namespace Deepfall.Items
             {
                 // Keeps level as the item tumbles, and pulses gently.
                 _glow.transform.position = transform.position + Vector3.up * 0.15f;
-                _glow.intensity = (0.5f + 0.3f * (int)stack.Definition.rarity) * (0.75f + 0.25f * Mathf.Sin(Time.time * 2.5f));
+                _glow.intensity = GlowStrength(stack.Definition.rarity) * (0.75f + 0.25f * Mathf.Sin(Time.time * 2.5f));
             }
         }
+
+        /// <summary>The glow's colour: white for common, otherwise the rarity's own colour.</summary>
+        public static Color GlowColour(ItemRarity rarity) => rarity == ItemRarity.Common ? Color.white : Rarity.Colour(rarity);
+
+        /// <summary>How bright the glow is: dimmest for common, brighter with each rarity.</summary>
+        public static float GlowStrength(ItemRarity rarity) => rarity == ItemRarity.Common ? 0.3f : 0.5f + 0.3f * (int)rarity;
 
         /// <summary>
         /// Shows the item's art model, if it has one and its pack is present, in place of the box: laid flat with its

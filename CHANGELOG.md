@@ -6,6 +6,26 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-16
+
+Fixes and additions from the first co-op playtest.
+
+### Fixed
+- **A joined player's blows did no damage.** Since 0.5.3 their game sent each blow to the host after it had already set the damage to nothing, so only the host's blows counted. This is why enemies felt far too tough in co-op. Blows now arrive at full strength.
+- **Enemy bleeding is shown to everyone:** the trail of blood under a bleeding enemy now appears on every player's screen, not only the host's.
+- **Damage numbers for everyone:** every player now sees the numbers for blows anyone lands on an enemy, not only their own.
+- **Teammates are heard:** your swings, gunshots, reloads and throws play where you stand for the others nearby. Gunshots carry 70 m; the rest 25 m.
+- **Leaving a session** no longer throws an error from the network as it shuts down.
+
+### Added
+- **Pings:** press the middle mouse button to mark the spot under your crosshair for your teammates, in your colour, for 8 seconds. Marking an item or enemy shows its name; every mark shows how far away it is, through walls. One mark per player at a time.
+- **Common items glow too**, a dim white, like the coloured glow of rarer items.
+
+### Changed
+- **Enemy health in groups:** 15% more per extra player, down from 25%, now that every player's blows count.
+- **Storing joins part-filled piles:** putting something into the stash, or any other container, adds it to a part-filled pile of the same thing first, so one firebomb on top of another makes a pile of two.
+- **Throws have a short wind-up:** the item leaves your hand 0.35 seconds after pressing throw, so a throw is a commitment. Starting a swing, a block or a weapon swap during the wind-up cancels it and keeps the item.
+
 ## [0.5.6] - 2026-12-16
 
 Milestone 5, steps 5 and 6: the hub and saves, and sessions ready for testers.

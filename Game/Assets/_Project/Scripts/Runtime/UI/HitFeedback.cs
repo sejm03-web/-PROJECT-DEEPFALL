@@ -12,6 +12,7 @@ namespace Deepfall.UI
     /// from, with the damage you took shown by your health bar. Created automatically when the game
     /// starts; numbers can be turned off in the pause menu.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HitFeedback : MonoBehaviour
     {
         /// <summary>How a hit is coloured.</summary>
@@ -69,7 +70,34 @@ namespace Deepfall.UI
             return ratio > 1.05f ? Kind.Exposed : ratio < 0.95f ? Kind.Reduced : Kind.Normal;
         }
 
-        private void OnEnable() => DamageEvents.AnyHit += OnHit;
+        private static HitFeedback _instance;
+
+        /// <summary>
+        /// Shows the damage number for a blow the co-op host counted on an enemy here (0.5.7): another player's
+        /// blow, or fire and bleeding, which this game sees only as the enemy's health falling.
+        /// </summary>
+        public static void ShowCounted(Vector3 at, float incoming, float applied)
+        {
+            if (_instance == null || applied <= 0f)
+            {
+                return;
+            }
+
+            Color colour = Classify(incoming, applied) switch
+            {
+                Kind.Exposed => ExposedColour,
+                Kind.Reduced => ReducedColour,
+                _ => NormalColour,
+            };
+            at += new Vector3(Random.Range(-0.2f, 0.2f), 0.2f, Random.Range(-0.2f, 0.2f));
+            _instance.AddNumber(at, Mathf.CeilToInt(applied).ToString(), colour, onScreen: false);
+        }
+
+        private void OnEnable()
+        {
+            _instance = this;
+            DamageEvents.AnyHit += OnHit;
+        }
 
         private void OnDisable() => DamageEvents.AnyHit -= OnHit;
 

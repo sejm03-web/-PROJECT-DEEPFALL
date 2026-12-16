@@ -100,12 +100,13 @@ Decided after the post-0.4.6 review (`Docs/Reviews/2026-12-15_Review_and_Multipl
 ### Build order
 0. Groundwork, with no networking (0.5.0): a list of players instead of "the" player, enemies choosing among players, pause and hit-stop through one game clock, the expedition in its own part of the save, and the three largest files split along their sections. Solo play unchanged. **Done** (`Tests/M5-00_Groundwork_Checklist.md`).
 1. First steps together (0.5.1): host a session, others join with a code, up to four players walk the hub. **Done** (`Tests/M5-01_First_Steps_Checklist.md`).
-2. A shared dungeon (0.5.2): everyone enters the same dungeon from a shared seed; the host runs the enemies, ambushes and danger, and doors are shared. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
+2. A shared dungeon (0.5.2): everyone enters the same dungeon from a shared seed; the host runs the enemies, ambushes and danger, and doors are shared. **Done** (`Tests/M5-02_Together_Checklist.md`).
 3. Fighting together (0.5.3): every player's blows land through the host; enemies choose between players. **Built; awaiting playtest** (`Tests/M5-02_Together_Checklist.md`).
    - Playtest feedback (0.5.4): smiths offer only equipped gear, field repair kits, a board of records, new gear into empty slots, thrown weapons back into their slot, and the Grave Warden's lunge fixed. **Built; awaiting playtest** (`Tests/M5-03_Feedback_Fixes_Checklist.md`).
-4. Loot, death and extraction (0.5.5): shared loot, first come first served; going down and being helped up, or watching once dead, with gear left on the body; extract together or apart. **Built; awaiting playtest** (`Tests/M5-04_Loot_And_Death_Checklist.md`).
-5. The hub and saves (0.5.6): each player trades, stores and trains from their own save; a save of its own for each copy of the game. **Built; awaiting playtest** (`Tests/M5-05_Sessions_Checklist.md`).
+4. Loot, death and extraction (0.5.5): shared loot, first come first served; going down and being helped up, or watching once dead, with gear left on the body; extract together or apart. **Done** (`Tests/M5-04_Loot_And_Death_Checklist.md`).
+5. The hub and saves (0.5.6): each player trades, stores and trains from their own save; a save of its own for each copy of the game. **Done** (`Tests/M5-05_Sessions_Checklist.md`).
 6. Sessions and a co-op build (0.5.6): enemies scale with players, the host leaving ends the run with gear kept, a party list, and a co-op build for testers. **Built; awaiting playtest** (`Tests/M5-05_Sessions_Checklist.md`).
+   - Co-op playtest fixes (0.5.7): a joined player's blows count again, bleeding, damage numbers and teammates' sounds shared, pings, gentler enemy health in groups, storing joins part-filled piles, a wind-up before throws, and common items glow. **Built; awaiting playtest** (`Tests/M5-06_Coop_Feedback_Checklist.md`).
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

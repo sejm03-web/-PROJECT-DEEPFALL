@@ -32,7 +32,7 @@ namespace Deepfall.Tests
 
             Assert.That(two / 200f, Is.EqualTo(3f * 1.35f).Within(0.15f));
             Assert.That(four / 200f, Is.EqualTo(3f * 2.05f).Within(0.15f));
-            Assert.That(DungeonPopulation.GroupHealthMultiplier(4), Is.EqualTo(1.75f));
+            Assert.That(DungeonPopulation.GroupHealthMultiplier(4), Is.EqualTo(1.45f).Within(0.0001f));
             Assert.That(DungeonPopulation.GroupReinforcements(2, 3), Is.EqualTo(4));
         }
 

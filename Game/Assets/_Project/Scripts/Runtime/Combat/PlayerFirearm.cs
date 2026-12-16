@@ -230,6 +230,7 @@ namespace Deepfall.Combat
             if (_reload.Tick(dt * ReloadSpeed * EquipmentReloadSpeed))
             {
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadDone, transform.position, 0.8f);
                 _gun.Loaded = true;
                 _gun.ExtraRounds = _pendingExtra;
                 _pendingExtra = 0;
@@ -240,6 +241,7 @@ namespace Deepfall.Combat
             else if (_reload.Stage != stageBefore)
             {
                 GameAudio.Play2D(Sound.ReloadStage, 0.6f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadStage, transform.position, 0.6f);
             }
         }
 
@@ -296,6 +298,7 @@ namespace Deepfall.Combat
             cameraKick.Kick(new Vector3(-settings.recoil, Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
             GameAudio.Play2D(Sound.Gunshot);
+            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.Gunshot, from, 1f);
             Fired?.Invoke();
         }
 

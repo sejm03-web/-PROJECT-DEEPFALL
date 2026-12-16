@@ -18,9 +18,22 @@ namespace Deepfall.Core
 
         private BleedModel _model;
         private float _nextDrop;
+        private bool _mirrored;
+        private bool _shownBleeding;
 
         public BleedModel Model => _model ??= new BleedModel(chancePerHit, damagePerSecond);
-        public bool IsBleeding => Model.IsBleeding;
+        public bool IsBleeding => _mirrored ? _shownBleeding : Model.IsBleeding;
+
+        /// <summary>
+        /// On a co-op player's copy of an enemy run by the host (0.5.7): the wound is the host's to count, so this only
+        /// shows the trail of blood while the host says it bleeds, and never hurts the copy itself.
+        /// </summary>
+        public void ShowAsHost(bool bleeding)
+        {
+            _mirrored = true;
+            _shownBleeding = bleeding;
+            Model.Stop();
+        }
 
         private void OnEnable()
         {
@@ -41,11 +54,16 @@ namespace Deepfall.Core
             }
 
             // Leave a trail of blood on the floor while the wound is open.
-            if (Model.IsBleeding && Time.time >= _nextDrop)
+            if (IsBleeding && Time.time >= _nextDrop)
             {
                 _nextDrop = Time.time + BloodDrips.Interval * Random.Range(0.7f, 1.3f);
                 Vector2 offset = Random.insideUnitCircle * 0.25f;
                 BloodDrips.Drop(transform.position + new Vector3(offset.x, 0f, offset.y));
+            }
+
+            if (_mirrored)
+            {
+                return;
             }
 
             float damage = Model.Tick(Time.deltaTime);
@@ -61,6 +79,11 @@ namespace Deepfall.Core
 
         private void OnDamageTaken(DamageInfo info)
         {
+            if (_mirrored)
+            {
+                return;
+            }
+
             Model.OnHit(info, Random.value);
         }
     }

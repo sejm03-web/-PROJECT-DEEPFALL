@@ -382,6 +382,7 @@ namespace Deepfall.Combat
                 }
 
                 GameAudio.Play2D(_isHeavy ? Sound.SwingHeavy : Sound.Swing, 0.6f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(_isHeavy ? Sound.SwingHeavy : Sound.Swing, transform.position, 0.6f);
             }
             else if (phase == AttackPhase.Recovery)
             {

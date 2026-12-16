@@ -135,6 +135,8 @@ namespace Deepfall.Net
             CoopLink.On(CoopMessage.Ambush, OnAmbush);
             CoopLink.On(CoopMessage.Effect, OnEffect);
             CoopLink.On(CoopMessage.Danger, OnDanger);
+            CoopLink.On(CoopMessage.Hurt, OnHurt);
+            DamageEvents.AnyHit += OnAnyHit;
         }
 
         private void OnDisable()
@@ -153,6 +155,8 @@ namespace Deepfall.Net
             CoopLink.Off(CoopMessage.Ambush, OnAmbush);
             CoopLink.Off(CoopMessage.Effect, OnEffect);
             CoopLink.Off(CoopMessage.Danger, OnDanger);
+            CoopLink.Off(CoopMessage.Hurt, OnHurt);
+            DamageEvents.AnyHit -= OnAnyHit;
             if (_current == this)
             {
                 _current = null;
@@ -356,6 +360,57 @@ namespace Deepfall.Net
                 BleedChance = bleed,
                 Unblockable = unblockable,
             });
+        }
+
+        // ------------------------------------------------------------ Damage numbers for everyone (0.5.7)
+
+        /// <summary>On the host: an enemy was hurt; every other player sees the number, apart from the striker, who saw it at once.</summary>
+        private void OnAnyHit(Health target, in DamageInfo incoming, in DamageInfo applied)
+        {
+            if (!_host || target == null || applied.Amount <= 0f)
+            {
+                return;
+            }
+
+            EnemyController enemy = target.GetComponent<EnemyController>();
+            if (enemy == null || !TryGetId(enemy, out ushort id))
+            {
+                return;
+            }
+
+            ulong striker = ulong.MaxValue;
+            if (incoming.Source != null)
+            {
+                CoopAvatar figure = incoming.Source.GetComponentInParent<CoopAvatar>();
+                if (figure != null)
+                {
+                    striker = figure.OwnerClientId;
+                }
+            }
+
+            Vector3 at = incoming.Point != Vector3.zero ? incoming.Point : target.transform.position + Vector3.up * 1.6f;
+            float before = incoming.Amount;
+            float after = applied.Amount;
+            CoopLink.Send(CoopMessage.Hurt, CoopCodec.Write(writer =>
+            {
+                writer.Write(id);
+                writer.WriteVector(at);
+                writer.Write(before);
+                writer.Write(after);
+            }), reliable: false, except: striker);
+        }
+
+        private void OnHurt(ulong sender, byte[] data)
+        {
+            using BinaryReader reader = CoopCodec.Read(data);
+            EnemyController enemy = Enemy(reader.ReadUInt16());
+            Vector3 at = reader.ReadVector();
+            float before = reader.ReadSingle();
+            float after = reader.ReadSingle();
+            if (enemy != null)
+            {
+                Deepfall.UI.HitFeedback.ShowCounted(at, before, after);
+            }
         }
 
         // ------------------------------------------------------------ Every player's blows (5.3)

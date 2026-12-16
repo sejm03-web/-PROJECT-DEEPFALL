@@ -240,6 +240,39 @@ namespace Deepfall.Items
         }
 
         /// <summary>
+        /// Tops up matching stacks already here from <paramref name="stack"/>, without taking any new space (0.5.7).
+        /// Returns how many moved; the stack keeps whatever didn't fit.
+        /// </summary>
+        public int TopUp(ItemStack stack)
+        {
+            if (stack == null || stack.Count <= 0)
+            {
+                return 0;
+            }
+
+            int moved = 0;
+            foreach (GridItem item in _items)
+            {
+                if (item.Stack != stack)
+                {
+                    moved += item.Stack.TakeFrom(stack);
+                }
+
+                if (stack.Count == 0)
+                {
+                    break;
+                }
+            }
+
+            if (moved > 0)
+            {
+                Changed?.Invoke();
+            }
+
+            return moved;
+        }
+
+        /// <summary>
         /// Adds a stack wherever it fits: topping up matching stacks first, then into free space.
         /// The stack's count is reduced by however many were added. Returns true if all of it went in.
         /// </summary>

@@ -17,7 +17,14 @@ namespace Deepfall.Combat
         [Tooltip("Placeholder material for flasks and flames.")]
         [SerializeField] private Material effectMaterial;
 
+        /// <summary>Seconds between pressing throw and the item leaving the hand (0.5.7): long enough that a throw is a commitment.</summary>
+        public const float WindUpTime = 0.35f;
+
         private float _cooldown;
+        private float _windUp = -1f;
+
+        /// <summary>True from pressing throw until the item leaves the hand.</summary>
+        public bool IsWindingUp => _windUp > 0f;
 
         /// <summary>The equipped throwable and how many are left, or null.</summary>
         public ItemStack Equipped => inventory.Equipment.Get(EquipSlot.Throwable);
@@ -25,6 +32,25 @@ namespace Deepfall.Combat
         private void Update()
         {
             _cooldown -= Time.deltaTime;
+            if (_windUp > 0f)
+            {
+                // Drawing back the arm: the throw goes when it is drawn, unless a swing, a block or a swap took over.
+                if (combat.IsAttacking || combat.IsBlocking || combat.IsSwitching)
+                {
+                    _windUp = -1f;
+                    return;
+                }
+
+                _windUp -= Time.deltaTime;
+                if (_windUp <= 0f)
+                {
+                    _windUp = -1f;
+                    Release();
+                }
+
+                return;
+            }
+
             if (_cooldown > 0f || !input.ThrowPressed || combat.IsAttacking || combat.IsBlocking || combat.IsSwitching)
             {
                 return;
@@ -36,9 +62,23 @@ namespace Deepfall.Combat
                 return;
             }
 
+            _windUp = WindUpTime;
+            cameraKick.Kick(new Vector3(-0.8f, 0.8f, 1.5f));
+        }
+
+        /// <summary>The item leaves the hand, if it is still there to throw.</summary>
+        private void Release()
+        {
+            ItemStack equipped = Equipped;
+            if (equipped == null || equipped.Definition.throwable == null)
+            {
+                return;
+            }
+
             ThrowableDefinition throwable = equipped.Definition.throwable;
             inventory.TakeThrowable();
             GameAudio.Play2D(Sound.Throw, 0.6f);
+            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.Throw, viewOrigin.position, 0.6f);
             _cooldown = throwable.cooldown;
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;

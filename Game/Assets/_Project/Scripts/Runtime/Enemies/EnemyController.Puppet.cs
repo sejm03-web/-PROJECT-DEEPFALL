@@ -103,6 +103,8 @@ namespace Deepfall.Enemies
             flags |= LyingDormant ? EnemySnapshot.LyingDormant : (byte)0;
             flags |= _loaded ? EnemySnapshot.Loaded : (byte)0;
             flags |= IsOpen ? EnemySnapshot.Open : (byte)0;
+            Deepfall.Core.Bleeding wound = GetComponent<Deepfall.Core.Bleeding>();
+            flags |= wound != null && wound.IsBleeding ? EnemySnapshot.Bleeding : (byte)0;
             bool attacking = State == EnemyState.Attacking && _timeline.IsRunning;
             return new EnemySnapshot
             {
@@ -138,6 +140,11 @@ namespace Deepfall.Enemies
             LyingDormant = snapshot.Has(EnemySnapshot.LyingDormant);
             _loaded = snapshot.Has(EnemySnapshot.Loaded);
             _openUntil = snapshot.Has(EnemySnapshot.Open) ? Time.time + 0.5f : -1f;
+            Deepfall.Core.Bleeding wound = GetComponent<Deepfall.Core.Bleeding>();
+            if (wound != null)
+            {
+                wound.ShowAsHost(snapshot.Has(EnemySnapshot.Bleeding));
+            }
 
             var state = (EnemyState)snapshot.State;
             if (state == EnemyState.Attacking)
@@ -237,7 +244,12 @@ namespace Deepfall.Enemies
             PlayerCombat combat = info.Source.transform.root.GetComponentInChildren<PlayerCombat>();
             bool heavy = combat != null && combat.IsHeavyAttack;
             bool open = IsOpen;
-            CoopHooks.PlayerStruck?.Invoke(this, info, heavy, open);
+
+            // The host lands the blow at its full strength (before 0.5.7 it was sent after being zeroed here, so a
+            // joined player's blows did nothing).
+            DamageInfo blow = info;
+            blow.Amount = raw;
+            CoopHooks.PlayerStruck?.Invoke(this, blow, heavy, open);
 
             float expected = raw;
             if (State == EnemyState.Staggered)

@@ -80,10 +80,20 @@ namespace Deepfall.Net
         /// <summary>Anyone: help this downed player up.</summary>
         public const string Revive = "df.revive";
 
+        /// <summary>Host to all (0.5.7): an enemy was hurt, so every player sees the damage number.</summary>
+        public const string Hurt = "df.hurt";
+
+        /// <summary>To the host, which passes it on (0.5.7): a player's swing, shot, reload or throw, for the others to hear.</summary>
+        public const string Sound = "df.sound";
+
+        /// <summary>To the host, which passes it on (0.5.7): a player marked a spot for the others.</summary>
+        public const string Ping = "df.ping";
+
         public static readonly string[] All =
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
+            Hurt, Sound, Ping,
         };
     }
 
@@ -104,6 +114,7 @@ namespace Deepfall.Net
         public const byte LyingDormant = 2;
         public const byte Loaded = 4;
         public const byte Open = 8;
+        public const byte Bleeding = 16;
 
         public bool Has(byte flag) => (Flags & flag) != 0;
     }

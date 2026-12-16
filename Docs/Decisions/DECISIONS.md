@@ -15,6 +15,10 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-16: Co-op playtest fixes: shared feedback goes through the host
+- Decision: In 0.5.7 the host shares what only its game knows: damage numbers for every blow on an enemy (skipping the striker, who already saw theirs) and whether each enemy is bleeding (a flag in the enemy updates, shown on the other games as a blood trail only). Players' own sounds and pings go to the host, which passes them on to the others in the same place. Enemy health in groups is eased to 15% more per extra player, now that a joined player's blows count.
+- Why: The owner's first co-op playtest found the joined player couldn't see blood or damage numbers, nor hear teammates, and that enemies were far too tough; the last was mostly a bug that sent a joined player's blows at zero damage.
+
 ### 2026-12-16: Enemies scale with the group size at setting out
 - Decision: The host sends the number of players with the expedition when the group sets out (0.5.6), and that number holds for the whole run, deaths and departures included, so every game builds each floor alike. Each player beyond the first adds about 35% more enemies per room (capped by the room's places, with a seeded roll for the fraction), 25% more enemy health, and one more enemy per reinforcement wave. Solo floors use no extra rolls and are unchanged. A command-line save slot (-deepfallSave NAME) lets two copies on one PC keep separate saves.
 - Why: The owner chose scaling with player count (2026-12-15). Fixing the size at setting out keeps the floors identical on every game without sending the population itself.

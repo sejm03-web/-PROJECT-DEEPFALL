@@ -149,6 +149,17 @@ namespace Deepfall.UI
                     return;
                 }
 
+                // Into another grid (the stash, say): join any part-filled pile of the same thing first (0.5.7), and only
+                // what is left over goes where it was dropped.
+                if (drag.SourceGrid != view.Grid)
+                {
+                    view.Grid.TopUp(drag.Stack);
+                    if (drag.Stack.Count == 0)
+                    {
+                        return;
+                    }
+                }
+
                 if (view.Grid.Place(drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated) == null)
                 {
                     Return(drag);
@@ -247,6 +258,18 @@ namespace Deepfall.UI
 
                 // Nothing to use: move it into the open container instead, if there is one.
                 InventoryGrid container = _containerView.Grid;
+                if (container != null && container.TopUp(item.Stack) > 0)
+                {
+                    // Joined part-filled piles there first (0.5.7).
+                    if (item.Stack.Count == 0)
+                    {
+                        _backpackView.Grid.Remove(item);
+                        return;
+                    }
+
+                    _backpackView.Grid.NotifyChanged();
+                }
+
                 if (container != null && container.TryFindSpace(item.Stack.Definition, out int cx, out int cy, out bool rotated))
                 {
                     _backpackView.Grid.Remove(item);
