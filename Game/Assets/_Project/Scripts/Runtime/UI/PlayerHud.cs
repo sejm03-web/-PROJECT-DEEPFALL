@@ -54,6 +54,33 @@ namespace Deepfall.UI
         [Tooltip("The framed plate behind the interact prompt, shown only while there is one.")]
         [SerializeField, Optional] private GameObject promptPlate;
 
+        [Header("Fading (0.6.13)")]
+        [SerializeField, Optional] private CanvasGroup healthGroup;
+        [SerializeField, Optional] private CanvasGroup staminaGroup;
+        [SerializeField, Optional] private CanvasGroup guardGroup;
+        [SerializeField, Optional] private CanvasGroup weaponGroup;
+        [SerializeField, Optional] private CanvasGroup promptGroup;
+        [Tooltip("Behind the health bar's fill: the health just lost, draining away.")]
+        [SerializeField, Optional] private RectTransform healthLost;
+        [Tooltip("How strongly health shows when nothing is happening.")]
+        [SerializeField, Range(0f, 1f)] private float healthRest = 0.33f;
+        [SerializeField, Range(0f, 1f)] private float weaponRest = 0.3f;
+        [Tooltip("At or below this share of health the bar stays in full view.")]
+        [SerializeField, Range(0f, 1f)] private float lowHealth = 0.4f;
+        [Tooltip("With this few charges of powder and shot left, the weapon panel stays in full view.")]
+        [SerializeField, Min(0)] private int lowAmmunition = 3;
+
+        private UiFade _healthFade;
+        private UiFade _staminaFade;
+        private UiFade _guardFade;
+        private UiFade _weaponFade;
+        private UiFade _promptFade;
+        private float _lastHealth = -1f;
+        private float _lost;
+        private float _lostWait;
+        private float _knock;
+        private string _weaponSays;
+
         [Header("Colours")]
         [SerializeField] private Color staminaColour = new Color(0.25f, 0.54f, 0.33f);
         [SerializeField] private Color staminaExhaustedColour = new Color(0.16f, 0.28f, 0.2f);
@@ -117,10 +144,7 @@ namespace Deepfall.UI
 
             float guard = combat.GuardMeter.Normalised;
             bool showGuard = combat.IsBlocking || guard < 0.999f;
-            if (guardBar.activeSelf != showGuard)
-            {
-                guardBar.SetActive(showGuard);
-            }
+            FadeBars(showGuard, Time.unscaledDeltaTime);
 
             SetFill(guardFill, guard);
             guardFillGraphic.color = combat.GuardMeter.IsExhausted ? guardExhaustedColour : guardColour;
@@ -128,10 +152,22 @@ namespace Deepfall.UI
             UpdateNumbers();
 
             string prompt = interactor.CurrentPrompt;
-            promptText.text = string.IsNullOrEmpty(prompt) ? string.Empty : $"<color=#d9b45a>[{input.InteractBindingDisplay}]</color>  {prompt}";
-            if (promptPlate != null && promptPlate.activeSelf == string.IsNullOrEmpty(prompt))
+            bool prompted = !string.IsNullOrEmpty(prompt);
+            if (prompted)
             {
-                promptPlate.SetActive(!string.IsNullOrEmpty(prompt));
+                // Kept while it fades out.
+                promptText.text = $"<color=#d9b45a>[{input.InteractBindingDisplay}]</color>  {prompt}";
+            }
+
+            float promptLevel = _promptFade.Step(prompted, 0f, Time.unscaledDeltaTime * (prompted ? 1f : 4f));
+            if (promptGroup != null)
+            {
+                promptGroup.alpha = promptLevel;
+            }
+
+            if (promptPlate != null && promptPlate.activeSelf != promptLevel > 0f)
+            {
+                promptPlate.SetActive(promptLevel > 0f);
             }
 
             string weaponName = combat.CurrentWeapon.displayName;
@@ -163,6 +199,7 @@ namespace Deepfall.UI
             }
 
             ShowWeaponIcon(held);
+            FadeWeapon(weaponName + status, Time.unscaledDeltaTime);
 
             _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 1.5f);
             Color flashColour = damageFlash.color;
@@ -178,6 +215,82 @@ namespace Deepfall.UI
             if (deathMessage.activeSelf != health.IsDead)
             {
                 deathMessage.SetActive(health.IsDead);
+            }
+        }
+
+        /// <summary>
+        /// Health rests faint and comes up when it changes, is low or you're bleeding; stamina and guard show only while
+        /// in use or refilling. A blow leaves the health it took behind for a moment, and knocks the bar.
+        /// </summary>
+        private void FadeBars(bool showGuard, float dt)
+        {
+            float now = health.Model.Normalised;
+            if (_lastHealth < 0f)
+            {
+                _lastHealth = _lost = now;
+                _healthFade.Wake(4f);
+            }
+
+            if (Mathf.Abs(now - _lastHealth) > 0.0001f)
+            {
+                _healthFade.Wake(4f);
+                if (now < _lastHealth - 0.02f)
+                {
+                    _lostWait = 0.45f;
+                    _knock = 1f;
+                }
+
+                _lastHealth = now;
+            }
+
+            _lostWait -= dt;
+            _lost = now >= _lost ? now : _lostWait > 0f ? _lost : Mathf.MoveTowards(_lost, now, dt * 0.6f);
+            if (healthLost != null)
+            {
+                // Only the part beyond the fill, so it never shows through a faint bar.
+                bool losing = _lost > now + 0.001f;
+                if (healthLost.gameObject.activeSelf != losing)
+                {
+                    healthLost.gameObject.SetActive(losing);
+                }
+
+                healthLost.anchorMin = new Vector2(Mathf.Clamp01(now), 0f);
+                healthLost.anchorMax = new Vector2(Mathf.Clamp01(_lost), 1f);
+            }
+
+            _knock = Mathf.MoveTowards(_knock, 0f, dt * 4f);
+            Show(healthGroup, _healthFade.Step(bleeding.IsBleeding || now <= lowHealth, healthRest, dt));
+            if (healthGroup != null)
+            {
+                healthGroup.transform.localScale = Vector3.one * (1f + 0.07f * _knock);
+            }
+
+            Show(staminaGroup, _staminaFade.Step(stamina.Model.Normalised < 0.999f, 0f, dt));
+            Show(guardGroup, _guardFade.Step(showGuard, 0f, dt));
+            if (guardGroup == null && guardBar.activeSelf != showGuard)
+            {
+                guardBar.SetActive(showGuard);
+            }
+        }
+
+        /// <summary>Faint until what it says changes, or while the gun needs loading or powder is low.</summary>
+        private void FadeWeapon(string says, float dt)
+        {
+            if (says != _weaponSays)
+            {
+                _weaponSays = says;
+                _weaponFade.Wake(4f);
+            }
+
+            bool needed = firearm != null && firearm.Active && (!firearm.IsLoaded || firearm.AmmunitionCarried <= lowAmmunition);
+            Show(weaponGroup, _weaponFade.Step(needed, weaponRest, dt));
+        }
+
+        private static void Show(CanvasGroup group, float level)
+        {
+            if (group != null)
+            {
+                group.alpha = level;
             }
         }
 
@@ -293,10 +406,8 @@ namespace Deepfall.UI
             }
 
             _iconFor = held;
-            Deepfall.World.DressingCatalogue catalogue = Deepfall.World.DressingCatalogue.Active;
-            Sprite icon = held != null && catalogue != null ? catalogue.FindSprite(held.Definition.iconKey) : null;
-            weaponIcon.sprite = icon;
-            weaponIcon.enabled = icon != null;
+            // Its frame is 76 across.
+            ItemArt.Fit(weaponIcon, held != null ? ItemArt.For(held.Definition) : null, new Vector2(62f, 62f), false, true);
         }
 
         private static void SetFill(RectTransform fill, float amount)

@@ -8,6 +8,21 @@ namespace Deepfall.Net
         /// <summary>The host and up to three friends.</summary>
         public const int MaxPlayers = 4;
 
+        /// <summary>The lowest seat nobody has: each seat is one player's colour, freed when they leave (0.6.6).</summary>
+        public static int FreeSeat(System.Collections.Generic.ICollection<int> taken)
+        {
+            int seat = 0;
+            while (taken.Contains(seat))
+            {
+                seat++;
+            }
+
+            return seat;
+        }
+
+        /// <summary>Whether the whole group is in place to leave a floor (0.6.6).</summary>
+        public static bool AllGathered(int there, int needed) => needed > 0 && there >= needed;
+
         /// <summary>The longest name shown above a player.</summary>
         public const int MaxNameLength = 16;
 

@@ -25,7 +25,10 @@ namespace Deepfall.UI
             var image = GetComponent<Image>();
             image.sprite = UiTheme.FrameSprite(frame);
             image.type = Image.Type.Sliced;
-            image.color = Color.white;
+            if (frame != UiTheme.Frame.SoftFill)
+            {
+                image.color = Color.white;
+            }
         }
     }
 }

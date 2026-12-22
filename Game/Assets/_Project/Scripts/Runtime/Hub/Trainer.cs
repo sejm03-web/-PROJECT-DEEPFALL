@@ -122,7 +122,7 @@ namespace Deepfall.Hub
                 GUI.enabled = blocker == null;
                 if (GUILayout.Button(blocker ?? "Train", _button, GUILayout.Width(UiTheme.U(250f)), GUILayout.Height(UiTheme.U(60f))))
                 {
-                    GameAudio.Play2D(Sound.UiClick, 0.6f);
+                    GameAudio.Play2D(Sound.Upgrade, 0.8f);
                     hub.TryTrain(settings, track);
                 }
 

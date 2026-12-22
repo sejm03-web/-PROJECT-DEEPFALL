@@ -85,8 +85,65 @@ namespace Deepfall.UI
             return string.IsNullOrEmpty(name) ? "The Wanderer" : name;
         }
 
-        /// <summary>Draws the tracker in the top-left corner, inside the safe margin. Returns its bottom edge.</summary>
+        /// <summary>How long it stays up after something on it changes, in seconds.</summary>
+        public const float ShowTime = 7f;
+
+        private static UiFade _fade;
+        private static string _shown;
+        private static float _drawnAt = -10f;
+
+        /// <summary>What the tracker says, for noticing a change. A countdown is one goal however long is left.</summary>
+        public static string Signature(IList<string> goals, IList<string> quests)
+        {
+            var all = new System.Text.StringBuilder();
+            foreach (string goal in goals)
+            {
+                all.Append(goal.StartsWith("Extracting", System.StringComparison.Ordinal) ? "Extracting" : goal).Append('|');
+            }
+
+            if (quests != null)
+            {
+                foreach (string quest in quests)
+                {
+                    all.Append(quest).Append('|');
+                }
+            }
+
+            return all.ToString();
+        }
+
+        /// <summary>
+        /// Draws the tracker in the top-left corner, inside the safe margin. Returns its bottom edge. It fades away after a
+        /// few seconds (0.6.13), and comes back when a goal or quest changes or you have just looked in your backpack.
+        /// </summary>
         public static float Draw(IList<string> goals, IList<string> quests)
+        {
+            if (Event.current.type == EventType.Repaint)
+            {
+                string says = Signature(goals, quests);
+                float since = Time.unscaledTime - _drawnAt;
+                if (says != _shown || since > 0.4f)
+                {
+                    _shown = says;
+                    _fade.Wake(ShowTime);
+                }
+
+                _drawnAt = Time.unscaledTime;
+                _fade.Step(false, 0f, Mathf.Clamp(since, 0f, 0.1f));
+            }
+
+            if (_fade.Level <= 0.001f)
+            {
+                return UiTheme.SafeMargin;
+            }
+
+            Color old = UiTheme.Strength(_fade.Level);
+            float bottom = DrawNow(goals, quests);
+            GUI.color = old;
+            return bottom;
+        }
+
+        private static float DrawNow(IList<string> goals, IList<string> quests)
         {
             float m = UiTheme.SafeMargin;
             float width = UiTheme.U(430f);

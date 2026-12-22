@@ -107,6 +107,8 @@ namespace Deepfall.Items
         public string iconKey;
         [Tooltip("Names the art model shown when the item lies in the world. Empty, or the pack missing, shows a coloured box.")]
         public string worldModel;
+        [Tooltip("Armour: how it looks on a player, as a piece of the character pack (type 1-6 and colour 1-3 in one number). 0 shows plain clothes.")]
+        public byte figureLook;
 
         [Header("Equipment")]
         public EquipSlot equipSlot = EquipSlot.None;

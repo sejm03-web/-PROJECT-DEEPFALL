@@ -83,7 +83,7 @@ namespace Deepfall.UI
             // Under the depth plaque in the top-right corner, inside the safe margin (0.6.3).
             float right = Screen.width - UiTheme.SafeMargin - 6f * scale;
             float y = UiTheme.SafeMargin + 96f * scale;
-            Shadowed(new Rect(right - 400f * scale, y, 400f * scale, 40f * scale), $"Score {_runner.Score}", _total, UiTheme.Gold);
+            Shadowed(new Rect(right - 400f * scale, y, 400f * scale, 40f * scale), $"Score {_runner.Score}", _total, new Color(UiTheme.Gold.r, UiTheme.Gold.g, UiTheme.Gold.b, _runner.CornerLevel));
             y += 36f * scale;
             foreach (Popup popup in _popups)
             {

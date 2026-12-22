@@ -48,6 +48,11 @@ namespace Deepfall.Dungeon
             _floor = Math.Max(1, _save.expedition.floor);
             _maxFloors = Math.Max(0, _save.expedition.maxFloors);
             _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
+            if (_maxFloors == 0)
+            {
+                _save.deepestEndlessFloor = Math.Max(_save.deepestEndlessFloor, _floor);
+            }
+
             Deepfall.Progression.QuestRules.RecordFloor(_save, _save.expedition.expeditionName, _floor);
             SaveSystem.Save(_save);
 
@@ -66,7 +71,7 @@ namespace Deepfall.Dungeon
                 _playerHealth.DamageTaken += OnPlayerHit;
                 if (player.TryGetComponent(out Deepfall.Progression.PlayerUpgrades upgrades))
                 {
-                    upgrades.Apply(_save.upgrades, _save.satchelColumns);
+                    upgrades.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
                 }
 
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
@@ -94,6 +99,18 @@ namespace Deepfall.Dungeon
                 return;
             }
 
+            if (Following)
+            {
+                CoopDirector.Ask(LeaveAsk.Extract);
+                return;
+            }
+
+            if (Leading)
+            {
+                HostBeginExtraction();
+                return;
+            }
+
             _extraction.Begin();
             ShowNotice("Extracting: stay on the pad and don't get hit.");
         }
@@ -102,6 +119,12 @@ namespace Deepfall.Dungeon
         {
             if (!_extraction.IsRunning || _inventory == null)
             {
+                return;
+            }
+
+            if (Following || Leading)
+            {
+                UpdateGroupExtraction();
                 return;
             }
 
@@ -118,8 +141,6 @@ namespace Deepfall.Dungeon
             if (_extraction.Tick(Time.deltaTime, offset.magnitude <= extractionRadius))
             {
                 CompleteExtraction();
-                // Escaping alone from the group's dungeon leaves the group.
-                LeaveGroupQuietly();
             }
             else if (_extraction.State == ExtractionState.Interrupted)
             {
@@ -135,6 +156,18 @@ namespace Deepfall.Dungeon
         {
             if (info.Amount > 0f && IsExtracting)
             {
+                if (Following)
+                {
+                    CoopDirector.Ask(LeaveAsk.Stop);
+                    return;
+                }
+
+                if (Leading)
+                {
+                    StopGroupExtraction("Extraction interrupted: one of you was hit.");
+                    return;
+                }
+
                 _extraction.Interrupt();
                 ShowNotice("Extraction interrupted: you were hit.");
             }
@@ -147,6 +180,11 @@ namespace Deepfall.Dungeon
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.inExpedition = false;
             _save.extractions++;
+            if ((Leading || Following) && StandingHere() >= Deepfall.Progression.CapeRules.FullGroup)
+            {
+                _save.fullGroupEscapes++;
+            }
+
             _save.valueExtracted += value;
             _save.coinExtracted += CoinCarried();
             _save.bestHaul = Math.Max(_save.bestHaul, value);
@@ -156,11 +194,16 @@ namespace Deepfall.Dungeon
             if (_maxFloors > 0 && _floor >= _maxFloors)
             {
                 _save.expeditionsCompleted++;
+                if (_save.expedition.expeditionName == "Deep")
+                {
+                    _save.deepCompleted++;
+                }
+
                 Deepfall.Progression.QuestRules.RecordFinished(_save, _save.expedition.expeditionName);
             }
             GameAudio.Play2D(Sound.Extracted);
             ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
-            _save.lastRunTitle = "You've escaped";
+            _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleEscaped;
             _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Rich(value)} worth of goods.{ScoreLine()}";
             if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
             {
@@ -170,11 +213,36 @@ namespace Deepfall.Dungeon
             SaveSystem.Save(_save);
             if (CoopRun.Leading)
             {
-                // Those standing on the pad with the host go home too.
+                // Everyone was on the pad: the group goes home together.
                 CoopDirector.HostExtracted();
             }
 
             SceneManager.LoadScene(hubScene);
+        }
+
+        /// <summary>How many of the group are on this floor and on their feet, this player included.</summary>
+        private static int StandingHere()
+        {
+            int standing = 0;
+            foreach (CoopAvatar avatar in CoopAvatar.All)
+            {
+                if (avatar != null && avatar.IsStanding)
+                {
+                    standing++;
+                }
+            }
+
+            return standing;
+        }
+
+        /// <summary>Counts friends helped up, towards a cape.</summary>
+        private void OnFriendRevived()
+        {
+            if (_save != null)
+            {
+                _save.friendsRevived++;
+                SaveSystem.Save(_save);
+            }
         }
 
         private void OnPlayerDied()
@@ -230,7 +298,7 @@ namespace Deepfall.Dungeon
             _save.deaths++;
             NoteTimeBelow();
             _save.homeHealth = -1f;
-            _save.lastRunTitle = outcome == RunOutcome.Abandoned ? "Expedition abandoned" : "You died";
+            _save.lastRunTitle = outcome == RunOutcome.Abandoned ? Deepfall.Persistence.SaveData.TitleAbandoned : Deepfall.Persistence.SaveData.TitleDied;
             _save.lastRunMessage = $"{what} and lost {Money.Rich(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
             RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);
@@ -249,7 +317,12 @@ namespace Deepfall.Dungeon
 
             if (Following)
             {
-                ShowNotice("The host leads the way down.");
+                CoopDirector.Ask(LeaveAsk.Stairs);
+                return;
+            }
+
+            if (Leading && !GroupGathered(StairsPosition, StairsRadius, "at the stairs to go down"))
+            {
                 return;
             }
 

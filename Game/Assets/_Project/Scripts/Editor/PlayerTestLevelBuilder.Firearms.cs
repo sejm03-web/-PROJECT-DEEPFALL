@@ -52,10 +52,10 @@ namespace Deepfall.EditorTools
                 reloadMoveSpeedMultiplier = 0.4f,
                 reloadStages = new[]
                 {
-                    new ReloadStage { name = "Half-cocking", duration = 0.5f },
-                    new ReloadStage { name = "Pouring powder", duration = 1.2f },
-                    new ReloadStage { name = "Ramming the ball", duration = 1.4f },
-                    new ReloadStage { name = "Priming and cocking", duration = 0.8f },
+                    new ReloadStage { name = "Half-cocking", duration = 1f },
+                    new ReloadStage { name = "Pouring powder", duration = 2.1f },
+                    new ReloadStage { name = "Ramming the ball", duration = 2.6f },
+                    new ReloadStage { name = "Priming and cocking", duration = 1.6f },
                 },
             };
         }
@@ -113,7 +113,6 @@ namespace Deepfall.EditorTools
         {
             Transform root = new GameObject("Pistol").transform;
             root.SetParent(hand, false);
-            ViewPart("Grip", root, new Vector3(0f, -0.02f, -0.01f), new Vector3(0.075f, 0.08f, 0.09f), m.Skin);
             ViewPart("Stock", root, new Vector3(0f, -0.05f, -0.04f), new Vector3(0.035f, 0.09f, 0.06f), m.Wood);
             ViewPart("Lock", root, new Vector3(0.02f, 0.03f, 0.03f), new Vector3(0.02f, 0.04f, 0.06f), m.Metal);
             ViewPart("Barrel", root, new Vector3(0f, 0.035f, 0.16f), new Vector3(0.03f, 0.03f, 0.3f), m.Metal);
@@ -130,13 +129,14 @@ namespace Deepfall.EditorTools
         private static void ConfigureBrigand(EnemyDefinition d)
         {
             d.displayName = "Brigand";
+            d.voice = Deepfall.Audio.EnemyVoice.Brigand;
 
             d.maxHealth = 80f;
             d.maxPoise = 1f;
             d.poiseRegenDelay = 1.5f;
             d.poiseRegenPerSecond = 0.6f;
             d.staggerDuration = 1f;
-            d.staggerKnockback = 0.5f;
+            d.staggerKnockback = 1.2f;
 
             d.walkSpeed = 1.5f;
             d.chaseSpeed = 3f;

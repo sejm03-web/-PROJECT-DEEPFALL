@@ -50,6 +50,8 @@ namespace Deepfall.Combat
         [SerializeField, Min(0f)] private float heavyHoldTime = 0.22f;
         [Tooltip("An attack pressed this long before the current one finishes still happens.")]
         [SerializeField, Min(0f)] private float attackBufferTime = 0.25f;
+        [Tooltip("A quick attack made this soon after the last ends carries on the combo; any later and it starts again.")]
+        [SerializeField, Min(0f)] private float comboWindow = 0.8f;
         [Tooltip("Hits from within this many degrees of straight ahead can be blocked.")]
         [SerializeField, Range(0f, 180f)] private float blockAngle = 75f;
         [SerializeField, Min(0f)] private float guardBreakDuration = 0.8f;
@@ -77,6 +79,11 @@ namespace Deepfall.Combat
         private WeaponPose _recoveryFrom;
         private float _switchTimer;
         private bool _swapQueued;
+        private SwingPath _swing;
+        private int _combo;
+        private float _comboUntil = -1f;
+        private WeaponPose _readyFrom;
+        private float _flow;
 
         public WeaponDefinition CurrentWeapon => _equipped != null ? _equipped : unarmed;
         public bool HasWeaponEquipped => _equipped != null;
@@ -84,7 +91,20 @@ namespace Deepfall.Combat
         public Vector3 PivotOffset => CurrentWeapon.pivotOffset;
         public WeaponPose CurrentPose { get; private set; }
         public bool IsAttacking => _state == State.Attacking;
+
+        /// <summary>How far through its swing the attack is, for others to see.</summary>
+        public AttackTimeline Timeline => _timeline;
+
         public bool IsHeavyAttack => _isHeavy;
+
+        /// <summary>The path of the attack being made.</summary>
+        public SwingPath Swing => _swing;
+
+        /// <summary>How far into an attack: winding up, striking or recovering.</summary>
+        public AttackPhase Phase => _timeline.IsRunning ? _timeline.Phase : AttackPhase.None;
+
+        /// <summary>The left hand is the one striking.</summary>
+        public bool SwingingOffHand => _state == State.Attacking && _swing.OffHand;
         public bool IsGuardRaised => _state == State.Blocking && _blockBlend >= 1f;
         public bool IsGuardBroken => _state == State.GuardBroken;
 
@@ -144,6 +164,7 @@ namespace Deepfall.Combat
         {
             _equipped = weapon;
             ResetState();
+            _combo = 0;
             ApplyGuardSettings(GuardMeter, CurrentWeapon);
             WeaponChanged?.Invoke(CurrentWeapon);
         }
@@ -216,7 +237,7 @@ namespace Deepfall.Combat
             switch (_state)
             {
                 case State.Idle:
-                    if (dodge != null && dodge.Busy)
+                    if (motor.IsSliding || (dodge != null && dodge.Busy))
                     {
                         break;
                     }
@@ -233,9 +254,7 @@ namespace Deepfall.Combat
                     }
                     else if (_bufferTimer > 0f)
                     {
-                        _bufferTimer = 0f;
-                        _readyTimer = 0f;
-                        _state = State.Readying;
+                        BeginReady();
                     }
 
                     break;
@@ -269,9 +288,15 @@ namespace Deepfall.Combat
                         SweepTo(_timeline.PhaseProgress);
                     }
 
+                    _flow = Mathf.MoveTowards(_flow, _timeline.Phase == AttackPhase.Recovery && _bufferTimer > 0f ? 1f : 0f, dt * 7f);
                     if (!_timeline.IsRunning)
                     {
                         _state = State.Idle;
+                        if (_bufferTimer > 0f && !input.BlockHeld && !motor.IsSliding && (dodge == null || !dodge.Busy))
+                        {
+                            // Straight into the next blow, from where the weapon is.
+                            BeginReady();
+                        }
                     }
 
                     break;
@@ -283,7 +308,7 @@ namespace Deepfall.Combat
                         break;
                     }
 
-                    GuardMeter.Drain(dt / Mathf.Max(0.1f, CurrentWeapon.guardDuration));
+                    GuardMeter.Drain(dt * GuardDrainFactor / Mathf.Max(0.1f, CurrentWeapon.guardDuration));
                     if (GuardMeter.IsExhausted)
                     {
                         // Held too long: the guard drops until the bar partly refills, and block
@@ -319,6 +344,7 @@ namespace Deepfall.Combat
             // The swap equips the other weapon (which resets the state), then it is brought up.
             _state = State.Switching;
             _switchTimer = switchDuration;
+            GameAudio.Play2D(SoundChoice.Draw(CurrentWeapon.visual), 0.7f);
         }
 
         /// <summary>Asks for the other weapon to be brought up next frame, as if the swap key were pressed (used by the hotbar).</summary>
@@ -339,11 +365,22 @@ namespace Deepfall.Combat
             return true;
         }
 
+        /// <summary>How fast holding a block drains the guard, from 1 (a cape slows it).</summary>
+        public float GuardDrainFactor { get; set; } = 1f;
+
         /// <summary>Raising the guard costs a little of the bar, and is refused while it is recovering from empty.</summary>
         private bool TryRaiseGuard()
         {
             float cost = CurrentWeapon.guardRaiseCost;
             return cost > 0f ? GuardMeter.TrySpend(cost) : !GuardMeter.IsExhausted;
+        }
+
+        private void BeginReady()
+        {
+            _bufferTimer = 0f;
+            _readyTimer = 0f;
+            _readyFrom = CurrentPose;
+            _state = State.Readying;
         }
 
         private void StartAttack(bool heavy)
@@ -357,6 +394,22 @@ namespace Deepfall.Combat
 
             _isHeavy = heavy;
             _endedEarly = false;
+            _flow = 0f;
+            bool wasOffHand = _swing.OffHand && Time.time <= _comboUntil;
+            if (heavy || Time.time > _comboUntil)
+            {
+                _combo = 0;
+            }
+
+            _swing = heavy ? CurrentWeapon.HeavySwing : CurrentWeapon.LightSwing(_combo);
+            _combo = heavy ? 0 : _combo + 1;
+            _comboUntil = Time.time + attack.windup + attack.active + attack.recovery + comboWindow;
+            if (_swing.OffHand || wasOffHand)
+            {
+                // The other hand takes over, from its own guard.
+                _readyFrom = RestOf(_swing);
+            }
+
             _state = State.Attacking;
             _timeline.Start(attack);
         }
@@ -374,15 +427,16 @@ namespace Deepfall.Combat
 
             if (phase == AttackPhase.Active)
             {
-                _lastSwingPose = attack.startPose;
-                _tracer.Begin(CurrentWeapon.Shape, attack.startPose);
+                _lastSwingPose = _swing.startPose;
+                _tracer.Begin(CurrentWeapon.Shape, _swing.startPose);
                 if (attack.lungeDistance > 0f)
                 {
                     motor.Push(transform.forward * (attack.lungeDistance / Mathf.Max(0.05f, attack.active)), attack.active);
                 }
 
-                GameAudio.Play2D(_isHeavy ? Sound.SwingHeavy : Sound.Swing, 0.6f);
-                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(_isHeavy ? Sound.SwingHeavy : Sound.Swing, transform.position, 0.6f);
+                Sound swing = SoundChoice.Swing(CurrentWeapon.visual, _isHeavy);
+                GameAudio.Play2D(swing, 0.7f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(swing, transform.position, 0.7f);
             }
             else if (phase == AttackPhase.Recovery)
             {
@@ -392,7 +446,7 @@ namespace Deepfall.Combat
                     SweepTo(1f);
                 }
 
-                _recoveryFrom = _endedEarly ? _lastSwingPose : attack.endPose;
+                _recoveryFrom = _endedEarly ? _lastSwingPose : _swing.endPose;
             }
 
             _lastPhase = phase;
@@ -402,8 +456,7 @@ namespace Deepfall.Combat
 
         private void SweepTo(float progress)
         {
-            AttackDefinition attack = _timeline.Attack;
-            WeaponPose pose = WeaponPose.Lerp(attack.startPose, attack.endPose, Ease(progress));
+            WeaponPose pose = WeaponPose.Lerp(_swing.startPose, _swing.endPose, SwingMotion.Strike(progress));
             _lastSwingPose = pose;
             if (_tracer.SweepTo(CurrentWeapon.Shape, pose))
             {
@@ -442,15 +495,31 @@ namespace Deepfall.Combat
                 FirePatch.Create(weapon.heavyFire, feet, fireMaterial);
             }
 
-            GameAudio.PlayAt(backstab || _isHeavy ? Sound.HitHard : Sound.HitFlesh, point);
+            bool bony = enemy != null && enemy.Definition != null && enemy.Definition.bony;
+            GameAudio.PlayAt(SoundChoice.Hit(weapon.visual, backstab || _isHeavy, bony), point);
             if (backstab)
             {
                 Backstabbed?.Invoke();
             }
 
-            hitStop.Trigger(attack.hitStop);
+            bool killed = enemy != null && enemy.Health.IsDead;
+            hitStop.Trigger(attack.hitStop + (_isHeavy ? 0.03f : 0f) + (killed ? 0.04f : 0f));
             float strength = _isHeavy ? 2f : 1f;
             cameraKick.Kick(new Vector3(0.8f * strength, Random.Range(-0.5f, 0.5f) * strength, 0f));
+            JoltFrom(_isHeavy, killed);
+        }
+
+        /// <summary>
+        /// The extra jolt of a heavy blow or a kill, on top of the usual one. Follows the View motion setting, so it
+        /// can be turned down or off.
+        /// </summary>
+        public void JoltFrom(bool heavy, bool killed)
+        {
+            float jolt = ((heavy ? 1.1f : 0f) + (killed ? 1.3f : 0f)) * GameSettings.ViewMotion * 2f;
+            if (jolt > 0f)
+            {
+                cameraKick.Kick(new Vector3(jolt, Random.Range(-0.4f, 0.4f) * jolt, (Random.value < 0.5f ? -0.7f : 0.7f) * jolt));
+            }
         }
 
         private void StrikeEnvironment()
@@ -511,7 +580,7 @@ namespace Deepfall.Combat
             }
             else if (outcome == BlockOutcome.Blocked)
             {
-                GameAudio.Play2D(Sound.Block, 0.8f);
+                GameAudio.Play2D(SoundChoice.Block(weapon.visual), 0.8f);
                 hitStop.Trigger(0.04f);
                 cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
             }
@@ -599,7 +668,12 @@ namespace Deepfall.Combat
             if (weapon.isFirearm)
             {
                 WeaponPose offset = FirearmPoseOffset;
-                return new WeaponPose(rest.yaw + offset.yaw, rest.pitch + offset.pitch, rest.roll + offset.roll, rest.extension + offset.extension, rest.offset + offset.offset, rest.supportHand);
+                return new WeaponPose(rest.yaw + offset.yaw, rest.pitch + offset.pitch, rest.roll + offset.roll, rest.extension + offset.extension, rest.offset + offset.offset, rest.supportHand + offset.supportHand);
+            }
+
+            if (_state == State.Readying)
+            {
+                return _readyFrom;
             }
 
             if (_state != State.Attacking || !_timeline.IsRunning)
@@ -607,20 +681,31 @@ namespace Deepfall.Combat
                 return rest;
             }
 
-            AttackDefinition attack = _timeline.Attack;
             float t = Ease(_timeline.PhaseProgress);
             switch (_timeline.Phase)
             {
                 case AttackPhase.Windup:
-                    return WeaponPose.Lerp(rest, attack.startPose, t);
+                    return WeaponPose.Lerp(_readyFrom, _swing.startPose, t);
                 case AttackPhase.Active:
-                    return WeaponPose.Lerp(attack.startPose, attack.endPose, t);
+                    return WeaponPose.Lerp(_swing.startPose, _swing.endPose, SwingMotion.Strike(_timeline.PhaseProgress));
                 case AttackPhase.Recovery:
-                    return WeaponPose.Lerp(_recoveryFrom, weapon.idlePose, t);
+                    WeaponPose back = RestOf(_swing);
+                    SwingPath next = weapon.LightSwing(_combo);
+                    if (_flow > 0f && next.OffHand == _swing.OffHand)
+                    {
+                        // Another blow is coming: draw back for it rather than all the way to rest.
+                        back = WeaponPose.Lerp(back, next.startPose, _flow * 0.7f);
+                    }
+
+                    return SwingMotion.Recover(_swing, _recoveryFrom, back, _timeline.Attack, _timeline.PhaseProgress, _endedEarly);
                 default:
                     return rest;
             }
         }
+
+        /// <summary>Where the striking hand rests.</summary>
+        private WeaponPose RestOf(SwingPath swing) =>
+            swing.OffHand ? WeaponDefinition.Mirror(CurrentWeapon.idlePose, CurrentWeapon.pivotOffset) : CurrentWeapon.idlePose;
 
         private static float Ease(float t)
         {

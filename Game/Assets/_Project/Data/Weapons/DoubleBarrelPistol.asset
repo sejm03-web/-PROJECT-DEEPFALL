@@ -41,6 +41,7 @@ MonoBehaviour:
       extension: 0
       offset: {x: 0, y: 0, z: 0}
       supportHand: 0
+  lightCombo: []
   heavy:
     damage: 10
     staminaCost: 10
@@ -96,13 +97,17 @@ MonoBehaviour:
     ammunition: {fileID: 11400000, guid: 6070bb48d9cc4c243b38450abb3ad5fb, type: 2}
     reloadStages:
     - name: Half-cocking both locks
-      duration: 0.7
+      duration: 1.2
+      action: 0
     - name: Pouring powder twice
-      duration: 1.8
+      duration: 3
+      action: 2
     - name: Ramming both balls
-      duration: 2
+      duration: 3.6
+      action: 3
     - name: Priming and cocking
-      duration: 1
+      duration: 1.8
+      action: 6
     reloadMoveSpeedMultiplier: 0.4
   blockDamageReduction: 0.5
   blockStaminaPerDamage: 1

@@ -186,7 +186,7 @@ namespace Deepfall.EditorTools
             w.light = new AttackDefinition
             {
                 damage = 6f, staminaCost = 6f, impact = 0.15f,
-                windup = 0.12f, active = 0.09f, recovery = 0.22f,
+                windup = 0.12f, active = 0.12f, recovery = 0.19f,
                 moveSpeedMultiplier = 0.8f, hitStop = 0.03f,
                 startPose = new WeaponPose(10f, 10f, 0f, 0.2f),
                 endPose = new WeaponPose(2f, 2f, 0f, 0.62f),
@@ -196,7 +196,7 @@ namespace Deepfall.EditorTools
             w.heavy = new AttackDefinition
             {
                 damage = 14f, staminaCost = 14f, impact = 0.5f,
-                windup = 0.42f, active = 0.12f, recovery = 0.45f,
+                windup = 0.42f, active = 0.15f, recovery = 0.42f,
                 moveSpeedMultiplier = 0.6f, hitStop = 0.06f,
                 startPose = new WeaponPose(45f, 6f, -30f, 0.32f),
                 endPose = new WeaponPose(-25f, 2f, -30f, 0.55f),
@@ -234,17 +234,17 @@ namespace Deepfall.EditorTools
             w.light = new AttackDefinition
             {
                 damage = 20f, staminaCost = 12f, impact = 0.4f,
-                windup = 0.32f, active = 0.16f, recovery = 0.42f,
+                windup = 0.32f, active = 0.22f, recovery = 0.36f,
                 moveSpeedMultiplier = 0.6f, hitStop = 0.05f,
-                startPose = new WeaponPose(75f, -5f, -90f, 0.22f, new Vector3(0.05f, 0.12f, 0f), grip),
-                endPose = new WeaponPose(-70f, 12f, -90f, 0.3f, new Vector3(-0.05f, 0.08f, 0.05f), grip),
+                startPose = new WeaponPose(75f, -20f, -90f, 0.22f, new Vector3(0.05f, 0.16f, 0f), grip),
+                endPose = new WeaponPose(-70f, 16f, -90f, 0.3f, new Vector3(-0.05f, 0.12f, 0.05f), grip),
             };
 
             // Overhead smash: raised high behind the head, brought straight down.
             w.heavy = new AttackDefinition
             {
                 damage = 42f, staminaCost = 24f, impact = 1f,
-                windup = 0.62f, active = 0.18f, recovery = 0.65f,
+                windup = 0.62f, active = 0.24f, recovery = 0.59f,
                 moveSpeedMultiplier = 0.4f, hitStop = 0.09f,
                 startPose = new WeaponPose(6f, -82f, 0f, 0.18f, new Vector3(0f, 0.35f, -0.05f), grip),
                 endPose = new WeaponPose(0f, 38f, 0f, 0.3f, new Vector3(-0.02f, 0.1f, 0.12f), grip),
@@ -276,7 +276,8 @@ namespace Deepfall.EditorTools
             d.poiseRegenDelay = 1.5f;
             d.poiseRegenPerSecond = 0.6f;
             d.staggerDuration = 1.2f;
-            d.staggerKnockback = 0.6f;
+            d.staggerKnockback = 1.3f;
+            d.bony = true;
 
             d.walkSpeed = 1.3f;
             d.chaseSpeed = 2.6f;        // slower than the player walks (3.2), so backing off works
@@ -642,6 +643,8 @@ namespace Deepfall.EditorTools
             Assign(visuals, "warningRenderers", warning.ToArray());
             Assign(visuals, "fleshRenderers", flesh.ToArray());
 
+            ArmHollow(root, hand, visuals);
+
             // With the monster pack: a rigged skeleton in place of the boxes (0.6.0).
             AddMonsterBody(root, body, hand, "Monster/Skeleton", new Color(0.78f, 0.8f, 0.72f), 1.8f, 10f);
 
@@ -895,6 +898,11 @@ namespace Deepfall.EditorTools
             Assign(throwing, "cameraKick", cameraKick);
             Assign(throwing, "effectMaterial", materials.Effect);
 
+            var held = cameraObject.GetComponent<WeaponViewmodel>();
+            Assign(held, "firearm", firearm);
+            Assign(held, "throwing", throwing);
+            BuildOwnBody(root, motor, held, materials);
+
             Assign(upgrades, "settings", LoadOrCreateUpgradeSettings(items.Relic));
             Assign(upgrades, "health", health);
             Assign(upgrades, "stamina", stamina);
@@ -904,6 +912,11 @@ namespace Deepfall.EditorTools
             var sounds = root.AddComponent<PlayerSounds>();
             Assign(sounds, "motor", motor);
             Assign(sounds, "health", health);
+            var motion = root.AddComponent<ViewMotion>();
+            Assign(motion, "motor", motor);
+            Assign(motion, "steps", sounds);
+            Assign(motion, "view", cameraKick);
+            Assign(motion, "weapon", cameraObject.GetComponent<WeaponViewmodel>());
 
             var pause = root.AddComponent<PauseMenu>();
             Assign(pause, "input", input);
@@ -924,29 +937,21 @@ namespace Deepfall.EditorTools
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(pivot, false);
 
-            GameObject fist = ViewPart("Fist", hand, Vector3.zero, new Vector3(0.08f, 0.08f, 0.1f), m.Skin);
-
             Transform club = new GameObject("Club").transform;
             club.SetParent(hand, false);
-            ViewPart("Grip", club, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
             ViewPart("Handle", club, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
             ViewPart("Head", club, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
-            GameObject support = ViewPart("SupportHand", hand, new Vector3(0f, 0f, 0.14f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
 
             Transform muzzle = BuildPistolViewmodel(hand, m, out GameObject pistol);
-
-            GameObject offHand = ViewPart("OffHandFist", cameraObject.transform, new Vector3(-0.2f, -0.24f, 0.34f), new Vector3(0.08f, 0.08f, 0.1f), m.Skin);
 
             var viewmodel = cameraObject.AddComponent<WeaponViewmodel>();
             Assign(viewmodel, "combat", combat);
             Assign(viewmodel, "pivot", pivot);
             Assign(viewmodel, "hand", hand);
-            Assign(viewmodel, "fistVisual", fist);
             Assign(viewmodel, "clubVisual", club.gameObject);
-            Assign(viewmodel, "offHandFist", offHand);
-            Assign(viewmodel, "supportHand", support.transform);
             Assign(viewmodel, "pistolVisual", pistol);
             BuildArsenalViewmodels(hand, m, viewmodel);
+            BuildLoadingTools(cameraObject.transform, viewmodel, m);
             DressHeldWeapons(hand);
             return muzzle;
         }
@@ -984,23 +989,23 @@ namespace Deepfall.EditorTools
             damageFlash.rectTransform.offsetMin = Vector2.zero;
             damageFlash.rectTransform.offsetMax = Vector2.zero;
 
-            // Bottom left (0.6.3): health and stamina in a framed plate, labelled in small capitals; the guard bar,
-            // shown only while blocking or refilling, sits slimmer just above.
-            Image vitals = CreateImage(hud, "Vitals", Color.white);
-            vitals.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Plate);
-            RectTransform plate = vitals.rectTransform;
-            plate.anchorMin = plate.anchorMax = Vector2.zero;
-            plate.pivot = Vector2.zero;
-            plate.anchoredPosition = new Vector2(40f, 40f);
-            plate.sizeDelta = new Vector2(470f, 90f);
-            BarLabel(plate, "Health", new Vector2(18f, 50f));
-            BarLabel(plate, "Stamina", new Vector2(18f, 16f));
-            RectTransform healthFill = CreateBar(plate, "HealthBar", new Vector2(110f, 48f), new Vector2(342f, 26f), UiTheme.HealthRed, font, out Image healthImage, out Text healthText);
-            RectTransform staminaFill = CreateBar(plate, "StaminaBar", new Vector2(110f, 14f), new Vector2(342f, 26f), UiTheme.StaminaGreen, font, out Image staminaImage, out Text staminaText);
-            RectTransform guardFill = CreateBar(hud, "GuardBar", new Vector2(150f, 138f), new Vector2(342f, 18f), UiTheme.GuardBlue, font, out Image guardImage, out Text guardText);
-            guardText.fontSize = 14;
+            // Just above the hotbar (0.6.13): health, with stamina and guard slimmer above it. Each fades by itself.
+            const float barWidth = 346f;
+            RectTransform healthFill = CreateBar(hud, "HealthBar", 118f, new Vector2(barWidth, 22f), UiTheme.HealthRed, font, out Image healthImage, out Text healthText);
+            RectTransform staminaFill = CreateBar(hud, "StaminaBar", 145f, new Vector2(barWidth, 18f), UiTheme.StaminaGreen, font, out Image staminaImage, out Text staminaText);
+            RectTransform guardFill = CreateBar(hud, "GuardBar", 168f, new Vector2(barWidth, 18f), UiTheme.GuardBlue, font, out Image guardImage, out Text guardText);
+            healthText.fontSize = 16;
             GameObject guardBar = guardFill.parent.gameObject;
-            guardBar.SetActive(false);
+
+            // The health just lost, behind the fill, so a blow can be seen draining away.
+            Image lostImage = CreateImage(healthFill.parent, "Lost", new Color(0.93f, 0.78f, 0.62f, 0.85f));
+            lostImage.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftFill);
+            RectTransform healthLost = lostImage.rectTransform;
+            healthLost.anchorMin = Vector2.zero;
+            healthLost.anchorMax = Vector2.one;
+            healthLost.offsetMin = healthFill.offsetMin;
+            healthLost.offsetMax = healthFill.offsetMax;
+            healthLost.SetAsFirstSibling();
 
             Image crosshair = CreateImage(hud, "Crosshair", new Color(1f, 1f, 1f, 0.6f));
             Place(crosshair.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f));
@@ -1025,15 +1030,15 @@ namespace Deepfall.EditorTools
 
             // Bottom right: the weapon in hand, framed, with its picture, name and state (loaded, ammunition, throwables).
             Image weaponBack = CreateImage(hud, "WeaponPanel", Color.white);
-            weaponBack.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Panel);
+            weaponBack.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Plate);
             RectTransform panel = weaponBack.rectTransform;
             panel.anchorMin = panel.anchorMax = new Vector2(1f, 0f);
             panel.pivot = new Vector2(1f, 0f);
             panel.anchoredPosition = new Vector2(-40f, 40f);
-            panel.sizeDelta = new Vector2(500f, 118f);
+            panel.sizeDelta = new Vector2(470f, 104f);
             Image iconFrame = CreateImage(panel, "IconFrame", Color.white);
-            iconFrame.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Slot);
-            Corner(iconFrame.rectTransform, new Vector2(16f, -16f), new Vector2(86f, 86f));
+            iconFrame.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftSlot);
+            Corner(iconFrame.rectTransform, new Vector2(14f, -14f), new Vector2(76f, 76f));
             Image weaponIcon = CreateImage(iconFrame.rectTransform, "Icon", Color.white);
             weaponIcon.preserveAspect = true;
             weaponIcon.rectTransform.anchorMin = Vector2.zero;
@@ -1044,12 +1049,12 @@ namespace Deepfall.EditorTools
             Text weapon = CreateText(panel, "WeaponName", UiTheme.TitleFont, 22, UiTheme.Gold);
             weapon.alignment = TextAnchor.UpperLeft;
             weapon.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Corner(weapon.rectTransform, new Vector2(116f, -16f), new Vector2(370f, 32f));
+            Corner(weapon.rectTransform, new Vector2(104f, -13f), new Vector2(354f, 32f));
             Text weaponStatus = CreateText(panel, "WeaponStatus", font, 18, UiTheme.Parchment);
             weaponStatus.alignment = TextAnchor.UpperLeft;
             weaponStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
             weaponStatus.verticalOverflow = VerticalWrapMode.Overflow;
-            Corner(weaponStatus.rectTransform, new Vector2(116f, -50f), new Vector2(370f, 60f));
+            Corner(weaponStatus.rectTransform, new Vector2(104f, -44f), new Vector2(354f, 56f));
 
             Text death = CreateText(hud, "DeathMessage", UiTheme.TitleFont, 72, new Color(0.7f, 0.08f, 0.06f));
             death.text = "YOU DIED";
@@ -1084,6 +1089,12 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "weaponStatus", weaponStatus);
             Assign(playerHud, "weaponIcon", weaponIcon);
             Assign(playerHud, "deathMessage", death.gameObject);
+            Assign(playerHud, "healthGroup", healthFill.parent.GetComponent<CanvasGroup>());
+            Assign(playerHud, "staminaGroup", staminaFill.parent.GetComponent<CanvasGroup>());
+            Assign(playerHud, "guardGroup", guardFill.parent.GetComponent<CanvasGroup>());
+            Assign(playerHud, "weaponGroup", weaponBack.gameObject.AddComponent<CanvasGroup>());
+            Assign(playerHud, "promptGroup", promptBack.gameObject.AddComponent<CanvasGroup>());
+            Assign(playerHud, "healthLost", healthLost);
 
             // Inventory screen: builds its own panels when the game starts.
             var inventoryScreen = hudObject.AddComponent<InventoryScreen>();
@@ -1092,17 +1103,19 @@ namespace Deepfall.EditorTools
             Assign(inventoryScreen, "font", font);
         }
 
-        private static RectTransform CreateBar(RectTransform parent, string name, Vector2 position, Vector2 size, Color fillColour, Font font, out Image fillImage, out Text label)
+        private static RectTransform CreateBar(RectTransform parent, string name, float height, Vector2 size, Color fillColour, Font font, out Image fillImage, out Text label)
         {
             Image background = CreateImage(parent, name, Color.white);
-            background.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Slot);
+            background.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftSlot);
+            background.gameObject.AddComponent<CanvasGroup>();
             RectTransform bg = background.rectTransform;
-            bg.anchorMin = bg.anchorMax = Vector2.zero;
-            bg.pivot = Vector2.zero;
-            bg.anchoredPosition = position;
+            bg.anchorMin = bg.anchorMax = new Vector2(0.5f, 0f);
+            bg.pivot = new Vector2(0.5f, 0f);
+            bg.anchoredPosition = new Vector2(0f, height);
             bg.sizeDelta = size;
 
             fillImage = CreateImage(bg, "Fill", fillColour);
+            fillImage.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftFill);
             RectTransform fill = fillImage.rectTransform;
             fill.anchorMin = Vector2.zero;
             fill.anchorMax = Vector2.one;
@@ -1110,7 +1123,7 @@ namespace Deepfall.EditorTools
             fill.offsetMax = new Vector2(-3f, -3f);
 
             // The numbers, centred over the bar (after the fill so they draw on top).
-            label = CreateText(bg, "Value", font, 17, UiTheme.Parchment);
+            label = CreateText(bg, "Value", font, 14, UiTheme.Parchment);
             label.fontStyle = FontStyle.Bold;
             label.alignment = TextAnchor.MiddleCenter;
             label.rectTransform.anchorMin = Vector2.zero;
@@ -1118,18 +1131,6 @@ namespace Deepfall.EditorTools
             label.rectTransform.offsetMin = new Vector2(6f, 0f);
             label.rectTransform.offsetMax = new Vector2(-6f, 0f);
             return fill;
-        }
-
-        /// <summary>A small-capitals name beside a bar.</summary>
-        private static void BarLabel(RectTransform parent, string text, Vector2 position)
-        {
-            Text label = CreateText(parent, text + "Label", UiTheme.TitleFont, 15, UiTheme.Grey);
-            label.text = text;
-            label.alignment = TextAnchor.MiddleLeft;
-            label.rectTransform.anchorMin = label.rectTransform.anchorMax = Vector2.zero;
-            label.rectTransform.pivot = Vector2.zero;
-            label.rectTransform.anchoredPosition = position;
-            label.rectTransform.sizeDelta = new Vector2(90f, 22f);
         }
 
         /// <summary>Places a child by its top-left corner, measured from its parent's top-left.</summary>

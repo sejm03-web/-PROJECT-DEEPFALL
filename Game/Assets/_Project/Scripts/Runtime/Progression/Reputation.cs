@@ -66,6 +66,16 @@ namespace Deepfall.Progression
             _ => "Merchant",
         };
 
+        /// <summary>How a trader thinks of you and what comes next, for their own counter (0.6.6).</summary>
+        public static string Standing(int[] reputation, Trader trader)
+        {
+            int points = Points(reputation, trader);
+            int level = Level(points);
+            return level >= MaxLevel
+                ? $"Reputation level {level}, the highest"
+                : $"Reputation level {level}. {ToNext(points)} more to level {level + 1}: {Unlock(trader, level + 1)}";
+        }
+
         /// <summary>What a level unlocks with a trader, for the quest board.</summary>
         public static string Unlock(Trader trader, int level)
         {

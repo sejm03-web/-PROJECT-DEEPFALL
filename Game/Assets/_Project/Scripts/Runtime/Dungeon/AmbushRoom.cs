@@ -22,6 +22,7 @@ namespace Deepfall.Dungeon
         private readonly List<EnemyController> _ambushers = new List<EnemyController>();
         private readonly List<Transform> _gates = new List<Transform>();
         private readonly List<Vector3> _gateDown = new List<Vector3>();
+        private readonly List<UnityEngine.AI.NavMeshObstacle> _blocks = new List<UnityEngine.AI.NavMeshObstacle>();
         private float _lockedTime;
         private Bounds _room;
         private float _raise = 4f;
@@ -65,6 +66,16 @@ namespace Deepfall.Dungeon
             _gateDown.Add(gate.position);
             gate.position += Vector3.up * raise;
             _gates.Add(gate);
+
+            // A shut gate also closes the way for enemies: without this they walked through it (0.6.6).
+            var block = gate.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            block.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            block.center = Vector3.zero;
+            block.size = Vector3.one;
+            block.carving = true;
+            block.carveOnlyStationary = false;
+            block.enabled = false;
+            _blocks.Add(block);
         }
 
         /// <summary>
@@ -217,6 +228,11 @@ namespace Deepfall.Dungeon
         {
             for (int i = 0; i < _gates.Count; i++)
             {
+                if (_blocks[i].enabled != down)
+                {
+                    _blocks[i].enabled = down;
+                }
+
                 Vector3 target = down ? _gateDown[i] : _gateDown[i] + Vector3.up * _raise;
                 _gates[i].position = Vector3.MoveTowards(_gates[i].position, target, gateSpeed * Time.deltaTime);
             }

@@ -154,6 +154,8 @@ Transform:
   m_Children:
   - {fileID: 1316498621522644824}
   - {fileID: 79484392746209945}
+  - {fileID: 8171290714669686395}
+  - {fileID: 8596808142144496493}
   m_Father: {fileID: 7302157752487927321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2247275854703365444
@@ -389,6 +391,7 @@ GameObject:
   - component: {fileID: 1015028441181434963}
   - component: {fileID: 4136576426015534895}
   - component: {fileID: 4814222848986533980}
+  - component: {fileID: 4078443716642629580}
   - component: {fileID: 3497390016081979540}
   m_Layer: 0
   m_Name: Hollow
@@ -561,6 +564,22 @@ MonoBehaviour:
   fleshColour: {r: 0.42, g: 0.44, b: 0.38, a: 1}
   flashColour: {r: 1, g: 0.95, b: 0.85, a: 1}
   followSharpness: 25
+--- !u!114 &4078443716642629580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3344001084120961185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0561cad7bbe42b048baa22ae1a3c6386, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyArms
+  visuals: {fileID: 4814222848986533980}
+  weapons:
+  - {fileID: 8754355159643891558}
+  - {fileID: 8838335068523866144}
 --- !u!114 &3497390016081979540
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -770,6 +789,64 @@ Transform:
   - {fileID: 7302157752487927321}
   m_Father: {fileID: 834336390696825368}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5617139020004625878
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8171290714669686395}
+  - component: {fileID: 8754355159643891558}
+  m_Layer: 0
+  m_Name: HollowSword
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8171290714669686395
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5617139020004625878}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1869118722623865766}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8754355159643891558
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5617139020004625878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 0}
+  placements:
+  - key: Model/HollowSword
+    position: {x: 0, y: 0, z: 0}
+    yaw: 270
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 270
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 8162957995300305586}
+  - {fileID: 6617265579379849605}
 --- !u!1 &5835957084900656716
 GameObject:
   m_ObjectHideFlags: 0
@@ -950,6 +1027,64 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6559351427810558979
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8596808142144496493}
+  - component: {fileID: 8838335068523866144}
+  m_Layer: 0
+  m_Name: HollowAxe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8596808142144496493
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6559351427810558979}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1869118722623865766}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8838335068523866144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6559351427810558979}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 0}
+  placements:
+  - key: Model/HollowAxe
+    position: {x: 0, y: 0, z: 0.38}
+    yaw: 270
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 270
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 8162957995300305586}
+  - {fileID: 6617265579379849605}
 --- !u!1 &7072552399069352913
 GameObject:
   m_ObjectHideFlags: 0

@@ -23,6 +23,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureHound(EnemyDefinition d)
         {
             d.displayName = "Tunnel Hound";
+            d.voice = Deepfall.Audio.EnemyVoice.Hound;
             d.faction = EnemyFaction.Beast;
             d.bleeds = true;
             d.hearsFootsteps = true;
@@ -34,7 +35,7 @@ namespace Deepfall.EditorTools
             d.poiseRegenDelay = 1f;
             d.poiseRegenPerSecond = 1f;
             d.staggerDuration = 0.8f;
-            d.staggerKnockback = 0.8f;
+            d.staggerKnockback = 1.5f;
 
             d.walkSpeed = 2f;
             d.chaseSpeed = 3.9f;        // a little faster than you walk, well short of your sprint
@@ -73,6 +74,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureCrawler(EnemyDefinition d)
         {
             d.displayName = "Bloated Crawler";
+            d.voice = Deepfall.Audio.EnemyVoice.Crawler;
             d.faction = EnemyFaction.Beast;
             d.hearsFootsteps = true;
 

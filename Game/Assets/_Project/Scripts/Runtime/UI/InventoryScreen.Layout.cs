@@ -21,7 +21,7 @@ namespace Deepfall.UI
             Stretch(_root);
             _root.SetAsLastSibling();
             Image dim = _root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.55f);
+            dim.color = new Color(0.02f, 0.018f, 0.02f, 0.76f);
             dim.raycastTarget = false;
 
             _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, PanelTop), CellColour);
@@ -33,7 +33,7 @@ namespace Deepfall.UI
             _pouchTitle = Title(_root, "Pouch  <size=16>(kept if you die)</size>", new Vector2(0f, -155f));
 
             _containerView = new GridView(_root, "Container", new Vector2(ContainerLeft, PanelTop), CellColour);
-            _containerTitle = Title(_root, string.Empty, new Vector2(500f, 280f));
+            _containerTitle = Title(_root, string.Empty, new Vector2(ContainerLeft + 240f, 280f));
 
             _actionButton = NewRect("ActionButton", _root);
             Image actionFrame = _actionButton.gameObject.AddComponent<Image>();
@@ -42,12 +42,27 @@ namespace Deepfall.UI
             _actionLabel = MakeText(_actionButton, "Label", 22, TextAnchor.MiddleCenter);
             Stretch(_actionLabel.rectTransform);
             _actionButton.gameObject.SetActive(false);
+            _stashAllButton = MakeButton("StashAll", "Stash all");
+            _stackButton = MakeButton("Stack", "Stack matching");
+            _standing = MakeText(_root, "Standing", 18, TextAnchor.UpperCenter);
+            _standing.gameObject.SetActive(false);
 
             Title(_root, "Equipment", new Vector2(-420f, 280f));
+            // One frame behind the slots, as the grids have.
+            int slotRows = (Equipment.Slots.Length + 1) / 2;
+            var worn = new Vector2(SlotSize * 2f + 10f, slotRows * (SlotSize + 10f) - 10f);
+            _equipmentPanel = NewRect("EquipmentPanel", _root);
+            Place(_equipmentPanel, new Vector2(-660f + worn.x * 0.5f, PanelTop - worn.y * 0.5f), worn + new Vector2(20f, 20f));
+            Image equipmentFrame = _equipmentPanel.gameObject.AddComponent<Image>();
+            equipmentFrame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+            equipmentFrame.type = Image.Type.Sliced;
+            equipmentFrame.raycastTarget = false;
             for (int i = 0; i < Equipment.Slots.Length; i++)
             {
                 EquipSlot slot = Equipment.Slots[i];
-                var position = new Vector2(-660f + (i % 2) * (SlotSize + 10f), 250f - (i / 2) * (SlotSize + 10f));
+                // A slot left on its own sits in the middle.
+                bool alone = i == Equipment.Slots.Length - 1 && i % 2 == 0;
+                var position = new Vector2(-660f + (alone ? 0.5f : i % 2) * (SlotSize + 10f), PanelTop - (i / 2) * (SlotSize + 10f));
                 _slots[slot] = new SlotView(_root, slot, position, font);
             }
 
@@ -56,7 +71,7 @@ namespace Deepfall.UI
 
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             _hint = hint;
-            hint.color = UiTheme.Grey;
+            hint.color = UiTheme.Hex(0xb8ae9f);
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
             Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
@@ -71,7 +86,8 @@ namespace Deepfall.UI
             _ghostIcon = ghostIcon.gameObject.AddComponent<Image>();
             _ghostIcon.preserveAspect = true;
             _ghostIcon.raycastTarget = false;
-            _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.UpperLeft);
+            _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.LowerRight);
+            Outlined(_ghostLabel);
             Stretch(_ghostLabel.rectTransform, 4f);
             _tooltip = new TooltipView(_root);
             _ghost.gameObject.SetActive(false);
@@ -82,11 +98,11 @@ namespace Deepfall.UI
         private void LayoutPlayerGrids()
         {
             _backpackView.MoveAndRebuild(new Vector2(-240f, PanelTop));
-            float pouchTop = PanelTop - inventory.Backpack.Height * Cell - 65f;
+            float pouchTop = PanelTop - inventory.Backpack.Height * Cell - 74f;
             _pouchView.MoveAndRebuild(new Vector2(-240f, pouchTop));
-            Place(_pouchTitle.rectTransform, new Vector2(0f, pouchTop + 50f), new Vector2(480f, 34f));
+            Place(_pouchTitle.rectTransform, new Vector2(0f, pouchTop + 36f), new Vector2(480f, 34f));
             float pouchBottom = pouchTop - inventory.Pouch.Height * Cell;
-            Place(_valueText.rectTransform, new Vector2(0f, pouchBottom - 25f), new Vector2(1000f, 30f));
+            Place(_valueText.rectTransform, new Vector2(0f, pouchBottom - 34f), new Vector2(1000f, 30f));
             FitToScreen();
         }
 
@@ -122,10 +138,14 @@ namespace Deepfall.UI
             }
 
             // Grids carry a title above them.
+            Include(_equipmentPanel, 40f);
             Include(_backpackView.Panel, 50f);
             Include(_pouchView.Panel, 50f);
             Include(_containerView.Panel, 50f);
             Include(_actionButton, 0f);
+            Include(_stashAllButton, 0f);
+            Include(_stackButton, 0f);
+            Include(_standing.rectTransform, 0f);
             Include(_valueText.rectTransform, 0f);
             foreach (SlotView slot in _slots.Values)
             {
@@ -157,6 +177,19 @@ namespace Deepfall.UI
             title.text = text;
             Place(title.rectTransform, position + new Vector2(0f, 20f), new Vector2(480f, 34f));
             return title;
+        }
+
+        private RectTransform MakeButton(string name, string label)
+        {
+            RectTransform button = NewRect(name, _root);
+            Image frame = button.gameObject.AddComponent<Image>();
+            frame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Button);
+            frame.type = Image.Type.Sliced;
+            Text text = MakeText(button, "Label", 20, TextAnchor.MiddleCenter);
+            Stretch(text.rectTransform);
+            text.text = label;
+            button.gameObject.SetActive(false);
+            return button;
         }
 
         private Text MakeText(Transform parent, string name, int size, TextAnchor alignment)

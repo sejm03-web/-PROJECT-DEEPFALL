@@ -27,13 +27,14 @@ namespace Deepfall.EditorTools
         private static void ConfigureWarden(EnemyDefinition d)
         {
             d.displayName = "Grave Warden";
+            d.voice = Deepfall.Audio.EnemyVoice.Warden;
 
             d.maxHealth = 300f;
             d.maxPoise = 2.4f;          // a pistol shot and a heavy smash, or three heavy smashes
             d.poiseRegenDelay = 2f;
             d.poiseRegenPerSecond = 0.8f;
             d.staggerDuration = 1.6f;
-            d.staggerKnockback = 0.3f;
+            d.staggerKnockback = 0.6f;
 
             d.walkSpeed = 1.4f;
             d.chaseSpeed = 2.8f;        // still slower than the player walks (3.2)

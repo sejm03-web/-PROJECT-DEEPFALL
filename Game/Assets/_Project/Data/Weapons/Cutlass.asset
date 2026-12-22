@@ -15,38 +15,85 @@ MonoBehaviour:
   displayName: Cutlass
   visual: 4
   twoHanded: 0
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
   pivotOffset: {x: 0.18, y: -0.24, z: 0.02}
   light:
     damage: 18
     staminaCost: 10
     impact: 0.35
     windup: 0.28
-    active: 0.14
-    recovery: 0.36
+    active: 0.2
+    recovery: 0.3
     moveSpeedMultiplier: 0.7
     hitStop: 0.04
     lungeDistance: 0
     startPose:
       yaw: 75
-      pitch: -5
+      pitch: -20
       roll: -90
       extension: 0.24
-      offset: {x: 0.05, y: 0.12, z: 0}
+      offset: {x: 0.05, y: 0.16, z: 0}
       supportHand: 0
     endPose:
       yaw: -70
-      pitch: 12
+      pitch: 16
       roll: -90
       extension: 0.3
-      offset: {x: -0.05, y: 0.08, z: 0.05}
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.24
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.3
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0
+  - kind: 2
+    startPose:
+      yaw: -72
+      pitch: 15
+      roll: 90
+      extension: 0.24
+      offset: {x: -0.08, y: 0.14, z: 0.03}
+      supportHand: 0
+    endPose:
+      yaw: 66
+      pitch: -18
+      roll: 90
+      extension: 0.3
+      offset: {x: 0.06, y: 0.14, z: 0.05}
+      supportHand: 0
+  - kind: 3
+    startPose:
+      yaw: 32
+      pitch: -64
+      roll: -28
+      extension: 0.2
+      offset: {x: 0.04, y: 0.27, z: -0.03}
+      supportHand: 0
+    endPose:
+      yaw: -28
+      pitch: 36
+      roll: -28
+      extension: 0.3
+      offset: {x: -0.05, y: 0.08, z: 0.1}
       supportHand: 0
   heavy:
     damage: 36
     staminaCost: 20
     impact: 0.7
     windup: 0.5
-    active: 0.16
-    recovery: 0.55
+    active: 0.22
+    recovery: 0.49
     moveSpeedMultiplier: 0.5
     hitStop: 0.07
     lungeDistance: 1.5
@@ -75,6 +122,7 @@ MonoBehaviour:
   impactMultiplier: 1
   perfectBlockRestores: 0
   undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 0
   firearm:
     damage: 90
@@ -90,6 +138,7 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.6
     recoil: 7
     noiseRadius: 35
+    barrels: 1
     ammunition: {fileID: 0}
     reloadStages: []
     reloadMoveSpeedMultiplier: 0.4

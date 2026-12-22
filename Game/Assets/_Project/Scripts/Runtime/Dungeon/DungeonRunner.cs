@@ -127,6 +127,7 @@ namespace Deepfall.Dungeon
         public DungeonLayout Layout { get; private set; }
         public Vector3 StartPosition { get; private set; }
         public Vector3 ExitPosition { get; private set; }
+        public Vector3 StairsPosition { get; private set; }
         public bool IsExtracting => _extraction != null && _extraction.IsRunning;
         public float ExtractionTime => extractionTime;
         public event Action Generated;
@@ -140,6 +141,8 @@ namespace Deepfall.Dungeon
         private void Start()
         {
             ScoreEvents.Awarded += OnScored;
+            CoopHooks.FriendRevived += OnFriendRevived;
+            gameObject.AddComponent<Deepfall.Audio.DungeonAir>();
             BeginRun();
             int seed = ChooseSeed();
             Generate(seed);
@@ -150,6 +153,7 @@ namespace Deepfall.Dungeon
         private void OnDestroy()
         {
             ScoreEvents.Awarded -= OnScored;
+            CoopHooks.FriendRevived -= OnFriendRevived;
             ForgetSession();
             if (_playerHealth != null)
             {
@@ -162,6 +166,12 @@ namespace Deepfall.Dungeon
         {
             if (_runOver || _clock == null)
             {
+                if (_dead && !_goingHome && Leading && _extraction != null && _extraction.IsRunning)
+                {
+                    // A fallen host still counts the others out.
+                    UpdateGroupExtraction();
+                }
+
                 return;
             }
 

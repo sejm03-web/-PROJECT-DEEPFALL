@@ -123,6 +123,7 @@ namespace Deepfall.Net
             var holder = new GameObject("CoopSession");
             DontDestroyOnLoad(holder);
             _instance = holder.AddComponent<CoopSession>();
+            Application.wantsToQuit += _instance.LeaveBeforeQuitting;
             _instance.Run(avatarPrefab, host, online, target);
         }
 
@@ -252,6 +253,16 @@ namespace Deepfall.Net
             {
                 gameObject.AddComponent<CoopPings>();
             }
+
+            if (GetComponent<GestureWheel>() == null)
+            {
+                gameObject.AddComponent<GestureWheel>();
+            }
+
+            if (FigureTrial.Watching && GetComponent<FigureTrial>() == null)
+            {
+                gameObject.AddComponent<FigureTrial>();
+            }
         }
 
         private void CreateNetwork(GameObject avatarPrefab)
@@ -305,6 +316,49 @@ namespace Deepfall.Net
             {
                 Status = "A player left the session.";
             }
+        }
+
+        private void OnDestroy() => Application.wantsToQuit -= LeaveBeforeQuitting;
+
+        /// <summary>
+        /// Leaves an online session before the game closes (0.6.12), so friends are told at once. Never holds the game open
+        /// for more than two seconds.
+        /// </summary>
+        private bool LeaveBeforeQuitting()
+        {
+            if (_session == null)
+            {
+                return true;
+            }
+
+            ISession session = _session;
+            _session = null;
+            session.RemovedFromSession -= OnRemovedFromSession;
+            if (_network != null)
+            {
+                _network.OnClientConnectedCallback -= OnClientConnected;
+                _network.OnClientDisconnectCallback -= OnClientDisconnected;
+            }
+
+            LeaveThenQuit(session);
+            return false;
+        }
+
+        private static async void LeaveThenQuit(ISession session)
+        {
+            float began = Time.realtimeSinceStartup;
+            try
+            {
+                Task leaving = session.LeaveAsync();
+                await Task.WhenAny(leaving, Task.Delay(2000));
+                Debug.Log($"DEEPFALL: left the session to close the game, {(leaving.IsCompletedSuccessfully ? "cleanly" : "unfinished")}, in {Time.realtimeSinceStartup - began:0.0}s.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"DEEPFALL: leaving the session didn't finish cleanly ({exception.Message}).");
+            }
+
+            Application.Quit();
         }
 
         private void OnRemovedFromSession() => Close("You were removed from the session.");
@@ -367,8 +421,23 @@ namespace Deepfall.Net
             }
         }
 
+        /// <summary>
+        /// Once Unity's online services have been used, the program sits idle for about eleven seconds as it shuts down,
+        /// waiting on their web connections. By now everything has been told the game is closing and has saved, so it ends here.
+        /// </summary>
+        private static void EndAtOnce()
+        {
+#if !UNITY_EDITOR
+            PlayerPrefs.Save();
+            Debug.Log("DEEPFALL: closed.");
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
+#endif
+        }
+
         private static async Task SignIn()
         {
+            Application.quitting -= EndAtOnce;
+            Application.quitting += EndAtOnce;
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
                 // Each running copy signs in as its own anonymous player, so two copies on one PC can play together.

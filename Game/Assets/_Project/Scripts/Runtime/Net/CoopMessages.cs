@@ -14,7 +14,7 @@ namespace Deepfall.Net
         /// <summary>Host to all: the host took the stairs; follow to the next floor.</summary>
         public const string Descend = "df.descend";
 
-        /// <summary>Host to all: the host extracted; those on the pad go home with them.</summary>
+        /// <summary>Host to all: the group extracted; everyone goes home.</summary>
         public const string Extracted = "df.extracted";
 
         /// <summary>Host to all: the host's run ended (died or gave up); everyone goes home with their gear.</summary>
@@ -89,12 +89,29 @@ namespace Deepfall.Net
         /// <summary>To the host, which passes it on (0.5.7): a player marked a spot for the others.</summary>
         public const string Ping = "df.ping";
 
+        /// <summary>Anyone (0.6.6): began or stopped helping this downed player up.</summary>
+        public const string Reviving = "df.reviving";
+
+        /// <summary>A joined player to the host (0.6.6): start or stop extracting, or take the stairs (a <see cref="LeaveAsk"/>).</summary>
+        public const string LeaveAsked = "df.leave.ask";
+
+        /// <summary>Host to all (0.6.6): the group began or stopped extracting, and why.</summary>
+        public const string Extracting = "df.extracting";
+
         public static readonly string[] All =
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
-            Hurt, Sound, Ping,
+            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting,
         };
+    }
+
+    /// <summary>What a joined player asks of the host about leaving the floor.</summary>
+    public enum LeaveAsk : byte
+    {
+        Extract = 0,
+        Stop = 1,
+        Stairs = 2,
     }
 
     /// <summary>What an enemy is doing, as the host sends it many times a second.</summary>

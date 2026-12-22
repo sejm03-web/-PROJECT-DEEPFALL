@@ -150,39 +150,49 @@ namespace Deepfall.UI
                     RectTransform rect = NewRect("Item", Panel);
                     Box(rect, item.X * Cell + 2f, item.Y * Cell + 2f, item.Width * Cell - 4f, item.Height * Cell - 4f);
                     var image = rect.gameObject.AddComponent<Image>();
-                    Sprite icon = IconFor(item.Stack.Definition);
-                    Color colour = icon != null ? IconBackColour : item.Stack.Definition.colour;
+                    ItemDefinition definition = item.Stack.Definition;
+                    Sprite icon = ItemArt.For(definition);
+                    Color colour = icon != null ? IconBackColour : definition.colour;
                     colour.a = icon != null ? IconBackColour.a : 0.9f;
                     image.color = colour;
                     image.raycastTarget = false;
                     if (icon != null)
                     {
-                        AddIcon(rect, icon, 3f);
+                        Tile(rect, UiTheme.Frame.Fade, ItemArt.Glow(definition.rarity));
+                        ItemArt.Fit(NewRect("Icon", rect).gameObject.AddComponent<Image>(), icon, rect.sizeDelta - new Vector2(10f, 10f), item.Rotated, false);
                     }
 
-                    Outline border = rect.gameObject.AddComponent<Outline>();
-                    border.effectColor = Rarity.Colour(item.Stack.Definition.rarity);
-                    border.effectDistance = new Vector2(2f, -2f);
+                    Tile(rect, UiTheme.Frame.Edge, ItemArt.Edge(definition.rarity));
+                    if (icon != null && item.Stack.Count <= 1)
+                    {
+                        // The picture says what it is; its name is in the tooltip.
+                        _itemViews.Add(rect.gameObject);
+                        continue;
+                    }
 
                     RectTransform labelRect = NewRect("Label", rect);
                     Stretch(labelRect, 4f);
                     var label = labelRect.gameObject.AddComponent<Text>();
                     label.font = font;
-                    label.fontSize = icon != null ? 12 : 14;
-                    label.resizeTextForBestFit = true;
+                    label.fontSize = icon != null ? 19 : 14;
+                    label.fontStyle = icon != null ? FontStyle.Bold : FontStyle.Normal;
+                    label.resizeTextForBestFit = icon == null;
                     label.resizeTextMinSize = 8;
                     label.resizeTextMaxSize = label.fontSize;
                     label.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    label.alignment = icon != null ? TextAnchor.LowerLeft : TextAnchor.UpperLeft;
-                    label.color = Color.white;
+                    label.verticalOverflow = icon != null ? VerticalWrapMode.Overflow : VerticalWrapMode.Truncate;
+                    label.alignment = icon != null ? TextAnchor.LowerRight : TextAnchor.UpperLeft;
+                    label.color = UiTheme.Parchment;
                     label.supportRichText = true;
                     label.raycastTarget = false;
-                    label.text = Label(item.Stack);
-                    labelRect.gameObject.AddComponent<Shadow>().effectColor = Color.black;
+                    label.text = icon != null ? item.Stack.Count.ToString() : Label(item.Stack);
+                    Outlined(label);
 
                     _itemViews.Add(rect.gameObject);
                 }
             }
+
+            private static void Tile(RectTransform parent, UiTheme.Frame part, Color colour) => InventoryScreen.Tile(parent, part, colour);
 
             /// <summary>Places a child rect by its top-left corner within the panel.</summary>
             private static void Box(RectTransform rect, float left, float top, float width, float height)
@@ -197,10 +207,14 @@ namespace Deepfall.UI
         /// <summary>One equipment slot: a labelled square showing what's in it.</summary>
         private sealed class SlotView
         {
+            private const float NameHeight = 26f;
+
             private readonly Image _fill;
-            private readonly Outline _border;
+            private readonly Image _glow;
+            private readonly Image _border;
             private readonly Image _icon;
             private readonly Text _label;
+            private readonly Text _count;
             private readonly string _slotName;
             private ItemStack _shown;
 
@@ -221,27 +235,47 @@ namespace Deepfall.UI
                 Stretch(fill, 4f);
                 _fill = fill.gameObject.AddComponent<Image>();
                 _fill.raycastTarget = false;
-                // A border in the item's rarity colour, as in the grids, so you can tell an upgrade at a glance.
-                _border = fill.gameObject.AddComponent<Outline>();
-                _border.effectDistance = new Vector2(2f, -2f);
-                _border.effectColor = Color.clear;
+                // A glow and a border in the item's rarity colour, as in the grids, so you can tell an upgrade at a glance.
+                _glow = Tile(fill, UiTheme.Frame.Fade, Color.clear);
+                _border = Tile(fill, UiTheme.Frame.Edge, Color.clear);
 
                 RectTransform iconRect = NewRect("Icon", Panel);
                 Stretch(iconRect, 6f);
+                iconRect.offsetMin = new Vector2(6f, NameHeight + 6f);
                 _icon = iconRect.gameObject.AddComponent<Image>();
-                _icon.preserveAspect = true;
                 _icon.raycastTarget = false;
                 _icon.enabled = false;
 
+                // The name has a strip of its own under the picture, so neither covers the other.
                 RectTransform label = NewRect("Label", Panel);
-                Stretch(label, 6f);
+                label.anchorMin = Vector2.zero;
+                label.anchorMax = new Vector2(1f, 0f);
+                label.pivot = new Vector2(0.5f, 0f);
+                label.offsetMin = new Vector2(7f, 6f);
+                label.offsetMax = new Vector2(-7f, 6f + NameHeight);
                 _label = label.gameObject.AddComponent<Text>();
                 _label.font = font;
-                _label.fontSize = 14;
-                _label.alignment = TextAnchor.UpperLeft;
-                _label.color = Color.white;
+                _label.fontSize = 15;
+                _label.resizeTextForBestFit = true;
+                _label.resizeTextMinSize = 10;
+                _label.resizeTextMaxSize = 15;
+                _label.lineSpacing = 0.8f;
+                _label.alignment = TextAnchor.MiddleCenter;
                 _label.supportRichText = true;
                 _label.raycastTarget = false;
+                Outlined(_label);
+
+                RectTransform count = NewRect("Count", Panel);
+                Stretch(count, 8f);
+                count.offsetMin = new Vector2(8f, NameHeight + 5f);
+                _count = count.gameObject.AddComponent<Text>();
+                _count.font = font;
+                _count.fontSize = 20;
+                _count.fontStyle = FontStyle.Bold;
+                _count.alignment = TextAnchor.LowerRight;
+                _count.color = UiTheme.Parchment;
+                _count.raycastTarget = false;
+                Outlined(_count);
                 Dirty = true;
             }
 
@@ -259,16 +293,16 @@ namespace Deepfall.UI
 
                 Dirty = false;
                 _shown = stack;
-                Sprite icon = stack != null ? IconFor(stack.Definition) : null;
+                Sprite icon = stack != null ? ItemArt.For(stack.Definition) : null;
                 Color colour = stack != null ? (icon != null ? IconBackColour : stack.Definition.colour) : new Color(0f, 0f, 0f, 0f);
                 colour.a = stack != null ? (icon != null ? IconBackColour.a : 0.9f) : 0f;
                 _fill.color = colour;
-                _border.effectColor = stack != null ? Rarity.Colour(stack.Definition.rarity) : Color.clear;
-                _icon.sprite = icon;
-                _icon.enabled = icon != null;
-                _label.text = stack != null
-                    ? $"<color=#cfc6b4><size=11>{_slotName}</size></color>\n<color=#{ColorUtility.ToHtmlStringRGB(Rarity.Colour(stack.Definition.rarity))}>{stack}</color>"
-                    : $"<color=#8a8270>{_slotName}</color>";
+                _glow.color = stack != null && icon != null ? ItemArt.Glow(stack.Definition.rarity) : Color.clear;
+                _border.color = stack != null ? ItemArt.Edge(stack.Definition.rarity) : Color.clear;
+                ItemArt.Fit(_icon, icon, new Vector2(SlotSize - 16f, SlotSize - NameHeight - 14f), false, true);
+                _label.text = stack != null ? stack.Definition.displayName : _slotName;
+                _label.color = stack == null ? UiTheme.Grey : UiTheme.Parchment;
+                _count.text = stack != null && stack.Count > 1 ? stack.Count.ToString() : string.Empty;
             }
         }
     }

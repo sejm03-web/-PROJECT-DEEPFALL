@@ -9,13 +9,18 @@ namespace Deepfall.EditorTools
 {
     /// <summary>
     /// Pictures of a rigged monster in each pose its animation takes (0.6.0), for checking poses without playing:
-    /// standing, walking, running, each phase of its first attack, staggered and dead. Saved as PNGs in
+    /// standing, moving, each phase of its first attack, staggered and falling dead. One sheet each, saved in
     /// Builds/Poses. Needs the monster pack and a built level (DEEPFALL > Build Player Test Level).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class MonsterPoses
     {
-        private const int Size = 512;
+        private const int Size = 320;
+        private const int Columns = 6;
+        private const int Rows = 6;
+
+        private static Texture2D _sheet;
+        private static int _tile;
 
         [MenuItem("DEEPFALL/Render Monster Poses")]
         public static void Render()
@@ -71,6 +76,15 @@ namespace Deepfall.EditorTools
             blade.transform.localPosition = new Vector3(0f, 0.05f, 0.55f);
             blade.transform.localScale = new Vector3(0.03f, 0.12f, 0.6f);
 
+            // Hollows carry a sword or an axe (0.6.16).
+            var carried = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_PackDressing/Models/HollowAxe.prefab");
+            if (monster == "Skeleton" && carried != null)
+            {
+                blade.GetComponent<Renderer>().enabled = false;
+                GameObject axe = Object.Instantiate(carried, grip, false);
+                axe.transform.SetLocalPositionAndRotation(new Vector3(0f, 0f, 0.38f), Deepfall.World.ItemModel.Held);
+            }
+
             EnemyRig rig = EnemyRig.Attach(null, body, grip, model, enemy);
             if (rig == null)
             {
@@ -111,70 +125,113 @@ namespace Deepfall.EditorTools
             Directory.CreateDirectory(folder);
             EnemyAttack attack = definition.attacks.Length > 0 ? definition.attacks[0] : null;
 
-            Shot(rig, camera, folder, monster, "1_idle", EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f, definition.idlePose, definition, pivot, grip, body);
-            Shot(rig, camera, folder, monster, "2_walk", EnemyState.Returning, AttackPhase.None, 0f, 1.2f, Mathf.PI * 0.5f, definition.idlePose, definition, pivot, grip, body);
-            Shot(rig, camera, folder, monster, "3_run", EnemyState.Chasing, AttackPhase.None, 0f, 3f, Mathf.PI * 1.5f, definition.idlePose, definition, pivot, grip, body);
+            _sheet = new Texture2D(Size * Columns, Size * Rows, TextureFormat.RGB24, false);
+            _tile = 0;
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            Physics.SyncTransforms();
+
+            void Motion(EnemyState state, float speed, float gait, float wounded = 0f, float time = 0.18f) =>
+                Shot(rig, camera, state, AttackPhase.None, 0f, speed, gait, definition.idlePose, definition, pivot, grip, wounded, time);
+
+            // Row 1: standing, walking, running, badly hurt. Row 2: the first attack. Row 3: staggered. Then deaths.
+            Motion(EnemyState.Idle, 0f, 0f);
+            Motion(EnemyState.Returning, 1.2f, 0f);
+            Motion(EnemyState.Returning, 1.2f, Mathf.PI * 0.5f);
+            Motion(EnemyState.Chasing, 3.4f, Mathf.PI * 0.5f);
+            Motion(EnemyState.Chasing, 3.4f, Mathf.PI * 1.25f);
+            Motion(EnemyState.Chasing, 1.6f, Mathf.PI * 0.5f, 1f);
             if (attack != null)
             {
                 AttackDefinition swing = attack.attack;
-                Shot(rig, camera, folder, monster, "4_windup", EnemyState.Attacking, AttackPhase.Windup, 1f, 0f, 0f, swing.startPose, definition, pivot, grip, body);
-                Shot(rig, camera, folder, monster, "5_strike", EnemyState.Attacking, AttackPhase.Active, 0.6f, 0f, 0f, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.6f), definition, pivot, grip, body);
-                Shot(rig, camera, folder, monster, "6_recovery", EnemyState.Attacking, AttackPhase.Recovery, 0.3f, 0f, 0f, WeaponPose.Lerp(swing.endPose, definition.idlePose, 0.3f), definition, pivot, grip, body);
+                rig.ShownAttack = swing;
+                foreach ((AttackPhase phase, float t, WeaponPose pose) in new[]
+                         {
+                             (AttackPhase.Windup, 0.4f, WeaponPose.Lerp(definition.idlePose, swing.startPose, 0.4f)),
+                             (AttackPhase.Windup, 1f, swing.startPose),
+                             (AttackPhase.Active, 0.35f, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.35f)),
+                             (AttackPhase.Active, 1f, swing.endPose),
+                             (AttackPhase.Recovery, 0.25f, WeaponPose.Lerp(swing.endPose, definition.idlePose, 0.25f)),
+                             (AttackPhase.Recovery, 0.7f, WeaponPose.Lerp(swing.endPose, definition.idlePose, 0.7f)),
+                         })
+                {
+                    Shot(rig, camera, EnemyState.Attacking, phase, t, 0f, 0f, pose, definition, pivot, grip);
+                }
+
+                rig.ShownAttack = null;
             }
 
-            var face = new Texture2D(Size * 2, Size, TextureFormat.RGB24, false);
-            rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
-            Vector3 headAt = sockets != null && sockets.Head != null ? (sockets.Head.TransformPoint(sockets.Left) + sockets.Head.TransformPoint(sockets.Right)) * 0.5f : new Vector3(0f, 1.68f, 0f) * _frame;
-            float framed = _frame;
-            _frame = 1f;
-            Capture(camera, headAt + new Vector3(0.25f, 0.07f, 0.9f) * framed, face, 0, headAt);
-            Capture(camera, headAt + new Vector3(0.9f, 0.02f, 0.25f) * framed, face, Size, headAt);
-            _frame = framed;
-            File.WriteAllBytes(Path.Combine(folder, $"{monster}_9_face.png"), face.EncodeToPNG());
-            Object.DestroyImmediate(face);
+            Vector3 chest = new Vector3(0f, eyeHeight * 0.8f, 0f);
+            foreach (Vector3 way in new[] { Vector3.back, Vector3.right })
+            {
+                rig.OnStruck(new Deepfall.Core.DamageInfo(20f, null, way, chest, 0.7f));
+                Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.1f);
+                Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.3f);
+                Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.8f);
+            }
 
-            body.localRotation = Quaternion.Euler(-20f, 0f, 5f);
-            Shot(rig, camera, folder, monster, "7_stagger", EnemyState.Staggered, AttackPhase.None, 0f, 0f, 0f, definition.idlePose, definition, pivot, grip, body);
-            body.localRotation = Quaternion.Euler(-85f, 0f, 8f);
-            Shot(rig, camera, folder, monster, "8_dead", EnemyState.Dead, AttackPhase.None, 0f, 0f, 0f, definition.idlePose, definition, pivot, grip, body);
+            foreach ((Vector3 way, float impact) in new[] { (Vector3.back, 0.3f), (Vector3.back, 1f), (Vector3.right, 0.8f) })
+            {
+                Place(EnemyState.Chasing, definition.idlePose, definition, pivot, grip);
+                rig.Preview(EnemyState.Chasing, AttackPhase.None, 0f, 1f, 1f);
+                rig.GoLimp(new Deepfall.Core.DamageInfo(50f, null, way, chest, impact));
+                float time = 0f;
+                foreach (float until in new[] { 0.12f, 0.3f, 0.5f, 0.75f, 1.2f, 4f })
+                {
+                    for (; time < until; time += 1f / 60f)
+                    {
+                        rig.StepFall(1f / 60f);
+                        rig.StepDropped(1f / 60f);
+                    }
+
+                    Tile(camera, body);
+                }
+
+                Debug.Log($"DEEPFALL: {monster} fell: settled {rig.HasSettled}, hips {rig.Resting}.");
+            }
+
+            _sheet.Apply();
+            File.WriteAllBytes(Path.Combine(folder, $"{monster}_motion.png"), _sheet.EncodeToPNG());
+            Object.DestroyImmediate(_sheet);
 
             camera.targetTexture = null;
             Object.DestroyImmediate(target);
             Debug.Log($"DEEPFALL: monster poses saved in {folder}.");
         }
 
-        private static void Shot(EnemyRig rig, Camera camera, string folder, string monster, string name, EnemyState state,
-            AttackPhase phase, float progress, float speed, float gait, WeaponPose pose, EnemyDefinition definition,
-            Transform pivot, Transform grip, Transform body)
+        private static void Place(EnemyState state, WeaponPose pose, EnemyDefinition definition, Transform pivot, Transform grip)
         {
             pivot.localPosition = definition.weapon.pivotOffset + pose.offset;
             pivot.localRotation = Quaternion.Euler(pose.pitch, pose.yaw, pose.roll);
+            grip.localRotation = Quaternion.identity;
             grip.localPosition = new Vector3(0f, 0f, pose.extension);
-            rig.Preview(state, phase, progress, speed, gait);
-            rig.Describe(name);
+        }
+
+        private static void Shot(EnemyRig rig, Camera camera, EnemyState state, AttackPhase phase, float progress, float speed,
+            float gait, WeaponPose pose, EnemyDefinition definition, Transform pivot, Transform grip, float wounded = 0f, float time = 0.18f)
+        {
+            Place(state, pose, definition, pivot, grip);
+            rig.Preview(state, phase, progress, speed, gait, false, wounded, time);
+            Tile(camera, rig.transform);
+        }
+
+        /// <summary>Adds a picture to the sheet, left to right and top to bottom.</summary>
+        private static void Tile(Camera camera, Transform body)
+        {
             foreach (SkinnedMeshRenderer skinned in body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 // Outside play the skin isn't refreshed between renders; ask for it each time.
                 skinned.forceMatrixRecalculationPerRender = true;
             }
 
-            // Two views: three-quarters from the front, and from the side.
-            var front = new Texture2D(Size * 2, Size, TextureFormat.RGB24, false);
-            Capture(camera, new Vector3(1.6f, 1.5f, 3.2f), front, 0);
-            Capture(camera, new Vector3(3.6f, 1.3f, 0f), front, Size);
-            File.WriteAllBytes(Path.Combine(folder, $"{monster}_{name}.png"), front.EncodeToPNG());
-            Object.DestroyImmediate(front);
-        }
-
-        private static void Capture(Camera camera, Vector3 position, Texture2D into, int x, Vector3? look = null)
-        {
-            camera.transform.position = position * _frame;
-            camera.transform.LookAt((look ?? new Vector3(0f, 0.95f, 0f)) * _frame);
+            camera.transform.position = new Vector3(3.4f, 1.5f, 2.2f) * _frame;
+            camera.transform.LookAt(new Vector3(0f, 0.8f, -0.1f) * _frame);
             camera.Render();
             RenderTexture.active = camera.targetTexture;
-            into.ReadPixels(new Rect(0, 0, Size, Size), x, 0);
-            into.Apply();
+            _sheet.ReadPixels(new Rect(0, 0, Size, Size), _tile % Columns * Size, (Rows - 1 - _tile / Columns) * Size);
             RenderTexture.active = null;
+            _tile++;
         }
     }
 }

@@ -14,6 +14,10 @@ namespace Deepfall.Audio
         private const string VolumeKey = "deepfall.volume";
         private const string SensitivityKey = "deepfall.sensitivity";
         private const string DamageNumbersKey = "deepfall.damageNumbers";
+        private const string BloodKey = "deepfall.blood";
+        private const string ViewMotionKey = "deepfall.viewMotion";
+        private const string ToggleSprintKey = "deepfall.toggleSprint";
+        private const string ToggleCrouchKey = "deepfall.toggleCrouch";
         private const string PlayerNameKey = "deepfall.playerName";
 
         /// <summary>Master volume, 0 to 1.</summary>
@@ -39,6 +43,34 @@ namespace Deepfall.Audio
         {
             get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;
             set => PlayerPrefs.SetInt(DamageNumbersKey, value ? 1 : 0);
+        }
+
+        /// <summary>Whether blood is shown: spray from wounds, and stains on the floor. On by default.</summary>
+        public static bool Blood
+        {
+            get => PlayerPrefs.GetInt(BloodKey, 1) != 0;
+            set => PlayerPrefs.SetInt(BloodKey, value ? 1 : 0);
+        }
+
+        /// <summary>How much the view and weapon move with the body, 0 (none) to 1; half by default.</summary>
+        public static float ViewMotion
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(ViewMotionKey, 0.5f));
+            set => PlayerPrefs.SetFloat(ViewMotionKey, Mathf.Clamp01(value));
+        }
+
+        /// <summary>Sprint switches on and off with a press instead of being held.</summary>
+        public static bool ToggleSprint
+        {
+            get => PlayerPrefs.GetInt(ToggleSprintKey, 0) != 0;
+            set => PlayerPrefs.SetInt(ToggleSprintKey, value ? 1 : 0);
+        }
+
+        /// <summary>Crouch switches on and off with a press instead of being held.</summary>
+        public static bool ToggleCrouch
+        {
+            get => PlayerPrefs.GetInt(ToggleCrouchKey, 0) != 0;
+            set => PlayerPrefs.SetInt(ToggleCrouchKey, value ? 1 : 0);
         }
 
         /// <summary>The name shown above you to other players in co-op.</summary>

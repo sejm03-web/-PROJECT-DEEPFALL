@@ -22,7 +22,7 @@ The game uses Asset Store packs that are licensed for use in the game but not fo
 
 - [Ultimate Low Poly Dungeon](https://assetstore.unity.com/packages/3d/environments/dungeons/ultimate-low-poly-dungeon-143535) by Broken Vector (free).
 - [Low Poly Caribbean Pirate Weapons Pack](https://assetstore.unity.com/packages/3d/props/weapons/low-poly-caribbean-pirate-weapons-pack-310626) by Poly Ronin (free).
-- [Fantasy Inventory Icons [Free]](https://assetstore.unity.com/packages/2d/gui/icons/fantasy-inventory-icons-free-143805) by Hippo (free).
+- [Fantasy Inventory Icons [Free]](https://assetstore.unity.com/packages/2d/gui/icons/fantasy-inventory-icons-free-143805) by Hippo (free). No longer used since 0.6.16.
 - [RPG Essentials Sound Effects - FREE!](https://assetstore.unity.com/packages/audio/sound-fx/rpg-essentials-sound-effects-free-227708) by leohpaz (free).
 - Footsteps - Essentials (free), for stone footsteps.
 

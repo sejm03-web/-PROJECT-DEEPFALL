@@ -51,8 +51,8 @@ namespace Deepfall.Persistence
     [Serializable]
     public sealed class SaveData
     {
-        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part.</summary>
-        public const int CurrentVersion = 4;
+        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part. 5: capes, with Grave Wardens counted apart from bosses.</summary>
+        public const int CurrentVersion = 5;
 
         /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
         public const int CopperPerOldSilver = 20;
@@ -115,6 +115,12 @@ namespace Deepfall.Persistence
         /// <summary>The last run's popup title in the hub, such as "You've escaped" (0.6.3).</summary>
         public string lastRunTitle;
 
+        /// <summary>The ways an expedition ends, as <see cref="lastRunTitle"/> has them.</summary>
+        public const string TitleEscaped = "You've escaped";
+        public const string TitleHomeSafe = "Home safe";
+        public const string TitleDied = "You died";
+        public const string TitleAbandoned = "Expedition abandoned";
+
         public int expeditions;
         public int extractions;
         public int deaths;
@@ -125,6 +131,15 @@ namespace Deepfall.Persistence
         // Records for the hub's board (0.5.4).
         public int enemiesSlain;
         public int elitesDefeated;
+
+        // Capes (0.6.8): the deeds that earn them, the ones earned and the one worn (null or empty for none).
+        public int wardensDefeated;
+        public int deepestEndlessFloor;
+        public int deepCompleted;
+        public int friendsRevived;
+        public int fullGroupEscapes;
+        public List<string> capes = new List<string>();
+        public string capeWorn;
         /// <summary>Everything brought home by escaping, in copper: coin and goods.</summary>
         public int valueExtracted;
         /// <summary>Coin alone brought home by escaping, in copper.</summary>
@@ -143,6 +158,13 @@ namespace Deepfall.Persistence
                 silver = 0;
             }
 
+            if (version < 5)
+            {
+                // The Abbot counted as an elite too; whatever is left over were Wardens.
+                wardensDefeated = Math.Max(wardensDefeated, elitesDefeated - bossesDefeated);
+            }
+
+            capes ??= new List<string>();
             if (upgrades == null || upgrades.Length < UpgradeCount)
             {
                 var resized = new int[UpgradeCount];

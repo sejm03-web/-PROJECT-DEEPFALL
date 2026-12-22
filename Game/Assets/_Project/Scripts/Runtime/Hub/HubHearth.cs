@@ -28,6 +28,7 @@ namespace Deepfall.Hub
             }
 
             _baseIntensity = glow != null ? glow.intensity : 0f;
+            Deepfall.Audio.FireSound.Burn(gameObject, transform.position + Vector3.up * 0.5f, Deepfall.Audio.Sound.HearthBurn, 0.6f, 11f);
         }
 
         private void Update()

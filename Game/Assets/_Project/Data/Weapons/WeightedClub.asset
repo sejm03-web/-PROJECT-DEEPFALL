@@ -15,38 +15,86 @@ MonoBehaviour:
   displayName: Weighted Club
   visual: 1
   twoHanded: 1
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
+  fineModel: 1
   pivotOffset: {x: 0.1, y: -0.32, z: 0.05}
   light:
     damage: 20
     staminaCost: 12
     impact: 0.4
     windup: 0.32
-    active: 0.16
-    recovery: 0.42
+    active: 0.22
+    recovery: 0.36
     moveSpeedMultiplier: 0.6
     hitStop: 0.05
     lungeDistance: 0
     startPose:
       yaw: 75
-      pitch: -5
+      pitch: -20
       roll: -90
       extension: 0.22
-      offset: {x: 0.05, y: 0.12, z: 0}
+      offset: {x: 0.05, y: 0.16, z: 0}
       supportHand: 0.14
     endPose:
       yaw: -70
-      pitch: 12
+      pitch: 16
       roll: -90
       extension: 0.3
-      offset: {x: -0.05, y: 0.08, z: 0.05}
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0.14
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.22
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0.14
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.3
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0.14
+  - kind: 2
+    startPose:
+      yaw: -72
+      pitch: 15
+      roll: 90
+      extension: 0.24
+      offset: {x: -0.08, y: 0.14, z: 0.03}
+      supportHand: 0.14
+    endPose:
+      yaw: 66
+      pitch: -18
+      roll: 90
+      extension: 0.3
+      offset: {x: 0.06, y: 0.14, z: 0.05}
+      supportHand: 0.14
+  - kind: 3
+    startPose:
+      yaw: 32
+      pitch: -64
+      roll: -28
+      extension: 0.2
+      offset: {x: 0.04, y: 0.27, z: -0.03}
+      supportHand: 0.14
+    endPose:
+      yaw: -28
+      pitch: 36
+      roll: -28
+      extension: 0.3
+      offset: {x: -0.05, y: 0.08, z: 0.1}
       supportHand: 0.14
   heavy:
     damage: 42
     staminaCost: 24
     impact: 1
     windup: 0.62
-    active: 0.18
-    recovery: 0.65
+    active: 0.24
+    recovery: 0.59
     moveSpeedMultiplier: 0.4
     hitStop: 0.09
     lungeDistance: 0
@@ -75,6 +123,7 @@ MonoBehaviour:
   impactMultiplier: 1.5
   perfectBlockRestores: 0
   undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 0
   firearm:
     damage: 90
@@ -90,6 +139,7 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.6
     recoil: 7
     noiseRadius: 35
+    barrels: 1
     ammunition: {fileID: 0}
     reloadStages: []
     reloadMoveSpeedMultiplier: 0.4

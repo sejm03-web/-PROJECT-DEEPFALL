@@ -11,7 +11,7 @@ namespace Deepfall.Dungeon
         private DungeonRunner Runner => _runner != null ? _runner : _runner = FindAnyObjectByType<DungeonRunner>();
 
         public string GetPrompt(PlayerInteractor interactor) =>
-            Runner == null ? "Descend" : $"Descend to floor {Runner.Floor + 1} (danger {Descent.NextFloorDanger(Runner.DangerLevel)})";
+            Runner == null ? "Descend" : $"Descend to floor {Runner.Floor + 1} (danger {Descent.NextFloorDanger(Runner.DangerLevel)}){Runner.GatheredText(true)}";
 
         public bool CanInteract(PlayerInteractor interactor) => Runner != null && Runner.CanDescend;
 

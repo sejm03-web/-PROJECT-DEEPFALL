@@ -27,10 +27,10 @@ namespace Deepfall.EditorTools
                 w.traitDescription = "Two shots before reloading; the reload takes longer and uses two powder and shot.";
                 w.firearm.reloadStages = new[]
                 {
-                    new ReloadStage { name = "Half-cocking both locks", duration = 0.7f },
-                    new ReloadStage { name = "Pouring powder twice", duration = 1.8f },
-                    new ReloadStage { name = "Ramming both balls", duration = 2f },
-                    new ReloadStage { name = "Priming and cocking", duration = 1f },
+                    new ReloadStage { name = "Half-cocking both locks", duration = 1.2f },
+                    new ReloadStage { name = "Pouring powder twice", duration = 3f },
+                    new ReloadStage { name = "Ramming both balls", duration = 3.6f },
+                    new ReloadStage { name = "Priming and cocking", duration = 1.8f },
                 };
             });
             set.DoubleBarrel = WeaponItem("Double-barrel Pistol", "Two shots before reloading, and a longer reload. Sold by the blacksmith to trusted customers.", 2, 1, doubleBarrel, new Color(0.35f, 0.3f, 0.32f));

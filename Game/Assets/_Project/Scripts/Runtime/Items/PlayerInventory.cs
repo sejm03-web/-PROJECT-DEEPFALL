@@ -132,6 +132,9 @@ namespace Deepfall.Items
         public event Action<LootContainer> ContainerOpened;
         public event Action ContainerClosed;
 
+        /// <summary>Raised when something is drunk, bound on or used up.</summary>
+        public event Action ItemUsed;
+
         private void OnEnable()
         {
             if (combat != null)
@@ -172,7 +175,7 @@ namespace Deepfall.Items
             }
 
             bool gone = !OpenContainerTarget || !OpenContainerTarget.isActiveAndEnabled;
-            if (gone || Vector3.Distance(transform.position, OpenContainerTarget.transform.position) > containerReach)
+            if (gone || Vector3.Distance(transform.position, OpenContainerTarget.transform.position) > _containerLimit)
             {
                 CloseContainer();
             }
@@ -180,9 +183,16 @@ namespace Deepfall.Items
 
         // ------------------------------------------------------------ Containers
 
+        private float _containerLimit = 3f;
+
         public void OpenContainer(LootContainer container)
         {
             OpenContainerTarget = container;
+            // Opened through a trader, or a wide counter, its middle can be further off than the usual reach: closing
+            // it at once for that left only the inventory showing (0.6.6).
+            _containerLimit = container != null
+                ? Mathf.Max(containerReach, Vector3.Distance(transform.position, container.transform.position) + 1f)
+                : containerReach;
             ContainerOpened?.Invoke(container);
         }
 
@@ -278,7 +288,7 @@ namespace Deepfall.Items
             _quietThrowable = true;
             Equipment.Equip(taken, slot);
             _quietThrowable = false;
-            GameAudio.Play2D(Sound.Equip, 0.7f);
+            GameAudio.Play2D(SoundChoice.Item(definition), 0.8f);
             return true;
         }
 
@@ -308,6 +318,37 @@ namespace Deepfall.Items
                 }
             }
 
+            return moved;
+        }
+
+        /// <summary>What stays in the backpack when stashing everything: healing, repair kits, ammunition and things to throw.</summary>
+        public static bool IsSupply(ItemDefinition item) =>
+            item != null && (item.IsUsable || item.isAmmunition || item.throwable != null);
+
+        /// <summary>Moves everything in the backpack but supplies into the stash (0.6.6). Returns how many stacks moved whole.</summary>
+        public int StashAll(InventoryGrid stash) => MoveBackpack(stash, stack => !IsSupply(stack.Definition) && stash.TryAdd(stack));
+
+        /// <summary>Moves only what tops up piles already in the stash (0.6.6). Returns how many stacks moved whole.</summary>
+        public int StackInto(InventoryGrid stash) => MoveBackpack(stash, stack => stash.TopUp(stack) > 0 && stack.Count == 0);
+
+        private int MoveBackpack(InventoryGrid stash, System.Func<ItemStack, bool> move)
+        {
+            if (stash == null)
+            {
+                return 0;
+            }
+
+            int moved = 0;
+            foreach (GridItem item in new System.Collections.Generic.List<GridItem>(Backpack.Items))
+            {
+                if (move(item.Stack))
+                {
+                    moved++;
+                    Backpack.Remove(item);
+                }
+            }
+
+            Backpack.NotifyChanged();
             return moved;
         }
 
@@ -399,7 +440,8 @@ namespace Deepfall.Items
                 target.Condition += definition.repairAmount;
                 item.Stack.Count--;
                 from.NotifyChanged();
-                GameAudio.Play2D(Sound.Equip, 0.8f);
+                GameAudio.Play2D(Sound.Repair, 0.8f);
+                ItemUsed?.Invoke();
                 return true;
             }
 
@@ -414,14 +456,16 @@ namespace Deepfall.Items
                 bleeding.Stop();
                 item.Stack.Count--;
                 from.NotifyChanged();
-                GameAudio.Play2D(Sound.UseItem, 0.8f);
+                GameAudio.Play2D(SoundChoice.Item(definition), 0.9f);
+                ItemUsed?.Invoke();
                 return true;
             }
 
             if (definition.IsEquippable)
             {
+                Sound sound = SoundChoice.Item(definition);
                 EquipFromGrid(item, from);
-                GameAudio.Play2D(Sound.Equip, 0.7f);
+                GameAudio.Play2D(sound, 0.8f);
                 return true;
             }
 
@@ -612,6 +656,15 @@ namespace Deepfall.Items
 
         // ------------------------------------------------------------ Condition and gear effects
 
+        /// <summary>The cape worn, or null (0.6.8). A trophy, not an item: it is never lost.</summary>
+        public Deepfall.Progression.Cape Cape { get; private set; }
+
+        public void WearCape(Deepfall.Progression.Cape cape)
+        {
+            Cape = cape;
+            ApplyGear();
+        }
+
         /// <summary>Applies what is worn and held: weapon condition, armour weight and accessory effects.</summary>
         public void ApplyGear()
         {
@@ -620,21 +673,24 @@ namespace Deepfall.Items
             if (combat != null)
             {
                 combat.DamageMultiplier = held != null ? GearRules.WeaponDamageFactor(held.Condition, held.Reinforced) : 1f;
+                combat.GuardDrainFactor = Cape != null ? 1f - Cape.GuardSaving : 1f;
             }
 
             if (motor != null)
             {
                 motor.EquipmentSpeedMultiplier = equipment.SpeedMultiplier;
+                motor.FallDamageFactor = Cape != null ? 1f - Cape.FallResistance : 1f;
             }
 
             if (stamina != null)
             {
-                stamina.SetRegenMultiplier(equipment.StaminaRegenMultiplier);
+                stamina.SetRegenMultiplier(equipment.StaminaRegenMultiplier * (Cape != null ? 1f + Cape.StaminaRecovery : 1f));
             }
 
             if (bleeding != null)
             {
-                bleeding.Model.Resistance = equipment.HasEffect(AccessoryEffect.BleedImmunity) ? 1f : equipment.HasEffect(AccessoryEffect.BleedResistance) ? 0.5f : 0f;
+                float resistance = equipment.HasEffect(AccessoryEffect.BleedImmunity) ? 1f : equipment.HasEffect(AccessoryEffect.BleedResistance) ? 0.5f : 0f;
+                bleeding.Model.Resistance = Cape != null ? 1f - (1f - resistance) * (1f - Cape.BleedResistance) : resistance;
             }
 
             if (firearm != null)

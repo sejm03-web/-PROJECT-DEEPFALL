@@ -52,6 +52,16 @@ namespace Deepfall.UI
                     return;
                 }
 
+                if (Pressed(_stashAllButton, pointer) || Pressed(_stackButton, pointer))
+                {
+                    InventoryGrid stash = _containerView.Grid;
+                    int moved = Pressed(_stashAllButton, pointer) ? inventory.StashAll(stash) : inventory.StackInto(stash);
+                    GameAudio.Play2D(moved > 0 ? Sound.Pickup : Sound.UiClick, 0.7f);
+                    _containerView.MarkDirty();
+                    _backpackView.MarkDirty();
+                    return;
+                }
+
                 BeginDrag(pointer);
             }
             else if (mouse.rightButton.wasPressedThisFrame)
@@ -59,6 +69,9 @@ namespace Deepfall.UI
                 QuickAction(pointer);
             }
         }
+
+        private static bool Pressed(RectTransform button, Vector2 pointer) =>
+            button.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(button, pointer);
 
         private void BeginDrag(Vector2 pointer)
         {
@@ -84,6 +97,7 @@ namespace Deepfall.UI
                         GrabY = y - item.Y,
                     };
                     view.Grid.Remove(item);
+                    GameAudio.Play2D(SoundChoice.Item(item.Stack.Definition), 0.5f);
                     ShowGhost(true);
                     return;
                 }
@@ -96,7 +110,7 @@ namespace Deepfall.UI
                 {
                     _drag = new Drag { Stack = stack, SourceSlot = pair.Key };
                     inventory.Equipment.Unequip(pair.Key);
-                    GameAudio.Play2D(Sound.Unequip, 0.7f);
+                    GameAudio.Play2D(SoundChoice.Item(stack.Definition), 0.8f);
                     ShowGhost(true);
                     return;
                 }
@@ -108,6 +122,7 @@ namespace Deepfall.UI
             Drag drag = _drag;
             _drag = null;
             ShowGhost(false);
+            Sound sound = SoundChoice.Item(drag.Stack.Definition);
 
             // Onto a grid: stack onto a matching item, or place if there's room.
             foreach (GridView view in GridViews())
@@ -131,6 +146,7 @@ namespace Deepfall.UI
                 GridItem under = view.Grid.GetItemAt(x, y);
                 if (under != null && under.Stack.CanStackWith(drag.Stack))
                 {
+                    GameAudio.Play2D(sound, 0.7f);
                     under.Stack.TakeFrom(drag.Stack);
                     view.Grid.NotifyChanged();
                     if (drag.Stack.Count > 0)
@@ -146,6 +162,7 @@ namespace Deepfall.UI
                     InventoryGrid.TrySwap(view.Grid, under, drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated,
                         drag.SourceGrid, drag.SourceX, drag.SourceY, drag.SourceRotated))
                 {
+                    GameAudio.Play2D(sound, 0.7f);
                     return;
                 }
 
@@ -156,13 +173,19 @@ namespace Deepfall.UI
                     view.Grid.TopUp(drag.Stack);
                     if (drag.Stack.Count == 0)
                     {
+                        GameAudio.Play2D(sound, 0.7f);
                         return;
                     }
                 }
 
                 if (view.Grid.Place(drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated) == null)
                 {
+                    GameAudio.Play2D(Sound.UiDenied, 0.6f);
                     Return(drag);
+                }
+                else
+                {
+                    GameAudio.Play2D(sound, 0.7f);
                 }
 
                 return;
@@ -178,12 +201,13 @@ namespace Deepfall.UI
 
                 if (!Equipment.Fits(drag.Stack.Definition, pair.Key))
                 {
+                    GameAudio.Play2D(Sound.UiDenied, 0.6f);
                     Return(drag);
                     return;
                 }
 
                 ItemStack previous = inventory.Equipment.Equip(drag.Stack, pair.Key);
-                GameAudio.Play2D(Sound.Equip, 0.7f);
+                GameAudio.Play2D(sound, 0.9f);
                 if (previous != null)
                 {
                     InventoryGrid back = drag.SourceGrid ?? inventory.Backpack;
@@ -240,6 +264,33 @@ namespace Deepfall.UI
             }
         }
 
+        /// <summary>Moves an item into the open container, if there is one: onto part-filled piles there first (0.5.7).</summary>
+        private void MoveToContainer(InventoryGrid from, GridItem item)
+        {
+            InventoryGrid container = _containerView.Grid;
+            if (container == null)
+            {
+                return;
+            }
+
+            if (container.TopUp(item.Stack) > 0)
+            {
+                if (item.Stack.Count == 0)
+                {
+                    from.Remove(item);
+                    return;
+                }
+
+                from.NotifyChanged();
+            }
+
+            if (container.TryFindSpace(item.Stack.Definition, out int x, out int y, out bool rotated))
+            {
+                from.Remove(item);
+                container.Place(item.Stack, x, y, rotated);
+            }
+        }
+
         private void QuickAction(Vector2 pointer)
         {
             if (_backpackView.TryGetCell(pointer, out int x, out int y))
@@ -251,29 +302,16 @@ namespace Deepfall.UI
                     return;
                 }
 
-                if (item == null || inventory.Use(item, _backpackView.Grid))
+                if (item == null)
                 {
                     return;
                 }
 
-                // Nothing to use: move it into the open container instead, if there is one.
-                InventoryGrid container = _containerView.Grid;
-                if (container != null && container.TopUp(item.Stack) > 0)
+                // Shift: straight into the open container (the stash, say), without equipping or using it (0.6.6).
+                // Otherwise use it, or move it if there is nothing to use.
+                if ((ShiftHeld() && _containerView.Grid != null) || !inventory.Use(item, _backpackView.Grid))
                 {
-                    // Joined part-filled piles there first (0.5.7).
-                    if (item.Stack.Count == 0)
-                    {
-                        _backpackView.Grid.Remove(item);
-                        return;
-                    }
-
-                    _backpackView.Grid.NotifyChanged();
-                }
-
-                if (container != null && container.TryFindSpace(item.Stack.Definition, out int cx, out int cy, out bool rotated))
-                {
-                    _backpackView.Grid.Remove(item);
-                    container.Place(item.Stack, cx, cy, rotated);
+                    MoveToContainer(_backpackView.Grid, item);
                 }
 
                 return;
@@ -285,6 +323,12 @@ namespace Deepfall.UI
                 if (item != null && _merchant != null)
                 {
                     SellFrom(_pouchView.Grid, item);
+                    return;
+                }
+
+                if (item != null && ShiftHeld() && _containerView.Grid != null)
+                {
+                    MoveToContainer(_pouchView.Grid, item);
                     return;
                 }
 
@@ -316,6 +360,8 @@ namespace Deepfall.UI
 
                 if (item != null)
                 {
+                    GameAudio.Play2D(SoundChoice.Item(item.Stack.Definition), 0.7f);
+
                     // Take it: it joins stacks you already carry first (an equipped throwable, coins in the pouch), then the backpack.
                     inventory.TryPickUp(item.Stack);
                     _containerView.Grid.NotifyChanged();
@@ -328,9 +374,10 @@ namespace Deepfall.UI
             {
                 if (pair.Value.Contains(pointer))
                 {
-                    if (inventory.Equipment.Get(pair.Key) != null)
+                    ItemStack worn = inventory.Equipment.Get(pair.Key);
+                    if (worn != null)
                     {
-                        GameAudio.Play2D(Sound.Unequip, 0.7f);
+                        GameAudio.Play2D(SoundChoice.Item(worn.Definition), 0.8f);
                     }
 
                     inventory.UnequipToBackpack(pair.Key);

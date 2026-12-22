@@ -26,6 +26,9 @@ namespace Deepfall.Combat
         /// <summary>True from pressing throw until the item leaves the hand.</summary>
         public bool IsWindingUp => _windUp > 0f;
 
+        /// <summary>True just after something left the hand.</summary>
+        public bool JustThrown => _cooldown > 0f;
+
         /// <summary>The equipped throwable and how many are left, or null.</summary>
         public ItemStack Equipped => inventory.Equipment.Get(EquipSlot.Throwable);
 

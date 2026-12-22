@@ -54,8 +54,12 @@ namespace Deepfall.Enemies
         public bool undead;
         [Tooltip("Can bleed from blade wounds. The undead don't.")]
         public bool bleeds;
+        [Tooltip("Nothing but bones: struck, it sheds chips and dust instead of blood.")]
+        public bool bony;
         [Tooltip("Its faction: each floor of the dungeon has a dominant one.")]
         public EnemyFaction faction;
+        [Tooltip("Whose voice it has.")]
+        public Deepfall.Audio.EnemyVoice voice;
 
         [Header("Beasts")]
         [Tooltip("Hears the player's footsteps, not only loud noises such as gunshots.")]

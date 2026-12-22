@@ -96,8 +96,19 @@ namespace Deepfall.UI
             Slot,
             Button,
             ButtonHover,
+            /// <summary>Rounded and see-through, for anything on screen while playing (0.6.13).</summary>
             Plate,
+            /// <summary>A rounded inset on a plate or straight over the world: hotbar boxes, bars.</summary>
+            SoftSlot,
+            /// <summary>Solid white with rounded ends, tinted: what fills a bar.</summary>
+            SoftFill,
+            /// <summary>Just a square line, white to tint: the edge of an item's tile (0.6.16).</summary>
+            Edge,
+            /// <summary>White fading upwards to nothing, to tint and stretch: the glow in an item's tile.</summary>
+            Fade,
         }
+
+        private const int FrameCount = 9;
 
         private static Texture2D[] _guiFrames;
         private static Sprite[] _sprites;
@@ -110,7 +121,7 @@ namespace Deepfall.UI
             if (_guiFrames == null || !Mathf.Approximately(unit, _framesFor) || _guiFrames[0] == null)
             {
                 _framesFor = unit;
-                _guiFrames = new Texture2D[5];
+                _guiFrames = new Texture2D[FrameCount];
                 for (int i = 0; i < _guiFrames.Length; i++)
                 {
                     _guiFrames[i] = MakeFrame((Frame)i, unit);
@@ -128,7 +139,7 @@ namespace Deepfall.UI
         {
             if (_sprites == null || _sprites[0] == null)
             {
-                _sprites = new Sprite[5];
+                _sprites = new Sprite[FrameCount];
                 for (int i = 0; i < _sprites.Length; i++)
                 {
                     Texture2D texture = MakeFrame((Frame)i, 1f);
@@ -146,10 +157,20 @@ namespace Deepfall.UI
 
         /// <summary>
         /// Draws a frame: a dark fill, an outer silver line, an inner fainter line, and a diamond stud in each corner.
-        /// Slots are a plainer single line on a darker inset; plates (prompts, plaques) a single line on a softer fill.
+        /// Slots are a plainer single line on a darker inset.
         /// </summary>
         public static Texture2D MakeFrame(Frame frame, float unit)
         {
+            if (frame == Frame.Plate || frame == Frame.SoftSlot || frame == Frame.SoftFill)
+            {
+                return MakeSoft(frame, unit);
+            }
+
+            if (frame == Frame.Edge || frame == Frame.Fade)
+            {
+                return MakeTile(frame, unit);
+            }
+
             int b = Border(unit);
             int size = b * 2 + 4;
             int line = Mathf.Max(1, Mathf.RoundToInt(unit));
@@ -166,7 +187,6 @@ namespace Deepfall.UI
                 Frame.Slot => Hex(0x0d0c0e, 0.92f),
                 Frame.Button => Hex(0x26242a, 0.96f),
                 Frame.ButtonHover => Hex(0x34312f, 0.98f),
-                Frame.Plate => Hex(0x141315, 0.82f),
                 _ => PanelFill,
             };
             Color outer = frame == Frame.ButtonHover ? Gold : frame == Frame.Slot ? SilverDark : Silver;
@@ -208,6 +228,72 @@ namespace Deepfall.UI
             return texture;
         }
 
+        /// <summary>The parts of an item's tile: a line round it, or a glow from its foot.</summary>
+        private static Texture2D MakeTile(Frame frame, float unit)
+        {
+            int size = Border(unit) * 2 + 4;
+            int line = Mathf.Max(1, Mathf.RoundToInt(1.6f * unit));
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = $"UiFrame_{frame}",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    int edge = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y));
+                    float up = y / (float)(size - 1);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, frame == Frame.Fade ? (1f - up) * (1f - up) : edge < line ? 1f : 0f);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply(false, false);
+            return texture;
+        }
+
+        /// <summary>A rounded shape with smooth edges: see-through dark with the faintest rim, or solid white to tint.</summary>
+        private static Texture2D MakeSoft(Frame frame, float unit)
+        {
+            int b = Border(unit);
+            int size = b * 2 + 4;
+            float radius = b - 0.5f;
+            float line = Mathf.Max(1f, unit);
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = $"UiFrame_{frame}",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+
+            Color fill = frame == Frame.SoftFill ? Color.white : frame == Frame.SoftSlot ? Hex(0x0b0a0c, 0.5f) : Hex(0x121113, 0.46f);
+            Color rim = frame == Frame.SoftFill ? Color.white : new Color(Silver.r, Silver.g, Silver.b, frame == Frame.SoftSlot ? 0.34f : 0.2f);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // How far this pixel is inside the rounded edge.
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - (size - 1 - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - (size - 1 - radius)));
+                    float straight = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y)) + 0.5f;
+                    float inside = dx > 0f && dy > 0f ? radius + 0.5f - Mathf.Sqrt(dx * dx + dy * dy) : straight;
+                    Color c = Color.Lerp(rim, fill, Mathf.Clamp01(inside - line));
+                    c.a *= Mathf.Clamp01(inside);
+                    pixels[y * size + x] = c;
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply(false, false);
+            return texture;
+        }
+
         // ------------------------------------------------------------------ OnGUI styles
 
         private static float _stylesFor = -1f;
@@ -221,6 +307,8 @@ namespace Deepfall.UI
         private static GUIStyle _panelStyle;
         private static GUIStyle _plateStyle;
         private static GUIStyle _slotStyle;
+        private static GUIStyle _softSlotStyle;
+        private static GUIStyle _softFillStyle;
 
         /// <summary>Cinzel, gold, 30 at 1080p, centred: a board's or popup's title.</summary>
         public static GUIStyle Title => Styled(ref _titleStyle);
@@ -300,6 +388,10 @@ namespace Deepfall.UI
             _plateStyle.normal.background = FrameTexture(Frame.Plate);
             _slotStyle = new GUIStyle { border = new RectOffset(b, b, b, b) };
             _slotStyle.normal.background = FrameTexture(Frame.Slot);
+            _softSlotStyle = new GUIStyle { border = new RectOffset(b, b, b, b) };
+            _softSlotStyle.normal.background = FrameTexture(Frame.SoftSlot);
+            _softFillStyle = new GUIStyle { border = new RectOffset(b, b, b, b) };
+            _softFillStyle.normal.background = FrameTexture(Frame.SoftFill);
         }
 
         private static GUIStyle Text(Font font, int size, Color colour, TextAnchor anchor, float unit)
@@ -401,6 +493,35 @@ namespace Deepfall.UI
             }
         }
 
+        /// <summary>A rounded see-through box, for the hotbar.</summary>
+        public static void SoftSlot(Rect rect)
+        {
+            if (Event.current.type == EventType.Repaint)
+            {
+                Styled(ref _softSlotStyle).Draw(rect, false, false, false, false);
+            }
+        }
+
+        /// <summary>A rounded shape in one colour.</summary>
+        public static void SoftFill(Rect rect, Color colour)
+        {
+            if (Event.current.type == EventType.Repaint)
+            {
+                Color old = GUI.color;
+                GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * old.a);
+                Styled(ref _softFillStyle).Draw(rect, false, false, false, false);
+                GUI.color = old;
+            }
+        }
+
+        /// <summary>Everything drawn until the colour is put back is this strong. Returns the colour to put back.</summary>
+        public static Color Strength(float level)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(old.r, old.g, old.b, old.a * level);
+            return old;
+        }
+
         /// <summary>A thin silver rule with a small diamond at its middle.</summary>
         public static void Divider(Rect rect)
         {
@@ -427,7 +548,7 @@ namespace Deepfall.UI
         public static void Fill(Rect rect, Color colour)
         {
             Color old = GUI.color;
-            GUI.color = colour;
+            GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * old.a);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = old;
         }
@@ -443,10 +564,10 @@ namespace Deepfall.UI
             GUI.Label(rect, text, style);
         }
 
-        /// <summary>A framed bar with its value written across it.</summary>
+        /// <summary>A rounded bar with its value written across it.</summary>
         public static void Bar(Rect rect, float fraction, Color colour, string text)
         {
-            Slot(rect);
+            SoftSlot(rect);
             float inset = Mathf.Max(2f, Mathf.Round(U(3f)));
             var inner = new Rect(rect.x + inset, rect.y + inset, rect.width - inset * 2f, rect.height - inset * 2f);
             Fill(new Rect(inner.x, inner.y, inner.width * Mathf.Clamp01(fraction), inner.height), colour);

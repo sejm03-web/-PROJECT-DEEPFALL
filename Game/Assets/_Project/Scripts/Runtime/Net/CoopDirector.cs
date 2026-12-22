@@ -37,6 +37,8 @@ namespace Deepfall.Net
             CoopLink.On(CoopMessage.SetOut, OnSetOut);
             CoopLink.On(CoopMessage.Descend, OnDescend);
             CoopLink.On(CoopMessage.Extracted, OnExtracted);
+            CoopLink.On(CoopMessage.LeaveAsked, OnLeaveAsked);
+            CoopLink.On(CoopMessage.Extracting, OnExtracting);
             CoopLink.On(CoopMessage.RunOver, OnRunOver);
         }
 
@@ -45,6 +47,8 @@ namespace Deepfall.Net
             CoopLink.Off(CoopMessage.SetOut, OnSetOut);
             CoopLink.Off(CoopMessage.Descend, OnDescend);
             CoopLink.Off(CoopMessage.Extracted, OnExtracted);
+            CoopLink.Off(CoopMessage.LeaveAsked, OnLeaveAsked);
+            CoopLink.Off(CoopMessage.Extracting, OnExtracting);
             CoopLink.Off(CoopMessage.RunOver, OnRunOver);
             if (_instance == this)
             {
@@ -83,7 +87,38 @@ namespace Deepfall.Net
             }));
         }
 
-        /// <summary>The host extracted.</summary>
+        /// <summary>A joined player asks the host to start or stop extracting, or to take the stairs.</summary>
+        public static void Ask(LeaveAsk what) => CoopLink.Send(CoopMessage.LeaveAsked, new[] { (byte)what });
+
+        /// <summary>From the host: the group began or stopped extracting, and why.</summary>
+        public static void HostExtracting(bool begun, string why) => CoopLink.Send(CoopMessage.Extracting, CoopCodec.Write(writer =>
+        {
+            writer.Write(begun);
+            writer.Write(why ?? string.Empty);
+        }));
+
+        private void OnLeaveAsked(ulong sender, byte[] data)
+        {
+            DungeonRunner runner = FindAnyObjectByType<DungeonRunner>();
+            if (CoopSession.IsHost && runner != null && data.Length > 0)
+            {
+                runner.HostAsked((LeaveAsk)data[0]);
+            }
+        }
+
+        private void OnExtracting(ulong sender, byte[] data)
+        {
+            using BinaryReader reader = CoopCodec.Read(data);
+            bool begun = reader.ReadBoolean();
+            string why = reader.ReadString();
+            DungeonRunner runner = FindAnyObjectByType<DungeonRunner>();
+            if (!CoopSession.IsHost && runner != null)
+            {
+                runner.FollowExtraction(begun, why);
+            }
+        }
+
+        /// <summary>The group extracted.</summary>
         public static void HostExtracted() => CoopLink.Send(CoopMessage.Extracted, new byte[0]);
 
         /// <summary>The host's run is over (died or gave up): everyone else goes home with what they carry.</summary>

@@ -1,0 +1,264 @@
+using Deepfall.Combat;
+using Deepfall.Core;
+using Deepfall.Items;
+using Deepfall.Net;
+using UnityEngine;
+
+namespace Deepfall.Player
+{
+    /// <summary>Watches this screen's player and says what the others should see them doing (0.6.10).</summary>
+    public sealed class FigureReader
+    {
+        public const float FireTime = 0.45f;
+        public const float LooseTime = 0.35f;
+        public const float UseTime = 1.1f;
+        public const float GestureTime = 2.2f;
+        private const float AirborneAfter = 0.12f;
+
+        private readonly PlayerMotor _motor;
+        private readonly PlayerDodge _dodge;
+        private readonly PlayerCombat _combat;
+        private readonly PlayerFirearm _firearm;
+        private readonly PlayerThrowing _throwing;
+        private readonly PlayerInventory _inventory;
+        private readonly PlayerInputHandler _input;
+        private readonly Health _health;
+        private CoopReviver _reviver;
+
+        private FigureSignal _signal;
+        private FigureAct _once;
+        private float _onceLeft;
+        private FigureAct _gesture;
+        private float _gestureLeft;
+        private float _airborne;
+        private AttackPhase _phase;
+        private bool _drawing;
+
+        public FigureReader(GameObject player)
+        {
+            _motor = player.GetComponent<PlayerMotor>();
+            _dodge = player.GetComponent<PlayerDodge>();
+            _combat = player.GetComponent<PlayerCombat>();
+            _firearm = player.GetComponent<PlayerFirearm>();
+            _throwing = player.GetComponent<PlayerThrowing>();
+            _inventory = player.GetComponent<PlayerInventory>();
+            _input = player.GetComponent<PlayerInputHandler>();
+            _health = player.GetComponent<Health>();
+            if (_firearm != null)
+            {
+                _firearm.Fired += OnFired;
+            }
+
+            if (_inventory != null)
+            {
+                _inventory.ItemUsed += OnUsed;
+            }
+
+            if (_health != null)
+            {
+                _health.DamageTaken += OnStruck;
+            }
+        }
+
+        /// <summary>Stops watching (the player is leaving this scene).</summary>
+        public void Release()
+        {
+            if (_firearm != null)
+            {
+                _firearm.Fired -= OnFired;
+            }
+
+            if (_inventory != null)
+            {
+                _inventory.ItemUsed -= OnUsed;
+            }
+
+            if (_health != null)
+            {
+                _health.DamageTaken -= OnStruck;
+            }
+        }
+
+        private void OnFired() => Once(FigureAct.Fire, FireTime);
+
+        private void OnUsed() => Once(FigureAct.UseItem, UseTime);
+
+        private void OnStruck(DamageInfo info)
+        {
+            // Bleeding ticks have no direction: only blows make you flinch.
+            if (info.IsDirectional)
+            {
+                _signal.Struck++;
+            }
+        }
+
+        private void Once(FigureAct act, float seconds)
+        {
+            _once = act;
+            _onceLeft = seconds;
+            _signal.Begin(act, seconds);
+        }
+
+        /// <summary>Starts a gesture. Anything else the hands do cuts it short.</summary>
+        public void Gesture(FigureAct act)
+        {
+            _gesture = act;
+            _gestureLeft = GestureTime;
+            _signal.Begin(act, GestureTime);
+        }
+
+        public FigureSignal Read(float dt)
+        {
+            _onceLeft -= dt;
+            _gestureLeft -= dt;
+            _airborne = _motor != null && !_motor.IsGrounded ? _airborne + dt : 0f;
+
+            FigureStance stance = FigureStance.None;
+            if (_motor != null)
+            {
+                // Steps and slopes lift the feet for a frame or two: that isn't a jump.
+                stance |= _airborne > AirborneAfter || (_airborne > 0f && _motor.Velocity.y > 1.5f) ? FigureStance.Airborne : 0;
+                stance |= _motor.IsCrouching ? FigureStance.Crouching : 0;
+                stance |= _motor.IsSprinting ? FigureStance.Sprinting : 0;
+                stance |= _motor.IsSliding ? FigureStance.Sliding : 0;
+            }
+
+            stance |= _dodge != null && _dodge.IsDashing ? FigureStance.Dashing : 0;
+            _signal.Stance = stance;
+
+            bool drawing = _throwing != null && _throwing.IsWindingUp;
+            if (_drawing && !drawing && _throwing.JustThrown)
+            {
+                Once(FigureAct.ThrowLoose, LooseTime);
+            }
+
+            _drawing = drawing;
+
+            FigureAct act = Choose(drawing, out float seconds);
+            AttackPhase phase = _combat != null && _combat.IsAttacking ? _combat.Timeline.Phase : AttackPhase.None;
+            bool again = phase != _phase && phase == AttackPhase.Windup;
+            _phase = phase;
+            if (act != _signal.Act || again)
+            {
+                _signal.Swing = _combat != null && _combat.IsAttacking && !_combat.IsHeavyAttack ? _combat.Swing.kind : SwingKind.Usual;
+                _signal.Begin(act, seconds);
+            }
+
+            return _signal;
+        }
+
+        private FigureAct Choose(bool drawing, out float seconds)
+        {
+            seconds = 1f;
+            if (_reviver == null && _motor != null)
+            {
+                _reviver = _motor.GetComponent<CoopReviver>();
+            }
+
+            if (_reviver != null && _reviver.IsReviving)
+            {
+                return FigureAct.Revive;
+            }
+
+            if (_combat != null && _combat.IsAttacking && _combat.Timeline.IsRunning)
+            {
+                seconds = _combat.Timeline.PhaseDuration;
+                return ActFor(_combat.Timeline.Phase, _combat.IsHeavyAttack);
+            }
+
+            if (_combat != null && _combat.IsBlocking)
+            {
+                return FigureAct.Block;
+            }
+
+            if (_onceLeft > 0f && _once == FigureAct.Fire)
+            {
+                seconds = FireTime;
+                return _once;
+            }
+
+            if (_firearm != null && _firearm.IsReloading)
+            {
+                return FigureAct.Reload;
+            }
+
+            if (drawing)
+            {
+                seconds = PlayerThrowing.WindUpTime;
+                return FigureAct.ThrowDraw;
+            }
+
+            if (_onceLeft > 0f)
+            {
+                seconds = _once == FigureAct.ThrowLoose ? LooseTime : UseTime;
+                return _once;
+            }
+
+            if (_firearm != null && _firearm.AimAmount > 0.3f)
+            {
+                return FigureAct.Aim;
+            }
+
+            LootContainer open = _inventory != null ? _inventory.OpenContainerTarget : null;
+            if (open != null)
+            {
+                // Traders' counters and tables are talked over; anything lower is bent down to.
+                return open.transform.position.y - _motor.transform.position.y > 0.6f || open.GetComponent<IMerchant>() != null ? FigureAct.Busy : FigureAct.Search;
+            }
+
+            if (_input != null && _input.MenuOpen)
+            {
+                return FigureAct.Busy;
+            }
+
+            if (_gestureLeft > 0f)
+            {
+                seconds = GestureTime;
+                return _gesture;
+            }
+
+            return FigureAct.None;
+        }
+
+        /// <summary>The act for each part of an attack.</summary>
+        public static FigureAct ActFor(AttackPhase phase, bool heavy)
+        {
+            switch (phase)
+            {
+                case AttackPhase.Windup:
+                    return heavy ? FigureAct.HeavyWindUp : FigureAct.LightWindUp;
+                case AttackPhase.Active:
+                    return heavy ? FigureAct.HeavyStrike : FigureAct.LightStrike;
+                case AttackPhase.Recovery:
+                    return heavy ? FigureAct.HeavyRecover : FigureAct.LightRecover;
+                default:
+                    return FigureAct.None;
+            }
+        }
+
+        /// <summary>What the player has on and in hand.</summary>
+        public static FigureGear GearOf(PlayerInventory inventory, WeaponDefinition weapon)
+        {
+            var gear = new FigureGear
+            {
+                Head = Worn(inventory, EquipSlot.Head),
+                Chest = Worn(inventory, EquipSlot.Chest),
+                Hands = Worn(inventory, EquipSlot.Hands),
+                Legs = Worn(inventory, EquipSlot.Legs),
+                Boots = Worn(inventory, EquipSlot.Boots),
+                Weapon = weapon != null ? (byte)weapon.visual : (byte)WeaponVisual.Fists,
+            };
+            gear.Fine = (byte)(weapon != null && weapon.fineModel ? 1 : 0);
+            gear.Tint = weapon != null ? weapon.modelTint : Color.white;
+            return gear;
+        }
+
+        public FigureGear Gear() => GearOf(_inventory, _combat != null ? _combat.CurrentWeapon : null);
+
+        private static byte Worn(PlayerInventory inventory, EquipSlot slot)
+        {
+            ItemStack stack = inventory != null ? inventory.Equipment.Get(slot) : null;
+            return stack != null && stack.Definition != null ? stack.Definition.figureLook : (byte)0;
+        }
+    }
+}

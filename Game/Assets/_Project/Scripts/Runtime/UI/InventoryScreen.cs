@@ -33,31 +33,39 @@ namespace Deepfall.UI
         private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
         private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
         private static readonly Color InvalidColour = new Color(0.9f, 0.2f, 0.2f, 0.5f);
-        private static readonly Color IconBackColour = new Color(0.07f, 0.06f, 0.05f, 0.95f);
+        private static readonly Color IconBackColour = new Color(0.062f, 0.057f, 0.062f, 1f);
 
-        /// <summary>The item's icon from an art pack, or null to show its colour.</summary>
-        private static Sprite IconFor(ItemDefinition definition)
+        /// <summary>Part of an item's tile, filling it: the glow, or the line round it.</summary>
+        private static Image Tile(RectTransform parent, UiTheme.Frame part, Color colour)
         {
-            DressingCatalogue catalogue = DressingCatalogue.Active;
-            return catalogue != null && definition != null ? catalogue.FindSprite(definition.iconKey) : null;
+            RectTransform rect = NewRect(part.ToString(), parent);
+            Stretch(rect);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = UiTheme.FrameSprite(part);
+            image.type = part == UiTheme.Frame.Fade ? Image.Type.Simple : Image.Type.Sliced;
+            image.color = colour;
+            image.raycastTarget = false;
+            return image;
         }
 
-        /// <summary>Adds an icon picture filling a rect, keeping its shape.</summary>
-        private static void AddIcon(RectTransform parent, Sprite icon, float margin)
+        /// <summary>A dark edge round letters, so they read over any picture.</summary>
+        private static void Outlined(Text text)
         {
-            RectTransform rect = NewRect("Icon", parent);
-            Stretch(rect, margin);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = icon;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
+            var edge = text.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            edge.effectDistance = new Vector2(1f, -1f);
         }
 
         private RectTransform _root;
         private GridView _backpackView;
         private GridView _containerView;
         private GridView _pouchView;
+        private RectTransform _equipmentPanel;
         private RectTransform _actionButton;
+        private RectTransform _stashAllButton;
+        private RectTransform _stackButton;
+        private Text _standing;
+        private bool _openedForContainer;
         private Text _actionLabel;
         private IContainerAction _action;
         private IMerchant _merchant;

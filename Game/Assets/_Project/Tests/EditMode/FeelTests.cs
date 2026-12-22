@@ -41,11 +41,11 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void OnlyFireLoops()
+        public void OnlyFiresAndTheDraughtLoop()
         {
             foreach (Sound sound in AllSounds)
             {
-                Assert.That(SoundSynth.Loops(sound), Is.EqualTo(sound == Sound.FireCrackle), sound.ToString());
+                Assert.That(SoundSynth.Loops(sound), Is.EqualTo(sound == Sound.FireCrackle || sound == Sound.TorchBurn || sound == Sound.CandleBurn || sound == Sound.HearthBurn || sound == Sound.Draught), sound.ToString());
             }
         }
 

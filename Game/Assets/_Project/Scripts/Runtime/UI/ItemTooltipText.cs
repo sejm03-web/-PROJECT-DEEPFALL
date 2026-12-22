@@ -34,7 +34,7 @@ namespace Deepfall.UI
             {
                 Name = stack.ToString(),
                 NameColour = Rarity.Colour(d.rarity),
-                Kind = d.isCoin ? "Coin" : $"{KindOf(d)}  •  {Rarity.Name(d.rarity)}",
+                Kind = d.isCoin ? "Coin" : $"{KindOf(d)}  •  <color=#{Html(Rarity.Colour(d.rarity))}>{Rarity.Name(d.rarity)}</color>",
                 Flavour = string.IsNullOrEmpty(d.description) ? null : d.description,
                 Value = stack.Count > 1
                     ? $"{Money.Rich(d.value * stack.Count)}  ({Money.Rich(d.value)} each)"

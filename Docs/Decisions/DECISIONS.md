@@ -15,6 +15,64 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-22: Item pictures are taken from the game's own models
+- Decision: every item's picture is rendered by the level builder (or DEEPFALL > Render Item Pictures) from what the player sees: worn armour pieces, held weapons with their tint, and world models. Items with no model use small shapes built in code (`ItemShapes`). The same source is baked into one model per item (`Model/Name` in the catalogue), used in the hand, in flight and on the ground. The Fantasy Inventory Icons pack is no longer used. Item names leave the grid tiles and stay in the tooltip.
+- Reason: the pack's cartoon icons did not match the gear (the plain jerkin showed as a royal tunic), and names printed over them were hard to read.
+- Alternatives considered: choosing closer icons from the pack (none match the low-poly models); hand-drawn icons (can replace these later, one file each).
+
+### 2026-12-22: Reloads last as long as the hands need (0.6.14)
+- Decision: player reloads are nearly twice as long, at the owner's request. The free hand is placed from its shoulder, not from the view. Fires are only played near the listener.
+- Reason: the loading movements could not be followed at the old speed. A shot is now a bigger commitment, which suits the setting, but it makes guns weaker in a long fight, so it needs watching in playtests.
+- Alternatives considered: fewer loading movements at the old speed; slowing enemies' reloads too.
+
+### 2026-12-22: Our own public domain recordings, and a screen that fades (0.6.13)
+- Decision: finished clips live in `Resources/Sounds`, named after the sound or voice and a number, and go in Git. They come before art pack clips, which come before generated ones. Enemy voices are worked out on each player's own game from what the enemy is seen doing, so nothing more is sent online. While playing, panels are rounded and see-through and fade when idle; the hotbar stays. Menus keep the concept art's frames.
+- Reason: every source is marked CC0, so the clips can be in a public repository, and anyone building from it hears the same game. The owner chose which parts fade.
+- Alternatives considered: Asset Store sound packs (can't go in Git); rounding the menus too; hiding every bar at rest.
+
+### 2026-12-22: Arms are posed afresh every frame, and motion keeps its speed (0.6.12)
+
+- **From the owner's playtest:** arms glitched and rotated, blows were choppy and too quick, and capes were too big at the top.
+- **Arms:** each bone is set outright from where the hand and elbow are, never turned on from the frame before, so nothing builds up. The knuckles follow the weapon's cutting edge, which can't flip as the arm's own line could.
+- **Blows:** slower through the strike, with a shorter recovery, so the attack rate stays as playtested. Hits still follow the same path as the drawing, at the same speed.
+- **Capes** are a small sheet of cloth shaped in code. How far it hangs from the back is measured for each kind of chest armour in the pack.
+- **Closing the game:** Unity's online services held the program open for about eleven seconds after everything had saved. The game leaves the session (two seconds at most), saves, then ends its own program instead of waiting. Only done once online play has been used.
+
+### 2026-12-22: One body for both views, and a flowing combo (0.6.11)
+
+- **The owner chose:** quick attacks that follow on from each other in a set order, with the same damage whichever way they go; and seeing your own legs and body.
+- **One figure:** the player's own body is the same figure friends see in co-op, without its head, kept just behind the camera. Its arms reach for where the weapon view puts the hands, so armour shows on them with no separate arm models.
+- **What you see is what hits:** each blow in a combo has its own path (`lightCombo` on the weapon), used for both drawing and hit tracing. The first is the weapon's original swing.
+- **Reloads** are drawn from the existing steps and their progress, so upgrades and interruptions need nothing extra.
+- **On raised two-handed blows** the left hand leaves the haft during the wind-up, as it would otherwise cover the view.
+
+### 2026-12-22: Players are animated from a small signal, not streamed (0.6.10)
+
+- **The owner chose:** the GanzSe character pack as the body, showing the gear really worn; player colours on a sash and armbands; every kind of action shown, including gestures; and the player's own body in first person, which follows as 0.6.11.
+- **What is sent:** what a player is doing (five bytes) and wearing (nine bytes), only when it changes. Each game plays the movement out for itself from that and the figure's position.
+- **The body** is built from the pack's pieces into the ignored dressing folder. Without the pack, a jointed block figure with the same bones moves the same way.
+- **Looks:** each piece of armour names its piece of the pack (`figureLook`), set by the level builder. The free pack has six styles in three colours, so new armour may share a look.
+
+### 2026-12-22: Enemy motion in code, ready for recordings
+- Decision: enemy movement stays worked out in code, rebuilt with weight, and falling bodies use a small simulation of our own rather than the engine's rigid bodies. Recorded animation can later replace the legs and trunk through `IRecordedMotion`. Staggers push further, but are no more frequent. Bodies settle once and don't react afterwards. Corpses no longer block players.
+- Reason: blows must land exactly where weapons appear to, for every monster, without downloads. Our own simulation has no colliders, so bodies can't block players, stop shots or set off traps. Each player's game works out its own falls, so online the resting pose can differ slightly.
+- Alternatives considered: motion capture now; knockdowns; bodies that react after death; engine ragdolls.
+
+### 2026-12-22: Capes as trophies with small bonuses
+- Decision: nine capes for boss, depth, wealth and teamwork achievements, one worn at a time, each with a bonus of a few per cent. They are kept in the save, not the inventory: never lost, no space used. Existing records count towards them.
+- Reason: something lasting to show for achievements, visible to friends, without a cape anyone must have.
+- Alternatives considered: looks only; stronger bonuses; starting everyone from zero.
+
+### 2026-12-22: Grounded movement
+- Decision: speed builds up and runs down, a sprint more slowly than a walk; sideways is 85% and backwards 70% of forward speed. Crouching at a run slides, for stamina, without attacking. Falls over about 2.5 metres hurt. View motion is subtle, never moves the aim, and can be turned off.
+- Reason: movement should feel natural and purposeful, and backing away should not beat every chase for free.
+- Alternatives considered: a heavier, Dark and Darker pace; a light touch with today's speeds; vaulting and leaning (not chosen for now).
+
+### 2026-12-22: Co-op groups leave a floor together
+- Decision: extracting needs every living player on the pad and on their feet; the stairs need everyone near them. Downed players block it, dead ones do not. The host decides, and any player can start it. This replaces the 0.5.2 rule where a player could escape alone and leave the group.
+- Reason: playtest feedback; a joined player who extracted alone was sent out of the group.
+- Alternatives considered: leaving downed players behind; counting a downed player who fell on the pad.
+
 ### 2026-12-16: One UI look, drawn in code, with open-licence fonts
 - Decision: Version 0.6.3 gathers the game's look into one place, `UiTheme`:
   - colours, and serif fonts (Cinzel for titles, EB Garamond for text);

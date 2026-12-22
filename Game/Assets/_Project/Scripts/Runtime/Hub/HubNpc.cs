@@ -112,9 +112,11 @@ namespace Deepfall.Hub
             float x = screen.x, y = Screen.height - screen.y;
 
             DrawShadowed(new Rect(x - 150f, y - 30f * unit, 300f, 30f * unit), displayName, _name, new Color(0.95f, 0.85f, 0.6f, alpha));
-            if (!string.IsNullOrEmpty(role))
+            var reputed = station != null ? station.GetComponent<Deepfall.Items.IReputed>() : null;
+            string under = reputed != null ? $"{role}  -  reputation {reputed.StandingLevel}" : role;
+            if (!string.IsNullOrEmpty(under))
             {
-                DrawShadowed(new Rect(x - 150f, y, 300f, 24f * unit), role, _role, new Color(0.85f, 0.8f, 0.7f, alpha * 0.85f));
+                DrawShadowed(new Rect(x - 150f, y, 300f, 24f * unit), under, _role, new Color(0.85f, 0.8f, 0.7f, alpha * 0.85f));
             }
 
             GUI.color = Color.white;

@@ -21,6 +21,12 @@ namespace Deepfall.UI
             _openedFrame = Time.frameCount;
             _root.gameObject.SetActive(true);
             input.MenuOpen = true;
+            _openedForContainer = inventory.OpenContainerTarget != null;
+            if (!_openedForContainer)
+            {
+                GameAudio.Play2D(Sound.ItemLeather, 0.55f);
+            }
+
             ShowContainer(inventory.OpenContainerTarget);
             FitToScreen();
             _backpackView.MarkDirty();
@@ -36,7 +42,7 @@ namespace Deepfall.UI
                 ItemStack stack = inventory.Equipment.Get(pair.Key);
                 if (stack != null)
                 {
-                    _tooltip.Show(stack, IconFor(stack.Definition), null);
+                    _tooltip.Show(stack, ItemArt.For(stack.Definition), null);
                     Vector2 corner = pair.Value.Panel.anchoredPosition + new Vector2(SlotSize, -SlotSize * 0.5f);
                     float scale = Mathf.Max(0.01f, _root.localScale.x);
                     _tooltip.MoveTo(corner, ((RectTransform)_root.parent).rect.size * 0.5f / scale);
@@ -46,7 +52,7 @@ namespace Deepfall.UI
 
             foreach (GridItem item in inventory.Backpack.Items)
             {
-                _tooltip.Show(item.Stack, IconFor(item.Stack.Definition), null);
+                _tooltip.Show(item.Stack, ItemArt.For(item.Stack.Definition), null);
                 _tooltip.MoveTo(new Vector2(-240f + (item.X + item.Width) * Cell, PanelTop - item.Y * Cell),
                     ((RectTransform)_root.parent).rect.size * 0.5f / Mathf.Max(0.01f, _root.localScale.x));
                 return true;
@@ -63,6 +69,16 @@ namespace Deepfall.UI
             IsOpen = false;
             _root.gameObject.SetActive(false);
             input.MenuOpen = false;
+            LootContainer container = inventory.OpenContainerTarget;
+            if (container != null && _merchant == null)
+            {
+                GameAudio.Play2D(container.IsStash ? Sound.StashClose : Sound.ContainerClose, 0.6f);
+            }
+            else if (container == null)
+            {
+                GameAudio.Play2D(Sound.ItemLeather, 0.4f);
+            }
+
             inventory.CloseContainer();
         }
 
@@ -94,6 +110,13 @@ namespace Deepfall.UI
                 CancelDrag();
             }
 
+            if (IsOpen && _openedForContainer)
+            {
+                // Opened to look in it: with it gone, so is the reason to be here.
+                Close();
+                return;
+            }
+
             ShowContainer(null);
         }
 
@@ -110,6 +133,23 @@ namespace Deepfall.UI
             {
                 InventoryGrid grid = container.Contents;
                 Place(_actionButton, new Vector2(ContainerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
+            }
+
+            // The stash has its two buttons there; a trader, how well they think of you.
+            bool isStash = container != null && container.IsStash;
+            _stashAllButton.gameObject.SetActive(isStash);
+            _stackButton.gameObject.SetActive(isStash);
+            var reputed = container != null ? container.GetComponent<IReputed>() : null;
+            _standing.gameObject.SetActive(reputed != null);
+            if (container != null)
+            {
+                InventoryGrid grid = container.Contents;
+                float middle = ContainerLeft + grid.Width * Cell * 0.5f;
+                float under = PanelTop - grid.Height * Cell - (_action != null ? 85f : 35f);
+                Place(_stashAllButton, new Vector2(middle - 115f, under), new Vector2(220f, 44f));
+                Place(_stackButton, new Vector2(middle + 115f, under), new Vector2(220f, 44f));
+                Place(_standing.rectTransform, new Vector2(middle, under), new Vector2(520f, 50f));
+                _standing.text = reputed != null ? reputed.Standing : string.Empty;
             }
 
             FitToScreen();

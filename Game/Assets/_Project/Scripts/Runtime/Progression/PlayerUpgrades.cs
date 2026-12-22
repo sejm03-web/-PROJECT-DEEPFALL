@@ -23,7 +23,6 @@ namespace Deepfall.Progression
         private bool _capturedBase;
         private float _baseHealth;
         private float _baseStamina;
-        private float _baseRecovery;
 
         public UpgradeSettings Settings => settings;
 
@@ -35,24 +34,25 @@ namespace Deepfall.Progression
             if (!Applied)
             {
                 SaveData save = SaveSystem.Load();
-                Apply(save.upgrades, save.satchelColumns);
+                Apply(save.upgrades, save.satchelColumns, save.capeWorn);
             }
         }
 
-        /// <summary>Applies upgrade ranks, plus any backpack columns from the Smuggler's Satchel quest.</summary>
-        public void Apply(int[] ranks, int extraColumns = 0)
+        /// <summary>Applies upgrade ranks, plus any backpack columns from the Smuggler's Satchel quest, and puts on a cape.</summary>
+        public void Apply(int[] ranks, int extraColumns = 0, string cape = null)
         {
+            Cape worn = CapeRules.Find(cape);
             if (!_capturedBase)
             {
                 _capturedBase = true;
                 _baseHealth = health.Model.Max;
                 _baseStamina = stamina.Model.Max;
-                _baseRecovery = stamina.Model.RegenPerSecond;
             }
 
-            health.Model.SetMax(UpgradeRules.MaxHealth(settings, ranks, _baseHealth), fillToMax: true);
-            stamina.Model.SetMax(UpgradeRules.MaxStamina(settings, ranks, _baseStamina), fillToMax: true);
-            stamina.Model.RegenPerSecond = UpgradeRules.StaminaRecovery(settings, ranks, _baseRecovery);
+            health.Model.SetMax(UpgradeRules.MaxHealth(settings, ranks, _baseHealth) + (worn != null ? worn.Health : 0f), fillToMax: true);
+            stamina.Model.SetMax(UpgradeRules.MaxStamina(settings, ranks, _baseStamina) + (worn != null ? worn.Stamina : 0f), fillToMax: true);
+            stamina.SetTrainedRegen(UpgradeRules.StaminaRecovery(settings, ranks, stamina.BaseRegen));
+            inventory.WearCape(worn);
             firearm.ReloadSpeed = UpgradeRules.ReloadSpeed(settings, ranks);
             inventory.SetGridSizes(UpgradeRules.BackpackRows(settings, ranks, inventory.BaseBackpackSize.y), UpgradeRules.PouchSize(settings, ranks), extraColumns);
             Applied = true;

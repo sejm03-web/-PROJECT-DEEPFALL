@@ -21,7 +21,7 @@ namespace Deepfall.Hub
     /// player has equipped (only what is worn or in hand, so the list stays short), and the blacksmith also turns scrap
     /// into powder and shot. A placeholder menu drawn with Unity's immediate-mode GUI, like the trainer.
     /// </summary>
-    public sealed class Workbench : MonoBehaviour, IInteractable
+    public sealed class Workbench : MonoBehaviour, IInteractable, IReputed
     {
         [SerializeField] private HubController hub;
         [SerializeField] private Trade trade = Trade.Blacksmith;
@@ -43,6 +43,10 @@ namespace Deepfall.Hub
         private GUIStyle _button;
 
         public Trade Trade => trade;
+
+        public string Standing => hub != null ? hub.ReputationStanding(HubController.TraderFor(trade)) : string.Empty;
+
+        public int StandingLevel => hub != null ? hub.ReputationLevel(HubController.TraderFor(trade)) : 0;
         public bool IsOpen { get; private set; }
 
         /// <summary>Highest reinforcement level this bench will do: Masterwork needs reputation.</summary>
@@ -118,7 +122,7 @@ namespace Deepfall.Hub
             UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.06f, width, Screen.height * 0.9f));
             GUILayout.Label(trade == Trade.Blacksmith ? "BLACKSMITH" : "ARMOURER", _title, GUILayout.Height(UiTheme.U(48f)));
             UiTheme.LayoutDivider();
-            GUILayout.Label($"Purse: <b>{Money.Rich(hub.Purse)}</b>", _text);
+            GUILayout.Label($"Purse: <b>{Money.Rich(hub.Purse)}</b>    {Standing}", _text);
             GUILayout.Label("<color=#a89f8c>Gear wears with use. Broken gear isn't lost: a broken weapon does half damage, broken armour stops nothing, a broken gun won't fire. Materials are taken from your stash first, then your backpack and pouch.</color>", _text);
             GUILayout.Space(UiTheme.U(8f));
 
@@ -129,7 +133,7 @@ namespace Deepfall.Hub
                 GUI.enabled = hub.CountOwned(craftInput) >= craftInputCount;
                 if (GUILayout.Button("Make", _button, GUILayout.Width(UiTheme.U(200f)), GUILayout.Height(UiTheme.U(40f))))
                 {
-                    GameAudio.Play2D(Sound.UiClick, 0.6f);
+                    GameAudio.Play2D(SoundChoice.Item(craftOutput), 0.8f);
                     hub.TryCraft(craftInput, craftInputCount, craftOutput, craftOutputCount);
                 }
 
@@ -172,12 +176,12 @@ namespace Deepfall.Hub
 
             int repairMaterials = GearRules.RepairCost(item, stack.Condition).materials;
             int repairCopper = hub.RepairCopper(stack, trade);
-            string repairBlocker = Workshop.RepairBlocker(stack, hub.Purse, hub.CountOwned(item.repairMaterial), Deepfall.Progression.ReputationRules.RepairFactor(hub.ReputationLevel(HubController.TraderFor(trade))));
+            string repairBlocker = Workshop.RepairBlocker(stack, hub.Purse, hub.CountOwned(item.repairMaterial), hub.RepairFactor(trade));
             string repairLabel = repairBlocker ?? $"Repair: {Money.Rich(repairCopper)}{MaterialText(item.repairMaterial, repairMaterials)}";
             GUI.enabled = repairBlocker == null;
             if (GUILayout.Button(repairLabel, _button, GUILayout.Width(UiTheme.U(300f)), GUILayout.Height(UiTheme.U(56f))))
             {
-                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                GameAudio.Play2D(Sound.Repair, 0.8f);
                 hub.TryRepair(stack, trade);
             }
 
@@ -189,7 +193,7 @@ namespace Deepfall.Hub
             GUI.enabled = reinforceBlocker == null;
             if (GUILayout.Button(reinforceLabel, _button, GUILayout.Width(UiTheme.U(300f)), GUILayout.Height(UiTheme.U(56f))))
             {
-                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                GameAudio.Play2D(Sound.Repair, 0.9f);
                 hub.TryReinforce(stack, MaxReinforcement);
             }
 

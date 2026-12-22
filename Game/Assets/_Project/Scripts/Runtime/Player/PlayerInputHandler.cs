@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -31,6 +32,8 @@ namespace Deepfall.Player
         private InputAction _swapWeapon;
         private InputAction _throw;
         private bool _menuOpen;
+        private bool _sprintOn;
+        private bool _crouchOn;
 
         // The click that recaptures the mouse should not also count as an attack.
         private int _relockFrame = -1;
@@ -61,9 +64,15 @@ namespace Deepfall.Player
         private bool Playing => Active && !_menuOpen;
 
         public Vector2 Move => Active ? _move.ReadValue<Vector2>() : Vector2.zero;
-        public Vector2 Look => Playing && CursorLocked ? _look.ReadValue<Vector2>() : Vector2.zero;
-        public bool SprintHeld => Playing && _sprint.IsPressed();
-        public bool CrouchHeld => Active && _crouch.IsPressed();
+        /// <summary>The mouse is choosing something on screen: the view stays put.</summary>
+        public bool LookHeld { get; set; }
+
+        public Vector2 Look => Playing && CursorLocked && !LookHeld ? _look.ReadValue<Vector2>() : Vector2.zero;
+        /// <summary>Sprint wanted: the key held, or switched on if the player chose toggle (0.6.7).</summary>
+        public bool SprintHeld => Playing && (GameSettings.ToggleSprint ? _sprintOn : _sprint.IsPressed());
+
+        /// <summary>Crouch wanted: the key held, or switched on if the player chose toggle (0.6.7).</summary>
+        public bool CrouchHeld => Active && (GameSettings.ToggleCrouch ? _crouchOn : _crouch.IsPressed());
         public bool JumpPressed => Playing && _jump.WasPressedThisFrame();
         public bool InteractPressed => Playing && CursorLocked && _interact.WasPressedThisFrame();
         public bool AttackPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
@@ -121,8 +130,40 @@ namespace Deepfall.Player
             SetCursorLocked(false);
         }
 
+        private void UpdateToggles()
+        {
+            if (!ControlsEnabled || _map == null)
+            {
+                _sprintOn = _crouchOn = false;
+                return;
+            }
+
+            if (Active && _crouch.WasPressedThisFrame())
+            {
+                _crouchOn = !_crouchOn;
+            }
+
+            if (Playing && _sprint.WasPressedThisFrame())
+            {
+                _sprintOn = !_sprintOn;
+                if (_sprintOn)
+                {
+                    // Running stands you up.
+                    _crouchOn = false;
+                }
+            }
+
+            // Stopping ends the run, so the next step is a walk.
+            if (Move.y < 0.1f)
+            {
+                _sprintOn = false;
+            }
+        }
+
         private void Update()
         {
+            UpdateToggles();
+
             // Escape opens the pause menu, which frees the mouse. If the mouse is lost some other way
             // (such as switching windows), clicking the game recaptures it.
             Mouse mouse = Mouse.current;

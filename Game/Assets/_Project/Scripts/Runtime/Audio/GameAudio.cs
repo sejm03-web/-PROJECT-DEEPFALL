@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Deepfall.Audio
 {
     /// <summary>
-    /// Plays the game's sounds from a pool of audio sources. A sound uses recorded clips from an art pack when
+    /// Plays the game's sounds from a pool of audio sources. A sound uses the game's own recordings (0.6.13, in
+    /// Resources/Sounds, named after the sound or voice: "BladeHit_2", "Hollow_Hurt_1"), then clips from an art pack when
     /// the <see cref="DressingCatalogue"/> has some; otherwise its clip is generated on first use by
     /// <see cref="SoundSynth"/>. One instance is created when first needed and kept across scene
     /// loads, so a sound started just before a scene change (such as the extraction chime) finishes.
@@ -21,6 +22,8 @@ namespace Deepfall.Audio
         private readonly Dictionary<Sound, AudioClip[]> _clips = new Dictionary<Sound, AudioClip[]>();
         private readonly List<AudioSource> _pool = new List<AudioSource>();
         private readonly System.Random _random = new System.Random();
+        private readonly Dictionary<string, AudioClip[]> _recordings = new Dictionary<string, AudioClip[]>();
+        private readonly Dictionary<string, int> _lastPlayed = new Dictionary<string, int>();
         private int _next;
 
         /// <summary>Plays a sound at a point in the world, so it is heard from that direction and fades with distance.</summary>
@@ -47,7 +50,7 @@ namespace Deepfall.Audio
         public static AudioClip ClipFor(Sound sound)
         {
             GameAudio audio = Find();
-            return audio != null ? audio.Clip(sound, 0) : null;
+            return audio != null ? audio.ClipOf(sound, out _) : null;
         }
 
         /// <summary>Sets up an audio source for a sound in the world with the game's distance fall-off.</summary>
@@ -89,24 +92,114 @@ namespace Deepfall.Audio
             }
 
             AudioListener.volume = GameSettings.Volume;
+            LoadRecordings();
+        }
+
+        /// <summary>The part of a recording's name before its number: "Hollow_Hurt_1" is one of "Hollow_Hurt".</summary>
+        public static string RecordingKey(string clipName)
+        {
+            int cut = clipName.LastIndexOf('_');
+            return cut > 0 && int.TryParse(clipName.Substring(cut + 1), out _) ? clipName.Substring(0, cut) : clipName;
+        }
+
+        private void LoadRecordings()
+        {
+            var found = new Dictionary<string, List<AudioClip>>();
+            foreach (AudioClip clip in Resources.LoadAll<AudioClip>("Sounds"))
+            {
+                string key = RecordingKey(clip.name);
+                if (!found.TryGetValue(key, out List<AudioClip> clips))
+                {
+                    found[key] = clips = new List<AudioClip>();
+                }
+
+                clips.Add(clip);
+            }
+
+            foreach (KeyValuePair<string, List<AudioClip>> pair in found)
+            {
+                _recordings[pair.Key] = pair.Value.ToArray();
+            }
+        }
+
+        /// <summary>One of a sound's recordings, not the one heard last if there's a choice.</summary>
+        private bool TryRecording(string key, out AudioClip clip)
+        {
+            clip = null;
+            if (!_recordings.TryGetValue(key, out AudioClip[] clips))
+            {
+                return false;
+            }
+
+            int pick = _random.Next(clips.Length);
+            if (clips.Length > 1 && _lastPlayed.TryGetValue(key, out int last) && pick == last)
+            {
+                pick = (pick + 1 + _random.Next(clips.Length - 1)) % clips.Length;
+            }
+
+            _lastPlayed[key] = pick;
+            clip = clips[pick];
+            return true;
+        }
+
+        /// <summary>A clip for an enemy's cry: its recording, or the sound that stands in for one. False for silence.</summary>
+        public bool TryVoice(EnemyVoice voice, VoiceMoment moment, out AudioClip clip, out float volume)
+        {
+            volume = 1f;
+            if (TryRecording(EnemyVoices.Key(voice, moment), out clip))
+            {
+                return true;
+            }
+
+            Sound? standIn = EnemyVoices.StandIn(voice, moment);
+            if (standIn == null)
+            {
+                return false;
+            }
+
+            clip = ClipOf(standIn.Value, out volume);
+            return true;
+        }
+
+        /// <summary>Plays a clip at a point in the world.</summary>
+        public void PlayClip(AudioClip clip, Vector3 position, float volume, float range, float pitch)
+        {
+            AudioSource source = NextSource();
+            source.clip = clip;
+            source.volume = Mathf.Clamp01(volume);
+            source.pitch = pitch;
+            source.ignoreListenerPause = false;
+            source.loop = false;
+            source.transform.position = position;
+            ConfigureSpatial(source, range);
+            source.Play();
+        }
+
+        private AudioClip ClipOf(Sound sound, out float volume)
+        {
+            volume = 1f;
+            if (TryRecording(sound.ToString(), out AudioClip clip))
+            {
+                return clip;
+            }
+
+            DressingCatalogue catalogue = DressingCatalogue.Active;
+            Sound standIn = SoundSynth.StandIn(sound);
+            if (catalogue != null && (catalogue.FindSound(sound, out AudioClip[] recorded, out volume) || catalogue.FindSound(standIn, out recorded, out volume)))
+            {
+                // A recorded sound from an art pack replaces the generated one.
+                return recorded[_random.Next(recorded.Length)];
+            }
+
+            volume = 1f;
+            return Clip(standIn, _random.Next(SoundSynth.Variations(standIn)));
         }
 
         private void Play(Sound sound, Vector3 position, float volume, float range, bool spatial, bool ignorePause)
         {
             AudioSource source = NextSource();
-            DressingCatalogue catalogue = DressingCatalogue.Active;
-            if (catalogue != null && catalogue.FindSound(sound, out AudioClip[] recorded, out float recordedVolume))
-            {
-                // A recorded sound from an art pack replaces the generated one.
-                source.clip = recorded[_random.Next(recorded.Length)];
-                volume *= recordedVolume;
-            }
-            else
-            {
-                source.clip = Clip(sound, _random.Next(SoundSynth.Variations(sound)));
-            }
-
-            source.volume = Mathf.Clamp01(volume);
+            source.clip = ClipOf(sound, out float level);
+            source.volume = Mathf.Clamp01(volume * level);
             source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
             source.ignoreListenerPause = ignorePause;
             source.loop = false;

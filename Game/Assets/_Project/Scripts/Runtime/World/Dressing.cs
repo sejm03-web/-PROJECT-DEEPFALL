@@ -126,6 +126,11 @@ namespace Deepfall.World
                     light.enabled = p.lit;
                 }
 
+                if (p.lit)
+                {
+                    Deepfall.Audio.FireSound.Light(piece, p.key);
+                }
+
                 _pieces.Add(piece);
             }
 
@@ -167,7 +172,41 @@ namespace Deepfall.World
 
             piece.SetActive(old.activeSelf);
             _pieces[index] = piece;
-            Destroy(old);
+            if (Application.isPlaying)
+            {
+                Destroy(old);
+            }
+            else
+            {
+                DestroyImmediate(old);
+            }
+        }
+
+        /// <summary>Changes which model a placed piece is, by key. Nothing happens if it is already that, or there is no such model.</summary>
+        public void Show(int index, string key, DressingCatalogue catalogue)
+        {
+            string pieceName = "Dressing_" + key;
+            if (index < 0 || index >= _pieces.Count || _pieces[index] == null || _pieces[index].name == pieceName || catalogue == null)
+            {
+                return;
+            }
+
+            GameObject prefab = catalogue.Find(key);
+            if (prefab == null)
+            {
+                return;
+            }
+
+            Swap(index, prefab);
+            _pieces[index].name = pieceName;
+            if (placements[index].noShadows)
+            {
+                foreach (Renderer pieceRenderer in _pieces[index].GetComponentsInChildren<Renderer>(true))
+                {
+                    pieceRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    pieceRenderer.receiveShadows = false;
+                }
+            }
         }
 
         /// <summary>Tints the placed pieces (white clears it), for variants of one model such as a darker pistol.</summary>

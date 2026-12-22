@@ -71,7 +71,7 @@ namespace Deepfall.Interaction
                 return;
             }
 
-            GameAudio.PlayAt(Sound.Door, transform.position + Vector3.up, 0.8f);
+            GameAudio.PlayAt(IsOpen ? Sound.DoorClose : Sound.DoorOpen, transform.position + Vector3.up, 0.9f);
             if (IsOpen)
             {
                 IsOpen = false;
@@ -110,7 +110,7 @@ namespace Deepfall.Interaction
 
             if (open != IsOpen)
             {
-                GameAudio.PlayAt(Sound.Door, transform.position + Vector3.up, 0.8f);
+                GameAudio.PlayAt(open ? Sound.DoorOpen : Sound.DoorClose, transform.position + Vector3.up, 0.9f);
             }
 
             IsOpen = open;

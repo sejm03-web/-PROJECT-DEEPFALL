@@ -76,83 +76,25 @@ namespace Deepfall.Items
         public static float GlowStrength(ItemRarity rarity) => rarity == ItemRarity.Common ? 0.3f : 0.5f + 0.3f * (int)rarity;
 
         /// <summary>
-        /// Shows the item's art model, if it has one and its pack is present, in place of the box: laid flat with its
-        /// longest side along the box's, at its own size, with the box's collider resized to fit so it can still be picked up.
+        /// Shows the item's own model, the one worn, held and pictured, in place of the box: its longest side along the
+        /// box's, with the box's collider resized to fit so it can still be picked up.
         /// </summary>
         private void ApplyModel()
         {
             // Only in play: scenes and prefabs saved by the builder must never hold pack art.
-            if (!Application.isPlaying || _modelled || stack?.Definition == null || string.IsNullOrEmpty(stack.Definition.worldModel))
+            if (!Application.isPlaying || _modelled || stack?.Definition == null || !TryGetComponent(out BoxCollider box))
             {
                 return;
             }
 
-            DressingCatalogue catalogue = DressingCatalogue.Active;
-            GameObject prefab = catalogue != null ? catalogue.Find(stack.Definition.worldModel) : null;
-            var box = GetComponent<BoxCollider>();
-            if (prefab == null || box == null)
+            bool across = transform.localScale.x >= transform.localScale.z;
+            if (ItemModel.Put(gameObject, stack.Definition.worldModel, across ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f), out Vector3 size))
             {
-                return;
+                _modelled = true;
+                // Small things keep room to be looked at.
+                box.size = new Vector3(Mathf.Max(size.x, 0.12f), Mathf.Max(size.y, 0.02f), Mathf.Max(size.z, 0.12f));
+                box.center = Vector3.zero;
             }
-
-            _modelled = true;
-            Vector3 boxSize = transform.localScale;
-            GameObject model = Instantiate(prefab);
-            model.name = "Model";
-            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true))
-            {
-                Destroy(collider);
-            }
-
-            foreach (Light light in model.GetComponentsInChildren<Light>(true))
-            {
-                light.enabled = false;
-            }
-
-            Bounds local = LocalBounds(model.transform);
-            Quaternion lay = LayFlat(local.size, boxSize.x >= boxSize.z);
-            transform.localScale = Vector3.one;
-            model.transform.SetParent(transform, false);
-            model.transform.localRotation = lay;
-            model.transform.localPosition = -(lay * local.center);
-            box.size = Abs(lay * local.size);
-            box.center = Vector3.zero;
-            GetComponent<Renderer>().enabled = false;
-        }
-
-        /// <summary>The bounds of a model's meshes in its own space.</summary>
-        private static Bounds LocalBounds(Transform root)
-        {
-            var bounds = new Bounds(Vector3.zero, Vector3.zero);
-            bool first = true;
-            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
-            {
-                if (filter.sharedMesh == null)
-                {
-                    continue;
-                }
-
-                Bounds mesh = filter.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    var corner = new Vector3(
-                        (i & 1) == 0 ? mesh.min.x : mesh.max.x,
-                        (i & 2) == 0 ? mesh.min.y : mesh.max.y,
-                        (i & 4) == 0 ? mesh.min.z : mesh.max.z);
-                    Vector3 point = root.InverseTransformPoint(filter.transform.TransformPoint(corner));
-                    if (first)
-                    {
-                        bounds = new Bounds(point, Vector3.zero);
-                        first = false;
-                    }
-                    else
-                    {
-                        bounds.Encapsulate(point);
-                    }
-                }
-            }
-
-            return bounds;
         }
 
         /// <summary>A quarter-turn rotation that puts a model's thinnest side up and its longest side along x (or z).</summary>
@@ -202,9 +144,10 @@ namespace Deepfall.Items
                 return;
             }
 
+            Sound sound = SoundChoice.Item(stack.Definition);
             if (inventory.TryPickUp(stack) && stack.Count == 0)
             {
-                GameAudio.Play2D(Sound.Pickup, 0.6f);
+                GameAudio.Play2D(sound, 0.8f);
                 Destroy(gameObject);
             }
         }

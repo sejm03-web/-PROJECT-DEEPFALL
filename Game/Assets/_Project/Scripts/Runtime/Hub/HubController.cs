@@ -40,10 +40,22 @@ namespace Deepfall.Hub
         /// <summary>Rank of each permanent upgrade.</summary>
         public int[] UpgradeRanks => _save?.upgrades;
 
+        /// <summary>Automated co-op tests (which use test saves) can ask for a cape: -deepfallTestCape samaritan.</summary>
+        private void WearTestCape()
+        {
+            string[] arguments = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(arguments, "-deepfallTestCape");
+            if (Application.isBatchMode && at >= 0 && at + 1 < arguments.Length)
+            {
+                _save.capeWorn = arguments[at + 1];
+            }
+        }
+
         private void Start()
         {
             // Traders may already have read it, for their reputation, if their Start ran first.
             _save ??= SaveSystem.Load();
+            WearTestCape();
 
             // Home again: the group's run is over, and others may join the session once more.
             Deepfall.Net.CoopRun.End();
@@ -53,7 +65,7 @@ namespace Deepfall.Hub
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
             _upgrades = player.GetComponent<PlayerUpgrades>();
-            _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
 
             // Home as hurt as you left the dungeon: the hearth heals you.
@@ -73,13 +85,14 @@ namespace Deepfall.Hub
                 _save.expedition.inExpedition = false;
                 _save.deaths++;
                 message = "Your last expedition was abandoned. Everything you carried, apart from your pouch, is lost.";
-                title = "Expedition abandoned";
+                title = Deepfall.Persistence.SaveData.TitleAbandoned;
             }
 
             _save.lastRunMessage = null;
             _save.lastRunTitle = null;
 
             stash.UseGrid(LoadGrid(_save.stash, stash));
+            stash.IsStash = true;
 
             // The old sell box is gone: anything left in it goes back to the stash.
             if (_save.sellBox.Count > 0)
@@ -99,13 +112,20 @@ namespace Deepfall.Hub
                 message = (message != null ? message + " " : string.Empty) + $"You put {Money.Rich(banked)} in your purse.";
             }
 
+            string capes = CapeRules.News(CapeRules.Award(_save));
+            if (capes != null)
+            {
+                message = string.IsNullOrEmpty(message) ? capes : message + " " + capes;
+                title ??= "Cape earned";
+            }
+
             if (QuestRules.NeedsRefresh(_save))
             {
                 QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
             }
 
             // The welcome comes first, once per launch; a run's result waits behind it.
-            if (!_welcomed && !Application.isBatchMode)
+            if (!_welcomed && !Application.isBatchMode && !Deepfall.Net.FigureTrial.Watching)
             {
                 _welcomed = true;
                 ShowResult("Deepfall", WelcomeText(Application.version));
@@ -174,6 +194,7 @@ namespace Deepfall.Hub
             if (!_leaving)
             {
                 SaveNow();
+                Debug.Log("DEEPFALL: saved on closing.");
             }
         }
 
@@ -290,7 +311,7 @@ namespace Deepfall.Hub
         /// <summary>Repairs an item fully for coin and its repair material. Returns false with a message if it can't.</summary>
         public bool TryRepair(ItemStack stack, Trade trade)
         {
-            float factor = ReputationRules.RepairFactor(ReputationLevel(TraderFor(trade)));
+            float factor = RepairFactor(trade);
             string blocker = Workshop.RepairBlocker(stack, Purse, CountOwned(stack.Definition.repairMaterial), factor);
             if (blocker != null)
             {
@@ -359,6 +380,8 @@ namespace Deepfall.Hub
         /// <summary>Reputation level with a trader, 0 to 5.</summary>
         public int ReputationLevel(Trader trader) => ReputationRules.Level(Data.reputation, trader);
 
+        public string ReputationStanding(Trader trader) => ReputationRules.Standing(Data.reputation, trader);
+
         public int ReputationPoints(Trader trader) => ReputationRules.Points(Data.reputation, trader);
 
         /// <summary>The save, loaded on first use.</summary>
@@ -366,7 +389,51 @@ namespace Deepfall.Hub
 
         /// <summary>What a repair costs in coin at a trade's bench, after any reputation discount.</summary>
         public int RepairCopper(ItemStack stack, Trade trade) =>
-            Mathf.RoundToInt(GearRules.RepairCost(stack.Definition, stack.Condition).copper * ReputationRules.RepairFactor(ReputationLevel(TraderFor(trade))));
+            Mathf.RoundToInt(GearRules.RepairCost(stack.Definition, stack.Condition).copper * RepairFactor(trade));
+
+        /// <summary>Share of the full repair price paid, after reputation and the cape worn.</summary>
+        public float RepairFactor(Trade trade) =>
+            ReputationRules.RepairFactor(ReputationLevel(TraderFor(trade))) * (WornCape != null ? 1f - WornCape.RepairDiscount : 1f);
+
+        // ------------------------------------------------------------ Capes (0.6.8)
+
+        /// <summary>The cape worn, or null.</summary>
+        public Cape WornCape => CapeRules.Find(Data.capeWorn);
+
+        /// <summary>Puts on an earned cape, or takes it off (null).</summary>
+        public void WearCape(Cape cape)
+        {
+            if (cape != null && !CapeRules.Earned(Data, cape))
+            {
+                return;
+            }
+
+            Data.capeWorn = cape != null ? cape.Id : null;
+            ApplyUpgradesKeepingHealth();
+            SaveNow();
+            Audio.GameAudio.Play2D(Audio.Sound.UiClick);
+        }
+
+        /// <summary>Gives any capes just earned, with the news in a popup.</summary>
+        public void CheckCapes()
+        {
+            string news = CapeRules.News(CapeRules.Award(Data));
+            if (news != null)
+            {
+                ShowResult("Cape earned", news);
+            }
+        }
+
+        /// <summary>Training and capes change your limits but don't heal you: keep the health you had.</summary>
+        private void ApplyUpgradesKeepingHealth()
+        {
+            float before = CurrentHealth;
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
+            if (_health != null && before > 0f)
+            {
+                _health.Model.SetCurrent(Mathf.Min(before, _health.Model.Max));
+            }
+        }
 
         // ------------------------------------------------------------ Quests
 
@@ -430,7 +497,7 @@ namespace Deepfall.Hub
             Audio.GameAudio.Play2D(Audio.Sound.Chime, 0.6f);
             if (Data.satchelColumns != columnsBefore)
             {
-                _upgrades?.Apply(Data.upgrades, Data.satchelColumns);
+                ApplyUpgradesKeepingHealth();
             }
 
             if (TotalLevels() != levelsBefore)
@@ -442,6 +509,7 @@ namespace Deepfall.Hub
                 }
             }
 
+            CheckCapes();
             SaveNow();
             return true;
         }
@@ -491,13 +559,7 @@ namespace Deepfall.Hub
             taken += _inventory.Backpack.Consume(settings.relic, relics - taken);
             _inventory.Pouch.Consume(settings.relic, relics - taken);
             _save.upgrades[(int)track]++;
-            float before = CurrentHealth;
-            _upgrades?.Apply(_save.upgrades, _save.satchelColumns);
-            // Training doesn't heal you: keep the health you had.
-            if (_health != null && before > 0f)
-            {
-                _health.Model.SetCurrent(Mathf.Min(before, _health.Model.Max));
-            }
+            ApplyUpgradesKeepingHealth();
             if (track == UpgradeTrack.Storage)
             {
                 ResizeStash();
@@ -604,12 +666,34 @@ namespace Deepfall.Hub
                 return;
             }
 
+            Deepfall.Audio.Sound? heard = ResultSound(title);
+            if (heard != null)
+            {
+                Deepfall.Audio.GameAudio.Play2D(heard.Value, 0.9f);
+            }
+
             _resultTitle = title.ToUpperInvariant();
             _resultBody = body;
             _resultInput = Deepfall.Player.Players.Local != null ? Deepfall.Player.Players.Local.GetComponent<Deepfall.Player.PlayerInputHandler>() : null;
             if (_resultInput != null)
             {
                 _resultInput.MenuOpen = true;
+            }
+        }
+
+        /// <summary>What is heard as a popup opens: how the expedition ended, or nothing for other news.</summary>
+        public static Deepfall.Audio.Sound? ResultSound(string title)
+        {
+            switch (title)
+            {
+                case Deepfall.Persistence.SaveData.TitleEscaped:
+                case Deepfall.Persistence.SaveData.TitleHomeSafe:
+                    return Deepfall.Audio.Sound.HomeSafe;
+                case Deepfall.Persistence.SaveData.TitleDied:
+                case Deepfall.Persistence.SaveData.TitleAbandoned:
+                    return Deepfall.Audio.Sound.HomeLost;
+                default:
+                    return null;
             }
         }
 

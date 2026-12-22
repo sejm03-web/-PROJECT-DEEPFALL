@@ -27,7 +27,7 @@ namespace Deepfall.Net
         }
 
         /// <summary>How far a sound carries for teammates.</summary>
-        public static float RangeOf(Sound sound) => sound == Sound.Gunshot ? LoudRange : QuietRange;
+        public static float RangeOf(Sound sound) => SoundChoice.IsGunshot(sound) ? LoudRange : QuietRange;
 
         private void OnLocalSound(Sound sound, Vector3 position, float volume)
         {

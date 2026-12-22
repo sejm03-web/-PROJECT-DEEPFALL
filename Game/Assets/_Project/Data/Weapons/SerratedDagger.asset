@@ -15,14 +15,16 @@ MonoBehaviour:
   displayName: Serrated Dagger
   visual: 3
   twoHanded: 0
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
+  fineModel: 1
   pivotOffset: {x: 0.18, y: -0.22, z: 0}
   light:
     damage: 13
     staminaCost: 7
     impact: 0.2
     windup: 0.18
-    active: 0.08
-    recovery: 0.22
+    active: 0.11
+    recovery: 0.19
     moveSpeedMultiplier: 0.85
     hitStop: 0.03
     lungeDistance: 0
@@ -40,13 +42,59 @@ MonoBehaviour:
       extension: 0.6
       offset: {x: 0, y: 0, z: 0}
       supportHand: 0
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 12
+      pitch: 12
+      roll: 0
+      extension: 0.18
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: 2
+      pitch: 2
+      roll: 0
+      extension: 0.6
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  - kind: 1
+    startPose:
+      yaw: 62
+      pitch: -18
+      roll: -90
+      extension: 0.36
+      offset: {x: 0.02, y: 0.14, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -55
+      pitch: 14
+      roll: -90
+      extension: 0.48
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0
+  - kind: 2
+    startPose:
+      yaw: -58
+      pitch: 12
+      roll: 90
+      extension: 0.36
+      offset: {x: -0.1, y: 0.14, z: 0.02}
+      supportHand: 0
+    endPose:
+      yaw: 55
+      pitch: -15
+      roll: 90
+      extension: 0.48
+      offset: {x: 0.02, y: 0.14, z: 0.05}
+      supportHand: 0
   heavy:
     damage: 30
     staminaCost: 16
     impact: 0.5
     windup: 0.45
-    active: 0.1
-    recovery: 0.45
+    active: 0.13
+    recovery: 0.42
     moveSpeedMultiplier: 0.6
     hitStop: 0.07
     lungeDistance: 0
@@ -75,6 +123,7 @@ MonoBehaviour:
   impactMultiplier: 1
   perfectBlockRestores: 0
   undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 0
   firearm:
     damage: 90
@@ -90,6 +139,7 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.6
     recoil: 7
     noiseRadius: 35
+    barrels: 1
     ammunition: {fileID: 0}
     reloadStages: []
     reloadMoveSpeedMultiplier: 0.4

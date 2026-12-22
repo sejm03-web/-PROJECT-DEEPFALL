@@ -36,6 +36,9 @@ namespace Deepfall.Net
         private float _left;
         private float _alone;
         private bool _dying;
+        private string _helper;
+        private float _helped;
+        private float _helpTime = CoopReviver.ReviveTime;
         private GUIStyle _big;
         private GUIStyle _small;
 
@@ -59,11 +62,13 @@ namespace Deepfall.Net
         {
             _local = this;
             CoopLink.On(CoopMessage.Revive, OnRevive);
+            CoopLink.On(CoopMessage.Reviving, OnReviving);
         }
 
         private void OnDisable()
         {
             CoopLink.Off(CoopMessage.Revive, OnRevive);
+            CoopLink.Off(CoopMessage.Reviving, OnReviving);
             if (_local == this)
             {
                 _local = null;
@@ -110,6 +115,7 @@ namespace Deepfall.Net
             IsDown = true;
             _left = BleedOutTime;
             _alone = 0f;
+            _helper = null;
             if (_presence != null)
             {
                 _presence.Downed = true;
@@ -147,6 +153,7 @@ namespace Deepfall.Net
             }
 
             _left -= Time.deltaTime;
+            _helped += Time.deltaTime;
             _alone = FriendStanding() ? 0f : _alone + Time.deltaTime;
             if (_left <= 0f || _alone >= AloneGrace || !CoopSession.Active)
             {
@@ -206,6 +213,44 @@ namespace Deepfall.Net
             CoopLink.Send(CoopMessage.Revive, CoopCodec.Write(writer => writer.Write(player)));
         }
 
+        /// <summary>Tells a downed player that this one has begun, or stopped, helping them up (0.6.6).</summary>
+        public static void SendReviving(ulong player, bool begun, float seconds = CoopReviver.ReviveTime)
+        {
+            CoopLink.Send(CoopMessage.Reviving, CoopCodec.Write(writer =>
+            {
+                writer.Write(player);
+                writer.Write(begun);
+                writer.Write(seconds);
+                writer.Write(GameSettings.PlayerName ?? string.Empty);
+            }));
+        }
+
+        private void OnReviving(ulong sender, byte[] data)
+        {
+            using System.IO.BinaryReader reader = CoopCodec.Read(data);
+            ulong target = reader.ReadUInt64();
+            bool begun = reader.ReadBoolean();
+            float seconds = reader.ReadSingle();
+            string name = reader.ReadString();
+            if (target == CoopLink.LocalId)
+            {
+                if (begun)
+                {
+                    _helper = name;
+                    _helped = 0f;
+                    _helpTime = Mathf.Max(0.1f, seconds);
+                }
+                else if (_helper == name)
+                {
+                    _helper = null;
+                }
+            }
+            else if (CoopSession.IsHost)
+            {
+                CoopLink.Send(CoopMessage.Reviving, data, except: sender);
+            }
+        }
+
         private void OnRevive(ulong sender, byte[] data)
         {
             using System.IO.BinaryReader reader = CoopCodec.Read(data);
@@ -236,6 +281,13 @@ namespace Deepfall.Net
             float y = Screen.height * 0.38f;
             GUI.Label(new Rect(0f, y, Screen.width, UiTheme.U(50f)), "YOU ARE DOWN", _big);
             GUI.color = Color.white;
+            if (_helper != null)
+            {
+                float width = UiTheme.U(420f);
+                UiTheme.Bar(new Rect((Screen.width - width) / 2f, y + UiTheme.U(120f), width, UiTheme.U(26f)),
+                    Mathf.Clamp01(_helped / _helpTime), UiTheme.StaminaGreen, $"{_helper} is helping you up");
+            }
+
             string help = FriendStanding() ? "A friend can help you up: they need to stay beside you." : "Nobody is left standing.";
             GUI.Label(new Rect(0f, y + UiTheme.U(50f), Screen.width, UiTheme.U(30f)), help, _small);
             GUI.Label(new Rect(0f, y + UiTheme.U(80f), Screen.width, UiTheme.U(30f)), $"Bleeding out in {Mathf.CeilToInt(Mathf.Max(0f, _left))}s", _small);

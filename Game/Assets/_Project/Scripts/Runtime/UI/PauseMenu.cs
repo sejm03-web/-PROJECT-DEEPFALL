@@ -118,7 +118,8 @@ namespace Deepfall.UI
             GUI.color = Color.white;
 
             float width = UiTheme.U(420f);
-            var area = new Rect((Screen.width - width) / 2f, (Screen.height - UiTheme.U(470f)) / 2f, width, UiTheme.U(470f));
+            float height = UiTheme.U(_confirmingAbandon ? 520f : Deepfall.Net.CoopSession.Active ? 900f : 720f);
+            var area = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
             UiTheme.BeginBoard(area);
 
             if (_confirmingAbandon)
@@ -168,11 +169,39 @@ namespace Deepfall.UI
             }
 
             GUILayout.Space(UiTheme.U(14f));
+            float motion = GameSettings.ViewMotion;
+            GUILayout.Label(motion <= 0.005f ? "View motion: off" : $"View motion: {Mathf.RoundToInt(motion * 100f)}%", _label);
+            float newMotion = GUILayout.HorizontalSlider(motion, 0f, 1f);
+            if (!Mathf.Approximately(newMotion, motion))
+            {
+                GameSettings.ViewMotion = newMotion;
+            }
+
+            GUILayout.Space(UiTheme.U(14f));
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(GameSettings.ToggleSprint ? "Sprint: toggle" : "Sprint: hold", _button, GUILayout.Height(UiTheme.U(40f))))
+            {
+                GameSettings.ToggleSprint = !GameSettings.ToggleSprint;
+            }
+
+            if (GUILayout.Button(GameSettings.ToggleCrouch ? "Crouch: toggle" : "Crouch: hold", _button, GUILayout.Height(UiTheme.U(40f))))
+            {
+                GameSettings.ToggleCrouch = !GameSettings.ToggleCrouch;
+            }
+
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(UiTheme.U(14f));
             bool numbers = GameSettings.DamageNumbers;
             bool newNumbers = GUILayout.Button(numbers ? "Damage numbers: shown" : "Damage numbers: hidden", _button, GUILayout.Height(UiTheme.U(40f))) ? !numbers : numbers;
             if (newNumbers != numbers)
             {
                 GameSettings.DamageNumbers = newNumbers;
+            }
+
+            if (GUILayout.Button(GameSettings.Blood ? "Blood: shown" : "Blood: hidden", _button, GUILayout.Height(UiTheme.U(40f))))
+            {
+                GameSettings.Blood = !GameSettings.Blood;
             }
 
             if (Deepfall.Net.CoopSession.Active)

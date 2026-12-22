@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Flintlock Pistol
   visual: 2
   twoHanded: 0
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
   pivotOffset: {x: 0.18, y: -0.22, z: 0}
   light:
     damage: 10
@@ -25,6 +26,7 @@ MonoBehaviour:
     recovery: 0.4
     moveSpeedMultiplier: 0.6
     hitStop: 0.05
+    lungeDistance: 0
     startPose:
       yaw: 0
       pitch: 0
@@ -39,6 +41,7 @@ MonoBehaviour:
       extension: 0
       offset: {x: 0, y: 0, z: 0}
       supportHand: 0
+  lightCombo: []
   heavy:
     damage: 10
     staminaCost: 10
@@ -48,6 +51,7 @@ MonoBehaviour:
     recovery: 0.4
     moveSpeedMultiplier: 0.6
     hitStop: 0.05
+    lungeDistance: 0
     startPose:
       yaw: 0
       pitch: 0
@@ -65,6 +69,15 @@ MonoBehaviour:
   bladeStart: 0
   bladeEnd: 0.1
   traceRadius: 0.08
+  traitDescription: 
+  bleedChance: 0
+  armourPiercing: 0
+  backstabMultiplier: 1
+  staminaCostMultiplier: 1
+  impactMultiplier: 1
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 1
   firearm:
     damage: 100
@@ -80,16 +93,21 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.6
     recoil: 7
     noiseRadius: 35
+    barrels: 1
     ammunition: {fileID: 11400000, guid: 6070bb48d9cc4c243b38450abb3ad5fb, type: 2}
     reloadStages:
     - name: Half-cocking
-      duration: 0.5
+      duration: 1
+      action: 0
     - name: Pouring powder
-      duration: 1.2
+      duration: 2.1
+      action: 2
     - name: Ramming the ball
-      duration: 1.4
+      duration: 2.6
+      action: 3
     - name: Priming and cocking
-      duration: 0.8
+      duration: 1.6
+      action: 6
     reloadMoveSpeedMultiplier: 0.4
   blockDamageReduction: 0.5
   blockStaminaPerDamage: 1

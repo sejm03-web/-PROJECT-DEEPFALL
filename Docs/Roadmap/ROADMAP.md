@@ -121,6 +121,19 @@ Started 2026-12-16 at the owner's request, to make the game feel more alive. The
 
 4. Welcome popup on launch (0.6.4). Its blank follow-up popup fixed in 0.6.5. **Done** (`Tests/M6-03_UI_Polish_Checklist.md`).
 
+5. Playtest fixes (0.6.6): leaving floors together, one colour each, the same monsters for everyone, solid ambush gates, stash buttons, reputation at each trader. **Built; awaiting playtest** (`Tests/M6-04_Playtest4_Fixes_Checklist.md`).
+
+6. Player movement (0.6.7): speed that builds, slower sideways and backwards, a slide, damage from long falls, view and weapon motion with a setting, sprint and crouch toggles. **Built; awaiting playtest** (`Tests/M6-05_Movement_Checklist.md`).
+
+7. Capes earned through achievements, each with a small bonus (0.6.8). **Built; awaiting playtest** (`Tests/M6-06_Capes_Checklist.md`).
+8. Enemy movement, hit reactions and falling bodies (0.6.9). **Built; awaiting playtest** (`Tests/M6-07_Enemy_Motion_Checklist.md`).
+9. Animated players in co-op, showing gear and actions, with gestures (0.6.10). **Built; awaiting playtest** (`Tests/M6-08_Player_Figure_Checklist.md`).
+10. Your own arms, legs and body in first person, swings in a flowing combo, and two-handed reloads (0.6.11). **Playtested: arms glitched and felt choppy; fixed in 0.6.12** (`Tests/M6-09_First_Person_Hands_Checklist.md`).
+11. Smoother hands and blows that follow your movement, cloth capes, and quick closing after online play (0.6.12). **Built; awaiting playtest** (`Tests/M6-10_Smoother_Hands_Checklist.md`).
+12. Recorded weapon, enemy and menu sounds, and a softer in-game screen that fades (0.6.13). **Playtested: the left hand misbehaved and reloads were too quick; fixed in 0.6.14** (`Tests/M6-11_Sound_And_Screen_Checklist.md`).
+13. The left hand moves with the body, slower reloads, and sounds for doors, homecoming, death, fires and the dungeon's air (0.6.14). **Playtested: works well, but the left hand swung too fast; fixed in 0.6.15** (`Tests/M6-12_Left_Hand_And_Atmosphere_Checklist.md`).
+14. One model for each item, used for its picture, in hand and on the ground; a clearer inventory; Hollows with swords and axes (0.6.16). **Built; awaiting playtest** (`Tests/M6-13_Item_Pictures_Checklist.md`).
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

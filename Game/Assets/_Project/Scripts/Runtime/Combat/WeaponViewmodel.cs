@@ -1,79 +1,123 @@
+using Deepfall.Core;
+using Deepfall.Player;
 using UnityEngine;
 
 namespace Deepfall.Combat
 {
     /// <summary>
-    /// Draws the held weapon in front of the camera, following the same pose that the swing
-    /// trace uses. Greybox shapes, with art models laid over some of them when the packs are present.
+    /// Holds the weapon in front of the camera, following the same pose that the swing trace uses. Greybox shapes, with
+    /// art models laid over some of them when the packs are present. Also decides where both hands are (0.6.11): the
+    /// player's own body reaches for them (see <see cref="OwnBody"/>).
     /// </summary>
-    public sealed class WeaponViewmodel : MonoBehaviour
+    public sealed partial class WeaponViewmodel : MonoBehaviour
     {
         [SerializeField] private PlayerCombat combat;
+        [SerializeField] private PlayerFirearm firearm;
+        [SerializeField] private PlayerThrowing throwing;
         [Tooltip("Rotates around the shoulder point.")]
         [SerializeField] private Transform pivot;
         [Tooltip("Child of the pivot, moved out to the weapon's extension.")]
         [SerializeField] private Transform hand;
-        [SerializeField] private GameObject fistVisual;
         [SerializeField] private GameObject clubVisual;
         [SerializeField] private GameObject pistolVisual;
         [SerializeField] private GameObject daggerVisual;
         [SerializeField] private GameObject cutlassVisual;
         [SerializeField] private GameObject hammerVisual;
         [SerializeField] private GameObject musketVisual;
-        [SerializeField] private GameObject offHandFist;
-        [Tooltip("The off hand when gripping a two-handed weapon; slides along the weapon.")]
-        [SerializeField] private Transform supportHand;
-        [Tooltip("How tightly the drawn weapon follows its target pose. Higher is snappier.")]
-        [SerializeField, Min(1f)] private float followSharpness = 30f;
+        [Header("Reloading")]
+        [Tooltip("Held at its middle, its nozzle along y.")]
+        [SerializeField] private Transform flask;
+        [Tooltip("Runs along z from its inner end, one metre long, scaled to the gun.")]
+        [SerializeField] private Transform ramrod;
+        [SerializeField] private Transform ball;
+        [Header("Weight: how closely the drawn weapon follows. Higher is snappier.")]
+        [SerializeField, Min(1f)] private float strikeSharpness = 48f;
+        [SerializeField, Min(1f)] private float readySharpness = 24f;
+        [SerializeField, Min(1f)] private float reloadSharpness = 13f;
 
         private WeaponDefinition _tinted;
         private WeaponPose _shown;
+        private WeaponPose _shownLeft;
+        private PoseGlide _right;
+        private PoseGlide _left;
         private bool _initialised;
+        private PlayerPresence _presence;
+
+        /// <summary>The body's motion on top of the pose (see <see cref="Deepfall.Player.ViewMotion"/>). Only drawn: hits are traced without it.</summary>
+        public Vector3 MotionOffset { get; set; }
+
+        public Quaternion MotionTurn { get; set; } = Quaternion.identity;
+
+        /// <summary>Which way the player is going, sideways (x) and ahead (z), 1 at a walk. Trails behind changes, as weight does.</summary>
+        public Vector3 Travel { get; set; }
+
+        /// <summary>Down or dead: nothing is held.</summary>
+        public bool Empty { get; private set; }
 
         private void LateUpdate()
         {
-            WeaponDefinition weapon = combat.CurrentWeapon;
+            if (_presence == null)
+            {
+                _presence = combat.GetComponent<PlayerPresence>();
+            }
+
+            Empty = _presence != null && !_presence.IsAlive;
+            SetActive(pivot.gameObject, !Empty);
+            float dt = Time.deltaTime;
+            bool reloading = firearm.Active && firearm.ReloadBlend > 0f;
+            Follow(combat.CurrentWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
+            WorkHands(combat.CurrentWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
+            Throw(dt);
+        }
+
+        /// <summary>Moves the weapon (or fists) towards where they should be.</summary>
+        private void Follow(WeaponDefinition weapon, WeaponPose target, bool offHand, bool attacking, float dt)
+        {
+            _weapon = weapon;
+            _attacking = attacking;
             SetActive(clubVisual, weapon.visual == WeaponVisual.Club);
             SetActive(pistolVisual, weapon.visual == WeaponVisual.Pistol);
-            SetActive(fistVisual, weapon.visual == WeaponVisual.Fists);
             SetActive(daggerVisual, weapon.visual == WeaponVisual.Dagger);
             SetActive(cutlassVisual, weapon.visual == WeaponVisual.Cutlass);
             SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
-            SetActive(offHandFist, !weapon.twoHanded);
-            SetActive(supportHand.gameObject, weapon.twoHanded);
             if (weapon != _tinted)
             {
                 _tinted = weapon;
-                TintModels(weapon.modelTint);
+                ShowModels(weapon);
             }
 
-            WeaponPose target = combat.CurrentPose;
+            // The other fist keeps its guard while one strikes; both come up together to block.
+            WeaponPose right = offHand ? weapon.idlePose : target;
+            WeaponPose left = offHand ? target : WeaponDefinition.Mirror(attacking ? weapon.idlePose : target, weapon.pivotOffset);
             if (!_initialised)
             {
-                _shown = target;
                 _initialised = true;
-            }
-            else
-            {
-                float t = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
-                _shown = WeaponPose.Lerp(_shown, target, t);
+                _right.Set(right);
+                _left.Set(left);
             }
 
-            pivot.localPosition = combat.PivotOffset + _shown.offset;
-            pivot.localRotation = Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
+            float sharpness = attacking ? strikeSharpness : weapon.isFirearm && _work > 0f ? reloadSharpness : readySharpness;
+            _shown = _right.Step(right, sharpness, dt);
+            _shownLeft = _left.Step(left, sharpness, dt);
+
+            // Loading on the move: the gun is carried, and leans, with the body.
+            float loading = Mathf.SmoothStep(0f, 1f, _work);
+            ReloadMotion.OnTheMove(Travel, LongGun, _upright, out Vector3 shift, out Vector3 lean);
+            pivot.localPosition = weapon.pivotOffset + _shown.offset + MotionOffset * (1f + loading) + shift * loading;
+            pivot.localRotation = Quaternion.Euler(lean * loading) * MotionTurn * Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
             hand.localPosition = new Vector3(0f, 0f, _shown.extension);
-            supportHand.localPosition = new Vector3(0f, 0f, _shown.supportHand);
         }
 
-        /// <summary>Tints any art models laid over the shown weapon shapes.</summary>
-        private void TintModels(Color colour)
+        /// <summary>Picks and tints the art model laid over the shown weapon shape.</summary>
+        private void ShowModels(WeaponDefinition weapon)
         {
             foreach (GameObject visual in new[] { clubVisual, pistolVisual, daggerVisual, cutlassVisual, hammerVisual, musketVisual })
             {
                 if (visual != null && visual.activeSelf && visual.TryGetComponent(out Deepfall.World.Dressing dressing))
                 {
-                    dressing.Tint(colour);
+                    HeldModel.Show(visual, weapon.visual, weapon.fineModel);
+                    dressing.Tint(weapon.modelTint);
                 }
             }
         }

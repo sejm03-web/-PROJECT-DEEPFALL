@@ -34,7 +34,7 @@ namespace Deepfall.EditorTools
         {
             bool dungeon = AssetDatabase.IsValidFolder(PackPrefabs);
             List<DressingCatalogue.SoundEntry> sounds = BuildSoundEntries();
-            if (!dungeon && !HasPiratePack && !HasIconPack && !HasMonsterPack && sounds.Count == 0)
+            if (!dungeon && !HasPiratePack && !HasMonsterPack && !HasCharacterPack && sounds.Count == 0)
             {
                 if (AssetDatabase.LoadAssetAtPath<DressingCatalogue>(DressingCataloguePath) != null)
                 {
@@ -53,10 +53,9 @@ namespace Deepfall.EditorTools
             ConvertPackMaterials(System.IO.Path.GetDirectoryName(PackPrefabs));
             ConvertPackMaterials(System.IO.Path.GetDirectoryName(PiratePrefabs));
             BuildMonsterPrefabs();
+            BuildFigurePrefab();
             AssetDatabase.SaveAssets();
 
-            // Pictures are taken first: that opens a scene of its own, which unloads assets loaded before it.
-            List<string> rendered = RenderIcons();
             sounds = BuildSoundEntries();
             EnsureFolder(DressingFolder, "Resources");
             var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>(DressingCataloguePath);
@@ -80,9 +79,10 @@ namespace Deepfall.EditorTools
 
             AddPirateEntries(entries);
             AddMonsterEntries(entries);
-            entries.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
+            AddFigureEntries(entries);
+            AddModelEntries(entries);
             catalogue.SetEntries(entries.ToArray());
-            List<DressingCatalogue.SpriteEntry> sprites = BuildIconEntries(rendered);
+            List<DressingCatalogue.SpriteEntry> sprites = BuildPictureEntries();
             catalogue.SetSprites(sprites.ToArray());
             catalogue.SetSounds(sounds.ToArray());
             EditorUtility.SetDirty(catalogue);

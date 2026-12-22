@@ -162,7 +162,7 @@ namespace Deepfall.Enemies
         private void FireShot()
         {
             Vector3 origin = muzzle != null ? muzzle.position : eyes.position + transform.forward * 0.4f;
-            GameAudio.PlayAt(Sound.Gunshot, origin, 1f, 70f);
+            GameAudio.PlayAt(Sound.PistolShot, origin, 1f, 70f);
             Vector3 aim = TargetAimPoint - origin;
             Vector2 spread = Random.insideUnitCircle * definition.shotSpread;
             Vector3 direction = Quaternion.AngleAxis(spread.x, Vector3.up) * Quaternion.AngleAxis(spread.y, transform.right) * aim.normalized;

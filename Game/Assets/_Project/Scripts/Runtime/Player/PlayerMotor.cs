@@ -5,8 +5,8 @@ namespace Deepfall.Player
 {
     /// <summary>
     /// First-person movement on a CharacterController: walking, sprinting (costs stamina),
-    /// crouching (with headroom check) and jumping. Speeds ramp up and down rather than
-    /// snapping, for a grounded, slightly heavy feel.
+    /// crouching (with headroom check), sliding (crouch while sprinting) and jumping. Speed builds and runs down
+    /// rather than snapping, sideways and backwards are slower than forwards, and long falls hurt (0.6.7).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerMotor : MonoBehaviour
@@ -24,6 +24,9 @@ namespace Deepfall.Player
         public bool IsGrounded => _controller.isGrounded;
         public bool IsCrouching { get; private set; }
 
+        /// <summary>Share of fall damage taken (a cape softens falls).</summary>
+        public float FallDamageFactor { get; set; } = 1f;
+
         /// <summary>Down in co-op (5.4): on the floor, the view low.</summary>
         public bool Downed { get; set; }
 
@@ -32,6 +35,23 @@ namespace Deepfall.Player
         /// <summary>How far the view drops below crouching height when down.</summary>
         private const float DownedEyeDrop = 0.5f;
         public bool IsSprinting { get; private set; }
+
+        /// <summary>True during a slide: no steering, no attacking.</summary>
+        public bool IsSliding => _slideTime >= 0f;
+
+        /// <summary>How far down the view is tilted, in degrees.</summary>
+        public float ViewPitch => cameraPivot.localEulerAngles.x;
+
+        /// <summary>Raised on touching down, with the falling speed in metres per second.</summary>
+        public event System.Action<float> Landed;
+
+        // The speed being built up to, apart from its direction: turning keeps it, stopping loses it.
+        private float _pace;
+        private float _slideTime = -1f;
+        private Vector3 _slideDirection;
+        private float _fallSpeed;
+        private float _slowed;
+        private Health _health;
         public Vector3 Velocity => _horizontalVelocity + Vector3.up * _verticalVelocity;
 
         /// <summary>Scales movement speed, e.g. while attacking or blocking. Set each frame by whoever needs it.</summary>
@@ -66,11 +86,15 @@ namespace Deepfall.Player
             _controller.enabled = true;
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0f;
+            _fallSpeed = 0f;
+            _pace = 0f;
+            _slideTime = -1f;
         }
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _health = GetComponent<Health>();
             _height = settings.standingHeight;
             ApplyHeight(_height);
         }
@@ -81,7 +105,9 @@ namespace Deepfall.Player
             bool grounded = _controller.isGrounded;
             Vector2 moveInput = Vector2.ClampMagnitude(input.Move, 1f);
 
+            UpdateLanding(grounded, dt);
             UpdateCrouch(dt);
+            UpdateSlide(grounded, dt);
             UpdateSprint(moveInput, grounded, dt);
             UpdateHorizontal(moveInput, grounded, dt);
             UpdateVertical(grounded, dt);
@@ -111,7 +137,72 @@ namespace Deepfall.Player
                 {
                     _horizontalVelocity = actual;
                 }
+
+                if (IsSliding && actual.magnitude < settings.crouchSpeed)
+                {
+                    // Slid into something.
+                    _slideTime = -1f;
+                }
             }
+        }
+
+        private void UpdateLanding(bool grounded, float dt)
+        {
+            _slowed = Mathf.Max(0f, _slowed - dt);
+            if (!grounded)
+            {
+                _fallSpeed = Mathf.Max(_fallSpeed, -_verticalVelocity);
+                return;
+            }
+
+            // Walking down steps leaves the ground for a frame or two: not a landing.
+            float speed = _fallSpeed;
+            _fallSpeed = 0f;
+            if (speed < 3.2f)
+            {
+                return;
+            }
+
+            Landed?.Invoke(speed);
+            float damage = MovementRules.FallDamage(speed, settings.safeLandingSpeed, settings.fallDamagePerSpeed) * FallDamageFactor;
+            if (damage > 0f && _health != null)
+            {
+                _slowed = settings.hardLandingTime;
+                DamageInfo info = DamageInfo.Environmental(damage);
+                info.Cause = "a long fall";
+                _health.ApplyDamage(info);
+            }
+        }
+
+        private void UpdateSlide(bool grounded, float dt)
+        {
+            if (!IsSliding)
+            {
+                return;
+            }
+
+            _slideTime += dt;
+            if (_slideTime >= settings.slideDuration || !grounded && _verticalVelocity < -3f || IsPushed || Downed)
+            {
+                _slideTime = -1f;
+                _pace = _horizontalVelocity.magnitude;
+            }
+        }
+
+        /// <summary>Crouching at a run: a slide, if there is the stamina for it (otherwise just a crouch).</summary>
+        private void TrySlide()
+        {
+            Vector3 way = _horizontalVelocity;
+            if (!IsSprinting || !_controller.isGrounded || Downed || _slowed > 0f || way.magnitude < settings.walkSpeed * 1.2f * EquipmentSpeedMultiplier ||
+                !stamina.Model.TrySpend(settings.slideStaminaCost))
+            {
+                return;
+            }
+
+            _slideTime = 0f;
+            _slideDirection = way.normalized;
+            Deepfall.Audio.GameAudio.Play2D(Deepfall.Audio.Sound.Land, 0.35f);
+            Deepfall.Enemies.EnemyHearing.Footstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(true, false, 1f));
         }
 
         private void UpdateSprint(Vector2 moveInput, bool grounded, float dt)
@@ -121,6 +212,7 @@ namespace Deepfall.Player
                 && movingForward
                 && !ActionLocked
                 && !IsCrouching
+                && _slowed <= 0f
                 && !stamina.Model.IsExhausted
                 && stamina.Model.Current > 0f;
 
@@ -135,17 +227,31 @@ namespace Deepfall.Player
             float speed = IsCrouching ? settings.crouchSpeed
                 : IsSprinting ? settings.sprintSpeed
                 : settings.walkSpeed;
-            speed *= SpeedMultiplier * EquipmentSpeedMultiplier;
-
-            Vector3 wish = (transform.right * moveInput.x + transform.forward * moveInput.y) * speed;
-            bool hasInput = moveInput.sqrMagnitude > 0.0001f;
-            float rate = hasInput ? settings.acceleration : settings.deceleration;
-            if (!grounded)
+            float carried = SpeedMultiplier * EquipmentSpeedMultiplier * (_slowed > 0f ? settings.hardLandingSpeed : 1f);
+            if (IsSliding)
             {
-                rate *= settings.airControl;
+                float slide = MovementRules.SlideSpeed(_slideTime / settings.slideDuration, settings.slideSpeed, settings.crouchSpeed);
+                _horizontalVelocity = _slideDirection * (slide * EquipmentSpeedMultiplier);
+                return;
             }
 
-            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, wish, rate * dt);
+            speed *= carried * MovementRules.DirectionFactor(moveInput, settings.sidewaysSpeed, settings.backwardsSpeed) * moveInput.magnitude;
+            float grip = grounded ? 1f : settings.airControl;
+            if (moveInput.sqrMagnitude < 0.0001f)
+            {
+                _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, Vector3.zero, settings.deceleration * grip * dt);
+                _pace = _horizontalVelocity.magnitude;
+                return;
+            }
+
+            // Speed builds a little at a time, a sprint more slowly than a walk; turning is quicker, so a new
+            // direction is a decision but not a skid.
+            float build = speed < _pace ? settings.deceleration
+                : IsSprinting && _pace >= settings.walkSpeed * carried * 0.95f ? settings.sprintAcceleration
+                : settings.acceleration;
+            _pace = Mathf.MoveTowards(_pace, speed, build * grip * dt);
+            Vector3 way = (transform.right * moveInput.x + transform.forward * moveInput.y).normalized;
+            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, way * _pace, settings.turnAcceleration * grip * dt);
         }
 
         private void UpdateVertical(bool grounded, float dt)
@@ -157,7 +263,7 @@ namespace Deepfall.Player
                     _verticalVelocity = -settings.groundedStickForce;
                 }
 
-                if (input.JumpPressed && !IsCrouching && !ActionLocked && stamina.Model.TrySpend(settings.jumpStaminaCost))
+                if (input.JumpPressed && !IsCrouching && !ActionLocked && _slowed <= 0f && stamina.Model.TrySpend(settings.jumpStaminaCost))
                 {
                     _verticalVelocity = Mathf.Sqrt(2f * settings.jumpHeight * settings.gravity);
                 }
@@ -169,6 +275,13 @@ namespace Deepfall.Player
         private void UpdateCrouch(float dt)
         {
             bool wantsCrouch = input.CrouchHeld || Downed;
+            if (wantsCrouch && !IsCrouching && !ActionLocked)
+            {
+                TrySlide();
+            }
+
+            // A slide stays low to its end, even if the key is let go.
+            wantsCrouch |= IsSliding;
             if (Downed != _downedApplied)
             {
                 // Going down or getting up: the view drops to the floor, or rises again.
@@ -210,7 +323,8 @@ namespace Deepfall.Player
 
             float t = Mathf.InverseLerp(settings.crouchHeight, settings.standingHeight, height);
             Vector3 eye = cameraPivot.localPosition;
-            eye.y = Mathf.Lerp(settings.crouchEyeHeight, settings.standingEyeHeight, t) - (_downedApplied ? DownedEyeDrop : 0f);
+            // Eased at both ends, so the view settles rather than stopping dead.
+            eye.y = Mathf.Lerp(settings.crouchEyeHeight, settings.standingEyeHeight, Mathf.SmoothStep(0f, 1f, t)) - (_downedApplied ? DownedEyeDrop : 0f);
             cameraPivot.localPosition = eye;
         }
     }

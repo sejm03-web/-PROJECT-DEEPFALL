@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Musket
   visual: 6
   twoHanded: 1
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
   pivotOffset: {x: 0.12, y: -0.25, z: 0}
   light:
     damage: 10
@@ -40,6 +41,7 @@ MonoBehaviour:
       extension: 0
       offset: {x: 0, y: 0, z: 0}
       supportHand: 0
+  lightCombo: []
   heavy:
     damage: 10
     staminaCost: 10
@@ -75,6 +77,7 @@ MonoBehaviour:
   impactMultiplier: 1
   perfectBlockRestores: 0
   undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
   isFirearm: 1
   firearm:
     damage: 160
@@ -90,18 +93,24 @@ MonoBehaviour:
     aimMoveSpeedMultiplier: 0.5
     recoil: 12
     noiseRadius: 50
+    barrels: 1
     ammunition: {fileID: 11400000, guid: 6070bb48d9cc4c243b38450abb3ad5fb, type: 2}
     reloadStages:
     - name: Half-cocking
-      duration: 0.6
+      duration: 1.1
+      action: 0
     - name: Priming the pan
-      duration: 0.9
+      duration: 1.7
+      action: 1
     - name: Pouring powder
-      duration: 1.4
+      duration: 2.4
+      action: 2
     - name: Ramming the ball
-      duration: 2
+      duration: 3.8
+      action: 3
     - name: Returning the rod
-      duration: 1
+      duration: 2.1
+      action: 4
     reloadMoveSpeedMultiplier: 0.3
   blockDamageReduction: 0.5
   blockStaminaPerDamage: 1

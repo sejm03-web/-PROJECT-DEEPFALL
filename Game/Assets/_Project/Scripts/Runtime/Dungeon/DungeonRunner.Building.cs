@@ -89,6 +89,7 @@ namespace Deepfall.Dungeon
             if (stairs != null)
             {
                 stairs.gameObject.SetActive(HasStairs);
+                StairsPosition = stairs.transform.position;
             }
 
             PlaceQuestItems(random);
@@ -301,6 +302,10 @@ namespace Deepfall.Dungeon
                     if (elite)
                     {
                         _save.elitesDefeated++;
+                        if (points != ScoreRules.Boss)
+                        {
+                            _save.wardensDefeated++;
+                        }
                     }
 
                     _save.expedition.run.AddKill(shown);
@@ -453,6 +458,9 @@ namespace Deepfall.Dungeon
             EnemyController boss = Instantiate(bossPrefab, spot.position, spot.rotation, _root);
             Track(boss);
             boss.name = $"Boss_{room.name}";
+            // Always rolled, whoever is playing: skipping it for a player yet to beat a boss gave them different
+            // monsters in every room built after this one (0.6.6).
+            bool luckyTrophy = random.NextDouble() < 0.1;
             boss.MakeDormant(lying: false);
             // Untouchable until the doors seal: no wearing it down from the doorway or the corridor.
             boss.Untouchable = true;
@@ -485,7 +493,7 @@ namespace Deepfall.Dungeon
                     body.AddGuaranteed(relic, BossRules.RelicCount(deep));
                 }
 
-                if (bossTrophy != null && (_save == null || _save.bossesDefeated == 0 || random.NextDouble() < 0.1))
+                if (bossTrophy != null && (_save == null || _save.bossesDefeated == 0 || luckyTrophy))
                 {
                     body.AddGuaranteed(bossTrophy, 1);
                 }
@@ -749,6 +757,13 @@ namespace Deepfall.Dungeon
                 float trackerBottom = ObjectiveTracker.Draw(
                     ObjectiveTracker.DungeonGoals(IsExtracting, IsExtracting ? _extraction.Remaining : 0f, BossAlive, IsBossFloor, HasStairs, atMax), quests);
 
+                Color full = GUI.color;
+                if (Event.current.type == EventType.Repaint)
+                {
+                    StepCorner();
+                }
+
+                UiTheme.Strength(CornerLevel);
                 float w = UiTheme.U(300f);
                 var plaque = new Rect(Screen.width - m - w, m, w, UiTheme.U(84f));
                 UiTheme.Plate(plaque);
@@ -756,6 +771,7 @@ namespace Deepfall.Dungeon
                 UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + UiTheme.U(44f), w * 0.5f, UiTheme.U(6f)));
                 string rise = atMax ? "at its height" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
                 GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(52f), w, UiTheme.U(24f)), $"Danger {dangerLevel}  •  {rise}", _plaqueLine);
+                GUI.color = full;
 
                 if (Debug.isDebugBuild)
                 {
@@ -773,6 +789,27 @@ namespace Deepfall.Dungeon
             {
                 CentrePlate(Screen.height * 0.27f, _notice, UiTheme.Parchment);
             }
+        }
+
+        /// <summary>How strongly the top-right corner (floor, danger and score) shows (0.6.13).</summary>
+        public float CornerLevel => _corner.Level;
+
+        private const float CornerRest = 0.55f;
+        private UiFade _corner;
+        private (int floor, int danger, int score) _cornerShown = (-1, -1, -1);
+
+        /// <summary>Faint, until the floor, the danger or the score changes, or the danger is about to rise.</summary>
+        private void StepCorner()
+        {
+            var now = (_floor, dangerLevel, Score);
+            if (now != _cornerShown)
+            {
+                _cornerShown = now;
+                _corner.Wake(5f);
+            }
+
+            bool rising = _clock != null && !_clock.AtMaximum && _clock.UntilNextLevel <= 10f;
+            _corner.Step(rising, CornerRest, Time.unscaledDeltaTime);
         }
 
         private void CentrePlate(float y, string text, Color colour)

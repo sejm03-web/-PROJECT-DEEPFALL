@@ -141,16 +141,17 @@ namespace Deepfall.UI
 
         private void DrawBox(Rect rect, string key, ItemStack stack, bool active, int count)
         {
-            // A framed slot (0.6.3); the item in hand is edged in gold.
-            UiTheme.Slot(rect);
+            // A rounded, see-through box (0.6.13); the item in hand is lit and underlined in gold.
             if (active)
             {
-                float t = Mathf.Max(2f, Mathf.Round(UiTheme.U(2f)));
-                Color gold = UiTheme.Gold;
-                UiTheme.Fill(new Rect(rect.x, rect.y, rect.width, t), gold);
-                UiTheme.Fill(new Rect(rect.x, rect.yMax - t, rect.width, t), gold);
-                UiTheme.Fill(new Rect(rect.x, rect.y, t, rect.height), gold);
-                UiTheme.Fill(new Rect(rect.xMax - t, rect.y, t, rect.height), gold);
+                UiTheme.SoftFill(rect, new Color(UiTheme.Gold.r, UiTheme.Gold.g, UiTheme.Gold.b, 0.22f));
+            }
+
+            UiTheme.SoftSlot(rect);
+            if (active)
+            {
+                float t = Mathf.Max(2f, Mathf.Round(UiTheme.U(3f)));
+                UiTheme.Fill(new Rect(rect.x + rect.width * 0.22f, rect.yMax - t * 2f, rect.width * 0.56f, t), UiTheme.Gold);
             }
 
             float edge = UiTheme.U(4f);
@@ -158,15 +159,12 @@ namespace Deepfall.UI
 
             if (stack != null)
             {
-                DressingCatalogue catalogue = DressingCatalogue.Active;
-                Sprite icon = catalogue != null ? catalogue.FindSprite(stack.Definition.iconKey) : null;
-                Rect art = new Rect(inner.x + inner.width * 0.12f, inner.y + inner.height * 0.12f, inner.width * 0.76f, inner.height * 0.76f);
+                Sprite icon = ItemArt.For(stack.Definition);
+                Rect art = new Rect(inner.x + inner.width * 0.08f, inner.y + inner.height * 0.08f, inner.width * 0.84f, inner.height * 0.84f);
                 if (icon != null && icon.texture != null)
                 {
-                    Rect r = icon.textureRect;
-                    var uv = new Rect(r.x / icon.texture.width, r.y / icon.texture.height, r.width / icon.texture.width, r.height / icon.texture.height);
                     GUI.color = Color.white;
-                    GUI.DrawTextureWithTexCoords(art, icon.texture, uv);
+                    ItemArt.Draw(art, icon);
                 }
                 else
                 {

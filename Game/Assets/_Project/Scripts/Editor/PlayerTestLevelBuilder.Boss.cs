@@ -26,6 +26,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureAbbot(EnemyDefinition d)
         {
             d.displayName = "Carrion Abbot";
+            d.voice = Deepfall.Audio.EnemyVoice.Abbot;
             d.undead = true;
 
             d.maxHealth = 900f;
@@ -33,7 +34,7 @@ namespace Deepfall.EditorTools
             d.poiseRegenDelay = 2.5f;
             d.poiseRegenPerSecond = 1f;
             d.staggerDuration = 1.2f;
-            d.staggerKnockback = 0.2f;
+            d.staggerKnockback = 0.4f;
 
             d.walkSpeed = 1.4f;
             d.chaseSpeed = 2.9f;

@@ -20,6 +20,8 @@ namespace Deepfall.Combat
     {
         public string name = "Reloading";
         [Min(0.05f)] public float duration = 1f;
+        [Tooltip("What the hands are seen doing.")]
+        public ReloadAction action;
     }
 
     /// <summary>What makes a weapon a firearm: one powerful shot, then a slow reload that uses ammunition.</summary>
@@ -75,6 +77,36 @@ namespace Deepfall.Combat
         }
     }
 
+    /// <summary>The way a quick attack goes, for the friends watching it.</summary>
+    public enum SwingKind : byte
+    {
+        /// <summary>The weapon's own first attack.</summary>
+        Usual,
+        FromRight,
+        FromLeft,
+        Down,
+        OffHand,
+    }
+
+    /// <summary>One path through the air (0.6.11). What is drawn is what hits.</summary>
+    [Serializable]
+    public struct SwingPath
+    {
+        public SwingKind kind;
+        public WeaponPose startPose;
+        public WeaponPose endPose;
+
+        public SwingPath(SwingKind kind, WeaponPose startPose, WeaponPose endPose)
+        {
+            this.kind = kind;
+            this.startPose = startPose;
+            this.endPose = endPose;
+        }
+
+        /// <summary>A punch with the left hand.</summary>
+        public bool OffHand => kind == SwingKind.OffHand;
+    }
+
     /// <summary>One attack: how long each part of the swing lasts, what it costs and how hard it hits.</summary>
     [Serializable]
     public sealed class AttackDefinition
@@ -118,12 +150,16 @@ namespace Deepfall.Combat
         public bool twoHanded;
         [Tooltip("Colours the art model in hand (white leaves it as it is), so variants that share a model look different.")]
         public Color modelTint = Color.white;
+        [Tooltip("A finer club, dagger or hammer, with a model of its own.")]
+        public bool fineModel;
         [Tooltip("Where the weapon's movements pivot from, relative to the camera (x right, y up, z forward).")]
         public Vector3 pivotOffset = new Vector3(0.18f, -0.22f, 0f);
 
         [Header("Attacks")]
         [Tooltip("Tap attack.")]
         public AttackDefinition light = new AttackDefinition();
+        [Tooltip("Quick attacks made in a row go through these paths in turn (0.6.11). Timing, cost and damage are the light attack's. Empty: always its own path.")]
+        public SwingPath[] lightCombo = new SwingPath[0];
         [Tooltip("Hold attack.")]
         public AttackDefinition heavy = new AttackDefinition();
 
@@ -132,6 +168,21 @@ namespace Deepfall.Combat
         public float bladeEnd = 0.1f;
         [Tooltip("Thickness of the traced swing.")]
         [Min(0.01f)] public float traceRadius = 0.08f;
+
+        /// <summary>The path of the quick attack at a place in the run of them.</summary>
+        public SwingPath LightSwing(int step) =>
+            lightCombo.Length > 0 ? lightCombo[step % lightCombo.Length] : new SwingPath(SwingKind.Usual, light.startPose, light.endPose);
+
+        public SwingPath HeavySwing => new SwingPath(SwingKind.Usual, heavy.startPose, heavy.endPose);
+
+        /// <summary>The same pose on the other side of the body.</summary>
+        public static WeaponPose Mirror(WeaponPose pose, Vector3 pivotOffset)
+        {
+            pose.yaw = -pose.yaw;
+            pose.roll = -pose.roll;
+            pose.offset.x = -pose.offset.x - 2f * pivotOffset.x;
+            return pose;
+        }
 
         /// <summary>The weapon's shape for hit tracing.</summary>
         public SwingShape Shape => new SwingShape(pivotOffset, bladeStart, bladeEnd, traceRadius);

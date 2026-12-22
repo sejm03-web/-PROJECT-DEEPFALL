@@ -112,9 +112,24 @@ namespace Deepfall.Items
             }
 
             inventory.OpenContainer(this);
-            GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.7f);
+            if (IsStash)
+            {
+                GameAudio.Play2D(Sound.StashOpen, 0.8f);
+            }
+            else if (TryGetComponent(out IMerchant _))
+            {
+                GameAudio.Play2D(Sound.TraderOpen, 0.7f);
+            }
+            else
+            {
+                GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.8f);
+            }
+
             MarkSearched();
         }
+
+        /// <summary>The player's own stash: offers the stash buttons (0.6.6).</summary>
+        public bool IsStash { get; set; }
 
         /// <summary>Uses an existing grid as the contents (such as the stash, loaded from the save) instead of rolling loot.</summary>
         public void UseGrid(InventoryGrid grid)

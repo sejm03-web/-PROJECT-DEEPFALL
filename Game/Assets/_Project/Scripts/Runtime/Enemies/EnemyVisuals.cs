@@ -36,7 +36,33 @@ namespace Deepfall.Enemies
 
         private const float DeathFallTime = 0.7f;
 
+        /// <summary>A rigged body moves itself: only lying in wait still tilts the whole of it (0.6.9).</summary>
+        public bool Rigged { get; set; }
+
+        /// <summary>The dead body has been let go of: nothing here moves it or its weapon any more.</summary>
+        public bool Released { get; set; }
+
+        private Vector3 _reel = Vector3.back;
+        private bool _laid;
+
         private MaterialPropertyBlock _block;
+
+        /// <summary>Has more parts glow as a warning, such as a weapon chosen for this enemy.</summary>
+        public void AlsoWarn(Renderer[] more)
+        {
+            int before = warningRenderers.Length;
+            System.Array.Resize(ref warningRenderers, before + more.Length);
+            more.CopyTo(warningRenderers, before);
+            if (_block != null)
+            {
+                System.Array.Resize(ref _warningBase, warningRenderers.Length);
+                for (int i = before; i < warningRenderers.Length; i++)
+                {
+                    _warningBase[i] = warningRenderers[i].sharedMaterial.GetColor(BaseColorId);
+                }
+            }
+        }
+
         private WeaponPose _shown;
         private bool _initialised;
         private float _flash;
@@ -62,17 +88,24 @@ namespace Deepfall.Enemies
 
         private void OnEnable()
         {
-            controller.Health.DamageTaken += OnDamageTaken;
+            controller.Struck += OnStruck;
         }
 
         private void OnDisable()
         {
-            controller.Health.DamageTaken -= OnDamageTaken;
+            controller.Struck -= OnStruck;
         }
 
-        private void OnDamageTaken(DamageInfo info)
+        private void OnStruck(DamageInfo info)
         {
             _flash = 1f;
+            if (info.IsDirectional)
+            {
+                Vector3 way = transform.InverseTransformDirection(info.Direction);
+                way.y = 0f;
+                _reel = way.normalized;
+                ImpactSpray.Burst(info, controller.Definition.bony, controller.Health.IsDead);
+            }
         }
 
         private void LateUpdate()
@@ -80,8 +113,12 @@ namespace Deepfall.Enemies
             float dt = Time.deltaTime;
             _flash = Mathf.MoveTowards(_flash, 0f, dt * 6f);
 
-            UpdateWeapon(dt);
-            UpdateBody(dt);
+            if (!Released)
+            {
+                UpdateWeapon(dt);
+                UpdateBody(dt);
+            }
+
             UpdateColours();
         }
 
@@ -106,7 +143,18 @@ namespace Deepfall.Enemies
         private void UpdateBody(float dt)
         {
             Quaternion rotation = Quaternion.identity;
+            if (Rigged)
+            {
+                if (controller.State == EnemyState.Dormant && controller.LyingDormant)
+                {
+                    rotation = Quaternion.Euler(-85f, 0f, 8f);
+                }
 
+                bodyRoot.localRotation = Quaternion.Slerp(bodyRoot.localRotation, rotation, 1f - Mathf.Exp(-12f * dt));
+                return;
+            }
+
+            Vector3 topple = Vector3.Cross(Vector3.up, _reel);
             switch (controller.State)
             {
                 case EnemyState.Staggered:
@@ -115,7 +163,7 @@ namespace Deepfall.Enemies
                     float t = controller.StateTime;
                     float duration = Mathf.Max(0.01f, controller.Definition.staggerDuration);
                     float reel = Mathf.Sin(Mathf.Clamp01(t / duration) * Mathf.PI);
-                    rotation = Quaternion.Euler(-20f * reel, 0f, Mathf.Sin(t * 9f) * 6f * reel);
+                    rotation = Quaternion.AngleAxis(24f * reel, topple) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 9f) * 6f * reel);
                     break;
                 }
 
@@ -123,7 +171,15 @@ namespace Deepfall.Enemies
                 {
                     _deathTime += dt;
                     float t = Mathf.Clamp01(_deathTime / DeathFallTime);
-                    rotation = Quaternion.Euler(-85f * t * t, 0f, 8f * t);
+                    rotation = Quaternion.AngleAxis(86f * t * t, topple);
+                    if (t >= 1f && !_laid)
+                    {
+                        _laid = true;
+                        Vector3 feet = transform.position;
+                        Vector3 head = feet + transform.TransformDirection(_reel) * 1.7f;
+                        controller.LayCorpse(head, feet, (head + feet) * 0.5f);
+                    }
+
                     break;
                 }
 

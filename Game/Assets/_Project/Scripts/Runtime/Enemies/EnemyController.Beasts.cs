@@ -113,6 +113,7 @@ namespace Deepfall.Enemies
             Vector3 push = info.IsDirectional ? info.Direction : -transform.forward;
             push.y = 0f;
             _knockback = push.normalized * definition.staggerKnockback;
+            _stumbled = 0f;
             Enter(EnemyState.Staggered);
         }
 
@@ -148,6 +149,7 @@ namespace Deepfall.Enemies
             if (corpse != null)
             {
                 corpse.enabled = true;
+                LetPlayersThrough(corpse);
             }
         }
 

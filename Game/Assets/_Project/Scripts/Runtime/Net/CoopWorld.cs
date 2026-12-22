@@ -20,7 +20,7 @@ namespace Deepfall.Net
     public sealed class CoopWorld : MonoBehaviour
     {
         /// <summary>How often the host sends where the enemies are.</summary>
-        public const float SendInterval = 0.1f;
+        public const float SendInterval = 0.05f;
 
         /// <summary>Seconds a dead enemy is still sent, so everyone sees it die.</summary>
         private const float DeadSendTime = 2f;
@@ -97,7 +97,23 @@ namespace Deepfall.Net
                 }
             }
 
-            Debug.Log($"DEEPFALL: co-op floor shared as {(_host ? "host" : "follower")}: {_enemies.Count} enemies, {_doors.Length} doors, {_walls.Length} walls, {_ambushes.Length} ambush rooms.");
+            Debug.Log($"DEEPFALL: co-op floor shared as {(_host ? "host" : "follower")}: {_enemies.Count} enemies, {_doors.Length} doors, {_walls.Length} walls, {_ambushes.Length} ambush rooms, roster {Roster()}.");
+        }
+
+        /// <summary>A number made from the kinds of enemy in order: the same on every player's game if the floors match.</summary>
+        private int Roster()
+        {
+            int sum = 17;
+            foreach (EnemyController enemy in _enemies)
+            {
+                string kind = enemy != null && enemy.Definition != null ? enemy.Definition.name : "-";
+                foreach (char c in kind)
+                {
+                    sum = unchecked(sum * 31 + c);
+                }
+            }
+
+            return sum;
         }
 
         private ushort Add(EnemyController enemy)

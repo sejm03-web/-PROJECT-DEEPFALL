@@ -32,6 +32,9 @@ namespace Deepfall.Net
         /// <summary>The local player dropped an item, or a weapon they threw came to rest (5.4).</summary>
         public static Action<Deepfall.Items.WorldItem> ItemDropped;
 
+        /// <summary>The local player helped a friend up (0.6.8).</summary>
+        public static Action FriendRevived;
+
         /// <summary>The local player made a sound teammates should hear where they stand (0.5.7): sound, position, volume.</summary>
         public static Action<Deepfall.Audio.Sound, UnityEngine.Vector3, float> PlayerSound;
 
@@ -45,6 +48,7 @@ namespace Deepfall.Net
             PlayerStruck = null;
             PlayerSound = null;
             ItemDropped = null;
+            FriendRevived = null;
         }
     }
 

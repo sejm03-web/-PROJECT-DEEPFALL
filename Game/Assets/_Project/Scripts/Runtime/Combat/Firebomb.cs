@@ -31,6 +31,11 @@ namespace Deepfall.Combat
             renderer.SetPropertyBlock(block);
 
             Collider own = flask.GetComponent<Collider>();
+            if (Deepfall.World.ItemModel.Put(flask, Deepfall.World.ItemModel.Prefix + definition.name, Quaternion.identity, out _))
+            {
+                ((SphereCollider)own).radius = 0.08f;
+            }
+
             foreach (Collider other in ignore)
             {
                 if (other != null)

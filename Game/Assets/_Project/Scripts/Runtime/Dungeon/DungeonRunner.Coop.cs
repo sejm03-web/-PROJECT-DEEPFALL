@@ -30,6 +30,163 @@ namespace Deepfall.Dungeon
 
         public ItemCatalogue Catalogue => catalogue;
 
+        /// <summary>True on the host's game while the group shares this floor.</summary>
+        private bool Leading => _world != null && _world.IsHost && CoopSession.Active;
+
+        /// <summary>How near the stairs the whole group must be to go down, in metres.</summary>
+        private const float StairsRadius = 5f;
+
+        // ------------------------------------------------------------ Leaving together (0.6.6)
+
+        /// <summary>How many of the group are at a spot, of those who must be: everyone alive here, the downed included.</summary>
+        private void CountGathered(Vector3 spot, float radius, out int there, out int needed)
+        {
+            there = 0;
+            needed = 0;
+            foreach (CoopAvatar avatar in CoopAvatar.All)
+            {
+                if (avatar == null || !avatar.IsHere || avatar.State == CoopAvatar.StateDead)
+                {
+                    continue;
+                }
+
+                needed++;
+                Vector3 offset = avatar.transform.position - spot;
+                offset.y = 0f;
+                // A little slack: other players are seen a moment behind where they are.
+                if (avatar.IsStanding && offset.magnitude <= radius + (avatar.IsOwner ? 0f : 0.5f))
+                {
+                    there++;
+                }
+            }
+        }
+
+        /// <summary>"(2 of 3 here)" for the pad's and the stairs' prompts in co-op, or nothing alone.</summary>
+        public string GatheredText(bool stairs)
+        {
+            if (!Following && !Leading)
+            {
+                return string.Empty;
+            }
+
+            CountGathered(stairs ? StairsPosition : ExitPosition, stairs ? StairsRadius : extractionRadius, out int there, out int needed);
+            return needed > 1 ? $" ({there} of {needed} here)" : string.Empty;
+        }
+
+        /// <summary>On the host's game: whether everyone is there. If not, tells the whole group.</summary>
+        private bool GroupGathered(Vector3 spot, float radius, string where)
+        {
+            CountGathered(spot, radius, out int there, out int needed);
+            if (SessionRules.AllGathered(there, needed))
+            {
+                return true;
+            }
+
+            StopGroupExtraction($"Everyone must be {where}: {there} of {needed} here.");
+            return false;
+        }
+
+        private void HostBeginExtraction()
+        {
+            if (_extraction.IsRunning || BossAlive || _goingHome || !GroupGathered(ExitPosition, extractionRadius, "on the pad to extract"))
+            {
+                return;
+            }
+
+            const string notice = "Extracting: everyone stay on the pad and don't get hit.";
+            _extraction.Begin();
+            CoopDirector.HostExtracting(true, notice);
+            ShowNotice(notice);
+        }
+
+        private void StopGroupExtraction(string why)
+        {
+            _extraction.Interrupt();
+            CoopDirector.HostExtracting(false, why);
+            ShowNotice(why);
+        }
+
+        /// <summary>A joined player asked the host to start or stop extracting, or to take the stairs.</summary>
+        public void HostAsked(LeaveAsk what)
+        {
+            if (!Leading || _extraction == null)
+            {
+                return;
+            }
+
+            switch (what)
+            {
+                case LeaveAsk.Extract:
+                    HostBeginExtraction();
+                    break;
+                case LeaveAsk.Stop when _extraction.IsRunning:
+                    StopGroupExtraction("Extraction interrupted: one of you was hit.");
+                    break;
+                case LeaveAsk.Stairs when _dead:
+                    StopGroupExtraction("The host has fallen: you can extract, but not go deeper.");
+                    break;
+                case LeaveAsk.Stairs:
+                    Descend();
+                    break;
+            }
+        }
+
+        /// <summary>On a joined player's game: the host says the group began or stopped extracting.</summary>
+        public void FollowExtraction(bool begun, string why)
+        {
+            if (_extraction == null || _goingHome)
+            {
+                return;
+            }
+
+            if (begun)
+            {
+                _extraction.Begin();
+            }
+            else
+            {
+                _extraction.Interrupt();
+            }
+
+            ShowNotice(why);
+        }
+
+        /// <summary>The group's countdown. The host decides; a joined player's only shows it, and waits for the host at the end.</summary>
+        private void UpdateGroupExtraction()
+        {
+            int secondBefore = Mathf.CeilToInt(_extraction.Remaining);
+            if (Following)
+            {
+                if (_extraction.Remaining > Time.deltaTime)
+                {
+                    _extraction.Tick(Time.deltaTime, true);
+                }
+            }
+            else if (!GroupGathered(ExitPosition, extractionRadius, "on the pad to extract"))
+            {
+                return;
+            }
+            else if (_extraction.Tick(Time.deltaTime, true))
+            {
+                if (_dead)
+                {
+                    CoopDirector.HostExtracted();
+                    GoHomeDead();
+                }
+                else
+                {
+                    CompleteExtraction();
+                }
+
+                return;
+            }
+
+            if (Mathf.CeilToInt(_extraction.Remaining) < secondBefore)
+            {
+                GameAudio.Play2D(Sound.ExtractTick, 0.6f);
+            }
+        }
+
         public Material ItemMaterial => itemMaterial;
 
         /// <summary>Shows a short message on screen.</summary>
@@ -138,8 +295,7 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>
-        /// The host extracted. Standing on the pad, this player goes home with them; anywhere else, they are left
-        /// behind and play on alone, out of the group.
+        /// The group extracted: the host saw everyone on the pad, so this player goes home too.
         /// </summary>
         public void HostExtracted()
         {
@@ -154,15 +310,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            Vector3 offset = _inventory.transform.position - ExitPosition;
-            offset.y = 0f;
-            if (offset.magnitude <= extractionRadius)
-            {
-                CompleteExtraction();
-                return;
-            }
-
-            LeaveGroup("The host escaped without you. You're on your own now.");
+            CompleteExtraction();
         }
 
         /// <summary>The host's run ended (they died or gave up): everyone else goes home with what they carry.</summary>
@@ -190,17 +338,6 @@ namespace Deepfall.Dungeon
                 ForgetSession();
                 CoopSession.Leave("You left the group's expedition.");
             }
-        }
-
-        /// <summary>Left behind: the enemies here think for themselves again, and the session ends.</summary>
-        private void LeaveGroup(string notice)
-        {
-            ForgetSession();
-            StopSharing();
-            CoopPlace.Here = CoopPlace.Alone;
-
-            CoopSession.Leave(notice);
-            ShowNotice(notice);
         }
 
         private void OnSessionEnded(string why)
@@ -236,7 +373,7 @@ namespace Deepfall.Dungeon
             _save.expedition.inExpedition = false;
             NoteTimeBelow();
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
-            _save.lastRunTitle = "Home safe";
+            _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleHomeSafe;
             _save.lastRunMessage = message;
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.

@@ -170,7 +170,7 @@ namespace Deepfall.Hub
             GUI.enabled = action != null;
             if (GUILayout.Button(action ?? blocker ?? "In progress", _button, GUILayout.Height(UiTheme.U(40f))))
             {
-                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                GameAudio.Play2D(Sound.ItemPaper, 0.8f);
                 onAction?.Invoke();
             }
 

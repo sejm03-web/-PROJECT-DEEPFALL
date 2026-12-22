@@ -8,15 +8,15 @@ namespace Deepfall.Enemies
     /// <summary>
     /// Animates a rigged monster body in code (0.6.0), from what the enemy is doing: a stride when it moves, a sway
     /// when it waits, its weapon arm reaching for exactly the grip the game traces its blows from (so the blade you
-    /// see is the blade that hits), the chest drawing back on the wind-up and turning through the strike, a flinch
-    /// when hit, a reel when staggered, and limp limbs once dead. The whole body tilting (reeling, falling) is still
-    /// <see cref="EnemyVisuals"/>' work; this bends the bones within it. Runs after it each frame.
+    /// see is the blade that hits). Since 0.6.9 the whole body carries each movement: hips lead a swing, feet plant and
+    /// step, a blow jolts the part it struck, a stagger sends it stumbling, and death lets it go limp
+    /// (<see cref="LimpFigure"/>). Runs after <see cref="EnemyVisuals"/> each frame.
     ///
     /// The rig is found by the bone names Blender's human rig uses (spine, shoulder.R, upper_arm.R, forearm.R,
     /// hand.R, thigh.L, shin.L, foot.L), so every monster built on that rig is animated the same way.
     /// </summary>
     [DefaultExecutionOrder(100)]
-    public sealed class EnemyRig : MonoBehaviour
+    public sealed partial class EnemyRig : MonoBehaviour
     {
         private EnemyController _controller;
         private Transform _body;
@@ -33,19 +33,13 @@ namespace Deepfall.Enemies
         private readonly List<Transform> _bones = new List<Transform>();
         private readonly List<Quaternion> _rest = new List<Quaternion>();
 
-        private Vector3 _lastPosition;
-        private float _speed;
-        private float _gait;
-        private float _flinch;
-        private float _breath;
-
         /// <summary>The head bone, for things worn on it.</summary>
         public Transform Head => _head;
 
         /// <summary>How far the chest hangs forward at rest, in degrees: a shambling undead slump.</summary>
         public float Slump { get; set; } = 10f;
 
-        private sealed class Limb
+        internal sealed class Limb
         {
             public Transform Upper;
             public Transform Lower;
@@ -54,6 +48,9 @@ namespace Deepfall.Enemies
             public float LowerLength;
             public Vector3 EndRestInBody;
             public Quaternion EndRotationInBody;
+            /// <summary>How the bones lie at rest, for those that are posed afresh from it (the player's legs).</summary>
+            public Quaternion UpperRest;
+            public Quaternion LowerRest;
             public float Reach => UpperLength + LowerLength;
         }
 
@@ -236,7 +233,7 @@ namespace Deepfall.Enemies
             return true;
         }
 
-        private static Limb Chain(Transform upper, string lowerName, string endName)
+        internal static Limb Chain(Transform upper, string lowerName, string endName)
         {
             Transform lower = ChildLike(upper, lowerName);
             Transform end = lower != null ? ChildLike(lower, endName) : null;
@@ -300,6 +297,7 @@ namespace Deepfall.Enemies
                 }
             }
 
+            _hipsRest = _hips.localPosition;
             Quaternion inverse = Quaternion.Inverse(body.rotation);
             foreach (Limb limb in new[] { _armR, _armL, _legL, _legR })
             {
@@ -310,336 +308,8 @@ namespace Deepfall.Enemies
             _lastPosition = transform.position;
         }
 
-        private void OnEnable()
-        {
-            if (_controller != null)
-            {
-                _controller.Health.DamageTaken += OnHurt;
-            }
-        }
-
-        private void Start()
-        {
-            // Attach runs after OnEnable on the first frame, so listen here too.
-            if (_controller == null)
-            {
-                return;
-            }
-
-            _controller.Health.DamageTaken -= OnHurt;
-            _controller.Health.DamageTaken += OnHurt;
-        }
-
-        private void OnDisable()
-        {
-            if (_controller != null)
-            {
-                _controller.Health.DamageTaken -= OnHurt;
-            }
-        }
-
-        private void OnHurt(DamageInfo info)
-        {
-            if (info.Amount > 0f)
-            {
-                _flinch = 1f;
-            }
-        }
-
-        private EnemyState _state;
-        private bool _lying;
-        private AttackPhase _phase;
-        private float _progress;
-        private Vector3 _look;
-
-        private void LateUpdate()
-        {
-            float dt = Time.deltaTime;
-            if (dt <= 0f || _controller == null)
-            {
-                return;
-            }
-
-            Vector3 position = transform.position;
-            Vector3 moved = position - _lastPosition;
-            _lastPosition = position;
-            moved.y = 0f;
-            float speed = Mathf.Min(moved.magnitude / dt, 10f);
-            _speed = Mathf.Lerp(_speed, speed, 1f - Mathf.Exp(-8f * dt));
-            _state = _controller.State;
-            _lying = _controller.LyingDormant;
-            _phase = _controller.ShownAttackPhase;
-            _progress = _controller.ShownAttackProgress;
-            _look = _controller.Eyes != null ? _controller.Eyes.forward : _body.forward;
-            Pose(dt, true);
-        }
-
-        /// <summary>
-        /// Poses the body as it would be in a given moment, for pictures made in the editor (no enemy needs to be
-        /// running). <paramref name="gait"/> is how far through a stride, in radians.
-        /// </summary>
-        public void Preview(EnemyState state, AttackPhase phase, float progress, float speed, float gait, bool lying = false)
-        {
-            _state = state;
-            _lying = lying;
-            _phase = phase;
-            _progress = progress;
-            _speed = speed;
-            _gait = gait;
-            _flinch = 0f;
-            _breath = 0f;
-            _look = _body.forward;
-            Pose(0f, false);
-        }
-
-        /// <summary>Logs where the limbs ended up, for checking poses in the editor.</summary>
-        public void Describe(string label)
-        {
-            Debug.Log($"DEEPFALL: pose {label}: head {_head.position} chest {_chest.position} handR {_armR.End.position} grip {(_grip != null ? _grip.position : Vector3.zero)} handL {_armL.End.position} footL {_legL.End.position} upperR {_armR.Upper.position} reachR {_armR.Reach:F2} forward {_body.forward}");
-        }
-
-        private void Pose(float dt, bool advance)
-        {
-            for (int i = 0; i < _bones.Count; i++)
-            {
-                _bones[i].localRotation = _rest[i];
-            }
-
-            _flinch = Mathf.MoveTowards(_flinch, 0f, dt * 4f);
-            _breath += dt;
-
-            EnemyState state = _state;
-            bool dead = state == EnemyState.Dead || (state == EnemyState.Dormant && _lying);
-            float pace = dead ? 0f : Mathf.Clamp01(_speed / 1.2f);
-            if (advance)
-            {
-                _gait += dt * StrideCycles(_speed) * Mathf.PI * 2f * (pace > 0.02f ? 1f : 0f);
-            }
-
-            if (Prowl)
-            {
-                PoseProwling(dead, pace);
-                return;
-            }
-
-            Vector3 up = _body.up;
-            Vector3 right = _body.right;
-            Vector3 forward = _body.forward;
-
-            // The chest: slumped, breathing, drawing back on the wind-up and turning through the strike.
-            ShapeAttack(out float lean, out float twist, out float reachArm);
-            float chase = state == EnemyState.Chasing ? 6f : 0f;
-            float stagger = state == EnemyState.Staggered ? 1f : 0f;
-            lean += dead ? 0f : Slump + chase + Mathf.Sin(_breath * 1.7f) * 1.5f - 18f * _flinch - 10f * stagger;
-            twist += Mathf.Sin(_gait) * 5f * pace;
-            _hips.rotation = Quaternion.AngleAxis(-Mathf.Sin(_gait) * 6f * pace, up) * _hips.rotation;
-            _chest.rotation = Quaternion.AngleAxis(twist, up) * Quaternion.AngleAxis(lean, right) * _chest.rotation;
-
-            // The head follows where the eyes look, jerking back when hit.
-            if (_head != null && !dead)
-            {
-                Vector3 look = _look;
-                Vector3 flat = Vector3.ProjectOnPlane(look, up);
-                float yaw = flat.sqrMagnitude > 0.001f ? Mathf.Clamp(Vector3.SignedAngle(forward, flat, up) - twist, -50f, 50f) : 0f;
-                float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(Vector3.Dot(look.normalized, up), -1f, 1f)) * Mathf.Rad2Deg, -35f, 35f);
-                _head.rotation = Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(pitch - lean * 0.5f - 25f * _flinch, right) * _head.rotation;
-            }
-
-            // Legs stride from the hips; feet stay level with the body.
-            float stride = StrideReach(_speed);
-            Leg(_legL, _gait, stride, pace);
-            Leg(_legR, _gait + Mathf.PI, stride, pace);
-
-            // The weapon arm reaches for the grip the blows are traced from.
-            if (_grip != null && !dead)
-            {
-                Solve(_armR, _grip.position, -up + right * 0.6f - forward * 0.4f);
-
-                // The arms are shorter than the reach blows are traced with: the weapon is carried in the hand, at the
-                // traced angle. Only the picture moves; hits are traced from the enemy's eyes, not from this.
-                _grip.position = _armR.End.position;
-            }
-            else
-            {
-                Hang(_armR, 1f, dead, pace, Mathf.PI);
-            }
-
-            // The other arm: swings while walking, reaches out while chasing, rises for balance in an attack.
-            Hang(_armL, -1f, dead, pace, 0f, reachArm + (state == EnemyState.Chasing ? 0.6f : 0f) + stagger * 0.8f);
-        }
-
-        // ------------------------------------------------------------------ On all fours (0.6.2)
-
-        /// <summary>
-        /// Moves on all fours, like a hound: the spine pitched forward from the waist, the arms walking as front legs,
-        /// and the head turned to face the grip, which for a beast is where its bite is traced from.
-        /// </summary>
-        public bool Prowl { get; set; }
-
-        /// <summary>How far forward the spine pitches when prowling, in degrees.</summary>
-        public float ProwlPitch { get; set; } = 88f;
-
-        /// <summary>How far the hips sink when prowling, as a share of their standing height.</summary>
-        public float ProwlDrop { get; set; } = 0.18f;
-
-        /// <summary>How far back the model sits when prowling, in metres, so its head is where the bite is traced.</summary>
-        public float ProwlShift { get; set; }
-
-        private Transform _model;
-        private Vector3 _modelRest;
-        private Transform _waist;
-        private Transform _neck;
-        private Vector3 _neckFacing;
-        private float _hipHeight;
-
-        private void BindProwl(Transform body, Transform model)
-        {
-            _model = model;
-            _modelRest = model.localPosition;
-            _waist = ChildLike(_hips, "spine");
-            _neck = ChildLike(_chest, "spine");
-            _hipHeight = body.InverseTransformPoint(_hips.position).y;
-            if (_neck != null)
-            {
-                _neckFacing = Quaternion.Inverse(_neck.rotation) * body.forward;
-            }
-
-            foreach (Transform bone in new[] { _waist, _neck })
-            {
-                if (bone != null && !_bones.Contains(bone))
-                {
-                    _bones.Add(bone);
-                    _rest.Add(bone.localRotation);
-                }
-            }
-        }
-
-        private void PoseProwling(bool dead, float pace)
-        {
-            Vector3 up = _body.up;
-            Vector3 right = _body.right;
-            Vector3 forward = _body.forward;
-            _model.localPosition = dead ? _modelRest : _modelRest + new Vector3(0f, -_hipHeight * ProwlDrop / Mathf.Max(0.01f, _body.lossyScale.y), -ProwlShift);
-            if (dead)
-            {
-                Leg(_legL, 0f, 0f, 0f);
-                Leg(_legR, 0f, 0f, 0f);
-                Hang(_armR, 1f, true, 0f, 0f);
-                Hang(_armL, -1f, true, 0f, 0f);
-                return;
-            }
-
-            ShapeAttack(out float lean, out float twist, out _);
-            float stagger = _state == EnemyState.Staggered ? 1f : 0f;
-            float bob = Mathf.Sin(_gait * 2f) * 3f * pace + Mathf.Sin(_breath * 2.4f) * 1.5f;
-            float pitch = ProwlPitch + lean * 0.4f + bob - 14f * _flinch - 18f * stagger;
-            if (_waist != null)
-            {
-                _waist.rotation = Quaternion.AngleAxis(twist * 0.4f, up) * Quaternion.AngleAxis(pitch, right) * _waist.rotation;
-            }
-
-            // Hind legs stride from the hips; front legs from the shoulders, a trot (each front foot with the opposite hind).
-            float stride = StrideReach(_speed) * 0.8f;
-            Leg(_legL, _gait, stride, pace);
-            Leg(_legR, _gait + Mathf.PI, stride, pace);
-            float paw = _hipHeight * 0.05f;
-            FrontLeg(_armL, _gait + Mathf.PI, stride, pace, paw);
-            FrontLeg(_armR, _gait, stride, pace, paw);
-
-            // The head turns to face its bite.
-            if (_neck != null && _grip != null)
-            {
-                Vector3 facing = _neck.rotation * _neckFacing;
-                Vector3 wanted = _grip.position - _neck.position;
-                if (wanted.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion turn = Quaternion.FromToRotation(facing, wanted.normalized);
-                    _neck.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.85f) * _neck.rotation;
-                }
-            }
-        }
-
-        private void FrontLeg(Limb arm, float phase, float stride, float pace, float paw)
-        {
-            Vector3 shoulder = arm.Upper.position;
-            Vector3 ground = _body.InverseTransformPoint(shoulder);
-            ground.y = paw;
-            ground.z += Mathf.Sin(phase) * stride + 0.05f;
-            ground.y += Mathf.Max(0f, Mathf.Cos(phase)) * 0.1f * pace;
-            Solve(arm, _body.TransformPoint(ground), -_body.forward + _body.up * 0.2f);
-        }
-
-        /// <summary>Lean (back is negative) and twist for the current attack phase, and how far the free arm rises.</summary>
-        private void ShapeAttack(out float lean, out float twist, out float reachArm)
-        {
-            lean = 0f;
-            twist = 0f;
-            reachArm = 0f;
-            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_progress));
-            switch (_phase)
-            {
-                case AttackPhase.Windup:
-                    lean = -12f * t;
-                    twist = 28f * t;
-                    reachArm = 0.5f * t;
-                    break;
-                case AttackPhase.Active:
-                    lean = -12f + 34f * t;
-                    twist = 28f - 60f * t;
-                    reachArm = 0.5f;
-                    break;
-                case AttackPhase.Recovery:
-                    lean = 22f * (1f - t);
-                    twist = -32f * (1f - t);
-                    reachArm = 0.5f * (1f - t);
-                    break;
-            }
-        }
-
-        /// <summary>How far each foot swings forward and back of the hip, in metres, at a given speed.</summary>
-        public static float StrideReach(float speed) => Mathf.Clamp(0.12f + speed * 0.12f, 0.12f, 0.4f);
-
-        /// <summary>
-        /// Full strides (a step with each foot) a second at a given speed. A foot on the ground sweeps back twice its
-        /// reach in half a stride, so each stride covers four times the reach: the feet keep pace with the ground.
-        /// </summary>
-        public static float StrideCycles(float speed) => speed / (4f * StrideReach(speed));
-
-        private void Leg(Limb leg, float phase, float stride, float pace)
-        {
-            float swing = Mathf.Sin(phase) * stride;
-            float lift = Mathf.Max(0f, Mathf.Cos(phase)) * 0.12f * pace;
-            Vector3 target = _body.TransformPoint(leg.EndRestInBody + Vector3.forward * swing + Vector3.up * lift);
-            Solve(leg, target, _body.forward);
-            leg.End.rotation = _body.rotation * leg.EndRotationInBody;
-        }
-
-        private void Hang(Limb arm, float side, bool dead, float pace, float phase, float raise = 0f)
-        {
-            Vector3 up = _body.up;
-            Vector3 right = _body.right;
-            Vector3 forward = _body.forward;
-            Vector3 shoulder = arm.Upper.position;
-            float reach = arm.Reach;
-            Vector3 target;
-            if (dead)
-            {
-                // Limp, flung out to the side.
-                target = shoulder + (right * side * 0.75f + forward * 0.2f - up * 0.45f).normalized * reach * 0.95f;
-            }
-            else
-            {
-                float swing = Mathf.Sin(_gait + phase) * 0.18f * pace;
-                Vector3 down = -up * 0.92f + forward * (0.12f + swing) + right * side * 0.12f;
-                Vector3 out_ = forward * 0.85f - up * 0.15f + right * side * 0.1f;
-                target = shoulder + Vector3.Slerp(down.normalized, out_.normalized, Mathf.Clamp01(raise)) * reach * 0.9f;
-            }
-
-            Solve(arm, target, -up + right * side * 0.5f - forward * 0.5f);
-        }
-
         /// <summary>Bends a two-bone limb so its end reaches <paramref name="target"/>, the middle joint pointing towards <paramref name="pole"/>.</summary>
-        private static void Solve(Limb limb, Vector3 target, Vector3 pole)
+        internal static void Solve(Limb limb, Vector3 target, Vector3 pole)
         {
             Vector3 a = limb.Upper.position;
             Vector3 toTarget = target - a;
@@ -663,7 +333,7 @@ namespace Deepfall.Enemies
         }
 
         /// <summary>Turns a bone about its own joint so the point now at <paramref name="from"/> moves towards <paramref name="to"/>.</summary>
-        private static void Aim(Transform bone, Vector3 from, Vector3 to)
+        internal static void Aim(Transform bone, Vector3 from, Vector3 to)
         {
             Vector3 current = from - bone.position;
             Vector3 wanted = to - bone.position;

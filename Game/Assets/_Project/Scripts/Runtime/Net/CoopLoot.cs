@@ -662,9 +662,10 @@ namespace Deepfall.Net
                 return;
             }
 
+            Sound sound = SoundChoice.Item(stack.Definition);
             if (inventory.TryPickUp(stack))
             {
-                GameAudio.Play2D(Sound.Pickup, 0.6f);
+                GameAudio.Play2D(sound, 0.8f);
             }
 
             if (stack.Count > 0)

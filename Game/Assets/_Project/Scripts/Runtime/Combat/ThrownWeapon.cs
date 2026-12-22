@@ -38,6 +38,11 @@ namespace Deepfall.Combat
             renderer.SetPropertyBlock(block);
 
             Collider own = shape.GetComponent<Collider>();
+            if (Deepfall.World.ItemModel.Put(shape, Deepfall.World.ItemModel.Prefix + definition.name, Deepfall.World.ItemModel.Held, out _))
+            {
+                ((BoxCollider)own).size = definition.size;
+            }
+
             foreach (Collider other in ignore)
             {
                 if (other != null)

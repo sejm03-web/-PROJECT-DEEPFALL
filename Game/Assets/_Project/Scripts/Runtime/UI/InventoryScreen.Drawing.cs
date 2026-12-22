@@ -39,7 +39,7 @@ namespace Deepfall.UI
             if (show)
             {
                 _ghost.SetAsLastSibling();
-                _ghostLabel.text = Label(_drag.Stack);
+                _ghostLabel.text = ItemArt.For(_drag.Stack.Definition) == null ? Label(_drag.Stack) : _drag.Stack.Count > 1 ? $"<size=19><b>{_drag.Stack.Count}</b></size>" : string.Empty;
                 _tooltip.Hide();
             }
         }
@@ -54,10 +54,9 @@ namespace Deepfall.UI
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer, null, out Vector2 local);
             _ghost.anchoredPosition = local - new Vector2((_drag.GrabX + 0.5f) * Cell, -(_drag.GrabY + 0.5f) * Cell);
 
-            Sprite icon = IconFor(definition);
+            Sprite icon = ItemArt.For(definition);
             // The whole footprint is shown, as in the grid, with the icon over it, so the item sits under the cursor where it was grabbed.
-            _ghostIcon.sprite = icon;
-            _ghostIcon.enabled = icon != null;
+            ItemArt.Fit(_ghostIcon, icon, _ghost.sizeDelta - new Vector2(10f, 10f), _drag.Rotated, false);
             Color colour = icon != null ? IconBackColour : definition.colour;
             foreach (GridView view in GridViews())
             {
@@ -76,6 +75,8 @@ namespace Deepfall.UI
             colour.a = 0.85f;
             _ghostImage.color = colour;
         }
+
+        private ItemStack _hovered;
 
         private void UpdateTooltip(Vector2 pointer)
         {
@@ -104,13 +105,23 @@ namespace Deepfall.UI
                 }
             }
 
+            // A faint tick as the pointer passes onto something else.
+            if (stack != _hovered)
+            {
+                _hovered = stack;
+                if (stack != null && _drag == null)
+                {
+                    GameAudio.Play2D(Sound.UiHover, 0.25f);
+                }
+            }
+
             if (stack == null || _drag != null)
             {
                 _tooltip.Hide();
                 return;
             }
 
-            _tooltip.Show(stack, IconFor(stack.Definition), Trade(stack, ware));
+            _tooltip.Show(stack, ItemArt.For(stack.Definition), Trade(stack, ware));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer, null, out Vector2 local);
             float scale = Mathf.Max(0.01f, _root.localScale.x);
             Vector2 visibleHalf = ((RectTransform)_root.parent).rect.size * 0.5f / scale;

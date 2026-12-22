@@ -17,7 +17,7 @@ namespace Deepfall.UI
         {
             private const float Width = 460f;
             private const float Pad = 18f;
-            private const float IconSize = 84f;
+            private const float IconSize = 104f;
 
             private readonly RectTransform _panel;
             private readonly Image _accent;
@@ -64,7 +64,6 @@ namespace Deepfall.UI
                 RectTransform iconRect = NewChild("Icon", frame);
                 Stretch(iconRect, 8f);
                 _icon = iconRect.gameObject.AddComponent<Image>();
-                _icon.preserveAspect = true;
                 _icon.raycastTarget = false;
 
                 float textLeft = Pad + IconSize + 14f;
@@ -138,7 +137,8 @@ namespace Deepfall.UI
             private void Layout(ItemTooltipText tip, Sprite icon, Color colour)
             {
                 _accent.color = tip.NameColour;
-                _icon.sprite = icon;
+                ItemArt.Fit(_icon, icon, new Vector2(IconSize - 14f, IconSize - 14f), false, true);
+                _icon.enabled = true;
                 _icon.color = icon != null ? Color.white : colour;
                 _name.text = tip.Name;
                 _name.color = tip.NameColour;

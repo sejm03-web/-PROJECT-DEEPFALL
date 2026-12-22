@@ -40,6 +40,7 @@ namespace Deepfall.Combat
         private float _aim;
         private float _fireTimer = -1f;
         private float _recoil;
+        private WeaponPose _loading;
         private string _notice;
         private float _noticeUntil;
 
@@ -55,6 +56,14 @@ namespace Deepfall.Combat
         public bool IsReloading { get; private set; }
         public ReloadModel Reload => _reload;
         public float AimAmount => _aim;
+
+        /// <summary>What the hands are doing in the reload, and how far through that they are, for drawing (0.6.11).</summary>
+        public ReloadAction ReloadStep { get; private set; }
+
+        public float ReloadProgress { get; private set; }
+
+        /// <summary>0 with the gun held ready to 1 with it held for loading.</summary>
+        public float ReloadBlend { get; private set; }
 
         public FirearmSettings Settings => combat.CurrentWeapon.isFirearm ? combat.CurrentWeapon.firearm : null;
 
@@ -95,6 +104,7 @@ namespace Deepfall.Combat
             {
                 _aim = 0f;
                 IsReloading = false;
+                ReloadBlend = 0f;
                 combat.FirearmAiming = false;
                 return;
             }
@@ -154,6 +164,7 @@ namespace Deepfall.Combat
             }
 
             _recoil = Mathf.MoveTowards(_recoil, 0f, dt * 4f);
+            FollowReload(dt, settings);
             combat.FirearmPoseOffset = PoseOffset();
         }
 
@@ -174,6 +185,7 @@ namespace Deepfall.Combat
             _gun = held;
             _fireTimer = -1f;
             IsReloading = false;
+            ReloadBlend = 0f;
             _reload = held != null ? new ReloadModel(StageDurations(held.Definition.weapon.firearm)) : null;
         }
 
@@ -227,6 +239,7 @@ namespace Deepfall.Combat
 
             IsReloading = true;
             int stageBefore = _reload.Stage;
+            float progressBefore = _reload.StageProgress;
             if (_reload.Tick(dt * ReloadSpeed * EquipmentReloadSpeed))
             {
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
@@ -238,10 +251,16 @@ namespace Deepfall.Combat
                 ShowNotice("Loaded");
                 cameraKick.Kick(new Vector3(0.6f, 0f, 0f));
             }
-            else if (_reload.Stage != stageBefore)
+            else
             {
-                GameAudio.Play2D(Sound.ReloadStage, 0.6f);
-                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadStage, transform.position, 0.6f);
+                // Each step is heard as the hands do it: pouring, ramming home, the lock drawn back.
+                float before = _reload.Stage == stageBefore ? progressBefore : 0f;
+                if (_reload.Stage < settings.reloadStages.Length
+                    && SoundChoice.Reached(settings.reloadStages[_reload.Stage].action, before, _reload.StageProgress, out Sound step))
+                {
+                    GameAudio.Play2D(step, 0.75f);
+                    Deepfall.Net.CoopHooks.PlayerSound?.Invoke(step, transform.position, 0.6f);
+                }
             }
         }
 
@@ -284,7 +303,12 @@ namespace Deepfall.Combat
                 {
                     Vector3 flat = direction;
                     flat.y = 0f;
+                    bool wasAlive = target is Health hurt && !hurt.IsDead;
                     target.ApplyDamage(new DamageInfo(settings.DamageAt(hit.distance), gameObject, flat.normalized, hit.point, settings.impact) { Unblockable = true });
+                    if (wasAlive)
+                    {
+                        combat.JoltFrom(false, ((Health)target).IsDead);
+                    }
                 }
 
                 ShotEffects.Impact(hit.point, hit.normal, effectMaterial);
@@ -297,8 +321,9 @@ namespace Deepfall.Combat
 
             cameraKick.Kick(new Vector3(-settings.recoil, Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
-            GameAudio.Play2D(Sound.Gunshot);
-            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.Gunshot, from, 1f);
+            Sound shot = SoundChoice.Shot(combat.CurrentWeapon.visual);
+            GameAudio.Play2D(shot);
+            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(shot, from, 1f);
             Fired?.Invoke();
         }
 
@@ -324,17 +349,32 @@ namespace Deepfall.Combat
 
         // ------------------------------------------------------------ Pose
 
-        /// <summary>Kick on firing, and the gun tipped up and pulled in while reloading.</summary>
-        private WeaponPose PoseOffset()
+        /// <summary>Moves the gun between the ways it is held for each step of a reload, and back to ready.</summary>
+        private void FollowReload(float dt, FirearmSettings settings)
         {
-            var pose = new WeaponPose(0f, -25f * _recoil, 0f, -0.08f * _recoil);
-            if (IsReloading || (_reload != null && _reload.InProgress && !_gun.Loaded && input.ReloadHeld))
+            if (IsReloading && _reload.Stage < settings.reloadStages.Length)
             {
-                float bob = Mathf.Sin(Time.time * 9f) * 3f;
-                pose = new WeaponPose(-25f, -45f + bob, 60f, -0.15f, new Vector3(-0.08f, 0.04f, 0f), 0f);
+                ReloadStep = settings.reloadStages[_reload.Stage].action;
+                ReloadProgress = _reload.StageProgress;
+                WeaponPose held = ReloadMotion.GunPose(ReloadStep, ReloadProgress, combat.CurrentWeapon.visual == WeaponVisual.Musket);
+                _loading = ReloadBlend <= 0f ? held : WeaponPose.Lerp(_loading, held, 1f - Mathf.Exp(-9f * dt));
             }
 
-            return pose;
+            ReloadBlend = Mathf.MoveTowards(ReloadBlend, IsReloading ? 1f : 0f, dt * 3.5f);
+        }
+
+        /// <summary>Kick on firing, and how far the gun is from its usual place while it is loaded.</summary>
+        private WeaponPose PoseOffset()
+        {
+            WeaponPose idle = combat.CurrentWeapon.idlePose;
+            float t = Mathf.SmoothStep(0f, 1f, ReloadBlend);
+            return new WeaponPose(
+                (_loading.yaw - idle.yaw) * t,
+                (_loading.pitch - idle.pitch) * t - 25f * _recoil,
+                (_loading.roll - idle.roll) * t,
+                (_loading.extension - idle.extension) * t - 0.08f * _recoil,
+                (_loading.offset - idle.offset) * t,
+                (_loading.supportHand - idle.supportHand) * t);
         }
 
         private void ShowNotice(string text)

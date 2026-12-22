@@ -64,6 +64,8 @@ namespace Deepfall.Enemies
             rig.Slump = slump;
             rig.Prowl = prowl;
             rig.ProwlShift = prowlShift;
+            rig.Visuals = visuals;
+            visuals.Rigged = true;
             foreach (Renderer shape in greybox)
             {
                 if (shape != null)

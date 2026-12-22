@@ -15,16 +15,18 @@ MonoBehaviour:
   displayName: Fists
   visual: 0
   twoHanded: 0
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
   pivotOffset: {x: 0.18, y: -0.22, z: 0}
   light:
     damage: 6
     staminaCost: 6
     impact: 0.15
     windup: 0.12
-    active: 0.09
-    recovery: 0.22
+    active: 0.12
+    recovery: 0.19
     moveSpeedMultiplier: 0.8
     hitStop: 0.03
+    lungeDistance: 0
     startPose:
       yaw: 10
       pitch: 10
@@ -39,15 +41,62 @@ MonoBehaviour:
       extension: 0.62
       offset: {x: 0, y: 0, z: 0}
       supportHand: 0
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 10
+      pitch: 10
+      roll: 0
+      extension: 0.2
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: 2
+      pitch: 2
+      roll: 0
+      extension: 0.62
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  - kind: 4
+    startPose:
+      yaw: -10
+      pitch: 10
+      roll: -0
+      extension: 0.2
+      offset: {x: -0.36, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -2
+      pitch: 2
+      roll: -0
+      extension: 0.62
+      offset: {x: -0.36, y: 0, z: 0}
+      supportHand: 0
+  - kind: 1
+    startPose:
+      yaw: 50
+      pitch: 4
+      roll: -30
+      extension: 0.3
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -28
+      pitch: 0
+      roll: -30
+      extension: 0.54
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
   heavy:
     damage: 14
     staminaCost: 14
     impact: 0.5
     windup: 0.42
-    active: 0.12
-    recovery: 0.45
+    active: 0.15
+    recovery: 0.42
     moveSpeedMultiplier: 0.6
     hitStop: 0.06
+    lungeDistance: 0
     startPose:
       yaw: 45
       pitch: 6
@@ -65,10 +114,39 @@ MonoBehaviour:
   bladeStart: -0.05
   bladeEnd: 0.08
   traceRadius: 0.1
+  traitDescription: 
+  bleedChance: 0
+  armourPiercing: 0
+  backstabMultiplier: 1
+  staminaCostMultiplier: 1
+  impactMultiplier: 1
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
+  isFirearm: 0
+  firearm:
+    damage: 90
+    falloffStart: 8
+    falloffEnd: 30
+    minDamageFraction: 0.4
+    range: 60
+    impact: 1.5
+    fireDelay: 0.12
+    hipSpread: 3
+    aimSpread: 0.3
+    aimTime: 0.2
+    aimMoveSpeedMultiplier: 0.6
+    recoil: 7
+    noiseRadius: 35
+    barrels: 1
+    ammunition: {fileID: 0}
+    reloadStages: []
+    reloadMoveSpeedMultiplier: 0.4
   blockDamageReduction: 0.4
   blockStaminaPerDamage: 1.5
   blockMoveSpeedMultiplier: 0.6
   guardRaiseTime: 0.1
+  perfectBlockWindow: 0.25
   guardDuration: 1.5
   guardRaiseCost: 0.1
   guardRegenDelay: 0.5

@@ -49,7 +49,7 @@ namespace Deepfall.EditorTools
             w.light = new AttackDefinition
             {
                 damage = 13f, staminaCost = 7f, impact = 0.2f,
-                windup = 0.18f, active = 0.08f, recovery = 0.22f,
+                windup = 0.18f, active = 0.11f, recovery = 0.19f,
                 moveSpeedMultiplier = 0.85f, hitStop = 0.03f,
                 startPose = new WeaponPose(12f, 12f, 0f, 0.18f),
                 endPose = new WeaponPose(2f, 2f, 0f, 0.6f),
@@ -59,7 +59,7 @@ namespace Deepfall.EditorTools
             w.heavy = new AttackDefinition
             {
                 damage = 30f, staminaCost = 16f, impact = 0.5f,
-                windup = 0.45f, active = 0.1f, recovery = 0.45f,
+                windup = 0.45f, active = 0.13f, recovery = 0.42f,
                 moveSpeedMultiplier = 0.6f, hitStop = 0.07f,
                 startPose = new WeaponPose(8f, 6f, 0f, 0.05f, new Vector3(0f, 0.05f, -0.08f), 0f),
                 endPose = new WeaponPose(0f, 0f, 0f, 0.7f),
@@ -96,16 +96,16 @@ namespace Deepfall.EditorTools
             w.light = new AttackDefinition
             {
                 damage = 18f, staminaCost = 10f, impact = 0.35f,
-                windup = 0.28f, active = 0.14f, recovery = 0.36f,
+                windup = 0.28f, active = 0.2f, recovery = 0.3f,
                 moveSpeedMultiplier = 0.7f, hitStop = 0.04f,
-                startPose = new WeaponPose(75f, -5f, -90f, 0.24f, new Vector3(0.05f, 0.12f, 0f), 0f),
-                endPose = new WeaponPose(-70f, 12f, -90f, 0.3f, new Vector3(-0.05f, 0.08f, 0.05f), 0f),
+                startPose = new WeaponPose(75f, -20f, -90f, 0.24f, new Vector3(0.05f, 0.16f, 0f), 0f),
+                endPose = new WeaponPose(-70f, 16f, -90f, 0.3f, new Vector3(-0.05f, 0.12f, 0.05f), 0f),
             };
 
             w.heavy = new AttackDefinition
             {
                 damage = 36f, staminaCost = 20f, impact = 0.7f,
-                windup = 0.5f, active = 0.16f, recovery = 0.55f,
+                windup = 0.5f, active = 0.22f, recovery = 0.49f,
                 moveSpeedMultiplier = 0.5f, hitStop = 0.07f, lungeDistance = 1.5f,
                 startPose = new WeaponPose(6f, 4f, 0f, 0.1f, new Vector3(0f, 0.06f, -0.1f), 0f),
                 endPose = new WeaponPose(0f, 0f, 0f, 0.55f),
@@ -142,23 +142,23 @@ namespace Deepfall.EditorTools
             w.light = new AttackDefinition
             {
                 damage = 30f, staminaCost = 18f, impact = 0.8f,
-                windup = 0.55f, active = 0.2f, recovery = 0.6f,
+                windup = 0.55f, active = 0.27f, recovery = 0.53f,
                 moveSpeedMultiplier = 0.45f, hitStop = 0.07f,
-                startPose = new WeaponPose(75f, -5f, -90f, 0.2f, new Vector3(0.05f, 0.12f, 0f), grip),
-                endPose = new WeaponPose(-70f, 12f, -90f, 0.28f, new Vector3(-0.05f, 0.08f, 0.05f), grip),
+                startPose = new WeaponPose(75f, -20f, -90f, 0.2f, new Vector3(0.05f, 0.16f, 0f), grip),
+                endPose = new WeaponPose(-70f, 16f, -90f, 0.28f, new Vector3(-0.05f, 0.12f, 0.05f), grip),
             };
 
             w.heavy = new AttackDefinition
             {
                 damage = 70f, staminaCost = 32f, impact = 2.2f,
-                windup = 0.95f, active = 0.2f, recovery = 0.85f,
+                windup = 0.95f, active = 0.27f, recovery = 0.78f,
                 moveSpeedMultiplier = 0.3f, hitStop = 0.12f,
                 startPose = new WeaponPose(6f, -85f, 0f, 0.16f, new Vector3(0f, 0.38f, -0.05f), grip),
                 endPose = new WeaponPose(0f, 40f, 0f, 0.28f, new Vector3(-0.02f, 0.1f, 0.12f), grip),
             };
         }
 
-        /// <summary>A long gun: a huge, accurate shot, then a reload of about six seconds.</summary>
+        /// <summary>A long gun: a huge, accurate shot, then a reload of about eleven seconds.</summary>
         private static void ConfigureMusket(WeaponDefinition w)
         {
             w.displayName = "Musket";
@@ -187,11 +187,11 @@ namespace Deepfall.EditorTools
                 reloadMoveSpeedMultiplier = 0.3f,
                 reloadStages = new[]
                 {
-                    new ReloadStage { name = "Half-cocking", duration = 0.6f },
-                    new ReloadStage { name = "Priming the pan", duration = 0.9f },
-                    new ReloadStage { name = "Pouring powder", duration = 1.4f },
-                    new ReloadStage { name = "Ramming the ball", duration = 2f },
-                    new ReloadStage { name = "Returning the rod", duration = 1f },
+                    new ReloadStage { name = "Half-cocking", duration = 1.1f },
+                    new ReloadStage { name = "Priming the pan", duration = 1.7f },
+                    new ReloadStage { name = "Pouring powder", duration = 2.4f },
+                    new ReloadStage { name = "Ramming the ball", duration = 3.8f },
+                    new ReloadStage { name = "Returning the rod", duration = 2.1f },
                 },
             };
         }
@@ -235,9 +235,9 @@ namespace Deepfall.EditorTools
                         w.traitDescription = "Quick-loading: one reload step fewer.";
                         w.firearm.reloadStages = new[]
                         {
-                            new ReloadStage { name = "Half-cocking", duration = 0.5f },
-                            new ReloadStage { name = "Pouring and ramming", duration = 1.9f },
-                            new ReloadStage { name = "Priming and cocking", duration = 0.8f },
+                            new ReloadStage { name = "Half-cocking", duration = 0.9f },
+                            new ReloadStage { name = "Pouring and ramming", duration = 3.7f },
+                            new ReloadStage { name = "Priming and cocking", duration = 1.5f },
                         };
                     }),
             };
@@ -336,25 +336,21 @@ namespace Deepfall.EditorTools
         {
             Transform dagger = new GameObject("Dagger").transform;
             dagger.SetParent(hand, false);
-            ViewPart("Grip", dagger, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
             ViewPart("Guard", dagger, new Vector3(0f, 0f, 0.04f), new Vector3(0.08f, 0.015f, 0.015f), m.Metal);
             ViewPart("Blade", dagger, new Vector3(0f, 0f, 0.17f), new Vector3(0.03f, 0.008f, 0.24f), m.Metal);
 
             Transform cutlass = new GameObject("Cutlass").transform;
             cutlass.SetParent(hand, false);
-            ViewPart("Grip", cutlass, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
             ViewPart("Guard", cutlass, new Vector3(0f, -0.02f, 0.05f), new Vector3(0.09f, 0.06f, 0.02f), m.Metal);
             ViewPart("Blade", cutlass, new Vector3(0f, 0f, 0.47f), new Vector3(0.04f, 0.01f, 0.78f), m.Metal);
 
             Transform hammer = new GameObject("WarHammer").transform;
             hammer.SetParent(hand, false);
-            ViewPart("Grip", hammer, new Vector3(0f, 0f, -0.02f), new Vector3(0.075f, 0.075f, 0.09f), m.Skin);
             ViewPart("Haft", hammer, new Vector3(0f, 0f, 0.45f), new Vector3(0.035f, 0.035f, 1f), m.Wood);
             ViewPart("Head", hammer, new Vector3(0f, 0f, 0.92f), new Vector3(0.24f, 0.1f, 0.12f), m.Metal);
 
             Transform musket = new GameObject("Musket").transform;
             musket.SetParent(hand, false);
-            ViewPart("Grip", musket, new Vector3(0f, -0.02f, -0.01f), new Vector3(0.075f, 0.08f, 0.09f), m.Skin);
             ViewPart("Stock", musket, new Vector3(0f, -0.04f, -0.12f), new Vector3(0.045f, 0.1f, 0.3f), m.Wood);
             ViewPart("Lock", musket, new Vector3(0.025f, 0.02f, 0.05f), new Vector3(0.02f, 0.04f, 0.08f), m.Metal);
             ViewPart("Forestock", musket, new Vector3(0f, 0f, 0.4f), new Vector3(0.04f, 0.045f, 0.7f), m.Wood);

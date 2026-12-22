@@ -68,7 +68,7 @@ namespace Deepfall.Dungeon
             var spots = new List<Transform>();
             foreach (RoomTemplate room in _rooms)
             {
-                if (room.Category == RoomCategory.Start || (_inventory != null && Contains(room, _inventory.transform.position)))
+                if (room.Category == RoomCategory.Start || AnyPlayerIn(room))
                 {
                     continue;
                 }
@@ -91,6 +91,20 @@ namespace Deepfall.Dungeon
             }
 
             return count;
+        }
+
+        /// <summary>Any player, not only this screen's: nothing appears beside a friend, or in the ambush they are locked in.</summary>
+        private static bool AnyPlayerIn(RoomTemplate room)
+        {
+            foreach (Deepfall.Player.PlayerPresence player in Deepfall.Player.Players.List)
+            {
+                if (player != null && Contains(room, player.transform.position))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool Contains(RoomTemplate room, Vector3 position)

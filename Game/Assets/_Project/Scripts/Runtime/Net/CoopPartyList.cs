@@ -52,8 +52,7 @@ namespace Deepfall.Net
             _rows.Sort((a, b) => a.OwnerClientId.CompareTo(b.OwnerClientId));
             float x = UiTheme.SafeMargin;
             float y = Screen.height * 0.3f;
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(x - UiTheme.U(6f), y - UiTheme.U(6f), UiTheme.U(Width) + UiTheme.U(12f), _rows.Count * UiTheme.U(RowHeight) + UiTheme.U(8f)), Texture2D.whiteTexture);
+            UiTheme.Plate(new Rect(x - UiTheme.U(8f), y - UiTheme.U(8f), UiTheme.U(Width) + UiTheme.U(16f), _rows.Count * UiTheme.U(RowHeight) + UiTheme.U(12f)));
             foreach (CoopAvatar avatar in _rows)
             {
                 Color colour = CoopAvatar.ColourFor(avatar.OwnerClientId);

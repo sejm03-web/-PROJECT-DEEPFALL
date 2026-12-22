@@ -6,7 +6,150 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+Gathers versions 0.6.6 to 0.6.16 into one release, with no further changes to play: fixes from the fourth playtest, weightier movement, capes, animated enemies and players, first-person hands and reloads, recorded sounds, a softer screen, and one model for each item.
+
+## [0.6.16] - 2026-12-22
+
 ### Changed
+- **Item pictures match the items:** all 62 items have a new picture, in the inventory, stash, traders, hotbar, weapon panel and tooltips. Armour is pictured from the piece your character wears, guns and swords from the one in your hand, and treasure from its model in the dungeon. Clubs, daggers, hammers, throwing weapons, coins, charms, supplies and materials have simple shapes made for them, in the style of the concept art.
+- **Clearer inventory:** pictures fill their squares and turn when you rotate an item. Names no longer cover them: worn items have their name underneath, and everything else shows it in its tooltip. Counts sit in the bottom right corner. Rarity is a thin coloured edge and a soft glow instead of a solid block of colour.
+- **Tidier layout:** the equipment slots have a frame like the grids, titles line up with their grids, the pouch's title no longer touches the backpack, and the background is darker so text stands out.
+- **One model for each item:** what you wear or hold, its picture, and what lies on the ground or flies when thrown are now the same thing. Dropped armour is the piece you were wearing, and dropped weapons are the one from your hand.
+- **Clubs, daggers and hammers in hand** match their pictures instead of being plain blocks, for you and for friends in co-op. The Weighted Club, Serrated Dagger and Hallowed War Hammer each have their own look.
+- **Hollows carry real weapons:** a rusted sword or an old battle axe instead of a makeshift cleaver. Their reach, speed and damage are unchanged.
+- **Plated Gauntlets** now cover your hands with armoured gloves. They were a cuff round the wrist.
+
+## [0.6.15] - 2026-12-22
+
+### Fixed
+- **The left hand swung too fast** for the speed you were moving. It now keeps time with your footsteps, one swing for every two steps, walking or sprinting.
+
+## [0.6.14] - 2026-12-22
+
+### Added
+- **Doors** creak open, and close with a thud and a latch.
+- **Coming home:** bells and a warm chord when you return safely, a low drone when you don't. A bell also tolls as you die, and extracting has a new chime.
+- **Fire you can hear:** wall torches, candles and the hub's hearth burn and crackle softly when you are close.
+- **The dungeon's air:** a faint draught, and water dripping somewhere out of sight.
+
+### Changed
+- **Slower reloads, to suit the hands:** flintlock pistol 7.3 seconds (was 3.9), quick-loading pistol 6.1 (was 3.2), double-barrel 9.6 (was 5.5), musket 11.1 (was 5.9). Training still shortens them. Brigands reload as before.
+- **Loading view:** the gun is held further away, so the loading hand and arm cover less of the screen.
+
+### Fixed
+- **The left hand** hung in one place and flipped over while you moved and attacked. It was pinned to the view while the shoulder behind it turned. It now goes with its shoulder, swings as you walk and run, and balances each blow.
+
+## [0.6.13] - 2026-12-22
+
+### Added
+- **Recorded sounds** (public domain recordings, trimmed and layered) in place of most generated ones:
+  - **Flintlocks:** deep pistol and musket shots with an echo, and each step of a reload heard as the hands do it: powder, ramming, the pan, the lock.
+  - **Melee:** blades, blunt weapons and fists each have their own swing and hit. Steel rings when it blocks. Skeletons crack rather than squelch.
+- **Enemy voices:** the Hollow, Brigand, Tunnel Hound, Bloated Crawler, Grave Warden and Carrion Abbot each have their own. They cry out when they notice you, attack, are hurt, hurt you, are staggered and die. Individuals differ slightly in pitch.
+- **Items and menus:** items sound like what they are made of. The stash, containers, traders, coins, repairs, training and quest papers have their own sounds, and there is a dull knock when something can't be done.
+- **Health lost** shows as a pale strip that drains away, and the bar jolts when you are hit.
+
+### Changed
+- **A softer in-game screen:** rounded, see-through panels. Menus and the inventory keep their framed look.
+- **Health, stamina and guard** sit just above the hotbar. Health rests faint and comes up when it changes, is low or you are bleeding. Stamina and guard appear only while in use.
+- **Fading:** the weapon panel, objectives and the floor, danger and score corner fade when nothing changes, and return when it does. Opening and closing the backpack brings the objectives back.
+- **Swings and reloads sit higher in view.** Side-to-side swings now cut diagonally across it. Damage, speed and stamina are unchanged; what a swing hits follows its new path.
+
+## [0.6.12] - 2026-12-22
+
+### Changed
+- **Smoother, heavier blows:** weapons gather speed, are fastest as they land, carry on past and come back, with no stops in between. Each blow itself takes about 20 to 45% longer and the recovery is shorter by the same, so attack rate, damage and stamina are unchanged.
+- **Hands follow your movement:** they trail as you set off and settle as you keep going, tilt as you go sideways, and carry the weapon lower and angled when sprinting.
+- **Reloading on the move:** a musket's butt rests on the floor while you stand. Walking, you pick it up, hug it in and lean it the way you are going, and the loading hand goes with it. Pistols lean too.
+- **Capes** are now cloth: gathered over the shoulders, fitted to the armour underneath, folding towards the hem and swinging as you move.
+
+### Fixed
+- **Arms twisting and flipping over:** the wrist turned over whenever a blade crossed the line of the arm, and arms and legs slowly wound up the longer you played. Friends' figures had the same faults.
+- **Slow closing:** after hosting or joining an online game, closing took about 12 seconds. The game now leaves the session, saves and ends at once.
+
+## [0.6.11] - 2026-12-22
+
+### Added
+- **Your own arms and body:** arms and hands hold your weapon, wearing the gloves and armour you have on. Look down to see your chest, legs and feet walking, running, crouching and sliding.
+- **Varied swings:** quick attacks in a row follow on from each other. Swords, clubs and hammers go right to left, back again, then down; the dagger thrusts and slashes both ways; fists go right, left, then a hook. A short pause starts the run again.
+- **Two-handed reloads:** pistols are loaded with the left hand and the musket is stood up and loaded with the right: powder from a flask, the ball, the ramrod, the pan and the flint.
+- **The left hand** steadies long weapons, balances swings and throws what you throw.
+- **Friends see** which way each blow goes.
+
+### Changed
+- **Quick attacks flow:** clicking again as a blow ends goes straight into the next, rather than back to rest first.
+- Damage, speed, stamina and reload times are unchanged. What a swing hits follows its new path.
+
+## [0.6.10] - 2026-12-22
+
+### Added
+- **Animated players:** in co-op, friends are now people rather than blocks. They walk, run, sprint, crouch, jump, land, slide and dash, and lean, swing their arms and look where the player looks.
+- **What they wear is what you see:** helmets, chest armour, gloves, leggings and boots show on the figure, with plain clothes where nothing is worn, and the weapon in hand. Capes hang from the shoulders.
+- **What they are doing:** winding up, striking, blocking, aiming, firing, reloading, throwing, using a bandage or potion, searching a container, busy at a trader or menu, helping a friend up, and flinching when hit.
+- **Down and dead:** a downed player is on hand and knees holding their side; a dead one goes limp and stays where they fell, instead of vanishing.
+- **Gestures:** in co-op, hold V and move the mouse to wave, point, beckon or cheer. A quick tap waves.
+
+### Changed
+- **Player colours** are now on a sash and armbands, rather than all the clothes.
+
+## [0.6.9] - 2026-12-22
+
+### Added
+- **Bodies that fall:** a defeated enemy goes limp from the pose it was in, carried by its own movement and the killing blow, and folds onto the floor or against a wall. A light cut drops it; a heavy swing or a shot throws it back a little. You search it where it lies.
+- **Dropped weapons:** what an enemy held falls beside it. For show only: its loot is still on the body.
+- **Blood and bone:** blows throw blood, or chips and dust from a Hollow's bones, the way they went, and mark the floor. "Blood" in the pause menu turns all blood off.
+- **Wounded enemies** sag, limp and hold their side below about a third of their health. Their speed doesn't change.
+
+### Changed
+- **Fluid enemy movement:** hips and shoulders lead each swing, feet stay planted and step to keep up, heads stay on you while the body turns, and hounds bound when they run.
+- **Every hit shows:** the part you strike jolts away from the blow.
+- **Staggers stumble:** a staggered enemy reels back 1.2 to 1.5 metres (0.6 for the Grave Warden, 0.4 for the Carrion Abbot) and slams to a stop against a wall. How often they stagger, and for how long, is unchanged.
+- **Heavy blows and kills** freeze a moment longer (not online) and jolt the view a little; the jolt follows "View motion".
+- **The dead never block you:** players walk through corpses, looted or not.
+
+## [0.6.8] - 2026-12-22
+
+### Added
+- **Capes:** nine capes, each earned by an achievement and giving a small bonus. Wear one at a time, chosen at the board of records, which shows each cape on a figure as you look at it. Capes are never lost and take no room. Your friends see yours in the hub and the dungeon.
+- **Past deeds count** where they were already recorded: the Carrion Abbot, Grave Wardens, escapes, wealth and reputation. The Endless descent, the Deep expedition, helping friends up and full-group escapes count from this version.
+
+### Fixed
+- **Endurance training:** faster stamina recovery from the trainer was lost as soon as your equipment was put on. It now works, and heavy armour slows the trained rate.
+- **Free healing:** a quest reward that enlarged your backpack also healed you fully. It no longer does.
+
+## [0.6.7] - 2026-12-22
+
+### Added
+- **Slide:** crouch while sprinting to slide low and fast for a moment. It costs 15 stamina, can't be steered, and you can't use a melee weapon until it ends. Enemies hear it like a sprinting step.
+- **Fall damage:** falls of more than about 2.5 metres hurt, more the further you fall, and slow you for a moment.
+- **View and weapon motion:** a small sway in time with your footsteps, a dip when you land, a slight lean when moving sideways, a weapon that trails quick turns and drops low when sprinting. Your aim is unaffected. "View motion" in the pause menu goes from off to full.
+- **Toggle sprint and toggle crouch** in the pause menu. Both are still held by default.
+
+### Changed
+- **Weightier movement:** speed builds and runs down instead of arriving at once, and a sprint takes about half a second to build from a walk. Moving sideways is 85% and backwards 70% of forward speed.
+- **Crouching** eases down and up a little more slowly.
+
+## [0.6.6] - 2026-12-22
+
+### Fixed
+- **E opening only the inventory:** a trader or container used from a little further off closed again at once, leaving the inventory open by itself. It now stays open where you opened it, and closes with the inventory when you walk away.
+- **Different monsters on each player's screen:** the boss room skipped a dice roll for players who had never beaten a boss, which changed every monster chosen after it. The roll is now always made. The log also records a number for each floor's monsters, to compare between players.
+- **Enemies walking through ambush gates:** shut gates now block enemies as well as players, until they lift. Reinforcements also no longer appear in a room that any player is in.
+- **Two players with the same colour:** the host gives each player the lowest free colour.
+
+### Changed
+- **Leaving together:** in co-op, extracting needs everyone alive on the pad and on their feet, and the stairs need everyone near them. Any player can start either. A downed friend must be helped up first (or bleed out); dead players don't block it. The group stays together in the hub afterwards.
+- **Smoother enemies for joined players:** the host sends enemy positions twice as often, and enemies carry on moving between updates.
+
+### Added
+- **Shift + right-click** moves an item straight into the open stash or container.
+- **Stash all** and **Stack matching** buttons under the stash. Stash all leaves healing, repair kits, ammunition and throwables in the backpack.
+- **Reputation at each trader:** their window shows the level and what the next one brings, and their name label shows the level.
+- **Revive progress for the downed player:** who is helping, and how far along they are.
+
+### Documents
 - **Game Design Document v1.2:** the owner's updated GDD replaces v1.1, tidied into proper lists. Co-op is described as built (Milestone 5), section 14 reflects the project at 0.6.5, and short "Implemented" notes cover throwing weapons, animated monsters, the hotbar, hub additions, records and the interface. CLAUDE.md now points to the new section numbers (14 for priorities, 15 for development philosophy).
 
 ## [0.6.5] - 2026-12-16

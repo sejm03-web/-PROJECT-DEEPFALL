@@ -14,7 +14,7 @@ namespace Deepfall.Hub
     /// purse holds one copper total.
     /// </summary>
     [RequireComponent(typeof(LootContainer))]
-    public sealed class Merchant : MonoBehaviour, IMerchant
+    public sealed class Merchant : MonoBehaviour, IMerchant, IReputed
     {
         [Serializable]
         public sealed class Ware
@@ -42,6 +42,10 @@ namespace Deepfall.Hub
         public InventoryGrid Wares => counter.Contents;
 
         public Deepfall.Progression.Trader Trader => trader;
+
+        public string Standing => hub != null ? hub.ReputationStanding(trader) : string.Empty;
+
+        public int StandingLevel => Level;
 
         private int Level => hub != null ? hub.ReputationLevel(trader) : 0;
 
@@ -102,7 +106,10 @@ namespace Deepfall.Hub
 
         public int BuyPrice(ItemDefinition item) => Mathf.Max(1, Mathf.RoundToInt(Money.BuyPrice(item.value, markup) * Deepfall.Progression.ReputationRules.BuyFactor(trader, Level)));
 
-        public int SellPrice(ItemDefinition item) => Mathf.RoundToInt(item.value * Deepfall.Progression.ReputationRules.SellFactor(trader, Level));
+        public int SellPrice(ItemDefinition item) => Mathf.RoundToInt(item.value * Deepfall.Progression.ReputationRules.SellFactor(trader, Level) * CapeFactor);
+
+        /// <summary>The Gilded Cape: traders pay a little more.</summary>
+        private float CapeFactor => hub != null && hub.WornCape != null ? 1f + hub.WornCape.SellBonus : 1f;
 
         public bool IsUnlimited(ItemDefinition item) => _unlimited.Contains(item);
 
@@ -125,6 +132,7 @@ namespace Deepfall.Hub
             bought.CopyStateFrom(ware.Stack);
             if (!buyer.Backpack.TryAdd(bought))
             {
+                GameAudio.Play2D(Sound.UiDenied, 0.7f);
                 hub.ShowMessage("No room in your backpack.");
                 return false;
             }
@@ -136,7 +144,8 @@ namespace Deepfall.Hub
                 Wares.NotifyChanged();
             }
 
-            GameAudio.Play2D(Sound.Trade, 0.7f);
+            GameAudio.Play2D(Sound.Trade, 0.8f);
+            GameAudio.Play2D(SoundChoice.Item(item), 0.6f);
             hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {item.displayName} for {Money.Rich(price)}. Purse: {Money.Rich(hub.Purse)}.");
             return true;
         }
@@ -146,6 +155,7 @@ namespace Deepfall.Hub
             int each = SellPrice(stack.Definition);
             if (each <= 0)
             {
+                GameAudio.Play2D(Sound.UiDenied, 0.7f);
                 hub.ShowMessage($"The merchant has no use for {stack.Definition.displayName}.");
                 return false;
             }
@@ -163,7 +173,7 @@ namespace Deepfall.Hub
 
             stack.Count = 0;
             hub.Earn(total);
-            GameAudio.Play2D(Sound.Trade, 0.7f);
+            GameAudio.Play2D(Sound.Trade, 0.8f);
             hub.ShowMessage($"Sold {what} for {Money.Rich(total)}. Purse: {Money.Rich(hub.Purse)}.");
             return true;
         }

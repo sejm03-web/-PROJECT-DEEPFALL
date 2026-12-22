@@ -57,6 +57,69 @@ namespace Deepfall.Audio
         PauseOpen,
         /// <summary>The pause menu closing.</summary>
         PauseClose,
+
+        // 0.6.13. Sent as a number in co-op: add new ones at the end.
+        PistolShot,
+        MusketShot,
+        ReloadCock,
+        ReloadPrime,
+        ReloadPowder,
+        ReloadRam,
+        ReloadReturnRod,
+        BladeSwing,
+        BladeSwingHeavy,
+        FistSwing,
+        BladeHit,
+        BladeHitHard,
+        BoneHit,
+        BoneHitHard,
+        PunchHit,
+        /// <summary>A blow stopped on steel.</summary>
+        BladeBlock,
+        DrawBlade,
+        DrawGun,
+        ItemCloth,
+        ItemLeather,
+        ItemMetal,
+        ItemBlade,
+        ItemGun,
+        ItemBottle,
+        ItemCoin,
+        ItemPaper,
+        ItemWood,
+        ItemTrinket,
+        /// <summary>The pointer passing onto an item.</summary>
+        UiHover,
+        /// <summary>Something can't be done: no room, no money.</summary>
+        UiDenied,
+        ContainerClose,
+        StashOpen,
+        StashClose,
+        TraderOpen,
+        /// <summary>Gear mended or strengthened at a bench.</summary>
+        Repair,
+        /// <summary>Training: something permanent gained.</summary>
+        Upgrade,
+
+        // 0.6.14.
+        DoorOpen,
+        DoorClose,
+        /// <summary>Back in the hub with what you carried.</summary>
+        HomeSafe,
+        /// <summary>Back in the hub with nothing.</summary>
+        HomeLost,
+        /// <summary>Tolls as the player dies.</summary>
+        DeathToll,
+        /// <summary>Loops: a torch on a wall.</summary>
+        TorchBurn,
+        /// <summary>Loops: candles.</summary>
+        CandleBurn,
+        /// <summary>Loops: the hub's fireplace.</summary>
+        HearthBurn,
+        /// <summary>Loops: air moving through the dungeon.</summary>
+        Draught,
+        /// <summary>Water, somewhere off in the dark.</summary>
+        Drip,
     }
 
     /// <summary>
@@ -71,7 +134,7 @@ namespace Deepfall.Audio
         /// <summary>How many variations each sound has.</summary>
         public static int Variations(Sound sound)
         {
-            switch (sound)
+            switch (StandIn(sound))
             {
                 case Sound.Footstep:
                 case Sound.HitFlesh:
@@ -85,12 +148,86 @@ namespace Deepfall.Audio
             }
         }
 
+        /// <summary>The generated sound used for one that is normally a recording (0.6.13); others stand for themselves.</summary>
+        public static Sound StandIn(Sound sound)
+        {
+            switch (sound)
+            {
+                case Sound.PistolShot:
+                case Sound.MusketShot:
+                    return Sound.Gunshot;
+                case Sound.ReloadCock:
+                    return Sound.BrigandCock;
+                case Sound.ReloadPrime:
+                case Sound.ReloadPowder:
+                case Sound.ReloadRam:
+                case Sound.ReloadReturnRod:
+                case Sound.DrawGun:
+                case Sound.ItemGun:
+                    return Sound.ReloadStage;
+                case Sound.BladeSwing:
+                case Sound.FistSwing:
+                    return Sound.Swing;
+                case Sound.BladeSwingHeavy:
+                    return Sound.SwingHeavy;
+                case Sound.BladeHit:
+                case Sound.BoneHit:
+                case Sound.PunchHit:
+                    return Sound.HitFlesh;
+                case Sound.BladeHitHard:
+                case Sound.BoneHitHard:
+                    return Sound.HitHard;
+                case Sound.BladeBlock:
+                    return Sound.Block;
+                case Sound.DrawBlade:
+                    return Sound.Equip;
+                case Sound.ItemCloth:
+                case Sound.ItemLeather:
+                case Sound.ItemMetal:
+                case Sound.ItemBlade:
+                case Sound.ItemBottle:
+                case Sound.ItemPaper:
+                case Sound.ItemWood:
+                case Sound.ItemTrinket:
+                    return Sound.Pickup;
+                case Sound.ItemCoin:
+                    return Sound.Trade;
+                case Sound.UiHover:
+                case Sound.UiDenied:
+                    return Sound.UiClick;
+                case Sound.ContainerClose:
+                case Sound.StashOpen:
+                case Sound.StashClose:
+                case Sound.TraderOpen:
+                    return Sound.ContainerOpen;
+                case Sound.Repair:
+                    return Sound.Equip;
+                case Sound.Upgrade:
+                    return Sound.Chime;
+                case Sound.DoorOpen:
+                case Sound.DoorClose:
+                    return Sound.Door;
+                case Sound.HomeSafe:
+                    return Sound.Extracted;
+                case Sound.HomeLost:
+                case Sound.DeathToll:
+                    return Sound.Bell;
+                case Sound.TorchBurn:
+                case Sound.CandleBurn:
+                case Sound.HearthBurn:
+                    return Sound.FireCrackle;
+                default:
+                    return sound;
+            }
+        }
+
         /// <summary>Whether the sound is meant to repeat continuously (such as fire).</summary>
-        public static bool Loops(Sound sound) => sound == Sound.FireCrackle;
+        public static bool Loops(Sound sound) => StandIn(sound) == Sound.FireCrackle || sound == Sound.Draught;
 
         /// <summary>The samples (-1 to 1, mono, <see cref="SampleRate"/>) for one variation of a sound.</summary>
         public static float[] Generate(Sound sound, int variation = 0)
         {
+            sound = StandIn(sound);
             var random = new Random(((int)sound + 1) * 7919 + variation * 104729);
             float vary = 1f + (float)(random.NextDouble() - 0.5) * 0.2f;
             float[] b;
@@ -233,6 +370,14 @@ namespace Deepfall.Audio
                     b = Buffer(0.9f);
                     Tone(b, 320f, 260f, 0f, 0.25f, saw: true, lowPass: 1600f, vibratoHz: 3f, vibratoDepth: 40f);
                     Noise(b, random, 300f, 0.08f, 0.4f, start: 0.75f);
+                    break;
+                case Sound.Draught:
+                    b = Buffer(2.9f);
+                    Noise(b, random, 160f, 0f, 0.3f);
+                    break;
+                case Sound.Drip:
+                    b = Buffer(0.3f);
+                    Tone(b, 900f, 1500f, 0.05f, 0.25f);
                     break;
                 case Sound.Lever:
                     b = Buffer(0.25f);

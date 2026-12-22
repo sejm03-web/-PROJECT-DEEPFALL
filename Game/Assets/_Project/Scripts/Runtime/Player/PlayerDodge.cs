@@ -30,6 +30,9 @@ namespace Deepfall.Player
         /// <summary>True while dodging or recovering from it: no attacks.</summary>
         public bool Busy => _since < duration + recoveryTime;
 
+        /// <summary>True while the dodge itself carries the player.</summary>
+        public bool IsDashing => _since < duration;
+
         /// <summary>True during the part of the dodge that nothing can hurt.</summary>
         public bool Invulnerable => _since < invulnerableTime;
 
@@ -38,7 +41,7 @@ namespace Deepfall.Player
         private void Update()
         {
             _since += Time.deltaTime;
-            if (!input.DodgePressed || Busy || motor.ActionLocked || !controller.isGrounded || stamina.Model.IsExhausted)
+            if (!input.DodgePressed || Busy || motor.ActionLocked || motor.IsSliding || !controller.isGrounded || stamina.Model.IsExhausted)
             {
                 return;
             }

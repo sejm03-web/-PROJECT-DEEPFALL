@@ -71,7 +71,6 @@ namespace Deepfall.Enemies
         private const float ChaseStoppingDistance = 1.1f;
         private const float AttackFacingAngle = 35f;
         private const float EngagedSightMultiplier = 1.5f;
-        private const float KnockbackTime = 0.25f;
         private const float WallStrikeRecoveryScale = 1.4f;
         private const float NoiseInvestigateTime = 12f;
         private const float AimLostGrace = 0.4f;
@@ -325,10 +324,7 @@ namespace Deepfall.Enemies
 
                 case EnemyState.Staggered:
                     Halt();
-                    if (StateTime <= KnockbackTime && agent.isOnNavMesh)
-                    {
-                        agent.Move(_knockback * (dt / KnockbackTime));
-                    }
+                    Stumble(dt);
 
                     if (StateTime >= (_stunTime > 0f ? _stunTime : definition.staggerDuration))
                     {

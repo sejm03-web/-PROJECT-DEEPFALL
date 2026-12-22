@@ -20,6 +20,11 @@ namespace Deepfall.Enemies
         private bool _puppet;
         private bool _puppetPlaced;
         private Vector3 _puppetPosition;
+        private Vector3 _puppetVelocity;
+        private float _puppetHeard;
+
+        /// <summary>How long an enemy keeps going the way it was between updates from the host, in seconds.</summary>
+        private const float MaxLead = 0.15f;
         private float _puppetYaw;
         private EnemyAttack _puppetAttack;
         private AttackPhase _puppetPhase;
@@ -134,6 +139,13 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            // Between updates it carries on the way it was going, so it doesn't trail behind the host's (0.6.6).
+            float since = Time.time - _puppetHeard;
+            Vector3 step = snapshot.Position - _puppetPosition;
+            _puppetVelocity = _puppetPlaced && since > 0.01f && since < 0.5f && step.magnitude < FollowSnapDistance
+                ? Vector3.Lerp(_puppetVelocity, Vector3.ClampMagnitude(step / since, 8f), 0.6f)
+                : Vector3.zero;
+            _puppetHeard = Time.time;
             _puppetPosition = snapshot.Position;
             _puppetYaw = snapshot.Yaw;
             if (!_puppetPlaced)
@@ -168,6 +180,7 @@ namespace Deepfall.Enemies
             {
                 if (!health.IsDead)
                 {
+                    FeelBlowFromAfar(current);
                     health.Model.ApplyDamage(current + 1f);
                 }
 
@@ -181,6 +194,7 @@ namespace Deepfall.Enemies
 
             if (wanted < current - 0.01f)
             {
+                FeelBlowFromAfar(current - wanted);
                 health.Model.ApplyDamage(current - wanted);
             }
             else if (wanted > current + 0.01f && Time.time > _predictedUntil)
@@ -204,8 +218,11 @@ namespace Deepfall.Enemies
             }
 
             float k = 1f - Mathf.Exp(-FollowSharpness * dt);
+            Vector3 heading = State == EnemyState.Dead
+                ? _puppetPosition
+                : _puppetPosition + _puppetVelocity * Mathf.Min(Time.time - _puppetHeard, MaxLead);
             transform.SetPositionAndRotation(
-                Vector3.Lerp(position, _puppetPosition, k),
+                Vector3.Lerp(position, heading, k),
                 Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _puppetYaw, 0f), k));
             CurrentPose = ComputePose();
         }
@@ -296,7 +313,7 @@ namespace Deepfall.Enemies
         /// <summary>Shows a gunshot the host's copy fired: the flash, the smoke trail and where it struck.</summary>
         public void PlayShot(Vector3 origin, Vector3 end, bool struck, Vector3 point, Vector3 normal)
         {
-            GameAudio.PlayAt(Sound.Gunshot, origin, 1f, 70f);
+            GameAudio.PlayAt(Sound.PistolShot, origin, 1f, 70f);
             if (struck)
             {
                 ShotEffects.Impact(point, normal, effectMaterial);
