@@ -31,7 +31,7 @@ namespace Deepfall.Traps
             DropEnemies(new Vector3(0f, 0.8f, 0f), new Vector3(size.x, 1.7f, size.z));
             slab.enabled = false;
             block.enabled = true;
-            GameAudio.PlayAt(Sound.BladeBlock, transform.position, 1f, 30f);
+            GameAudio.PlayAt(Sound.GrateDrop, transform.position, 1f, 30f);
         }
 
         private void Update()
@@ -46,7 +46,7 @@ namespace Deepfall.Traps
             {
                 slab.enabled = true;
                 block.enabled = false;
-                GameAudio.PlayAt(Sound.DoorClose, transform.position, 0.8f, 22f);
+                GameAudio.PlayAt(Sound.GateLock, transform.position, 0.8f, 22f);
                 Rearm();
             }
 

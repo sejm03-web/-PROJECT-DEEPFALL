@@ -55,7 +55,7 @@ namespace Deepfall.Dungeon
         {
             _breaker = interactor.GetComponent<PlayerPresence>();
             _progress = 0f;
-            Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.Repair, transform.position, 0.8f);
+            Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.LockWork, transform.position, 0.8f);
         }
 
         /// <summary>The lock gives way, for the player who broke it.</summary>
@@ -81,7 +81,7 @@ namespace Deepfall.Dungeon
                 }
             }
 
-            Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.Repair, transform.position, 1f);
+            Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.CageOpen, transform.position, 1f);
         }
 
         private void Update()

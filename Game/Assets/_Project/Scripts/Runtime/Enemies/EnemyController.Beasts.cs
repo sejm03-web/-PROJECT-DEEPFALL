@@ -77,7 +77,7 @@ namespace Deepfall.Enemies
 
             _burst = true;
             PoisonCloud.Create(transform.position, definition.cloudRadius, definition.cloudDamagePerSecond, definition.cloudDuration, effectMaterial);
-            GameAudio.PlayAt(Sound.Smash, transform.position + Vector3.up, 1f, 30f);
+            GameAudio.PlayAt(Sound.Burst, transform.position + Vector3.up, 1f, 30f);
             foreach (Renderer part in GetComponentsInChildren<Renderer>())
             {
                 part.enabled = false;
@@ -104,7 +104,7 @@ namespace Deepfall.Enemies
             _knockback = Vector3.zero;
             Enter(EnemyState.Staggered);
             _stunTime = Mathf.Max(0.1f, seconds);
-            GameAudio.PlayAt(Sound.Stagger, eyes.position, 1f, 30f);
+            EnemySounds.Cry(this, VoiceMoment.Stagger, 30f);
         }
 
         private void Stagger(DamageInfo info)

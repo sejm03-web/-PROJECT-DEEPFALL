@@ -11,6 +11,7 @@ namespace Deepfall.Audio
         private const float CheckEvery = 0.4f;
 
         private AudioSource _source;
+        private Muffle _muffle;
         private float _next;
         private float _level;
 
@@ -45,11 +46,11 @@ namespace Deepfall.Audio
             source.playOnAwake = false;
             source.clip = clip;
             source.loop = true;
-            source.volume = volume * GameSettings.AmbienceVolume;
             fire._level = volume;
             source.pitch = Random.Range(0.92f, 1.08f);
             GameAudio.ConfigureSpatial(source, range);
             fire._source = source;
+            fire._muffle = Muffle.On(source);
             fire._next = Time.time + Random.value * CheckEvery;
         }
 
@@ -61,12 +62,13 @@ namespace Deepfall.Audio
             }
 
             _next = Time.time + CheckEvery;
-            _source.volume = _level * GameSettings.AmbienceVolume;
+            _muffle.Level(_level * GameSettings.AmbienceVolume);
             Camera ear = Camera.main;
             float reach = _source.maxDistance + 2f;
             bool near = ear != null && (ear.transform.position - transform.position).sqrMagnitude < reach * reach;
             if (near && !_source.isPlaying)
             {
+                _muffle.Begin(_level * GameSettings.AmbienceVolume, heedsWalls: true);
                 _source.time = Random.value * _source.clip.length * 0.95f;
                 _source.Play();
             }

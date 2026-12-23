@@ -90,7 +90,7 @@ namespace Deepfall.Dungeon
             {
                 Current = Stage.Sprung;
                 _lockedTime = 0f;
-                GameAudio.PlayAt(Sound.Smash, transform.position + _room.extents.y * Vector3.up, 1f, 40f);
+                GameAudio.PlayAt(Sound.GrateDrop, transform.position + _room.extents.y * Vector3.up, 1f, 40f);
                 Changed?.Invoke(true);
             }
             else if (!sprung && Current != Stage.Cleared)
@@ -164,14 +164,14 @@ namespace Deepfall.Dungeon
 
             Current = Stage.Sprung;
             _lockedTime = 0f;
-            GameAudio.PlayAt(Sound.Smash, transform.position + _room.extents.y * Vector3.up, 1f, 40f);
+            GameAudio.PlayAt(Sound.GrateDrop, transform.position + _room.extents.y * Vector3.up, 1f, 40f);
             Changed?.Invoke(true);
         }
 
         private void Clear()
         {
             Current = Stage.Cleared;
-            GameAudio.PlayAt(Sound.Lever, _room.center, 1f, 40f);
+            GameAudio.PlayAt(Sound.GateRise, _room.center, 1f, 40f);
             Changed?.Invoke(false);
         }
 

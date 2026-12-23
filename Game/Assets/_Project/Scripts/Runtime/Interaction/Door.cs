@@ -137,7 +137,7 @@ namespace Deepfall.Interaction
             }
             else
             {
-                GameAudio.PlayAt(Sound.HitWall, Centre, 0.9f);
+                GameAudio.PlayAt(Sound.HitWood, Centre, 0.9f);
             }
 
             Deepfall.Net.CoopHooks.DoorChanged?.Invoke(this);
@@ -148,7 +148,7 @@ namespace Deepfall.Interaction
         {
             IsBroken = true;
             IsOpen = false;
-            GameAudio.PlayAt(Sound.Smash, Centre, 1f, 25f);
+            GameAudio.PlayAt(Sound.WoodBreak, Centre, 1f, 25f);
 
             // Hide the panel (with its collider and navigation obstacle) and any art laid over it.
             foreach (Transform child in transform)

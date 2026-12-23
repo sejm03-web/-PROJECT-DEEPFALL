@@ -86,7 +86,7 @@ namespace Deepfall.World
             _stage = Stage.Burning;
             flames.SetActive(true);
             glow.enabled = true;
-            GameAudio.PlayAt(Sound.Smash, transform.position, 0.4f);
+            GameAudio.PlayAt(Sound.VentBurst, transform.position, 0.4f);
             FireSound.Burn(flames, transform.position + Vector3.up * 0.4f, Sound.HearthBurn, 0.5f, 9f);
             Deepfall.Enemies.EnemyHearing.MakeNoise(transform.position, noiseRadius);
         }

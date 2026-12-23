@@ -190,9 +190,16 @@ Later, planned separately: the Garden, arena trials and the journal.
 ## Milestone 13: Music and atmosphere (0.13.x)
 1. Ember eyes, drowned skin, and a list of unused store packs (0.13.1). **Built; awaiting playtest** (`Tests/M13_Music_and_Atmosphere_Checklist.md`).
 2. Music for the hub and the three places, with a slider (0.13.2). **Built; awaiting playtest.**
-3. Music for fights that builds with the danger, and the boss\x27s own piece (0.13.3). **Built; awaiting playtest.**
+3. Music for fights that builds with the danger, and the boss's own piece (0.13.3). **Built; awaiting playtest.**
 4. The sound of each place, echo by room size, and sudden silences (0.13.4). **Built; awaiting playtest.**
-5. First-time hints, one loudness pass and an updated playtest sheet, `Tests/Playtest_0.13.5.md` (0.13.5). **Built; awaiting playtest.**
+5. First-time hints, one loudness pass and an updated playtest sheet, `Tests/Playtest_0.14.5.md` (0.13.5). **Built; awaiting playtest.**
+
+## Milestone 14: Sound effects to match the music (0.14.x)
+1. Footsteps by floor, foot and armour, and walls that muffle (0.14.1). **Built; awaiting playtest** (`Tests/M14_Sound_Checklist.md`).
+2. Guns, blows and falls (0.14.2). **Built; awaiting playtest.**
+3. A voice for each enemy (0.14.3). **Built; awaiting playtest.**
+4. Traps, doors and the dungeon (0.14.4). **Built; awaiting playtest.**
+5. The hub, the bag and one loudness pass, with an updated playtest sheet (0.14.5). **Built; awaiting playtest.**
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

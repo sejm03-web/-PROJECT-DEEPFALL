@@ -13,8 +13,22 @@ MonoBehaviour:
   m_Name: CarrionAbbot
   m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Enemies.EnemyDefinition
   displayName: Carrion Abbot
+  countsAs: 
   undead: 1
+  ghostly: 0
   bleeds: 0
+  bony: 0
+  faction: 0
+  voice: 5
+  tread: 5
+  hearsFootsteps: 0
+  fearsFire: 0
+  circleDistance: 0
+  cloudRadius: 0
+  burstTriggerRange: 2
+  burstFuse: 1.2
+  cloudDamagePerSecond: 8
+  cloudDuration: 6
   maxHealth: 900
   maxPoise: 4
   poiseRegenDelay: 2.5
@@ -75,6 +89,10 @@ MonoBehaviour:
     shockwaveDamage: 0
     phase: 1
     leavesFire: 0
+    bleedChance: 0
+    withShield: 0
+    guardDrain: 0
+    followUp: 
   - name: Crozier thrust
     range: 5
     weight: 1
@@ -107,6 +125,10 @@ MonoBehaviour:
     shockwaveDamage: 0
     phase: 1
     leavesFire: 0
+    bleedChance: 0
+    withShield: 0
+    guardDrain: 0
+    followUp: 
   - name: Censer swing
     range: 2.6
     weight: 2
@@ -139,6 +161,10 @@ MonoBehaviour:
     shockwaveDamage: 0
     phase: 2
     leavesFire: 0
+    bleedChance: 0
+    withShield: 0
+    guardDrain: 0
+    followUp: 
   - name: Censer slam
     range: 2.4
     weight: 1
@@ -171,6 +197,10 @@ MonoBehaviour:
     shockwaveDamage: 0
     phase: 2
     leavesFire: 1
+    bleedChance: 0
+    withShield: 0
+    guardDrain: 0
+    followUp: 
   attackCooldown: 1.2
   hasFirearm: 0
   shotDamage: 35
@@ -202,4 +232,3 @@ MonoBehaviour:
   enrageHealthFraction: 0.6
   enrageSpeedMultiplier: 1.25
   leashRange: 0
-  voice: 5

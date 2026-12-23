@@ -130,7 +130,7 @@ namespace Deepfall.Dungeon
 
             _reinforcementWave++;
             LootDanger.Current = dangerLevel;
-            GameAudio.Play2D(Sound.DangerRise);
+            GameAudio.Play2D(shrineBy != null ? Sound.ShrineWake : Sound.DangerRise);
             if (shrineBy != null)
             {
                 _shrineRolls++;

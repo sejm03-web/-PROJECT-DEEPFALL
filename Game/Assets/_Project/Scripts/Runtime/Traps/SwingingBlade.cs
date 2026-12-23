@@ -63,7 +63,7 @@ namespace Deepfall.Traps
             if (sign != _lastSign)
             {
                 _lastSign = sign;
-                GameAudio.PlayAt(Sound.SwingHeavy, blade != null ? blade.position : transform.position, 0.7f, 18f);
+                GameAudio.PlayAt(Sound.BladePass, blade != null ? blade.position : transform.position, 0.7f, 18f);
             }
 
             if (blade == null || speed < 0.35f)
@@ -90,7 +90,7 @@ namespace Deepfall.Traps
                 Vector3 push = blade.right * Mathf.Sign(Mathf.Cos(_phase * Mathf.PI * 2f));
                 push.y = 0f;
                 target.ApplyDamage(new DamageInfo(damage, gameObject, push.sqrMagnitude > 0.0001f ? push.normalized : Vector3.zero, point, 0.8f) { Unblockable = true });
-                GameAudio.PlayAt(Sound.HitHard, point, 0.9f);
+                GameAudio.PlayAt(Sound.BladeHitHard, point, 0.9f);
             }
         }
     }

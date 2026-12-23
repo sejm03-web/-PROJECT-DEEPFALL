@@ -141,6 +141,65 @@ namespace Deepfall.Audio
         FarStone,
         FarTimber,
         FarBell,
+
+        // 0.14.1: feet, by the floor, then what a suit of armour and an enemy's own feet add.
+        StepStone,
+        StepWood,
+        StepMud,
+        StepRubble,
+        StepMetal,
+        StepWater,
+        GearLeather,
+        GearMail,
+        TreadDrag,
+        TreadBare,
+        TreadWet,
+        TreadHeavy,
+        TreadBone,
+        TreadClaws,
+        TreadPlate,
+        TreadLegs,
+
+        // 0.14.2: what a blow lands on, and how things fall.
+        HitArmour,
+        HitArmourHard,
+        HitWood,
+        BodyFall,
+        ArmourFall,
+        BoneFall,
+
+        // 0.14.4: a trap's warning and its strike are each its own, and so is everything that breaks.
+        PlateClick,
+        DartShot,
+        DartHit,
+        SpikesUp,
+        BladePass,
+        VentHiss,
+        VentBurst,
+        StoneCrack,
+        StoneFall,
+        FloorGive,
+        GateRise,
+        GateLock,
+        GrateDrop,
+        WallBreak,
+        WallKnock,
+        WoodBreak,
+        Burst,
+        GroundSlam,
+        LockWork,
+        CageOpen,
+        MimicSnap,
+        ShrineWake,
+
+        // 0.14.5: each trade at its own bench.
+        AnvilWork,
+        ArmourWork,
+        Grind,
+        Brew,
+        AreaBuilt,
+        TrophyTouch,
+        RewardTaken,
     }
 
     /// <summary>
@@ -198,7 +257,56 @@ namespace Deepfall.Audio
                     return Sound.HitFlesh;
                 case Sound.BladeHitHard:
                 case Sound.BoneHitHard:
+                case Sound.HitArmourHard:
                     return Sound.HitHard;
+                case Sound.HitArmour:
+                case Sound.HitWood:
+                    return Sound.HitFlesh;
+                case Sound.BodyFall:
+                case Sound.ArmourFall:
+                case Sound.BoneFall:
+                    return Sound.Land;
+                case Sound.PlateClick:
+                case Sound.LockWork:
+                    return Sound.DryFire;
+                case Sound.DartShot:
+                    return Sound.Throw;
+                case Sound.DartHit:
+                    return Sound.HitFlesh;
+                case Sound.BladePass:
+                    return Sound.SwingHeavy;
+                case Sound.VentHiss:
+                case Sound.VentBurst:
+                    return Sound.SmokePuff;
+                case Sound.StoneCrack:
+                    return Sound.HitWall;
+                case Sound.SpikesUp:
+                case Sound.FloorGive:
+                case Sound.GroundSlam:
+                    return Sound.HitHard;
+                case Sound.StoneFall:
+                case Sound.GrateDrop:
+                case Sound.WallBreak:
+                case Sound.WoodBreak:
+                case Sound.Burst:
+                case Sound.MimicSnap:
+                    return Sound.Smash;
+                case Sound.GateRise:
+                case Sound.GateLock:
+                case Sound.WallKnock:
+                case Sound.CageOpen:
+                    return Sound.Door;
+                case Sound.ShrineWake:
+                    return Sound.DangerRise;
+                case Sound.AnvilWork:
+                case Sound.ArmourWork:
+                case Sound.Grind:
+                case Sound.Brew:
+                case Sound.AreaBuilt:
+                case Sound.TrophyTouch:
+                    return Sound.Equip;
+                case Sound.RewardTaken:
+                    return Sound.ContainerOpen;
                 case Sound.BladeBlock:
                     return Sound.Block;
                 case Sound.DrawBlade:
@@ -238,6 +346,25 @@ namespace Deepfall.Audio
                 case Sound.CandleBurn:
                 case Sound.HearthBurn:
                     return Sound.FireCrackle;
+                case Sound.StepStone:
+                case Sound.StepWood:
+                case Sound.StepMud:
+                case Sound.StepRubble:
+                case Sound.StepMetal:
+                case Sound.TreadDrag:
+                case Sound.TreadBare:
+                case Sound.TreadWet:
+                case Sound.TreadHeavy:
+                case Sound.TreadBone:
+                case Sound.TreadClaws:
+                case Sound.TreadPlate:
+                case Sound.TreadLegs:
+                    return Sound.Footstep;
+                case Sound.StepWater:
+                    return Sound.Wade;
+                case Sound.GearLeather:
+                case Sound.GearMail:
+                    return Sound.Pickup;
                 case Sound.FarChain:
                 case Sound.FarStone:
                 case Sound.FarTimber:

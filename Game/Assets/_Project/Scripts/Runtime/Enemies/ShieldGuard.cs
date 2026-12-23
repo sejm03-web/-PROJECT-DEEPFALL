@@ -217,7 +217,7 @@ namespace Deepfall.Enemies
             if (!_clattered && _fallen.HardestLanding > 1.2f)
             {
                 _clattered = true;
-                GameAudio.PlayAt(Sound.HitWall, _fallen[0], 0.6f, 22f);
+                GameAudio.PlayAt(Sound.ArmourFall, _fallen[0], 0.6f, 22f);
             }
 
             Vector3 top = (_fallen[1] + _fallen[2]) * 0.5f;

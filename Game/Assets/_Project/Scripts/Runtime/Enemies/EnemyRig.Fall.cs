@@ -124,7 +124,7 @@ namespace Deepfall.Enemies
             if (!_thudded && _figure.HardestLanding > 1.6f && _figure[LimpFigure.Chest].y - _body.position.y < 0.45f * Size)
             {
                 _thudded = true;
-                GameAudio.PlayAt(Sound.Land, _figure[LimpFigure.Chest], 0.7f, 18f);
+                GameAudio.PlayAt(SoundChoice.Fall(Deepfall.Combat.Struck.Of(_controller.Definition)), _figure[LimpFigure.Chest], 0.7f, 18f);
             }
 
             _hips.rotation = Frame(LimpFigure.HipL, LimpFigure.HipR) * _hipsHold;

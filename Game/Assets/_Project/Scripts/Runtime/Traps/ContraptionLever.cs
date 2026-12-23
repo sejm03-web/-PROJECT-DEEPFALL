@@ -27,7 +27,7 @@ namespace Deepfall.Traps
 
         public void Interact(PlayerInteractor interactor)
         {
-            GameAudio.PlayAt(Sound.DryFire, transform.position, 1f, 15f);
+            GameAudio.PlayAt(Sound.Lever, transform.position, 1f, 15f);
             works.Fire();
         }
 

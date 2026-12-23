@@ -107,7 +107,7 @@ namespace Deepfall.Traps
         {
             Presses++;
             _fireTimer = delay;
-            GameAudio.PlayAt(Sound.DryFire, transform.position, 1f, 18f);
+            GameAudio.PlayAt(Sound.PlateClick, transform.position, 1f, 18f);
             if (stone != null)
             {
                 stone.localPosition = _stoneRest + Vector3.down * 0.06f;

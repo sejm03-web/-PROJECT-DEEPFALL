@@ -57,6 +57,7 @@ namespace Deepfall.Hub
         {
             if (hub.Data != null)
             {
+                Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.TrophyTouch, transform.position, 0.8f);
                 hub.ShowMessage(GetPrompt(interactor) + ".");
             }
         }

@@ -528,11 +528,12 @@ namespace Deepfall.Combat
                 Deepfall.Net.CoopHooks.FireLit?.Invoke(weapon.heavyFire, feet);
             }
 
-            bool bony = enemy != null && enemy.Definition != null && enemy.Definition.bony;
             if (!onShield)
             {
                 // A shield rings for itself.
-                GameAudio.PlayAt(SoundChoice.Hit(weapon.visual, backstab || _isHeavy, bony), point);
+                Sound landed = SoundChoice.Hit(weapon.visual, backstab || _isHeavy, Struck.Of(target));
+                GameAudio.PlayAt(landed, point);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(landed, point, 0.9f);
             }
 
             if (backstab)
@@ -565,6 +566,7 @@ namespace Deepfall.Combat
             _endedEarly = true;
             _timeline.InterruptToRecovery(wallStrikeRecoveryScale);
             GameAudio.Play2D(Sound.HitWall, 0.8f);
+            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.HitWall, transform.position + Vector3.up, 0.7f);
             hitStop.Trigger(0.04f);
             cameraKick.Kick(new Vector3(1.5f, Random.Range(-1f, 1f), 0f));
         }

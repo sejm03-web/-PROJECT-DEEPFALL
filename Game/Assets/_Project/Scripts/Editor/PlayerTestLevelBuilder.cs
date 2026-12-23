@@ -130,6 +130,7 @@ namespace Deepfall.EditorTools
 
             // Last, once every item and weapon exists: name their icons, models and tints.
             AssignItemArt();
+            AssignEnemySounds();
             PaintedPlaces.End();
         }
 
@@ -1459,6 +1460,7 @@ namespace Deepfall.EditorTools
             cube.transform.SetLocalPositionAndRotation(centre, rotation);
             cube.transform.localScale = size;
             cube.GetComponent<Renderer>().sharedMaterial = material;
+            MarkSurface(cube, name, material);
             return cube;
         }
 

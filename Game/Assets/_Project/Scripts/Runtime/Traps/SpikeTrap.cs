@@ -35,7 +35,7 @@ namespace Deepfall.Traps
 
         public override void Fire()
         {
-            GameAudio.PlayAt(Sound.HitHard, transform.position, 1f, 25f);
+            GameAudio.PlayAt(Sound.SpikesUp, transform.position, 1f, 25f);
             _upTimer = upTime;
             if (spikes != null)
             {

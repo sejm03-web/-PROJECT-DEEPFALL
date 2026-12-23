@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: Sound effects are layered from free recordings, by script (0.14.x)
+- Decision: `Game/ArtSource/sounds.py` makes every effect from CC0 recordings, layered and brought to a set loudness. Enemies and friends have footsteps. Walls and closed doors muffle. What enemies can hear is unchanged.
+- Reason: the effects should match the music, listening should be a skill, and no store pack should be needed to hear the game as intended.
+- Alternatives considered: silent enemy footsteps, muffling only loud sounds, and keeping the store packs.
+
 ### 2026-12-23: Music from free recordings, fight layers of our own
 - Decision: hub, place and boss music come from CC0 recordings; the fight heartbeat, strings and drums are made in code. It is mostly quiet below. Background sounds never imitate a step, a voice or a door, and music starts only once an enemy has seen someone.
 - Reason: a good start now, with any piece replaceable by one file; players must be able to trust what they hear.

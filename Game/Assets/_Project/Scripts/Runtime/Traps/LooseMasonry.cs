@@ -63,7 +63,7 @@ namespace Deepfall.Traps
         {
             _time = 0f;
             _puff = 0f;
-            GameAudio.PlayAt(Sound.HitWall, transform.position + Vector3.up * area.y, 0.9f, 22f);
+            GameAudio.PlayAt(Sound.StoneCrack, transform.position + Vector3.up * area.y, 0.9f, 22f);
         }
 
         /// <summary>A player beneath, or an enemy in the heat of a fight. One on its rounds knows where not to tread.</summary>
@@ -149,8 +149,7 @@ namespace Deepfall.Traps
             _landed = true;
             stones.gameObject.SetActive(false);
             rubble.SetActive(true);
-            GameAudio.PlayAt(Sound.Smash, transform.position, 0.7f, 30f);
-            GameAudio.PlayAt(Sound.HitHard, transform.position, 1f, 34f);
+            GameAudio.PlayAt(Sound.StoneFall, transform.position, 1f, 34f);
             for (int i = 0; i < 16; i++)
             {
                 Vector2 way = Random.insideUnitCircle.normalized;

@@ -16,6 +16,9 @@ namespace Deepfall.Audio
     {
         private const int PoolSize = 32;
 
+        /// <summary>Footsteps have a few sources of their own, so a crowd's never cut off a cry or a shot (0.14.1).</summary>
+        private const int FeetSize = 10;
+
         /// <summary>How far an ordinary sound carries, in metres.</summary>
         public const float DefaultRange = 30f;
 
@@ -25,6 +28,8 @@ namespace Deepfall.Audio
         private readonly Dictionary<string, AudioClip[]> _recordings = new Dictionary<string, AudioClip[]>();
         private readonly Dictionary<string, int> _lastPlayed = new Dictionary<string, int>();
         private int _next;
+        private readonly List<AudioSource> _feet = new List<AudioSource>();
+        private AudioListener _ear;
 
         /// <summary>Plays a sound at a point in the world, so it is heard from that direction and fades with distance.</summary>
         public static void PlayAt(Sound sound, Vector3 position, float volume = 1f, float range = DefaultRange)
@@ -44,6 +49,75 @@ namespace Deepfall.Audio
             {
                 audio.Play(sound, position, volume, range, spatial: true, ignorePause: false, share: GameSettings.AmbienceVolume);
             }
+        }
+
+        /// <summary>
+        /// Plays a footstep in the world. When too many are sounding the furthest gives way, and one further off than all of
+        /// them isn't heard at all.
+        /// </summary>
+        public static void Step(Sound sound, Vector3 position, float volume, float range)
+        {
+            GameAudio audio = Find();
+            if (audio != null)
+            {
+                audio.PlayStep(sound, position, volume, range);
+            }
+        }
+
+        /// <summary>Whether a sound here could be heard at all.</summary>
+        public static bool InEarshot(Vector3 position, float range)
+        {
+            GameAudio audio = Find();
+            return audio != null && audio.DistanceTo(position) < range;
+        }
+
+        private float DistanceTo(Vector3 position)
+        {
+            if (_ear == null)
+            {
+                _ear = FindAnyObjectByType<AudioListener>();
+            }
+
+            return _ear != null ? Vector3.Distance(_ear.transform.position, position) : float.MaxValue;
+        }
+
+        private void PlayStep(Sound sound, Vector3 position, float volume, float range)
+        {
+            AudioSource chosen = null;
+            float furthest = DistanceTo(position);
+            if (furthest >= range)
+            {
+                return;
+            }
+
+            foreach (AudioSource source in _feet)
+            {
+                if (!source.isPlaying)
+                {
+                    chosen = source;
+                    break;
+                }
+
+                float distance = DistanceTo(source.transform.position);
+                if (distance > furthest)
+                {
+                    furthest = distance;
+                    chosen = source;
+                }
+            }
+
+            if (chosen == null)
+            {
+                return;
+            }
+
+            chosen.Stop();
+            chosen.clip = ClipOf(sound, out float level);
+            chosen.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.12f;
+            chosen.transform.position = position;
+            ConfigureSpatial(chosen, range);
+            Muffle.On(chosen).Begin(volume * level * (0.85f + 0.15f * (float)_random.NextDouble()) * GameSettings.EffectsVolume, heedsWalls: true);
+            chosen.Play();
         }
 
         /// <summary>Plays a sound with no position, such as the player's own footsteps or a menu click.</summary>
@@ -92,13 +166,16 @@ namespace Deepfall.Audio
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
-            for (int i = 0; i < PoolSize; i++)
+            for (int i = 0; i < PoolSize + FeetSize; i++)
             {
-                var child = new GameObject($"Voice_{i}");
+                bool foot = i >= PoolSize;
+                var child = new GameObject(foot ? $"Foot_{i - PoolSize}" : $"Voice_{i}");
                 child.transform.SetParent(transform, false);
                 AudioSource source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
-                _pool.Add(source);
+                source.priority = foot ? 180 : 100;
+                Muffle.On(source);
+                (foot ? _feet : _pool).Add(source);
             }
 
             AudioListener.volume = GameSettings.Volume;
@@ -179,13 +256,13 @@ namespace Deepfall.Audio
         {
             AudioSource source = NextSource();
             source.clip = clip;
-            source.volume = Mathf.Clamp01(volume) * GameSettings.VoiceVolume;
             source.pitch = pitch;
             source.ignoreListenerPause = false;
             source.bypassReverbZones = false;
             source.loop = false;
             source.transform.position = position;
             ConfigureSpatial(source, range);
+            Muffle.On(source).Begin(Mathf.Clamp01(volume) * GameSettings.VoiceVolume, heedsWalls: true);
             source.Play();
         }
 
@@ -213,7 +290,6 @@ namespace Deepfall.Audio
         {
             AudioSource source = NextSource();
             source.clip = ClipOf(sound, out float level);
-            source.volume = Mathf.Clamp01(volume * level) * (share >= 0f ? share : GameSettings.EffectsVolume);
             source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
             if (SoundChoice.Borrowed(sound, out Sound lender, out float deeper) && _recordings.ContainsKey(lender.ToString()) && !_recordings.ContainsKey(sound.ToString()))
             {
@@ -232,6 +308,9 @@ namespace Deepfall.Audio
             {
                 source.spatialBlend = 0f;
             }
+
+            // A place's far-off sounds are meant to come from beyond the walls, so they are left as they are.
+            Muffle.On(source).Begin(Mathf.Clamp01(volume * level) * (share >= 0f ? share : GameSettings.EffectsVolume), spatial && share < 0f);
 
             source.Play();
         }

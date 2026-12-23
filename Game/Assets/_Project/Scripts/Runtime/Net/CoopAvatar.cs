@@ -199,6 +199,7 @@ namespace Deepfall.Net
             figure.Bind(PlayerFigure.Person);
             _gear.OnValueChanged += (_, worn) => figure.Wear(worn);
             figure.Wear(_gear.Value);
+            FriendSteps.Follow(figure);
         }
 
         /// <summary>Finds this screen's player again: a new one is made in each scene.</summary>

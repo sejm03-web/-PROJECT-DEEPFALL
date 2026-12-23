@@ -74,6 +74,8 @@ namespace Deepfall.Enemies
         public EnemyFaction faction;
         [Tooltip("Whose voice it has.")]
         public Deepfall.Audio.EnemyVoice voice;
+        [Tooltip("What its feet sound like.")]
+        public Deepfall.Audio.Tread tread;
 
         [Header("Beasts")]
         [Tooltip("Hears the player's footsteps, not only loud noises such as gunshots.")]

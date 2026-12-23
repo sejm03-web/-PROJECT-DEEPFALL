@@ -293,7 +293,7 @@ namespace Deepfall.Enemies
                 }
             }
 
-            GameAudio.PlayAt(Sound.HollowShriek, transform.position + Vector3.up * 2f, 1f, 50f);
+            EnemySounds.Cry(this, VoiceMoment.Notice, 50f);
             Announce?.Invoke("The Abbot calls the dead from their coffins!");
         }
 

@@ -80,7 +80,7 @@ namespace Deepfall.Hub
             GUI.enabled = possible;
             if (GUILayout.Button(label, Button, GUILayout.Width(UiTheme.U(110f)), GUILayout.Height(UiTheme.U(40f))))
             {
-                GameAudio.Play2D(SoundChoice.Item(recipe.output), 0.8f);
+                GameAudio.Play2D(SoundChoice.Work(Station), 0.9f);
                 Hub.TryCraft(recipe, Station, times);
             }
 

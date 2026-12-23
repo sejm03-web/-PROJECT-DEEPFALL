@@ -44,7 +44,7 @@ namespace Deepfall.Enemies
             if (!_cried && _age > 0.35f)
             {
                 _cried = true;
-                GameAudio.PlayAt(Sound.HollowShriek, transform.position + Vector3.up * 1.5f, 1f, 25f);
+                EnemySounds.Cry(this, VoiceMoment.Notice, 25f);
             }
 
             // Three rearing hops, settling as it finishes.

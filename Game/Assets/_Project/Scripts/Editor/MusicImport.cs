@@ -11,13 +11,19 @@ namespace Deepfall.EditorTools
     {
         private const string Folder = "/Resources/Music/";
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessAudio()
         {
-            if (assetPath.Contains("/Resources/Sounds/Far"))
+            if (assetPath.Contains("/Resources/Sounds/"))
             {
-                ((AudioImporter)assetImporter).loadInBackground = true;
+                // Every effect is unpacked before it is needed, off the main thread; the loops are kept exactly as long as they were made.
+                var effect = (AudioImporter)assetImporter;
+                effect.loadInBackground = true;
+                AudioImporterSampleSettings kept = effect.defaultSampleSettings;
+                kept.loadType = AudioClipLoadType.DecompressOnLoad;
+                kept.preloadAudioData = false;
+                effect.defaultSampleSettings = kept;
                 return;
             }
 

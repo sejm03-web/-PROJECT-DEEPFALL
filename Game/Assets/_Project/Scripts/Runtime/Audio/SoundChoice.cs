@@ -38,6 +38,31 @@ namespace Deepfall.Audio
             return hard ? Sound.HitHard : visual == WeaponVisual.Fists ? Sound.PunchHit : Sound.HitFlesh;
         }
 
+        /// <summary>A blow landing on anything (0.14.2).</summary>
+        public static Sound Hit(WeaponVisual visual, bool hard, StruckMatter on) => on switch
+        {
+            StruckMatter.Armour => hard ? Sound.HitArmourHard : Sound.HitArmour,
+            StruckMatter.Wood => Sound.HitWood,
+            StruckMatter.Stone => Sound.HitWall,
+            _ => Hit(visual, hard, on == StruckMatter.Bone),
+        };
+
+        /// <summary>The work of a station, as something is made there (0.14.5).</summary>
+        public static Sound Work(Deepfall.Progression.Station station) => station switch
+        {
+            Deepfall.Progression.Station.Forge => Sound.AnvilWork,
+            Deepfall.Progression.Station.ArmourBench => Sound.ArmourWork,
+            Deepfall.Progression.Station.Medical => Sound.Grind,
+            _ => Sound.Brew,
+        };
+
+        /// <summary>Mending or strengthening a piece of gear at a bench (0.14.5).</summary>
+        public static Sound Mend(ItemDefinition item) => item != null && item.weapon != null ? Sound.AnvilWork : Sound.ArmourWork;
+
+        /// <summary>A body hitting the floor (0.14.2).</summary>
+        public static Sound Fall(StruckMatter of) =>
+            of == StruckMatter.Armour ? Sound.ArmourFall : of == StruckMatter.Bone ? Sound.BoneFall : of == StruckMatter.Wood ? Sound.HitWood : Sound.BodyFall;
+
         /// <summary>A blow stopped on what you hold: steel rings, wood and fists don't.</summary>
         public static Sound Block(WeaponVisual visual) =>
             IsBlade(visual) || visual == WeaponVisual.Hammer ? Sound.BladeBlock : Sound.Block;

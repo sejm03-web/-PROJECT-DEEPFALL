@@ -12,13 +12,15 @@ namespace Deepfall.Tests
         public void EveryMakerOfASoundIsNamed()
         {
             string shown = string.Join("\n", Credits.Lines.Select(l => l.words)), kept = File.ReadAllText("Assets/_Project/Resources/Sounds/CREDITS.txt");
-            foreach (string maker in new[] { "artisticdude", "rubberduck", "Ogrebane", "StarNinjas", "Free Firearm Sound Library" })
+            foreach (string maker in new[] { "artisticdude", "rubberduck", "Ogrebane", "StarNinjas", "thebardofblasphemy", "qubodup", "Thimras", "TinyWorlds", "AntumDeluge", "congusbongus",
+                "BMacZero", "Colodical", "pauliuw", "Darsycho", "EmoPreben", "ianzazz", "themightyglider", "bonebrah", "Joth", "NenadSimic", "Oiboo",
+                "Jaszczak", "Nelson", "Free Firearm Sound Library" })
             {
                 Assert.That(kept, Does.Contain(maker));
                 Assert.That(shown, Does.Contain(maker));
             }
 
-            Assert.That(shown, Does.Contain("leohpaz").And.Contain("Nox_Sound"));
+            Assert.That(shown, Does.Not.Contain("leohpaz").And.Not.Contain("Nox_Sound"), "their packs are no longer used");
         }
 
         [Test]

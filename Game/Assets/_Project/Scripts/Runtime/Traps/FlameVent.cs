@@ -61,7 +61,7 @@ namespace Deepfall.Traps
                 _tick = 0f;
                 if (now != Stage.Quiet)
                 {
-                    GameAudio.PlayAt(Sound.FireCrackle, transform.position, now == Stage.Burning ? 0.45f : 0.2f, 11f);
+                    GameAudio.PlayAt(now == Stage.Burning ? Sound.VentBurst : Sound.VentHiss, transform.position, 0.6f, 14f);
                 }
             }
 

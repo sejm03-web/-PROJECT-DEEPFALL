@@ -55,7 +55,7 @@ namespace Deepfall.Enemies
                 {
                     Halt();
                     Enter(EnemyState.Bursting);
-                    GameAudio.PlayAt(Sound.HollowGrowl, eyes.position, 1f, 20f);
+                    EnemySounds.Cry(this, VoiceMoment.Notice, 20f);
                 }
 
                 return;

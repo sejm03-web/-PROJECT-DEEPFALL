@@ -16,7 +16,7 @@ namespace Deepfall.Enemies
     /// hand.R, thigh.L, shin.L, foot.L), so every monster built on that rig is animated the same way.
     /// </summary>
     [DefaultExecutionOrder(100)]
-    public sealed partial class EnemyRig : MonoBehaviour
+    public sealed partial class EnemyRig : MonoBehaviour, Deepfall.Audio.IFooted
     {
         private EnemyController _controller;
         private Transform _body;

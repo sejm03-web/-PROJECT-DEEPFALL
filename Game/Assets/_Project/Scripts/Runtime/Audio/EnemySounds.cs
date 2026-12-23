@@ -38,8 +38,13 @@ namespace Deepfall.Audio
                 controller = GetComponent<EnemyController>();
             }
 
+            if (Application.isPlaying)
+            {
+                gameObject.AddComponent<EnemySteps>();
+            }
+
             _groanTimer = Random.Range(1f, groanIntervalMax);
-            _pitch = Random.Range(0.93f, 1.07f) * EnemyVoices.Pitch(Voice);
+            _pitch = Random.Range(0.93f, 1.07f);
         }
 
         private void OnEnable()
@@ -78,6 +83,15 @@ namespace Deepfall.Audio
             {
                 _groanTimer = Random.Range(groanIntervalMin, groanIntervalMax);
                 Say(VoiceMoment.Idle, 0.6f, groanRange);
+            }
+        }
+
+        /// <summary>An enemy crying out at some moment of its own, such as rage, in its own voice (0.14.3).</summary>
+        public static void Cry(Component enemy, VoiceMoment moment, float range)
+        {
+            if (enemy.TryGetComponent(out EnemySounds sounds))
+            {
+                sounds.Say(moment, 1f, range);
             }
         }
 
@@ -181,7 +195,7 @@ namespace Deepfall.Audio
             _saying = moment;
             GameAudio.ConfigureSpatial(_mouth, range);
             _mouth.clip = clip;
-            _mouth.volume = Mathf.Clamp01(volume * level);
+            Muffle.On(_mouth).Begin(Mathf.Clamp01(volume * level) * GameSettings.VoiceVolume, heedsWalls: true);
             _mouth.pitch = _pitch * Random.Range(0.96f, 1.04f);
             _mouth.Play();
         }

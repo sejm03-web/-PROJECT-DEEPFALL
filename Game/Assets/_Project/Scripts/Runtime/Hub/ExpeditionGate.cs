@@ -124,7 +124,7 @@ namespace Deepfall.Hub
             GUI.enabled = Hub.PortalBlocker(expeditionName) == null;
             if (GUILayout.Button("Restore the portal", Button, GUILayout.Height(UiTheme.U(52f))) && Hub.TryRestorePortal(expeditionName))
             {
-                GameAudio.Play2D(Sound.Repair, 1f);
+                GameAudio.Play2D(Sound.AreaBuilt, 1f);
             }
 
             GUI.enabled = true;

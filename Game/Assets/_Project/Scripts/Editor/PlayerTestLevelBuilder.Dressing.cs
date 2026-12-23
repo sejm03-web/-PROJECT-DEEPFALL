@@ -25,7 +25,8 @@ namespace Deepfall.EditorTools
             OwnMonsters.Build();
             PaintedPlaces.Begin();
             PaintedPlaces.BuildPieces();
-            List<DressingCatalogue.SoundEntry> sounds = BuildSoundEntries();
+            // Every sound is a recording of our own now (0.14.5): none is taken from a store pack.
+            var sounds = new List<DressingCatalogue.SoundEntry>();
             EnsureFolder(Root, "Made");
             EnsureFolder(DressingFolder, "Resources");
             var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>(DressingCataloguePath);

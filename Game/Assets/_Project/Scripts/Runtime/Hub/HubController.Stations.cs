@@ -84,6 +84,7 @@ namespace Deepfall.Hub
                 return;
             }
 
+            Audio.GameAudio.Play2D(Audio.Sound.RewardTaken, 0.9f);
             _save.rewards.RemoveAt(0);
             AfterGearWork($"You take {name}. It is in your stash, or your backpack if that was full.");
         }

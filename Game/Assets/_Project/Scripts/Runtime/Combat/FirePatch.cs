@@ -65,7 +65,7 @@ namespace Deepfall.Combat
             fire._light.color = new Color(1f, 0.55f, 0.2f);
             fire._light.shadows = LightShadows.None;
 
-            AudioClip crackle = GameAudio.ClipFor(Sound.FireCrackle);
+            AudioClip crackle = GameAudio.ClipFor(Sound.HearthBurn);
             if (crackle != null)
             {
                 fire._crackle = root.AddComponent<AudioSource>();

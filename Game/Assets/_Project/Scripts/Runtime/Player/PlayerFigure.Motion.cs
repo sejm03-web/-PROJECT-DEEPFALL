@@ -78,6 +78,18 @@ namespace Deepfall.Player
         private Vector3 _velocity;
         private float _turning;
         private float _gait;
+
+        /// <summary>Both feet's landings: each whole number is one (0.14.1).</summary>
+        public float FootPhase => _gait * 2f;
+
+        public float FootSpeed => new Vector2(_velocity.x, _velocity.z).magnitude;
+
+        public FigureStance Stance => _signal.Stance;
+
+        public bool IsDown => _down;
+
+        public FigureGear Gear => _gear;
+
         private float _breath;
         private float _actTime;
         private Hold _from;

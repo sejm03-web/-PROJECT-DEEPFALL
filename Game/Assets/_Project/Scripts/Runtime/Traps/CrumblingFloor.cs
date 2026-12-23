@@ -34,7 +34,7 @@ namespace Deepfall.Traps
         protected override void OnSprung()
         {
             _time = 0f;
-            GameAudio.PlayAt(Sound.HitWall, transform.position, 0.9f, 22f);
+            GameAudio.PlayAt(Sound.StoneCrack, transform.position, 0.9f, 22f);
         }
 
         private void Update()
@@ -73,7 +73,7 @@ namespace Deepfall.Traps
                 DropEnemies(new Vector3(0f, 0.8f, 0f), new Vector3(size.x, 1.7f, size.z));
                 slab.enabled = false;
                 block.enabled = true;
-                GameAudio.PlayAt(Sound.HitHard, transform.position, 1f, 30f);
+                GameAudio.PlayAt(Sound.FloorGive, transform.position, 1f, 30f);
             }
 
             float falling = _time - Warning;

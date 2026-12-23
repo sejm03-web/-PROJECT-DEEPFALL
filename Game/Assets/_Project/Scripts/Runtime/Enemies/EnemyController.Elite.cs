@@ -156,7 +156,7 @@ namespace Deepfall.Enemies
         private void Shockwave(EnemyAttack attack)
         {
             Vector3 centre = transform.position + transform.forward * 1.2f;
-            GameAudio.PlayAt(Sound.Smash, centre, 1f, 30f);
+            GameAudio.PlayAt(Sound.GroundSlam, centre, 1f, 30f);
             int count = Physics.OverlapSphereNonAlloc(centre, attack.shockwaveRadius, _shockHits, ~0, QueryTriggerInteraction.Ignore);
             var struck = new System.Collections.Generic.HashSet<IDamageable>();
             for (int i = 0; i < count; i++)
@@ -195,7 +195,7 @@ namespace Deepfall.Enemies
 
             _enraged = true;
             GiveUpShield();
-            GameAudio.PlayAt(Sound.HollowShriek, eyes.position, 1f, 40f);
+            EnemySounds.Cry(this, VoiceMoment.Notice, 40f);
         }
     }
 }

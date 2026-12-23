@@ -6,6 +6,67 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.14.5] - 2026-12-23
+
+### Added
+
+- **Each hub station sounds like its work:** hammer on anvil, armour being fitted, a grinding pestle and a bubbling flask. Restoring
+  an area, touching a trophy and choosing a reward are heard too.
+
+### Changed
+
+- New recordings for coins, mending, equipping, using items, the menus and the bells. Every sound is now a recording or was made
+  for the game, all at matched loudness. The two store sound packs are no longer used; their folders stay on the PC.
+- The credits page names everyone whose recordings were used.
+
+## [0.14.4] - 2026-12-23
+
+### Added
+
+- **Every trap has its own warning and its own strike:** plates, darts, spikes, swinging blades, fire vents, loose stone, crumbling
+  floors, grates and gates.
+- **Things break like what they are.** Doors splinter, walls fall, crawlers burst and heavy blows shake the ground. Chests, levers,
+  water, the captive's cage, the Mimic's bite and the dark shrine all have sounds of their own.
+
+## [0.14.3] - 2026-12-23
+
+### Added
+
+- **A voice for every enemy.** All 13 kinds now differ: dry and tired for the Hollow, ragged for the Ravenous, through water for
+  the Drowned, a slow chest for the Hulking; the Barrow Knight speaks from inside his helm and the Wraith from nowhere. The
+  gunman and the cutthroat no longer share one man's voice. Every cry has at least three takes.
+
+### Fixed
+
+- Rage, the Abbot's summons, a crawler about to burst and an enemy's gloating used one shared shriek; each is now its own voice.
+
+## [0.14.2] - 2026-12-23
+
+### Added
+
+- **Guns with weight.** The pistol, musket and blunderbuss each have a shot of their own: a hard crack, a deep body, and smoke
+  rolling off down the hall. The powder grenade has a real blast, and its fuse, smoke and shattering flasks are recordings now.
+- **Blows sound like what they land on.** Flesh, bone, armour and wood all differ, for light and heavy blows, with several takes
+  of each so that they don't repeat. Bodies, bones and plate each fall with a sound of their own.
+- **Friends' blows are heard.** You now hear a friend's weapon land on an enemy or a wall, not only the swing.
+
+## [0.14.1] - 2026-12-23
+
+### Added
+
+- **Footsteps for everyone.** Stone, wood, mud, rubble, metal and water each sound different underfoot, steel clinks and leather
+  creaks. Friends are heard by how they move: creeping is hardly heard, running carries far. Each enemy has a tread of its own:
+  a Hollow drags its feet, bones click, claws scrape and the Barrow Knight clanks. The Wraith floats, and makes none.
+- **Walls muffle.** A sound behind a wall or a closed door is dull and quieter, and clears as you round the corner.
+
+### Fixed
+
+- The Voices slider now changes every enemy cry, not only the last one.
+
+### Technical
+
+- `sounds.py` makes the recordings from public-domain sources. What enemies can hear is unchanged.
+
 ## [0.13.5] - 2026-12-23
 
 ### Added

@@ -78,7 +78,7 @@ namespace Deepfall.Hub
             GUI.enabled = blocker == null;
             if (GUILayout.Button(own == 0 ? "Restore" : "Upgrade", Button, GUILayout.Height(UiTheme.U(52f))) && Hub.TryBuildArea(area))
             {
-                GameAudio.Play2D(Sound.Repair, 1f);
+                GameAudio.Play2D(Sound.AreaBuilt, 1f);
             }
 
             GUI.enabled = true;

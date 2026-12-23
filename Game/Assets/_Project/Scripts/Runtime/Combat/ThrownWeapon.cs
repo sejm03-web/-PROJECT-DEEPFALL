@@ -117,7 +117,7 @@ namespace Deepfall.Combat
                 {
                     target.ApplyDamage(new DamageInfo(_definition.impactDamage, _thrower, direction, point, _definition.impact));
                 }
-                GameAudio.PlayAt(Sound.HitFlesh, point);
+                GameAudio.PlayAt(SoundChoice.Hit(WeaponVisual.Club, false, Struck.Of(target)), point);
             }
             else
             {

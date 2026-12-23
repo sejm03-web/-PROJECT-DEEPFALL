@@ -46,7 +46,7 @@ namespace Deepfall.Dungeon
             else
             {
                 // Hollow knock: not the dull thud of solid stone.
-                GameAudio.PlayAt(Sound.Door, transform.position + Vector3.up, 0.9f);
+                GameAudio.PlayAt(Sound.WallKnock, transform.position + Vector3.up, 0.9f);
             }
 
             return taken;
@@ -70,7 +70,7 @@ namespace Deepfall.Dungeon
             }
 
             IsDead = true;
-            GameAudio.PlayAt(Sound.Smash, transform.position + Vector3.up, 1f, 30f);
+            GameAudio.PlayAt(Sound.WallBreak, transform.position + Vector3.up, 1f, 30f);
             if (intact != null)
             {
                 intact.SetActive(false);

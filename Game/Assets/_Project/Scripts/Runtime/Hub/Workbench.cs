@@ -103,7 +103,7 @@ namespace Deepfall.Hub
             string label = worn == 0 ? "Repair all equipped: nothing needs it" : $"Repair all equipped ({worn}): {price}";
             if (GUILayout.Button(label, Button, GUILayout.Height(UiTheme.U(44f))))
             {
-                GameAudio.Play2D(Sound.Repair, 0.9f);
+                GameAudio.Play2D(SoundChoice.Work(Station), 0.9f);
                 Hub.TryRepairAll(trade);
             }
 
@@ -127,7 +127,7 @@ namespace Deepfall.Hub
             GUI.enabled = repairBlocker == null;
             if (GUILayout.Button(repairLabel, Button, GUILayout.Width(UiTheme.U(300f)), GUILayout.Height(UiTheme.U(56f))))
             {
-                GameAudio.Play2D(Sound.Repair, 0.8f);
+                GameAudio.Play2D(SoundChoice.Mend(item), 0.8f);
                 Hub.TryRepair(stack, trade);
             }
 
@@ -139,7 +139,7 @@ namespace Deepfall.Hub
             GUI.enabled = reinforceBlocker == null;
             if (GUILayout.Button(reinforceLabel, Button, GUILayout.Width(UiTheme.U(300f)), GUILayout.Height(UiTheme.U(56f))))
             {
-                GameAudio.Play2D(Sound.Repair, 0.9f);
+                GameAudio.Play2D(SoundChoice.Mend(item), 0.9f);
                 Hub.TryReinforce(stack, MaxReinforcement);
             }
 

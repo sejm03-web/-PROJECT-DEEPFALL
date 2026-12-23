@@ -82,8 +82,7 @@ namespace Deepfall.Enemies
             _awake = true;
             _snapped = Time.time;
             ShowMouth(true);
-            GameAudio.PlayAt(Sound.HitWall, transform.position + Vector3.up * 0.5f, 1f, 30f);
-            GameAudio.PlayAt(Sound.HollowShriek, transform.position + Vector3.up * 0.5f, 1f, 34f);
+            GameAudio.PlayAt(Sound.MimicSnap, transform.position + Vector3.up * 0.5f, 1f, 30f);
         }
 
         /// <summary>Bites and holds the player whose game this is.</summary>

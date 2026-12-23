@@ -88,6 +88,11 @@ namespace Deepfall.EditorTools
             Mesh mesh = water ? Patch(shape % 4) : PaintedPlaces.Creep(material.name == "Ruin_Moss" ? PlaceSurface.Moss : PlaceSurface.Mortar, shape % 4);
             GameObject patch = Shape("Stain", room, mesh, at + Vector3.up * (water ? 0.03f : lift * 0.25f), Quaternion.Euler(0f, shape * 77f, 0f), across, water ? material : Weathered);
             patch.transform.localScale = new Vector3(across, 1.6f, across);
+            if (water || material.name == "Ruin_Mud")
+            {
+                patch.AddComponent<Deepfall.World.FloorSurface>().Configure(water ? Deepfall.Audio.Ground.Water : Deepfall.Audio.Ground.Mud, across * 0.4f);
+            }
+
             patch.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 

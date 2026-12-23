@@ -22,7 +22,7 @@ namespace Deepfall.Traps
             this.height = height;
         }
 
-        protected override void OnSprung() => GameAudio.PlayAt(Sound.DoorOpen, gate.position, 1f, 35f);
+        protected override void OnSprung() => GameAudio.PlayAt(Sound.GateRise, gate.position, 1f, 35f);
 
         private void Update()
         {
@@ -36,7 +36,7 @@ namespace Deepfall.Traps
             if (_raised >= height * 0.75f && block.enabled)
             {
                 block.enabled = false;
-                GameAudio.PlayAt(Sound.BladeBlock, gate.position, 0.7f, 25f);
+                GameAudio.PlayAt(Sound.GateLock, gate.position, 0.7f, 25f);
             }
         }
     }

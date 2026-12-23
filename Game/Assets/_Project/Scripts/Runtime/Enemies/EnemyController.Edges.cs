@@ -158,7 +158,7 @@ namespace Deepfall.Enemies
             agent.enabled = true;
             agent.Warp(hit.position);
             bool water = ShallowWater.At(transform.position);
-            GameAudio.PlayAt(water ? Sound.Splash : Sound.HitWall, transform.position, 1f, 25f);
+            GameAudio.PlayAt(water ? Sound.Splash : SoundChoice.Fall(Deepfall.Combat.Struck.Of(definition)), transform.position, 1f, 25f);
             DamageInfo blow = DamageInfo.Environmental(EdgeRules.EnemyFallDamage(fallen, water));
             blow.Source = _lastBlow.Source;
             blow.Cause = "a long fall";

@@ -81,6 +81,12 @@ namespace Deepfall.Enemies
         private Vector3 _velocity;
         private float _speed;
         private float _gait;
+
+        /// <summary>Both feet's landings: each whole number is one (0.14.1).</summary>
+        public float FootPhase => Mathf.Repeat(_gait / (Mathf.PI * 2f) + 0.25f, 1f) * 2f;
+
+        public float FootSpeed => _speed;
+
         private float _breath;
         private float _stateTime;
 

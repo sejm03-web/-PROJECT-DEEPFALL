@@ -26,7 +26,7 @@ namespace Deepfall.Traps
 
         public override void Fire()
         {
-            GameAudio.PlayAt(Sound.Throw, transform.position, 1f, 25f);
+            GameAudio.PlayAt(Sound.DartShot, transform.position, 1f, 25f);
             for (int i = 0; i < darts; i++)
             {
                 float t = darts == 1 ? 0f : i / (float)(darts - 1) - 0.5f;
@@ -46,7 +46,7 @@ namespace Deepfall.Traps
                     if (target != null && !target.IsDead && !(target is IIgnoredByTraps) && TrapSense.Speaks(target))
                     {
                         target.ApplyDamage(new DamageInfo(damage, gameObject, transform.forward, end, 0.3f) { Unblockable = true });
-                        GameAudio.PlayAt(Sound.HitFlesh, end, 0.8f);
+                        GameAudio.PlayAt(Sound.DartHit, end, 0.8f);
                     }
 
                     break;

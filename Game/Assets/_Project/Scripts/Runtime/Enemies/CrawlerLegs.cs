@@ -7,7 +7,7 @@ namespace Deepfall.Enemies
     /// Walks a crawler on its bent limbs (0.7.2). Each foot is planted while the body passes over it, then lifted
     /// and set down ahead, opposite corners together. Looks only: it follows however the body has moved.
     /// </summary>
-    public sealed class CrawlerLegs : MonoBehaviour
+    public sealed class CrawlerLegs : MonoBehaviour, Deepfall.Audio.IFooted
     {
         /// <summary>Share of each step a foot spends on the floor.</summary>
         public const float Planted = 0.6f;
@@ -37,6 +37,10 @@ namespace Deepfall.Enemies
 
         public int Count => legs.Length;
         public float Reach => upperLength + lowerLength;
+
+        public float FootPhase => _cycle * 3f;
+
+        public float FootSpeed => _velocity.magnitude;
 
         public void Configure(Transform body, Leg[] legs, float upperLength, float lowerLength)
         {

@@ -132,7 +132,7 @@ namespace Deepfall.Items
             }
             else
             {
-                GameAudio.PlayAt(Sound.ContainerOpen, transform.position, 0.8f);
+                GameAudio.PlayAt(requireDead != null ? Sound.ItemCloth : Sound.ContainerOpen, transform.position, 0.8f);
             }
 
             MarkSearched();
