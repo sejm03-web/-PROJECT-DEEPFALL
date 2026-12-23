@@ -28,6 +28,9 @@ namespace Deepfall.Net
         private static CoopWorld _current;
 
         private readonly List<EnemyController> _enemies = new List<EnemyController>();
+
+        /// <summary>Every enemy on the shared floor, those that came later included.</summary>
+        public IReadOnlyList<EnemyController> Enemies => _enemies;
         private readonly Dictionary<EnemyController, ushort> _ids = new Dictionary<EnemyController, ushort>();
         private readonly Dictionary<EnemyController, float> _deadSince = new Dictionary<EnemyController, float>();
         private readonly List<EnemySnapshot> _snapshots = new List<EnemySnapshot>();

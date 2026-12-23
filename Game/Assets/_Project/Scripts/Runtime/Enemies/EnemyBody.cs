@@ -98,7 +98,7 @@ namespace Deepfall.Enemies
                 socket.rotation = bodyRoot.rotation;
                 Vector3 lossy = sockets.Head.lossyScale;
                 float across = sockets.Size * body.localScale.x;
-                socket.localScale = new Vector3(across / lossy.x, across * 0.7f / lossy.y, across * 0.4f / lossy.z);
+                socket.localScale = new Vector3(across / lossy.x, across / lossy.y, across / lossy.z);
             }
 
             visuals.UseFlesh(body.GetComponentsInChildren<Renderer>(), tint);

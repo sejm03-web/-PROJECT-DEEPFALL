@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: Music from free recordings, fight layers of our own
+- Decision: hub, place and boss music come from CC0 recordings; the fight heartbeat, strings and drums are made in code. It is mostly quiet below. Background sounds never imitate a step, a voice or a door, and music starts only once an enemy has seen someone.
+- Reason: a good start now, with any piece replaceable by one file; players must be able to trust what they hear.
+- Alternatives considered: only free tracks; all music made in code; tracks supplied by the owner; constant soft music.
+
 ### 2026-12-23: Artwork faults are found by measuring (0.12.13)
 
 - Decision: `LookFaults` looks from every spot a player can stand and lists surfaces that are missing, seen from behind or in the same place as another. A model with a broken point is refused when it is made.

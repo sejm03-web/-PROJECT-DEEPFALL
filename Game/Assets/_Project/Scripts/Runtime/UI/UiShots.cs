@@ -483,6 +483,20 @@ namespace Deepfall.UI
                     yield return Deepfall.Dungeon.SmoothTrial.Run();
                 }
 
+                if (Wants("hints"))
+                {
+                    foreach (FirstHint hint in System.Enum.GetValues(typeof(FirstHint)))
+                    {
+                        FirstHints.Show(hint);
+                        yield return Shot("hint_" + hint);
+                    }
+                }
+
+                if (Wants("music"))
+                {
+                    yield return Deepfall.Dungeon.MusicTrial.Run(_folder);
+                }
+
                 if (Wants("look"))
                 {
                     yield return Deepfall.Dungeon.LookTour.Run();

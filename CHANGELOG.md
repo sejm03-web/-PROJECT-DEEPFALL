@@ -6,6 +6,63 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.13.5] - 2026-12-23
+
+### Added
+
+- **First-time hints.** One short line appears the first time something matters: bleeding, an empty gun, a caged captive, a dark
+  shrine, the stairs, an exit, better-made gear, a waiting reward and more, 15 in all. Each shows once for each save, never in
+  a fight unless it helps there, and never about something you can't see. Saves already played skip the earliest ones. In co-op
+  each player has their own. They can be turned off in Settings.
+
+### Technical
+
+- Save version 9 keeps which hints have been shown. `-deepfallPart music` records the game's own output for measuring, and
+  `-deepfallPart hints` pictures every hint. `-deepfallMusicSync` compares two players' music.
+
+## [0.13.4] - 2026-12-23
+
+### Added
+
+- **Each place has a sound of its own.** Draughts, distant chains and settling stone in the Dungeon; dripping, lapping water and a
+  far-off bell in the Cathedral; wind, creaking timber and falling stone in the Fortress. Nothing imitates a step, a voice or
+  a door, so real warnings can be trusted.
+- **Rooms echo by their size.** Great halls ring, and small rooms and passages sound close.
+- **Now and then everything falls silent** for a few seconds. It never means anything.
+
+## [0.13.3] - 2026-12-23
+
+### Added
+
+- **Music for fights that builds with the danger.** One to three enemies bring a low heartbeat; a crowd of four or more, an ambush or an elite
+  brings drums. It starts only once an enemy has seen someone, so it never gives an ambush away, and dies away about six
+  seconds after the last one falls. The drums, heartbeat and strings were made for this game.
+- **The Carrion Abbot has a piece of his own,** muffled at first, which opens out when he is enraged.
+- **In co-op, ambushes, elites and the boss are heard by everyone in or near the fight.** Smaller fights follow what is near you.
+- **While you are down, the music is muffled,** as if through water.
+
+## [0.13.2] - 2026-12-23
+
+### Added
+
+- **Music in the hub and in all three places.** The hub has two pieces that take turns. Below, it is mostly quiet: a place's own
+  piece drifts in as you reach a floor and again after several quiet minutes, never in a fight.
+- **A Music slider** in the sound settings, and everyone whose recordings are used on the credits page.
+
+### Technical
+
+- `MusicDirector` plays it and `MusicRules` decides what and when. Pieces are streamed, so starting one never holds up a frame.
+  `Game/ArtSource/music.py` makes every file from the original recordings.
+
+## [0.13.1] - 2026-12-23
+
+### Changed
+
+- **Enemies' eyes are small round embers** set deep in their sockets, with a soft glow, in place of little grey-green blocks.
+  They burn low while an enemy is calm and bright once it has seen someone. Amber for the dead, a sickly green for the
+  drowned and teal for the Wraith. They still flare red before a blow.
+- **The Drowned Hollow** has colder, paler skin.
+
 ## [0.12.13] - 2026-12-23
 
 ### Added

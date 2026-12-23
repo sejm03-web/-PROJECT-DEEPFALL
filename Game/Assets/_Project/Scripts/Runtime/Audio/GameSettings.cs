@@ -38,6 +38,11 @@ namespace Deepfall.Audio
         /// <summary>Torches, candles, draughts and dripping water, 0 to 1.</summary>
         public static float AmbienceVolume { get => Share(AmbienceKey); set => PlayerPrefs.SetFloat(AmbienceKey, Mathf.Clamp01(value)); }
 
+        /// <summary>Music, 0 to 1 (0.13.2).</summary>
+        public static float MusicVolume { get => Share(MusicKey); set => PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value)); }
+
+        private const string MusicKey = "deepfall.volume.music";
+
         private static float Share(string key) => Mathf.Clamp01(PlayerPrefs.GetFloat(key, 1f));
 
         /// <summary>The healing item kept ready on the hotbar, by its asset name; empty to choose for you.</summary>
@@ -89,6 +94,15 @@ namespace Deepfall.Audio
 
         /// <summary>Whether damage numbers float up from hits. On unless the player turns them off.</summary>
         public static int MapSize { get => Mathf.Clamp(PlayerPrefs.GetInt(MapSizeKey, 2), 0, 3); set => PlayerPrefs.SetInt(MapSizeKey, Mathf.Clamp(value, 0, 3)); }
+
+        /// <summary>Whether a line of help appears the first time something matters (0.13.5). On by default.</summary>
+        public static bool Hints
+        {
+            get => PlayerPrefs.GetInt(HintsKey, 1) != 0;
+            set => PlayerPrefs.SetInt(HintsKey, value ? 1 : 0);
+        }
+
+        private const string HintsKey = "deepfall.hints";
 
         public static bool DamageNumbers
         {

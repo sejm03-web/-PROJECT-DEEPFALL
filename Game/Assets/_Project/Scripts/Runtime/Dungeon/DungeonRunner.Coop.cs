@@ -210,6 +210,15 @@ namespace Deepfall.Dungeon
         /// <summary>This floor's enemies in the order they were made: in co-op, the order is each one's id.</summary>
         public IReadOnlyList<EnemyController> EnemyOrder => _enemyOrder;
 
+        /// <summary>Every enemy on the floor, those that came after it was built included. Some may be gone.</summary>
+        public IReadOnlyList<EnemyController> Foes => _world != null ? _world.Enemies : _enemyOrder;
+
+        /// <summary>This player's own save.</summary>
+        public Deepfall.Persistence.SaveData Records => _save;
+
+        /// <summary>The expedition is over: home safe, or lost.</summary>
+        public bool IsRunOver => _runOver;
+
         /// <summary>True on a joined player's game while the group's run goes on: the host leads.</summary>
         private bool Following => _world != null && CoopRun.Following;
 
@@ -247,6 +256,11 @@ namespace Deepfall.Dungeon
             _traps = CoopTraps.Share(gameObject, _root);
             _fires = CoopFires.Share(gameObject, _root);
             StairsTrial.BeginIfWanted(this, _fires);
+            if (MusicSync.Wanted)
+            {
+                MusicSync.Begin(this);
+            }
+
             if (ThrowTrial.Wanted)
             {
                 ThrowTrial.Begin(this, catalogue, itemMaterial);

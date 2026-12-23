@@ -446,7 +446,7 @@ namespace Deepfall.EditorTools
             {
                 StrainPrefab(HollowPrefabPath, ravenous, Color.white, 1.66f, null),
                 StrainPrefab(HollowPrefabPath, hulking, new Color(0.9f, 0.9f, 0.9f), 1.98f, null),
-                StrainPrefab(HollowPrefabPath, drowned, new Color(0.62f, 0.8f, 0.82f), 1.8f, null),
+                StrainPrefab(HollowPrefabPath, drowned, new Color(0.62f, 0.98f, 1.24f), 1.8f, null),
                 StrainPrefab(BrigandPrefabPath, cutthroat, Color.white, 1.8f, root =>
                 {
                     // The long knife takes the pistol's place, and glints before a blow in place of the muzzle.

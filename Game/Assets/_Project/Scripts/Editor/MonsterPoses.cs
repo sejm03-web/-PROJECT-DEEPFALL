@@ -84,6 +84,8 @@ namespace Deepfall.EditorTools
                 dressing.Apply(Deepfall.World.DressingCatalogue.Active);
             }
 
+            Renderer[] eyes = System.Array.FindAll(enemy.GetComponentsInChildren<Renderer>(), Embers.IsEye);
+            new Embers(eyes, name).Show(Embers.Roused);
             Vector3 head = name == "Wraith" ? new Vector3(0f, 1.8f, 0.1f) : name == "Mimic" ? new Vector3(0f, 0.4f, 0.3f) : new Vector3(0f, 0.5f, 0.75f);
             Portrait(name, centre, distance * (name == "Wraith" ? 1.05f : 1.45f), 28f, head, name == "Mimic" ? 1.5f : 1.15f);
             var camera = new GameObject("Camera").AddComponent<Camera>();
@@ -311,19 +313,23 @@ namespace Deepfall.EditorTools
             var sockets = model.GetComponent<MonsterEyes>();
             if (sockets != null && sockets.Head != null)
             {
-                var glow = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                glow.SetColor("_BaseColor", new Color(1f, 0.55f, 0.1f));
+                var glow = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Greybox_HollowEyes.mat");
+                var lit = new System.Collections.Generic.List<Renderer>();
                 foreach (Vector3 socket in new[] { sockets.Left, sockets.Right })
                 {
                     GameObject eye = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    eye.GetComponent<Renderer>().sharedMaterial = glow;
+                    eye.name = "Eye_" + lit.Count;
+                    lit.Add(eye.GetComponent<Renderer>());
+                    lit[lit.Count - 1].sharedMaterial = glow;
                     eye.transform.SetParent(sockets.Head, false);
                     eye.transform.localPosition = socket;
                     eye.transform.rotation = body.rotation;
                     Vector3 lossy = sockets.Head.lossyScale;
                     float size = sockets.Size * model.localScale.x;
-                    eye.transform.localScale = new Vector3(size / lossy.x, size * 0.7f / lossy.y, size * 0.4f / lossy.z);
+                    eye.transform.localScale = new Vector3(size / lossy.x, size / lossy.y, size / lossy.z);
                 }
+
+                new Embers(lit.ToArray(), monster).Show(Embers.Roused);
             }
 
             var camera = new GameObject("Camera").AddComponent<Camera>();

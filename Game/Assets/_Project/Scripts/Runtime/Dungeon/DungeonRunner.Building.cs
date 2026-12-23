@@ -43,7 +43,7 @@ namespace Deepfall.Dungeon
 
             Seed = seed;
             settings.eliteRoomChance = DungeonPopulation.EliteRoomChance(dangerLevel);
-            settings.bossFloor = _forceBoss || Descent.IsBossFloor(_floor, _maxFloors);
+            settings.bossFloor = _forceBoss || Deepfall.Net.MusicSync.WithBoss || Descent.IsBossFloor(_floor, _maxFloors);
             _boss = null;
             _reliquary = null;
             Layout = DungeonGenerator.Generate(_blueprints, settings, seed);

@@ -101,9 +101,10 @@ namespace Deepfall.UI
         private void DrawSound()
         {
             GameSettings.Volume = Percent("Everything", GameSettings.Volume);
+            GameSettings.MusicVolume = Percent("Music", GameSettings.MusicVolume);
             GameSettings.EffectsVolume = Percent("Weapons, footsteps, items and menus", GameSettings.EffectsVolume);
             GameSettings.VoiceVolume = Percent("Enemies", GameSettings.VoiceVolume);
-            GameSettings.AmbienceVolume = Percent("Torches, fires and the dungeon's air", GameSettings.AmbienceVolume);
+            GameSettings.AmbienceVolume = Percent("Torches, fires and the sounds of each place", GameSettings.AmbienceVolume);
         }
 
         private void DrawDisplay()
@@ -259,6 +260,11 @@ namespace Deepfall.UI
             if (Button($"Corner map: {MapNames[GameSettings.MapSize]}  (M shows the whole floor)"))
             {
                 GameSettings.MapSize = (GameSettings.MapSize + 1) % MapNames.Length;
+            }
+
+            if (Button(GameSettings.Hints ? "First-time hints: shown" : "First-time hints: hidden"))
+            {
+                GameSettings.Hints = !GameSettings.Hints;
             }
 
             if (Button(GameSettings.DamageNumbers ? "Damage numbers: shown" : "Damage numbers: hidden"))

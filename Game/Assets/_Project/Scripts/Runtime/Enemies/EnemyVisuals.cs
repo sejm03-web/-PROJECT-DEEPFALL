@@ -223,6 +223,15 @@ namespace Deepfall.Enemies
             bodyRoot.localRotation = Quaternion.Slerp(bodyRoot.localRotation, rotation, 1f - Mathf.Exp(-12f * dt));
         }
 
+        /// <summary>The eyes among the parts that glow become embers (0.13.1), once a body has put them in place.</summary>
+        private void Start()
+        {
+            Renderer[] eyes = System.Array.FindAll(warningRenderers, Embers.IsEye);
+            _embers = eyes.Length > 0 ? new Embers(eyes, controller.Definition != null ? controller.Definition.name : string.Empty) : null;
+        }
+
+        private Embers _embers;
+
         private void UpdateColours()
         {
             float warning = WarningAmount();
@@ -249,6 +258,12 @@ namespace Deepfall.Enemies
                 _block.SetColor(BaseColorId, baseColour);
                 _block.SetColor(EmissionColorId, glow);
                 target.SetPropertyBlock(_block);
+            }
+
+            if (_embers != null)
+            {
+                Color flare = open > 0f ? OpenColour * (3f * open) : warningColour * (warningIntensity * (controller.AimSteadied ? 2f : 1f));
+                _embers.Burn(controller.State, Time.deltaTime, flare, controller.State == EnemyState.Dead ? 0f : Mathf.Max(warning, open));
             }
 
             Color flesh = Color.Lerp(Color.Lerp(fleshColour, OpenColour, open * 0.55f), flashColour, _flash);

@@ -135,6 +135,12 @@ namespace Deepfall.Audio
         Splash,
         /// <summary>A gunman about to fire: two hard clicks and a ring of steel (0.8.9).</summary>
         BrigandReady,
+
+        // 0.13.4: a long way off, and never a warning.
+        FarChain,
+        FarStone,
+        FarTimber,
+        FarBell,
     }
 
     /// <summary>
@@ -232,6 +238,11 @@ namespace Deepfall.Audio
                 case Sound.CandleBurn:
                 case Sound.HearthBurn:
                     return Sound.FireCrackle;
+                case Sound.FarChain:
+                case Sound.FarStone:
+                case Sound.FarTimber:
+                case Sound.FarBell:
+                    return Sound.Drip;
                 default:
                     return sound;
             }

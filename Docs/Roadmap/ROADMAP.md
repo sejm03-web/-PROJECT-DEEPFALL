@@ -187,6 +187,13 @@ See [HIDEOUT_PLAN.md](../GameDesign/HIDEOUT_PLAN.md).
 
 Later, planned separately: the Garden, arena trials and the journal.
 
+## Milestone 13: Music and atmosphere (0.13.x)
+1. Ember eyes, drowned skin, and a list of unused store packs (0.13.1). **Built; awaiting playtest** (`Tests/M13_Music_and_Atmosphere_Checklist.md`).
+2. Music for the hub and the three places, with a slider (0.13.2). **Built; awaiting playtest.**
+3. Music for fights that builds with the danger, and the boss\x27s own piece (0.13.3). **Built; awaiting playtest.**
+4. The sound of each place, echo by room size, and sudden silences (0.13.4). **Built; awaiting playtest.**
+5. First-time hints, one loudness pass and an updated playtest sheet, `Tests/Playtest_0.13.5.md` (0.13.5). **Built; awaiting playtest.**
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

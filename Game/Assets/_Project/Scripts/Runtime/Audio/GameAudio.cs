@@ -36,6 +36,16 @@ namespace Deepfall.Audio
             }
         }
 
+        /// <summary>Plays one of a place's far-off sounds (0.13.4), as loud as the player likes such things.</summary>
+        public static void PlayAir(Sound sound, Vector3 position, float volume, float range)
+        {
+            GameAudio audio = Find();
+            if (audio != null)
+            {
+                audio.Play(sound, position, volume, range, spatial: true, ignorePause: false, share: GameSettings.AmbienceVolume);
+            }
+        }
+
         /// <summary>Plays a sound with no position, such as the player's own footsteps or a menu click.</summary>
         public static void Play2D(Sound sound, float volume = 1f, bool ignorePause = false)
         {
@@ -172,6 +182,7 @@ namespace Deepfall.Audio
             source.volume = Mathf.Clamp01(volume) * GameSettings.VoiceVolume;
             source.pitch = pitch;
             source.ignoreListenerPause = false;
+            source.bypassReverbZones = false;
             source.loop = false;
             source.transform.position = position;
             ConfigureSpatial(source, range);
@@ -198,11 +209,11 @@ namespace Deepfall.Audio
             return Clip(standIn, _random.Next(SoundSynth.Variations(standIn)));
         }
 
-        private void Play(Sound sound, Vector3 position, float volume, float range, bool spatial, bool ignorePause)
+        private void Play(Sound sound, Vector3 position, float volume, float range, bool spatial, bool ignorePause, float share = -1f)
         {
             AudioSource source = NextSource();
             source.clip = ClipOf(sound, out float level);
-            source.volume = Mathf.Clamp01(volume * level) * (sound == Sound.Drip ? 1f : GameSettings.EffectsVolume);
+            source.volume = Mathf.Clamp01(volume * level) * (share >= 0f ? share : GameSettings.EffectsVolume);
             source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
             if (SoundChoice.Borrowed(sound, out Sound lender, out float deeper) && _recordings.ContainsKey(lender.ToString()) && !_recordings.ContainsKey(sound.ToString()))
             {
@@ -210,6 +221,7 @@ namespace Deepfall.Audio
             }
 
             source.ignoreListenerPause = ignorePause;
+            source.bypassReverbZones = !spatial;
             source.loop = false;
             if (spatial)
             {

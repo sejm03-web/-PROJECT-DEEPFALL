@@ -104,6 +104,30 @@ namespace Deepfall.Dungeon
             return new Bounds(centre + Vector3.up * 2f, new Vector3(Mathf.Abs(across.x), 4f, Mathf.Abs(across.z)));
         }
 
+        /// <summary>For testing: the area of the room something belongs to.</summary>
+        public Bounds AreaAround(Component thing) => AreaOf(thing.GetComponentInParent<RoomTemplate>());
+
+        /// <summary>The size of the room round a point, in metres, for how it echoes; zero outside them all.</summary>
+        public Vector3 RoomAround(Vector3 point)
+        {
+            foreach (RoomTemplate room in _rooms)
+            {
+                if (room == null)
+                {
+                    continue;
+                }
+
+                Bounds area = AreaOf(room);
+                if (point.x >= area.min.x && point.x <= area.max.x && point.z >= area.min.z && point.z <= area.max.z)
+                {
+                    float up = Physics.Raycast(point, Vector3.up, out RaycastHit hit, 40f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.distance + 1.6f : 20f;
+                    return new Vector3(area.size.x, up, area.size.z);
+                }
+            }
+
+            return Vector3.zero;
+        }
+
         /// <summary>For testing: every sort of enemy and every danger there is.</summary>
         public IReadOnlyList<EnemyController> Strains => strains;
         public IReadOnlyList<GameObject> Hazards => hazards;

@@ -72,7 +72,7 @@ namespace Deepfall.Persistence
     public sealed class SaveData
     {
         /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part. 5: capes, with Grave Wardens counted apart from bosses. 6: weapons in a stash grid of their own, and traders' stock.</summary>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
         public const int CopperPerOldSilver = 20;
@@ -214,9 +214,18 @@ namespace Deepfall.Persistence
         /// <summary>Seconds spent in the dungeon, all expeditions together.</summary>
         public float secondsBelow;
 
+        /// <summary>First-time hints already shown, by name (0.13.5).</summary>
+        public List<string> hintsSeen = new List<string>();
+
         /// <summary>Brings a save from an older version up to date.</summary>
         public void Upgrade()
         {
+            hintsSeen ??= new List<string>();
+            if (version < 9 && expeditions > 0)
+            {
+                Deepfall.UI.HintRules.SkipEarly(hintsSeen);
+            }
+
             if (version < 2)
             {
                 copper += silver * CopperPerOldSilver;
