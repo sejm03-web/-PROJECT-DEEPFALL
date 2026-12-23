@@ -6,6 +6,55 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.14.9] - 2026-12-23
+
+### Changed
+
+- **The quest board** is a proper bounty board: posts and planks under a shingled roof, with a skull over crossed blades. Each quest is a sealed notice nailed flat to it, and turns golden when it is ready to hand in.
+- **The records and co-op boards** match it, with written sheets, seals and ribbons in place of blank panels.
+- **Wood everywhere** has growth rings, knots, splits and weathering, in twice the detail. Planks vary in colour and are nailed down, weapon handles have a clearer grain, and the stash's lean-to has beams, braces and iron feet.
+- **All nine capes are redesigned.** Each has its own cloth, border, emblem, lining, hem and wear, with a hood, fur or shoulder layer over the top and a clasp and chain at the front.
+- **Capes are shown on a dressmaker's stand** in place of the box dummy.
+
+### Fixed
+
+- **Men no longer look as if they have a woman's body.** Their shirts, coats and breastplates go straight across the chest and fall straight from it, and are no longer widened at the waist. This covers all players and the men of the hideout.
+- **Aprons** are one sheet that hangs straight from the chest, with flat straps and a tied waist, in place of a narrow strip that sank into it. This covers Maud, Hild and Sable.
+- **Maud** has a whole gown without gaps at the shoulders, and tied-back grey hair in place of the tight cap.
+
+
+## [0.14.8] - 2026-12-23
+
+### Changed
+
+- **Clubs, hammers and daggers are held properly.** Both hands sit together low on the handle, the weapon leans up and forward, elbows stay low and out of view, and thumbs close round the grip. The dagger follows the line of the arm. Friends see the same hold.
+- **The hideout's people** have new bodies and faces in the same style as the players: Hild, Bram, Odo, Maud, Sable, Vey and Ansel. They blink, glance about and watch you.
+- **Hideout paving** mixes light, dark and pale slabs, with some split, chipped, sunken or missing, and moss in the joints.
+- **Portals** are weathered stone arches with cracks, moss, rusted iron and rubble. The swirl fills the whole opening, and thin smoke in the portal's own colour drifts from it.
+- **New hideout music:** a lively tavern jig and a hopeful walking song, for lute, fiddle, whistle and hand drum, written for this game.
+- **Barrels, chests and crates** open with one short, simple sound each.
+- The credits name the MakeHuman project.
+
+### Fixed
+
+- **The white glow on muskets, pistols and dropped items.** Tiny facets faced no direction and were drawn as invalid pixels, which the bloom spread into a bright ball.
+
+
+## [0.14.7] - 2026-12-23
+
+### Changed
+
+- The five player characters have new faces and bodies, shaped and painted for this game from the public-domain MakeHuman base model, in place of the hand-made ones.
+- Clothes, armour, sashes, helmets and hoods are refitted to the new bodies.
+- Faces are weathered to match the weapons: painted planes, grime, deeper lines and old scars.
+- Hair and beards are made of combed strands. The old soldier is older, with swept-back hair and an uncut beard; the sellsword has hacked hair, a drooping moustache and a goatee; the huntress wears a knot with loose strands.
+- Steel thigh plates ride clear of the cloth beneath them, and closed helms have a dark slit in place of bare eyes.
+
+### Added
+
+- Players' faces move: they blink, glance about, tighten with effort or pain, and close their eyes when they fall.
+
+
 ## [0.14.6] - 2026-12-23
 
 ### Added

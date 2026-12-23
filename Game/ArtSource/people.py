@@ -321,6 +321,254 @@ def grown(points):
     return points
 
 
+def proportioned(points, her=False):
+    """The last touch on people, and on all they wear (0.14.7): a head an eighth of their height and no less, shoulders to suit it, and a waist less pinched."""
+    p = np.array(points, float).reshape(-1, 3)
+    ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))  # noqa: E731
+    side, x, y = np.where(p[:, 0] < 0, -1.0, 1.0), np.abs(p[:, 0]), p[:, 1].copy()
+    # Across the trunk; what is further out than its side is only carried along, and the arms stay where they are.
+    wide = np.interp(y, (0.88, 1.00, 1.115, 1.20, 1.29, 1.42, 1.47), (1, 1.04, 1.08, 1.04, 1.0, 1.0, 1) if her else (1, 1.0, 0.99, 0.99, 0.98, 0.97, 1))
+    p[:, 0] = side * (x + (wide - 1) * np.minimum(x, 0.17) * (1 - ease(0.19, 0.30, x)))
+    if not her:
+        # Slimmer caps to the shoulders, and upper arms.
+        slim = 1 - 0.10 * ease(0.13, 0.22, x) * (1 - ease(0.42, 0.60, x))
+        p[:, 1] = y + np.clip(y - 1.385, -0.10, 0.10) * (slim - 1)
+        p[:, 2] = SPINE + (p[:, 2] - SPINE) * (1 - (1 - slim) * 0.8)
+    head = (ease(1.480, 1.585, y) * (1 - ease(0.15, 0.21, x)))[:, None] * 0.16
+    middle = np.array((0, 1.530, SPINE + 0.015))
+    # Set lower on a shorter neck: from the chin to the shoulders is a little over a twentieth of their height.
+    p = p + (p - middle) * head - np.array((0, 0.024, 0)) * head / 0.16
+    return p.reshape(np.shape(points))
+
+
+class Snug:
+    """Draws what is worn in towards the body beneath it (0.14.7): whatever stands off further than cloth or plate must comes nearer, and never goes inside."""
+
+    ARM, KEEP, TURNS = np.array((1.385, SPINE - 0.005)), 0.50, 24
+
+    def __init__(self, body):
+        p = np.array(body.points, float)
+        x = np.abs(p[:, 0])
+        self.y, self.x = np.arange(0.12, 1.46, 0.02), np.arange(0.12, 0.72, 0.02)
+        trunk, up = x < 0.215, p[:, 1] > 1.24
+        self.trunk = self.table(self.y, p[trunk, 1], x[trunk], p[trunk, 2] - SPINE)
+        self.leg = self.table(self.y, p[:, 1], x - self.leg_x(p[:, 1]), p[:, 2] - self.leg_z(p[:, 1]))
+        self.arm = self.table(self.x, x[up], p[up, 1] - self.ARM[0], p[up, 2] - self.ARM[1])
+
+    leg_x = staticmethod(lambda y: np.interp(y, (0.10, 0.50, 0.907), (0.110, 0.106, 0.098)))
+    leg_z = staticmethod(lambda y: np.interp(y, (0.10, 0.50, 0.907), (-0.052, -0.032, -0.040)))
+
+    def table(self, steps, along, a, b):
+        """How far out the body reaches, at each step along it and each way round."""
+        r, turn = np.hypot(a, b), np.arctan2(b, a) / (2 * np.pi) * self.TURNS
+        out = np.zeros((len(steps), self.TURNS))
+        for i, s in enumerate(steps):
+            near_ = np.abs(along - s) < 0.022
+            for k in range(self.TURNS):
+                hit = near_ & (np.abs((turn - k + self.TURNS / 2) % self.TURNS - self.TURNS / 2) < 1.0)
+                out[i, k] = r[hit].max() if hit.any() else 0
+            seen = np.nonzero(out[i])[0]
+            if len(seen):
+                out[i] = np.interp(np.arange(self.TURNS), seen, out[i][seen], period=self.TURNS)
+        return out
+
+    def nearer(self, table, steps, along, a, b, clear):
+        """How much of its way out from the middle each point gives up."""
+        r, turn = np.hypot(a, b), np.arctan2(b, a) / (2 * np.pi) * self.TURNS % self.TURNS
+        i = np.clip((along - steps[0]) / (steps[1] - steps[0]), 0, len(steps) - 1.001)
+        i0, k0 = i.astype(int), turn.astype(int) % self.TURNS
+        u, v, k1 = i - i0, turn - np.floor(turn), (k0 + 1) % self.TURNS
+        body = (table[i0, k0] * (1 - v) + table[i0, k1] * v) * (1 - u) + (table[i0 + 1, k0] * (1 - v) + table[i0 + 1, k1] * v) * u
+        least = body + clear
+        return np.where(r > least, (least + (r - least) * self.KEEP) / np.maximum(r, 1e-6), 1.0) - 1
+
+    @staticmethod
+    def over(piece, body):
+        """Measures what is worn against the skin itself, and moves it out wherever any of it is under or too near: all its layers together, so that they keep their order."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        kind = piece.name.split()[0]
+        if kind not in ("Chest", "Shirt", "Sleeves", "Belt", "Wraps", "Legs", "Boots", "Breeches"):
+            return
+        tree = BVHTree.FromPolygons([Vector(q) for q in body.points], [f for f, _ in body.faces])
+        p = np.array(piece.points, float)
+        ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))  # noqa: E731
+
+        def off(q):
+            """How far each place stands off the skin, and which way is out."""
+            far, out = np.full(len(q), 1.0), np.zeros_like(q)
+            for i, at in enumerate(q):
+                hit, way, _, d = tree.find_nearest(Vector(at), 0.16)
+                if hit is not None:
+                    far[i], out[i] = (d if (Vector(at) - hit).dot(way) > 0 else -d), way
+            return far, out
+        waist = lambda y: ease(0.84, 0.92, y) * ease(1.14, 1.08, y)  # noqa: E731
+        if kind in ("Breeches", "Legs"):
+            # Close at the waist, to go under what is worn above.
+            far, out = off(p)
+            p -= out * (np.where((far > 0.003) & (far < 0.05), (far - 0.003) * 0.75, 0) * waist(p[:, 1]))[:, None]
+        rings = [f for f, _ in piece.faces]
+        spans = np.array(sorted({tuple(sorted((f[i], f[(i + 1) % len(f)]))) for f in rings for i in range(len(f))}))
+        # One smooth way out for everything near a place, the same on both sides, so that plates keep their shape.
+        flip = np.array((-1.0, 1.0, 1.0))
+        skin = np.array(body.points, float)
+        ways = np.zeros_like(skin)
+        for f, _ in body.faces:
+            if len(f) > 2:
+                ways[list(f)] += np.cross(skin[f[1]] - skin[f[0]], skin[f[2]] - skin[f[0]])
+        ways /= np.linalg.norm(ways, axis=1, keepdims=True) + 1e-12
+        skin, ways = np.concatenate([skin, skin * flip]), np.concatenate([ways, ways * flip])
+
+        def way_out(at):
+            out = np.zeros_like(at)
+            for i in range(0, len(at), 250):
+                far = np.linalg.norm(at[i:i + 250, None] - skin[None], axis=-1)
+                share = np.exp(-((far - far.min(1, keepdims=True)) / 0.035) ** 2)
+                out[i:i + 250] = share @ ways
+            return out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9)
+        for _ in range(4):
+            q = np.concatenate([p, p[spans].mean(1), np.array([p[list(f)].mean(0) for f in rings])])
+            far, _w = off(q)
+            least = 0.0035 + ({"Shirt": 0.010, "Chest": 0.003, "Belt": 0.003}.get(kind, 0) * waist(q[:, 1]))
+            need = np.where((far > -0.045) & (far < least) & (q[:, 1] > 0.10), least - far, 0)
+            some = need > 1e-5
+            if not some.any():
+                break
+            q, need, more = q[some], np.minimum(need[some], 0.016), np.zeros(len(p))
+            q, need = np.concatenate([q, q * flip]), np.concatenate([need, need])
+            for i in range(0, len(p), 500):
+                away = np.linalg.norm(p[i:i + 500, None] - q[None], axis=-1)
+                more[i:i + 500] = (need * ease(0.075, 0.025, away)).max(1)
+            even = np.zeros(len(p))
+            for i in range(0, len(p), 500):
+                share = np.exp(-(np.linalg.norm(p[i:i + 500, None] - p[None], axis=-1) / 0.030) ** 2)
+                even[i:i + 500] = share @ more / share.sum(1)
+            some = even > 1e-5
+            p[some] += way_out(p[some]) * even[some, None]
+        piece.points = list(p)
+
+    @staticmethod
+    def hang(piece):
+        """A man's shirt, coat or breastplate goes straight across his chest and falls straight from it (0.14.9): it does not follow every hollow."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        p = np.array(piece.points, float)
+        tree = BVHTree.FromPolygons([Vector(q) for q in p], [f for f, _ in piece.faces])
+        ys, turns = np.linspace(0.90, 1.43, 28), np.radians(np.linspace(-84, 84, 29))
+        far = np.zeros((len(ys), len(turns)))
+        for i, y in enumerate(ys):
+            for k, t in enumerate(turns):
+                way = np.array((np.sin(t), 0, np.cos(t)))
+                # From just outside the ribs, so as not to meet an arm.
+                start = np.array((0, y, SPINE)) + way * min(0.30, 0.215 / max(abs(np.sin(t)), 1e-3))
+                hit, _, _, _ = tree.ray_cast(Vector(start), Vector(-way), 0.30)
+                far[i, k] = np.linalg.norm(np.array(hit) - (0, y, SPINE)) if hit is not None else np.nan
+        for k in range(len(turns)):
+            ok = ~np.isnan(far[:, k])
+            far[:, k] = np.interp(ys, ys[ok], far[ok, k]) if ok.any() else 0.10
+
+        def across(r):
+            out = r.copy()
+            for j in range(len(turns)):
+                for k in range(j + 2, len(turns)):
+                    i = np.arange(j + 1, k)
+                    if turns[k] - turns[j] < 2.4:
+                        out[i] = np.maximum(out[i], r[j] * r[k] * np.sin(turns[k] - turns[j]) / (r[j] * np.sin(turns[i] - turns[j]) + r[k] * np.sin(turns[k] - turns[i])))
+            return out
+
+        def down(r):
+            out = r.copy()
+            for j in range(len(ys)):
+                for k in range(j + 2, len(ys)):
+                    i = np.arange(j + 1, k)
+                    out[i] = np.maximum(out[i], r[j] + (r[k] - r[j]) * (ys[i] - ys[j]) / (ys[k] - ys[j]))
+            return out
+        flat = far
+        for _ in range(2):
+            flat = np.array([across(r) for r in flat])
+            flat = np.array([down(r) for r in flat.T]).T
+        more = flat - far
+        ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))  # noqa: E731
+        x, y, z = p[:, 0], p[:, 1], p[:, 2] - SPINE
+        r, t = np.hypot(x, z), np.arctan2(x, z)
+        u, v = np.clip((t - turns[0]) / (turns[1] - turns[0]), 0, len(turns) - 1.001), np.clip((y - ys[0]) / (ys[1] - ys[0]), 0, len(ys) - 1.001)
+        a, b = u.astype(int), v.astype(int)
+        u, v = u - a, v - b
+        by = (more[b, a] * (1 - u) + more[b, a + 1] * u) * (1 - v) + (more[b + 1, a] * (1 - u) + more[b + 1, a + 1] * u) * v
+        by *= ease(84, 66, np.degrees(np.abs(t))) * ease(0.215, 0.175, np.abs(x)) * ease(0.84, 0.92, y) * ease(1.445, 1.40, y) * ease(0.02, 0.06, z) * 0.92
+        p[:, 0] += x / np.maximum(r, 1e-6) * by
+        p[:, 2] += z / np.maximum(r, 1e-6) * by
+        piece.points = list(p)
+        return more.max()
+
+    @staticmethod
+    def helmet(piece, heads):
+        """Opens a helmet or hood out wherever a head beneath it would come through."""
+        middle, clear = np.array((0, 1.665, SPINE + 0.03)), 0.007
+        q, p = heads - middle, np.array(piece.points, float) - middle
+        far, r = np.linalg.norm(q, axis=1), np.linalg.norm(p, axis=1)
+        way, out = q / far[:, None], p / np.maximum(r, 1e-6)[:, None]
+        least = np.zeros(len(p))
+        for i in range(0, len(p), 400):
+            near_ = out[i:i + 400] @ way.T > np.cos(np.radians(7))
+            least[i:i + 400] = np.where(near_, far, 0).max(1) + clear
+        neck_ = np.clip((p[:, 1] + 0.150) / 0.04, 0, 1)
+        r2 = np.where((r < least) & (least > clear), least - np.minimum((least - r) * 0.12, 0.005), r)
+        piece.points = list(middle + out * (r + (r2 - r) * neck_)[:, None])
+
+    @staticmethod
+    def round_all(belt, under):
+        """Lets a sash out until it goes round everything that may be worn beneath it."""
+        def places(piece):
+            p = np.array(piece.points, float)
+            rings = [f for f, _ in piece.faces]
+            return np.concatenate([p, np.array([p[list(f)].mean(0) for f in rings]), np.array([(p[f[i]] + p[f[(i + 1) % len(f)]]) / 2 for f in rings for i in range(len(f))])])
+
+        def round_(p):
+            x, z = p[:, 0], p[:, 2] - SPINE
+            return np.degrees(np.arctan2(x, z)), np.hypot(x, z)
+        beneath = np.concatenate([places(b) for b in under])
+        beneath = beneath[(beneath[:, 1] > 0.80) & (beneath[:, 1] < 1.10) & (np.abs(beneath[:, 0]) < 0.24)]
+        p = np.array(belt.points, float)
+        (a, r), (b, far) = round_(p), round_(beneath)
+        apart = lambda one, two: np.abs((one - two + 180) % 360 - 180)  # noqa: E731
+        strip = p[:, 1] > 0.985
+        turns = np.arange(-180, 180, 7.5)
+        high = beneath[:, 1] > 0.985
+        lift = np.array([max(0.0, far[high & (apart(b, t) < 8)].max(initial=0) + 0.005 - r[strip & (apart(a, t) < 9)].min(initial=1)) for t in turns])
+        lift = np.max([np.roll(lift, k) for k in (-1, 0, 1)], 0)
+        lift = np.mean([np.roll(lift, k) for k in (-1, 0, 1)], 0)
+        more = np.interp(a, np.append(turns, 180), np.append(lift, lift[0]))
+        for i in np.where(~strip)[0]:
+            near_ = (apart(b, a[i]) < 7) & (np.abs(beneath[:, 1] - p[i, 1]) < 0.02)
+            more[i] = max(more[i], far[near_].max(initial=0) + 0.006 - r[i])
+        p[:, 0] += p[:, 0] / r * more
+        p[:, 2] += (p[:, 2] - SPINE) / r * more
+        belt.points = list(p)
+
+    def __call__(self, piece):
+        kind, p = piece.name.split()[0], np.array(piece.points, float)
+        if kind not in ("Chest", "Shirt", "Sleeves", "Belt", "Wraps", "Legs", "Boots", "Breeches"):
+            return
+        ease = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))  # noqa: E731
+        side, x, y, z, moved = np.sign(p[:, 0]), np.abs(p[:, 0]), p[:, 1], p[:, 2], np.zeros_like(p)
+        if kind in ("Legs", "Boots", "Breeches"):
+            a, b = x - self.leg_x(y), z - self.leg_z(y)
+            by = self.nearer(self.leg, self.y, y, a, b, 0.012) * ease(0.80, 0.66, y) * ease(0.40, 0.50, y)
+            moved[:, 0], moved[:, 2] = side * a * by, b * by
+        else:
+            a, b = y - self.ARM[0], z - self.ARM[1]
+            arm = np.maximum(ease(0.22, 0.29, x) * ease(0.42, 0.34, x) * ease(1.18, 1.24, y), ease(0.10, 0.17, x) * ease(1.36, 1.42, y))
+            by = self.nearer(self.arm, self.x, x, a, b, 0.012) * arm
+            moved[:, 1], moved[:, 2] = a * by, b * by
+        # The same for all that goes round the trunk, so that what is under stays under.
+        by = self.nearer(self.trunk, self.y, y, x, z - SPINE, 0.013) * ease(0.21, 0.17, x) * ease(1.33, 1.25, y) * ease(0.90, 0.98, y)
+        moved[:, 0] += p[:, 0] * by
+        moved[:, 2] += (z - SPINE) * by
+        piece.points = list(p + moved)
+
+
+
 def body_piece(muscle=True):
     return Piece("Body").add(*facets(*skin(body_clay(0.004, muscle)), 1300, [
         (lambda p: np.abs(p[:, 0]) > 0.26, 1100),
@@ -388,15 +636,38 @@ if __name__ == "__main__":
     pieces = body_pieces()
     for piece in pieces:
         print("PEOPLE", piece.name, len(piece.points), "points", len(piece.faces), "faces", round(time.time() - began, 1))
-    from faces import everyone
+    import persons
     from gear import clothes, plate_set
     from armour import everything
-    pieces += everyone() + clothes() + plate_set() + everything()
+    pieces += clothes() + plate_set() + everything()
     pieces += her_pieces(pieces)
     for piece in pieces[3:]:
         print("PEOPLE", piece.name, len(piece.faces), "faces", round(time.time() - began, 1))
     for piece in pieces:
-        piece.points = list(grown(piece.points))
+        piece.points = list(proportioned(grown(piece.points), piece.name.endswith(" F") or piece.name.split()[-1] == "5" and piece.name.startswith(("Face", "Hair", "Beard"))))
+    # The people themselves (persons.py) already stand as they will in the game.
+    ours = {p.name: p for p in persons.bodies()}
+    pieces = [ours.get(p.name, p) for p in pieces]
+    named = {p.name: p for p in pieces}
+    him, her = Snug(named["Body"]), Snug(named["Body F"])
+    skins = {False: persons.whole(False), True: persons.whole(True)}
+    for piece in pieces:
+        (her if piece.name.endswith(" F") else him)(piece)
+        Snug.over(piece, skins[piece.name.endswith(" F")])
+        if piece.name == "Shirt" or piece.name.startswith("Chest ") and not piece.name.endswith(" F"):
+            print("PEOPLE hung", piece.name, round(float(Snug.hang(piece)), 3))
+        if piece.name.startswith("Legs 4"):
+            # The plates ride clear of the cloth beneath them.
+            q = np.array(piece.points, float)
+            plates_ = np.array(sorted({v for f, s in piece.faces if s in ("Steel", "Honed", "DarkIron", "Brass") for v in f}))
+            out = q[plates_] - np.stack([np.sign(q[plates_, 0]) * 0.102, q[plates_, 1], np.full(len(plates_), SPINE)], 1)
+            q[plates_] += out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9) * (0.007 * np.clip((q[plates_, 1] - 0.12) / 0.10, 0, 1))[:, None]
+            piece.points = list(q)
+        if piece.name.startswith("Head "):
+            Snug.helmet(piece, persons.crowns(piece.name.endswith(" F")))
+    for end in ("", " F"):
+        Snug.round_all(named["Belt 0" + end], [named["Shirt" + end]])
+        Snug.round_all(named["Belt 1" + end], [named[f"Chest {n}{end}"] for n in range(1, 7)])
     for piece in pieces:
         piece.shift = SHOULDER if piece.name.endswith(" F") else 0
     write(pieces, {n: (p, grown(at)) for n, (p, at) in JOINTS.items()}, os.path.join(HERE, "People.txt"))

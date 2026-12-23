@@ -1,3 +1,4 @@
+using Deepfall.World;
 using Deepfall.Combat;
 using Deepfall.Hub;
 using Deepfall.Items;
@@ -86,24 +87,19 @@ namespace Deepfall.EditorTools
             return item;
         }
 
-        /// <summary>The quest board: a noticeboard against the south wall, east of the start.</summary>
+        /// <summary>The bounty board (0.14.9): posts and planks under a shingled roof, each quest a notice nailed to it.</summary>
         private static void BuildQuestBoard(Transform hub, HubController controller, LevelMaterials m)
         {
-            GameObject board = Block("QuestBoard", hub, new Vector3(3.6f, 0f, -5.9f), new Vector3(5f, 1.8f, -5.6f), m.Wood);
-            DressBlock(board, "Furniture/Shelf", new Vector3(1.99f, 2.33f, 0.57f), 0f);
+            var middle = new Vector3(4.3f, 0f, -5.75f);
+            GameObject board = Noticeboard("QuestBoard", "Furniture/BountyBoard", hub, middle, 1.1f, 2.5f, m);
             var questBoard = board.AddComponent<QuestBoard>();
             Assign(questBoard, "hub", controller);
-            // Paper notes, one per quest on offer or taken, pinned in two rows on the board's face.
             var notes = new Object[8];
             for (int n = 0; n < notes.Length; n++)
             {
-                float x = 3.85f + (n % 4) * 0.33f + ((n / 4) % 2) * 0.1f;
-                float y = 1.35f - (n / 4) * 0.45f;
-                float tilt = ((n * 37) % 11 - 5) * 1.6f;
-                GameObject note = Block($"Note_{n}", hub, Vector3.zero, new Vector3(0.24f, 0.32f, 0.01f), m.Paper);
-                note.transform.position = new Vector3(x, y, -5.43f);
-                note.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
-                Object.DestroyImmediate(note.GetComponent<Collider>());
+                // Nailed flat to the planks in two rows, by hands that were not careful.
+                float x = -0.7f + n % 4 * 0.465f + ((n * 5) % 7 - 3) * 0.012f, y = (n < 4 ? 1.9f : 1.39f) - ((n * 3) % 5) * 0.012f, tilt = ((n * 37) % 11 - 5) * 0.9f;
+                GameObject note = Shape($"Note_{n}", hub, PaintedPlaces.Bounty(n), middle + new Vector3(x, y, PaintedPlaces.BoardFace + 0.006f + n % 2 * 0.003f), Quaternion.Euler(0f, 0f, tilt), 1f, PaintedPlaces.Materials[3]);
                 notes[n] = note.GetComponent<Renderer>();
             }
 
@@ -112,6 +108,16 @@ namespace Deepfall.EditorTools
             Assign(pinned, "notes", notes);
             Light light = CreatePointLight("QuestBoardLight", hub, new Vector3(4.3f, 2.4f, -4.8f), 4f, 1.4f);
             light.color = new Color(1f, 0.85f, 0.55f);
+        }
+
+        /// <summary>One of the hideout's boards, facing +z: a plain block to walk into and use, and the piece that is seen.</summary>
+        private static GameObject Noticeboard(string name, string key, Transform area, Vector3 middle, float half, float high, LevelMaterials m)
+        {
+            GameObject board = Block(name, area, middle + new Vector3(-half, 0f, -0.14f), middle + new Vector3(half, high, 0.05f), m.Wood);
+            Dressing d = DressingFor(area);
+            Piece(d, key, middle, 0f, Vector3.one, lit: true);
+            d.Hide(board.GetComponent<Renderer>());
+            return board;
         }
 
         /// <summary>Which trader a counter belongs to, so its stock and prices follow that trader's reputation.</summary>

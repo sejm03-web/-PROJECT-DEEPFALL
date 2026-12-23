@@ -317,6 +317,50 @@ namespace Deepfall.Tests
             }
         }
 
+        /// <summary>What men wear once followed every hollow of the chest, and gave them a bust (0.14.9).</summary>
+        [Test]
+        public void MensClothesHangStraightFromTheChest()
+        {
+            GameObject avatar = UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
+            try
+            {
+                avatar.GetComponent<PlayerFigure>().Bind(PlayerFigure.Person);
+                int looked = 0;
+                foreach (SkinnedMeshRenderer piece in avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (piece.name != "Shirt" && !(piece.name.StartsWith("Chest ") && !piece.name.EndsWith(" F")))
+                    {
+                        continue;
+                    }
+
+                    looked++;
+                    float middle = float.MinValue, sides = float.MinValue, below = float.MinValue;
+                    foreach (Vector3 at in piece.sharedMesh.vertices)
+                    {
+                        float x = Mathf.Abs(at.x);
+                        if (at.y > 1.2f && at.y < 1.32f)
+                        {
+                            middle = x < 0.035f ? Mathf.Max(middle, at.z) : middle;
+                            sides = x > 0.05f && x < 0.11f ? Mathf.Max(sides, at.z) : sides;
+                        }
+                        else if (at.y > 1.08f && at.y < 1.17f && x < 0.11f)
+                        {
+                            below = Mathf.Max(below, at.z);
+                        }
+                    }
+
+                    Assert.Greater(middle, sides - 0.012f, $"{piece.name} sinks in between the sides of the chest");
+                    Assert.Greater(below, sides - 0.02f, $"{piece.name} goes in beneath the chest");
+                }
+
+                Assert.GreaterOrEqual(looked, 7);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(avatar);
+            }
+        }
+
         [Test]
         public void AttacksAreTold()
         {

@@ -25,6 +25,8 @@ namespace Deepfall.Dungeon
             (int vsync, int target) = (QualitySettings.vSyncCount, Application.targetFrameRate);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 144;
+            // Never killed: the dead go home, and the fight would then be timed in the hub.
+            Players.Local.Health.Model.Least = 1f;
             SmoothWatch.Current.Tell("before");
 
             // Closed doors would end the walk at the first of them.
@@ -115,6 +117,7 @@ namespace Deepfall.Dungeon
             }
 
             SmoothWatch.Current.Tell("a big fight");
+            Debug.Log($"DEEPFALL: smooth fight: {blows} blows; still in the dungeon {runner != null}; foes left {foes.FindAll(f => f != null && !f.Health.IsDead).Count} of {foes.Count}.");
             QualitySettings.vSyncCount = vsync;
             Application.targetFrameRate = target;
         }

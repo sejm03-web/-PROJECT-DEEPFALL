@@ -200,6 +200,8 @@ namespace Deepfall.Tests
         {
             foreach (WeaponDefinition weapon in Weapons().Where(w => !w.isFirearm))
             {
+                // Settled at once at every step, two hands on one handle must turn further than one does; in play they never do (below).
+                float most = weapon.twoHanded ? 50f : 25f;
                 bool first = true;
                 bool lastOff = false;
                 Quaternion lastHand = default;
@@ -212,8 +214,8 @@ namespace Deepfall.Tests
                     _figure.OwnRightArm(out Quaternion hand, out Quaternion forearm);
                     if (!first && offHand == lastOff)
                     {
-                        Assert.Less(Quaternion.Angle(lastHand, hand), 25f, $"{weapon.name} hand at step {step}");
-                        Assert.Less(Quaternion.Angle(lastForearm, forearm), 25f, $"{weapon.name} forearm at step {step}");
+                        Assert.Less(Quaternion.Angle(lastHand, hand), most, $"{weapon.name} hand at step {step}");
+                        Assert.Less(Quaternion.Angle(lastForearm, forearm), most, $"{weapon.name} forearm at step {step}");
                     }
 
                     first = false;
@@ -221,6 +223,42 @@ namespace Deepfall.Tests
                     lastHand = hand;
                     lastForearm = forearm;
                     step++;
+                }
+            }
+        }
+
+        [Test]
+        public void TwoHandsTurnSmoothlyThroughABlowAsItIsPlayed()
+        {
+            const float frame = 1f / 60f;
+            foreach (WeaponDefinition weapon in Weapons().Where(w => !w.isFirearm && w.twoHanded))
+            {
+                for (int blow = 0; blow < 3; blow++)
+                {
+                    SwingPath swing = weapon.LightSwing(blow);
+                    AttackDefinition light = weapon.light;
+                    _view.Preview(weapon, weapon.idlePose, false, false);
+                    Pose();
+                    for (int i = 0; i < 40; i++)
+                    {
+                        _view.Preview(weapon, weapon.idlePose, false, false);
+                        _figure.Step(frame);
+                    }
+
+                    _figure.OwnRightArm(out Quaternion lastHand, out Quaternion lastForearm);
+                    for (float at = frame; at < light.windup + light.active + light.recovery; at += frame)
+                    {
+                        float strike = (at - light.windup) / light.active;
+                        WeaponPose pose = at < light.windup ? WeaponPose.Lerp(weapon.idlePose, swing.startPose, Mathf.SmoothStep(0f, 1f, at / light.windup))
+                            : strike < 1f ? WeaponPose.Lerp(swing.startPose, swing.endPose, SwingMotion.Strike(strike))
+                            : SwingMotion.Recover(swing, swing.endPose, weapon.idlePose, light, (at - light.windup - light.active) / light.recovery, false);
+                        _view.Preview(weapon, pose, false, true);
+                        _figure.Step(frame);
+                        _figure.OwnRightArm(out Quaternion hand, out Quaternion forearm);
+                        Assert.Less(Quaternion.Angle(lastHand, hand), 30f, $"{weapon.name} hand, blow {blow} at {at:0.00} s");
+                        Assert.Less(Quaternion.Angle(lastForearm, forearm), 20f, $"{weapon.name} forearm, blow {blow} at {at:0.00} s");
+                        (lastHand, lastForearm) = (hand, forearm);
+                    }
                 }
             }
         }

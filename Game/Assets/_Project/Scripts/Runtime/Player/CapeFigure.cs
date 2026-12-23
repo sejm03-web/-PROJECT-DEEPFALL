@@ -7,17 +7,19 @@ namespace Deepfall.Player
     /// <summary>
     /// The cape on a figure's back (0.6.8). A sheet of cloth since 0.6.12: gathered close round the neck and over the
     /// shoulders, widening in folds to the hem, each part swinging after the one above as the figure moves.
+    /// Each cape has its own cloth, hem and mantle since 0.14.9: see <see cref="CapeLook"/>.
     /// </summary>
     public sealed class CapeFigure : MonoBehaviour
     {
-        private const int Columns = 13;
-        private const int Rows = 11;
+        private const int Columns = 19;
+        private const int Rows = 13;
         private const float Length = 1.04f;
 
         [SerializeField] private Transform shoulders;
-        [Tooltip("Shows the cloth. Its first material is the cloth, its second the trim.")]
+        [Tooltip("Shows the cloth.")]
         [SerializeField] private MeshFilter surface;
-        [SerializeField] private Renderer cloth;
+        [Tooltip("Shows what lies over the shoulders, and the clasp.")]
+        [SerializeField] private MeshFilter mantle;
         [Tooltip("The plain cloak shown when no cape is worn.")]
         [SerializeField, Optional] private GameObject plain;
         [Tooltip("Half its width where it is gathered at the shoulders, in metres.")]
@@ -29,6 +31,8 @@ namespace Deepfall.Player
         private readonly float[] _speed = new float[Rows];
         private readonly Vector3[,] _points = new Vector3[Rows, Columns];
         private Mesh _mesh;
+        private Mesh _mantle;
+        private Cape _shown;
         private Vector3[] _corners;
         private Glide _wind;
         private Vector3 _last;
@@ -36,11 +40,11 @@ namespace Deepfall.Player
         private bool _placed;
         private float _time;
 
-        public void Configure(Transform shoulders, MeshFilter surface, Renderer cloth, GameObject plain)
+        public void Configure(Transform shoulders, MeshFilter surface, MeshFilter mantle, GameObject plain)
         {
             this.shoulders = shoulders;
             this.surface = surface;
-            this.cloth = cloth;
+            this.mantle = mantle;
             this.plain = plain;
         }
 
@@ -49,6 +53,10 @@ namespace Deepfall.Player
         {
             this.gathered = gathered;
             this.over = over;
+            if (_shown != null)
+            {
+                Dress();
+            }
         }
 
         /// <summary>How far down the cloth a row is, in metres. The first lies over the shoulders, the second just behind them.</summary>
@@ -63,18 +71,45 @@ namespace Deepfall.Player
                 plain.SetActive(cape == null);
             }
 
-            if (cape != null)
+            if (cape != null && cape != _shown)
             {
-                Paint(0, cape.Cloth);
-                Paint(1, cape.Trim);
+                _shown = cape;
+                Dress();
             }
         }
 
-        private void Paint(int part, Color colour)
+        /// <summary>Makes the mantle, and finds this cape's part of the sheet.</summary>
+        private void Dress()
         {
-            var block = new MaterialPropertyBlock();
-            block.SetColor(Shader.PropertyToID("_BaseColor"), colour);
-            cloth.SetPropertyBlock(block, part);
+            if (_mantle != null)
+            {
+                DestroyImmediate(_mantle);
+            }
+
+            int cape = CapeLook.IndexOf(_shown);
+            _mantle = CapeLook.MakeMantle(cape, gathered, over);
+            _mantle.hideFlags = HideFlags.HideAndDontSave;
+            mantle.sharedMesh = _mantle;
+            if (_mesh != null)
+            {
+                _mesh.SetUVs(0, Places(cape));
+            }
+        }
+
+        private static Vector2[] Places(int cape)
+        {
+            var places = new Vector2[Columns * Rows * 2];
+            Rect face = CapeLook.Face(cape), lining = CapeLook.Lining(cape);
+            for (int i = 0; i < Columns * Rows; i++)
+            {
+                float u = i % Columns / (Columns - 1f), v = 1f - Down(i / Columns) / Length;
+
+                // Seen from behind, its left is the figure's left. The hem's shape is the same from inside.
+                places[i] = CapeLook.At(face, u, v);
+                places[Columns * Rows + i] = CapeLook.At(lining, u, v);
+            }
+
+            return places;
         }
 
         private void OnEnable() => _placed = false;
@@ -84,6 +119,11 @@ namespace Deepfall.Player
             if (_mesh != null)
             {
                 DestroyImmediate(_mesh);
+            }
+
+            if (_mantle != null)
+            {
+                DestroyImmediate(_mantle);
             }
         }
 
@@ -168,8 +208,8 @@ namespace Deepfall.Player
                     spine += new Vector3(0f, -Mathf.Cos(radians), -Mathf.Sin(radians)) * (Down(row) - Down(row - 1));
                 }
 
-                float half = Mathf.Lerp(gathered, 0.31f, down);
-                float fold = 0.02f * Mathf.SmoothStep(0f, 1f, down * 1.6f);
+                float half = Mathf.Lerp(gathered, 0.34f, down);
+                float fold = 0.026f * Mathf.SmoothStep(0f, 1f, down * 1.6f);
                 float aside = -_wind.At.x * 0.035f * down * down;
                 for (int column = 0; column < Columns; column++)
                 {
@@ -178,7 +218,7 @@ namespace Deepfall.Player
                     _points[row, column] = spine + new Vector3(
                         Mathf.Sin(across * 1.35f) / Mathf.Sin(1.35f) * half + aside,
                         row == Rows - 1 ? 0.012f * Mathf.Cos(across * 9f) : row == 0 ? -0.022f * edge : row == 1 ? -0.012f * edge : 0f,
-                        row == 0 ? Mathf.Lerp(over * 0.55f, over * 0.9f, edge) : (row == 1 ? 0.045f : 0f) + 0.03f * edge * Mathf.Abs(across) + fold * (Mathf.Cos(across * 11f) - 1f));
+                        row == 0 ? Mathf.Lerp(over * 0.55f, over * 0.9f, edge) : (row == 1 ? 0.045f : 0f) + 0.03f * edge * Mathf.Abs(across) + fold * (Mathf.Cos(across * 13f + Mathf.Sin(down * 2.4f) * 0.5f) - 1f + 0.35f * Mathf.Sin(across * 23f + 1f)));
                 }
             }
 
@@ -192,10 +232,10 @@ namespace Deepfall.Player
             {
                 _mesh = new Mesh { name = "Cape", hideFlags = HideFlags.HideAndDontSave };
                 _mesh.MarkDynamic();
-                _corners = new Vector3[Columns * Rows * 2 + ((Columns * 2) * 2 + 4) * 2];
+                _corners = new Vector3[Columns * Rows * 2];
             }
 
-            // The cloth, each side with its own corners so both are lit; then the trim: collar, hem and emblem, just proud of it.
+            // Each side has its own corners, so both are lit.
             int count = 0;
             for (int side = 0; side < 2; side++)
             {
@@ -206,20 +246,6 @@ namespace Deepfall.Player
                         _corners[count++] = _points[row, column];
                     }
                 }
-            }
-
-            for (int side = 0; side < 2; side++)
-            {
-                Vector3 proud = Vector3.forward * (side == 0 ? -0.006f : 0.006f);
-                Strip(0, 0.4f, proud + Vector3.up * (side == 0 ? 0.006f : -0.006f), ref count);
-                Strip(Rows - 2, 0.5f, proud, ref count);
-                const int middle = Columns / 2;
-                Vector3 centre = _points[3, middle] + proud * 2.2f;
-                Vector3 rise = (_points[2, middle] - _points[4, middle]).normalized * 0.075f;
-                _corners[count++] = centre + rise;
-                _corners[count++] = centre + Vector3.right * 0.06f;
-                _corners[count++] = centre - rise;
-                _corners[count++] = centre - Vector3.right * 0.06f;
             }
 
             _mesh.SetVertices(_corners);
@@ -233,23 +259,9 @@ namespace Deepfall.Player
             _mesh.bounds = new Bounds(new Vector3(0f, -0.4f, -0.3f), new Vector3(2.5f, 2.5f, 2.5f));
         }
 
-        /// <summary>A band across the cloth: the top part of a row for the collar, the bottom part for the hem.</summary>
-        private void Strip(int row, float share, Vector3 proud, ref int count)
-        {
-            bool top = row == 0;
-            for (int column = 0; column < Columns; column++)
-            {
-                Vector3 upper = _points[row, column];
-                Vector3 lower = _points[row + 1, column];
-                _corners[count++] = proud + (top ? upper : Vector3.Lerp(upper, lower, 1f - share));
-                _corners[count++] = proud + (top ? Vector3.Lerp(upper, lower, share) : lower);
-            }
-        }
-
         private void Weave()
         {
             var cloth = new System.Collections.Generic.List<int>();
-            var trim = new System.Collections.Generic.List<int>();
             for (int side = 0; side < 2; side++)
             {
                 int first = side * Columns * Rows;
@@ -261,24 +273,10 @@ namespace Deepfall.Player
                         Quad(cloth, side == 0, at, at + 1, at + Columns + 1, at + Columns);
                     }
                 }
-
-                first = Columns * Rows * 2 + side * (Columns * 4 + 4);
-                for (int band = 0; band < 2; band++)
-                {
-                    for (int column = 0; column < Columns - 1; column++)
-                    {
-                        int at = first + band * Columns * 2 + column * 2;
-                        Quad(trim, side == 0, at, at + 2, at + 3, at + 1);
-                    }
-                }
-
-                int emblem = first + Columns * 4;
-                Quad(trim, side == 0, emblem, emblem + 1, emblem + 2, emblem + 3);
             }
 
-            _mesh.subMeshCount = 2;
+            _mesh.SetUVs(0, Places(_shown != null ? CapeLook.IndexOf(_shown) : 0));
             _mesh.SetTriangles(cloth, 0);
-            _mesh.SetTriangles(trim, 1);
         }
 
         /// <summary>Corners clockwise seen from behind the figure.</summary>

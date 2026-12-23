@@ -31,6 +31,9 @@ namespace Deepfall.EditorTools
 
         public void Face(PlaceSurface surface, Vector3 outward, Vector3 along, params Vector3[] ring) => Lay(surface, outward, along, false, ring);
 
+        /// <summary>A face along a worn edge.</summary>
+        public void Edge(PlaceSurface surface, Vector3 outward, Vector3 along, params Vector3[] ring) => Lay(surface, outward, along, true, ring);
+
         private void Lay(PlaceSurface surface, Vector3 outward, Vector3 along, bool edge, Vector3[] ring)
         {
             Vector3 normal = Vector3.zero;
@@ -300,7 +303,9 @@ namespace Deepfall.EditorTools
             var had = new Dictionary<(Vector3, Vector3, Vector2), int>();
             for (int i = 0; i < order.Length; i += 3)
             {
-                Vector3 way = Vector3.Cross((_points[i + 1] - _points[i]) * 100f, (_points[i + 2] - _points[i]) * 100f).normalized;
+                Vector3 way = Vector3.Cross((_points[i + 1] - _points[i]) * 10000f, (_points[i + 2] - _points[i]) * 10000f).normalized;
+                // A sliver too thin to face anywhere must still say somewhere, or it is drawn as no colour at all (0.14.8).
+                way = way.sqrMagnitude < 0.5f ? Vector3.up : way;
                 way = new Vector3(Mathf.Round(way.x * 120f), Mathf.Round(way.y * 120f), Mathf.Round(way.z * 120f)) / 120f;
                 for (int k = i; k < i + 3; k++)
                 {

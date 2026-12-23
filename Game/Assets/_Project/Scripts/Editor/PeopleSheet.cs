@@ -19,6 +19,98 @@ namespace Deepfall.EditorTools
             Render();
         }
 
+        /// <summary>The finer faces (0.14.7), close up: in the light of the character page, in a dark room by torchlight, and moving.</summary>
+        public static void NewFaces()
+        {
+            OwnPeople.Build();
+            AssetDatabase.SaveAssets();
+            RenderNewFaces();
+        }
+
+        public static void RenderNewFaces()
+        {
+            const int big = 900;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            Light Lamp(Vector3 at, Color colour)
+            {
+                var lamp = new GameObject("Lamp").AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.transform.position = at;
+                lamp.color = colour;
+                lamp.range = 12f;
+                lamp.shadows = LightShadows.Soft;
+                return lamp;
+            }
+
+            var fire = new Color(1f, 0.80f, 0.58f);
+            Light key = Lamp(new Vector3(1.5f, 2.3f, 2.4f), fire), cool = Lamp(new Vector3(-2.2f, 2.0f, 1.2f), new Color(0.62f, 0.72f, 1f)), rim = Lamp(new Vector3(-0.8f, 2.2f, -2.6f), fire);
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.nearClipPlane = 0.05f;
+            var target = new RenderTexture(big, big, 24) { antiAliasing = 8 };
+            camera.targetTexture = target;
+            var avatar = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
+            PlayerFigure figure = avatar.GetComponent<PlayerFigure>();
+            figure.Bind(PlayerFigure.Person);
+            foreach (Canvas label in avatar.GetComponentsInChildren<Canvas>(true))
+            {
+                label.gameObject.SetActive(false);
+            }
+
+            void Lit(bool dungeon)
+            {
+                RenderSettings.ambientLight = dungeon ? new Color(0.045f, 0.05f, 0.065f) : new Color(0.20f, 0.21f, 0.25f);
+                camera.backgroundColor = dungeon ? new Color(0.012f, 0.012f, 0.016f) : new Color(0.10f, 0.10f, 0.12f);
+                key.intensity = dungeon ? 7f : 15f;
+                key.color = dungeon ? new Color(1f, 0.62f, 0.32f) : fire;
+                key.transform.position = dungeon ? new Vector3(2.1f, 2.4f, 1.3f) : new Vector3(1.5f, 2.3f, 2.4f);
+                cool.intensity = dungeon ? 0.7f : 5f;
+                rim.intensity = dungeon ? 2f : 10f;
+            }
+
+            foreach ((int person, string name) in new[] { (0, "OldSoldier"), (1, "Sellsword"), (2, "Exile"), (3, "Outcast"), (4, "Huntress") })
+            {
+                var page = new Texture2D(big * 4, big * 2, TextureFormat.RGB24, false);
+                figure.Colour(person < 4 ? new Color(0.42f, 0.27f, 0.17f) : new Color(0.38f, 0.12f, 0.11f), person);
+                figure.Wear(new FigureGear());
+                float eyes = person < 4 ? 1.675f : 1.655f;
+                void Shoot(int x, int y, Vector3 from, float view, float shut = 0f, float effort = 0f, Vector2 look = default)
+                {
+                    figure.Preview(default, FigureAct.None, 1f, Vector3.zero, 0f);
+                    figure.ShowFace(shut, effort, look);
+                    foreach (SkinnedMeshRenderer skin in avatar.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        skin.forceMatrixRecalculationPerRender = true;
+                    }
+
+                    camera.transform.position = from + Vector3.up * eyes;
+                    camera.transform.LookAt(Vector3.up * (eyes - 0.012f));
+                    camera.fieldOfView = view;
+                    camera.Render();
+                    RenderTexture.active = target;
+                    page.ReadPixels(new Rect(0, 0, big, big), x * big, y * big);
+                    RenderTexture.active = null;
+                }
+
+                Lit(false);
+                Shoot(0, 1, new Vector3(0.08f, 0f, 1.25f), 13.5f);
+                Shoot(1, 1, new Vector3(-0.8f, 0.05f, 0.95f), 13.5f);
+                Shoot(2, 1, new Vector3(1.25f, 0.02f, 0.08f), 14.5f);
+                Lit(true);
+                Shoot(3, 1, new Vector3(0.45f, 0f, 1.16f), 14.5f);
+                Lit(false);
+                Shoot(0, 0, new Vector3(0.08f, 0f, 1.25f), 9f, 1f);
+                Shoot(1, 0, new Vector3(0.08f, 0f, 1.25f), 9f, 0f, 0f, new Vector2(0.9f, 0.1f));
+                Shoot(2, 0, new Vector3(0.08f, 0f, 1.25f), 9f, 0f, 1f);
+                Lit(true);
+                Shoot(3, 0, new Vector3(-0.25f, 0f, 2.6f), 13f);
+                page.Apply();
+                File.WriteAllBytes($"../Builds/Poses/Face_{name}.png", page.EncodeToPNG());
+                Debug.Log($"DEEPFALL: Face_{name} saved.");
+            }
+        }
+
         public static void Render()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
@@ -135,6 +227,18 @@ namespace Deepfall.EditorTools
                 }
 
                 Save("People_sets");
+
+                // The longest beard under every helmet.
+                page = new Texture2D(Size * 5, Size * 2, TextureFormat.RGB24, false);
+                figure.Colour(new Color(0.42f, 0.27f, 0.17f), 0);
+                for (byte helm = 1; helm <= 5; helm++)
+                {
+                    figure.Wear(new FigureGear { Head = helm, Chest = new byte[] { 1, 2, 3, 4, 5 }[helm - 1], Hands = 1, Legs = 1, Boots = 2 });
+                    Shoot(new Vector3(0.45f, 1.68f, 1.5f), new Vector3(0f, 1.62f, 0f), 20f, FigureAct.None, 1f, (helm - 1, 1));
+                    Shoot(new Vector3(-1.4f, 1.68f, 0.5f), new Vector3(0f, 1.62f, 0f), 20f, FigureAct.None, 1f, (helm - 1, 0));
+                }
+
+                Save("People_helms");
             }
 
             FigureGear Plate(int grade)

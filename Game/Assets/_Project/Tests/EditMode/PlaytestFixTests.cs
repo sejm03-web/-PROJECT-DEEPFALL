@@ -119,7 +119,7 @@ namespace Deepfall.Tests
                 {
                     foreach (Dressing.Placement placement in dressing.Placements)
                     {
-                        if (placement.key != "Tiles/FloorTIle")
+                        if (!placement.key.StartsWith("Tiles/FloorTIle"))
                         {
                             continue;
                         }

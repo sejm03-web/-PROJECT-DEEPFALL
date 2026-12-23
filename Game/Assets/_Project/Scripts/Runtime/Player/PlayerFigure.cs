@@ -47,6 +47,9 @@ namespace Deepfall.Player
             /// <summary>For fingers: the way it turns as the hand closes, and how it sits when open.</summary>
             public Vector3 CurlAxis;
             public Quaternion Local;
+            /// <summary>For thumbs: how it sits wrapped round a handle, over the fingers (0.14.8).</summary>
+            public Quaternion Closed;
+            public bool Thumb;
         }
 
         private readonly List<Bone> _spine = new List<Bone>();
@@ -221,6 +224,8 @@ namespace Deepfall.Player
         private void FindFingers(Transform hand, List<Bone> fingers, Vector3 axis)
         {
             fingers.Clear();
+            Transform before = null;
+            Quaternion wrapped = Quaternion.identity;
             foreach (Transform joint in hand.GetComponentsInChildren<Transform>(true))
             {
                 if (joint == hand || !(joint.name.StartsWith("index") || joint.name.StartsWith("middle") || joint.name.StartsWith("ring") ||
@@ -230,9 +235,22 @@ namespace Deepfall.Player
                 }
 
                 Bone bone = Remember(joint);
-                // The thumb folds down across the palm instead.
-                Vector3 about = joint.name.StartsWith("thumb") ? Vector3.right : axis;
-                bone.CurlAxis = Quaternion.Inverse(joint.rotation) * (body.rotation * about);
+                bone.CurlAxis = Quaternion.Inverse(joint.rotation) * (body.rotation * axis);
+                if (joint.name.StartsWith("thumb"))
+                {
+                    // The thumb goes the other way about: down beside the handle, then forward beneath it, over the fingers.
+                    float side = -axis.z;
+                    int part = joint.name.Contains("_01") ? 0 : joint.name.Contains("_02") ? 1 : 2;
+                    Vector3 rest = joint.childCount > 0 ? Quaternion.Inverse(body.rotation) * (joint.GetChild(0).position - joint.position) : new Vector3(side * 0.024f, -0.007f, 0.011f);
+                    Vector3 to = part == 0 ? new Vector3(0.42f, -0.78f, 0.46f) : part == 1 ? new Vector3(0.84f, -0.5f, 0.12f) : new Vector3(0.97f, 0.12f, -0.2f);
+                    to.x *= side;
+                    Quaternion own = body.rotation * Quaternion.FromToRotation(rest, to) * Quaternion.Inverse(body.rotation) * joint.rotation;
+                    bone.Thumb = true;
+                    bone.Closed = Quaternion.Inverse(part == 0 || before == null ? joint.parent.rotation : wrapped) * own;
+                    before = joint;
+                    wrapped = own;
+                }
+
                 fingers.Add(bone);
             }
         }
@@ -506,7 +524,7 @@ namespace Deepfall.Player
 
                 Vector3 along = arm.Lower.position - arm.Upper.position;
                 band.transform.SetPositionAndRotation(arm.Upper.position + along * 0.66f, Quaternion.FromToRotation(Vector3.up, along));
-                band.transform.localScale = new Vector3(0.17f, 0.03f, 0.17f);
+                band.transform.localScale = new Vector3(0.142f, 0.03f, 0.142f);
                 band.transform.SetParent(arm.Upper, true);
                 var cloth = band.GetComponent<Renderer>();
                 cloth.sharedMaterial = sashMaterial;

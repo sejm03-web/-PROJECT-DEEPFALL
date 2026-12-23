@@ -202,6 +202,12 @@ Later, planned separately: the Garden, arena trials and the journal.
 5. The hub, the bag and one loudness pass, with an updated playtest sheet (0.14.5). **Built; awaiting playtest.**
 6. Hands and wrists on every weapon, loading steps that touch the gun, and friends seeing them (0.14.6). **Built; awaiting playtest.**
 
+Asked for after trying 0.14.6 and 0.14.7, outside the plan above:
+
+1. New player people, faces and refitted clothes from the MakeHuman base (0.14.7). **Built; awaiting playtest.**
+2. Two-handed and dagger holds, the white glow, the hideout's people, paving, portals and music, and a barrel sound (0.14.8). **Built; awaiting playtest.**
+3. Aprons, a bounty board, richer wood and nine redesigned capes (0.14.9). **Built; awaiting playtest.**
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

@@ -87,6 +87,13 @@ namespace Deepfall.Player
             arm.Upper.position = _view.position + ArmFrame * (Quaternion.Inverse(body.rotation) * level);
         }
 
+        /// <summary>Where the elbows ended up, for tests.</summary>
+        public void OwnElbows(out Vector3 right, out Vector3 left)
+        {
+            right = _armR.Lower.position;
+            left = _armL.Lower.position;
+        }
+
         /// <summary>Where the palms ended up, for tests.</summary>
         public void OwnPalms(out Vector3 right, out Vector3 left)
         {

@@ -41,5 +41,10 @@ save('ShrineWake', [room(mix((band(load('qubodup-GhostMoan0' + str(3 - i) + '.wa
 save('Lever', [mix((piece('stone_rock_or_wood_moved', 0.45, 1.1 + 0.08 * i), -17, 0), (piece('metal_interaction1', 0.5, 1.3), -17, 0.12), (piece('bfh1_metal_hit_0' + str(3 + i), 0.35, 1.5), -17, 0.38), (thump(84, 0.15), -19, 0.38)) for i in range(3)], -13)
 save('Splash', [mix((piece(s, 1.0, 1.2), -14, 0), (thump(78, 0.2), -20, 0)) for s in ('splash_01', 'splash_04', 'splash_05', 'splash_07', 'splash_11')], -14)
 save('Wade', [piece(s, 0.6, 1.15, high=7000) for s in ('splash_02', 'splash_08', 'splash_13', 'splash_14', 'splash_12')], -18)
-save('ContainerOpen', [mix((cut(load('open chest_0'), 1.5, 0.05 + 0.02 * i), -16, 0), (piece('item_wood_0' + str(i + 1), 0.35, 1.1), -21, 0.05), (piece(iron[i], 0.25, 1.1), -22, 0)) for i in range(3)], -16)
+# A latch lifted, then a soft wooden lid: two short, plain recordings (0.14.8).
+save('ContainerOpen', [mix((piece('lock_0' + str(i + 1), 0.16, 1.0, high=6000), -24, 0), (piece('item_wood_0' + str(i + 1), 0.4, 1.3, high=3500), -18, 0.13)) for i in range(3)], -19)
 save('ContainerClose', [mix((piece('bfh1_wood_hit_0' + str(i + 1), 0.3, 1.25), -16, 0.08), (piece('sfx100v2_door_0' + str(1 + i), 0.4, 1.1), -19, 0), (piece(iron[i], 0.2, 1.1), -23, 0.14)) for i in range(3)], -17)
+
+
+# A barrel's lid coming off: a single dull knock of wood (0.14.8).
+save('BarrelOpen', [piece('bfh1_wood_hit_0' + str(i + 1), 0.45, 0.82, high=2600) for i in range(3)], -19)

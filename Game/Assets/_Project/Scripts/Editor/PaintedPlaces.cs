@@ -16,7 +16,7 @@ namespace Deepfall.EditorTools
     public static partial class PaintedPlaces
     {
         private const string Folder = "Assets/_Project/Models/Places";
-        private const string Edition = "7";
+        private const string Edition = "10";
 
         private enum Way { Masonry, Paving, Timber, Solid, Vault, Pillar }
 
@@ -576,6 +576,150 @@ namespace Deepfall.EditorTools
             }
         }
 
+        /// <summary>
+        /// Flagstones that have been walked on for centuries (0.14.8): light, dark and pale ones side by side, some split, some
+        /// with a corner gone, a few sunk, and here and there one missing. For the hideout only: below, broken floor is a warning.
+        /// </summary>
+        private static void WornFlags(PlaceShape shape, float size)
+        {
+            float half = size * 0.5f, z = -half;
+            const float bed = -0.02f;
+            shape.Another();
+            shape.Face(PlaceSurface.Mortar, Vector3.up, Vector3.right, new Vector3(-half, bed, -half), new Vector3(half, bed, -half), new Vector3(half, bed, half), new Vector3(-half, bed, half));
+            while (z < half - 0.001f)
+            {
+                float nextZ = z + shape.Between(0.62f, 1.02f), x = -half;
+                nextZ = half - nextZ < 0.5f ? half : nextZ;
+                while (x < half - 0.001f)
+                {
+                    float nextX = x + shape.Between(0.55f, 1.35f);
+                    nextX = half - nextX < 0.45f ? half : nextX;
+                    float roll = shape.Between(0f, 1f), top = -shape.Between(0f, 0.007f) - (shape.Chance(0.12f) ? 0.005f : 0f);
+                    PlaceSurface of = roll < 0.36f ? PlaceSurface.Flag : roll < 0.62f ? PlaceSurface.DarkStone : roll < 0.89f ? PlaceSurface.Stone : PlaceSurface.Trim;
+                    var ring = new[] { new Vector2(x, z), new Vector2(x, nextZ), new Vector2(nextX, nextZ), new Vector2(nextX, z) };
+                    var middle = new Vector2((x + nextX) * 0.5f, (z + nextZ) * 0.5f);
+                    float fate = shape.Between(0f, 1f);
+                    void Bits(Vector2 at, float spread, int count)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            float big = shape.Between(0.02f, 0.055f);
+                            var where = new Vector2(Mathf.Clamp(at.x + shape.Between(-spread, spread), x + 0.06f, nextX - 0.06f), Mathf.Clamp(at.y + shape.Between(-spread, spread), z + 0.06f, nextZ - 0.06f));
+                            shape.Lump(shape.Chance(0.3f) ? PlaceSurface.Moss : of, new Vector3(where.x, bed + 0.002f, where.y), new Vector3(big, big * 0.4f, big * 0.8f), 0.25f, null, 5, 3);
+                        }
+                    }
+
+                    if (fate < 0.04f)
+                    {
+                        // Gone, but for a corner.
+                        Bits(middle, 0.3f, 9);
+                        Flagstone(shape, of, Half(ring, middle + new Vector2(0.12f, 0.1f), new Vector2(1f, 0.8f), 0f), top);
+                    }
+                    else if (fate < 0.17f)
+                    {
+                        // A corner gone.
+                        Vector2 corner = ring[(int)shape.Between(0f, 3.99f)], way = (middle - corner).normalized;
+                        way = new Vector2(way.x + shape.Between(-0.3f, 0.3f), way.y + shape.Between(-0.3f, 0.3f));
+                        Vector2 from = Vector2.Lerp(corner, middle, shape.Between(0.28f, 0.5f));
+                        Flagstone(shape, of, Half(ring, from, way, 0f), top);
+                        Bits(Vector2.Lerp(corner, from, 0.6f), 0.08f, 3);
+                    }
+                    else if (fate < 0.37f)
+                    {
+                        // Split, and perhaps split again.
+                        float turn = shape.Between(0f, Mathf.PI);
+                        var way = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+                        Vector2 at = middle + new Vector2(shape.Between(-0.1f, 0.1f), shape.Between(-0.1f, 0.1f));
+                        Vector2[] one = Half(ring, at, way, 0.004f), two = Half(ring, at, -way, 0.004f);
+                        Flagstone(shape, of, one, top);
+                        if (shape.Chance(0.5f))
+                        {
+                            Vector2 mid = Vector2.zero;
+                            foreach (Vector2 p in two)
+                            {
+                                mid += p / two.Length;
+                            }
+
+                            var across = new Vector2(-way.y + shape.Between(-0.4f, 0.4f), way.x + shape.Between(-0.4f, 0.4f));
+                            Flagstone(shape, of, Half(two, mid, across, 0.004f), top - 0.003f);
+                            Flagstone(shape, of, Half(two, mid, -across, 0.004f), top - 0.006f);
+                        }
+                        else
+                        {
+                            Flagstone(shape, of, two, top - 0.004f);
+                        }
+                    }
+                    else
+                    {
+                        Flagstone(shape, of, ring, top);
+                    }
+
+                    if (shape.Chance(0.16f))
+                    {
+                        // Moss in the joint.
+                        shape.Lump(PlaceSurface.Moss, new Vector3(Mathf.Min(nextX, half - 0.12f), -0.008f, Mathf.Lerp(z, nextZ, shape.Between(0.25f, 0.75f))), new Vector3(shape.Between(0.02f, 0.045f), 0.011f, shape.Between(0.07f, 0.16f)), 0.3f, null, 6, 3);
+                    }
+
+                    x = nextX;
+                }
+
+                z = nextZ;
+            }
+        }
+
+        /// <summary>What is left of a flat shape on the side of a line that a way points to, less a gap.</summary>
+        private static Vector2[] Half(Vector2[] ring, Vector2 at, Vector2 way, float gap)
+        {
+            way /= Mathf.Max(way.magnitude, 1e-4f);
+            var kept = new List<Vector2>();
+            for (int i = 0; i < ring.Length; i++)
+            {
+                Vector2 a = ring[i], b = ring[(i + 1) % ring.Length];
+                float da = Vector2.Dot(a - at, way) - gap, db = Vector2.Dot(b - at, way) - gap;
+                if (da >= 0f)
+                {
+                    kept.Add(a);
+                }
+
+                if (da >= 0f != db >= 0f)
+                {
+                    kept.Add(Vector2.Lerp(a, b, da / (da - db)));
+                }
+            }
+
+            return kept.ToArray();
+        }
+
+        /// <summary>One slab of any outline, its rim worn round.</summary>
+        private static void Flagstone(PlaceShape shape, PlaceSurface of, Vector2[] ring, float top)
+        {
+            if (ring.Length < 3)
+            {
+                return;
+            }
+
+            const float worn = 0.024f;
+            Vector2 middle = Vector2.zero;
+            foreach (Vector2 p in ring)
+            {
+                middle += p / ring.Length;
+            }
+
+            Vector3 In(Vector2 p)
+            {
+                Vector2 q = p + (middle - p) * Mathf.Min(0.45f, worn * 1.3f / Mathf.Max(0.02f, (middle - p).magnitude));
+                return new Vector3(q.x, top, q.y);
+            }
+
+            shape.Another();
+            shape.Face(of, Vector3.up, shape.Chance(0.5f) ? Vector3.right : Vector3.forward, System.Array.ConvertAll(ring, In));
+            for (int i = 0; i < ring.Length; i++)
+            {
+                Vector2 a = ring[i], b = ring[(i + 1) % ring.Length];
+                shape.Edge(of, Vector3.up, new Vector3(b.x - a.x, 0f, b.y - a.y), new Vector3(a.x, top - 0.02f, a.y), new Vector3(b.x, top - 0.02f, b.y), In(b), In(a));
+            }
+        }
+
         /// <summary>A pillar on a square foot, with a cut shaft and a spreading head.</summary>
         private static void Pillar(PlaceShape shape, Vector3 size, int style)
         {
@@ -686,7 +830,37 @@ namespace Deepfall.EditorTools
                 cut &= i < count - 1 ? ~(Sides)(2 << across * 2) : Sides.All;
                 // Each plank a hair thicker or thinner than the next.
                 plank[thin] *= count > 1 ? shape.Between(0.93f, 1f) : 1f;
-                shape.Block(surface, middle, plank, worn, 0f, sides: cut);
+                // One in a few comes from a darker tree, and their ends were never sawn level.
+                PlaceSurface of = count > 2 && surface == PlaceSurface.Timber && shape.Chance(0.28f) ? PlaceSurface.DarkTimber : surface;
+                if (count > 2 && along == 1 && (seen & Sides.Up) != 0)
+                {
+                    float shy = shape.Between(0f, Mathf.Min(0.035f, size.y * 0.04f));
+                    plank.y -= shy;
+                    middle.y -= shy * 0.5f;
+                }
+
+                shape.Block(of, middle, plank, worn, 0f, sides: cut);
+                if (count > 1 && size[along] > 0.7f && plank[across] > 0.1f)
+                {
+                    // Nailed down near each end, where it can be seen.
+                    foreach (bool front in new[] { false, true })
+                    {
+                        if ((seen & (Sides)((front ? 2 : 1) << thin * 2)) == 0)
+                        {
+                            continue;
+                        }
+
+                        Vector3 way = Vector3.zero;
+                        way[thin] = front ? 1f : -1f;
+                        foreach (float end in new[] { -1f, 1f })
+                        {
+                            Vector3 at = middle + way * plank[thin] * 0.5f;
+                            at[along] += end * (plank[along] * 0.5f - 0.09f);
+                            at[across] += shape.Between(-0.03f, 0.03f);
+                            shape.Turned(PlaceSurface.Iron, 4, at, Quaternion.FromToRotation(Vector3.up, way), (0.013f, 0f), (0f, 0.008f));
+                        }
+                    }
+                }
             }
         }
     }

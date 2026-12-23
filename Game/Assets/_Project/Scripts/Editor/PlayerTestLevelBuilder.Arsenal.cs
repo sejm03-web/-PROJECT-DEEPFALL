@@ -41,9 +41,10 @@ namespace Deepfall.EditorTools
             w.guardRegenTime = 1.8f;
             w.guardRecoveryThreshold = 0.4f;
 
-            // Ready: hand low on the right, blade pointing up and forward towards the middle of the view.
-            w.idlePose = new WeaponPose(-8f, -60f, 0f, 0.3f, new Vector3(0.12f, -0.25f, 0.27f), 0f);
-            w.guardPose = new WeaponPose(0f, -5f, 70f, 0.26f, new Vector3(-0.1f, 0.12f, 0f), 0f);
+            // Ready: a hammer grip low on the right, the blade in line with the arm, up and forward, and leaning in (0.14.8).
+            w.idlePose = new WeaponPose(-20f, -55f, 20f, 0.1f, new Vector3(0.07f, -0.07f, 0.38f), 0f);
+            // Guard: forearm up, the blade slanting across the view with its edge out.
+            w.guardPose = new WeaponPose(-65f, -45f, 100f, 0.1f, new Vector3(0.04f, 0.1f, 0.32f), 0f);
 
             // Jab: a quick straight stab.
             w.light = new AttackDefinition
@@ -64,6 +65,33 @@ namespace Deepfall.EditorTools
                 startPose = new WeaponPose(8f, 6f, 0f, 0.05f, new Vector3(0f, 0.05f, -0.08f), 0f),
                 endPose = new WeaponPose(0f, 0f, 0f, 0.7f),
             };
+        }
+
+        /// <summary>Gives the clubs, hammers and daggers already made how they are now held (0.14.8). Their damage and timing are left alone.</summary>
+        public static void RefreshHolds()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:WeaponDefinition", new[] { Root + "/Data/Weapons" }))
+            {
+                var w = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                var fresh = ScriptableObject.CreateInstance<WeaponDefinition>();
+                switch (w.visual)
+                {
+                    case WeaponVisual.Club: ConfigureClub(fresh); break;
+                    case WeaponVisual.Hammer: ConfigureHammer(fresh); break;
+                    case WeaponVisual.Dagger: ConfigureDagger(fresh); break;
+                    default: continue;
+                }
+
+                w.pivotOffset = fresh.pivotOffset;
+                w.idlePose = fresh.idlePose;
+                w.guardPose = fresh.guardPose;
+                (w.light.startPose, w.light.endPose) = (fresh.light.startPose, fresh.light.endPose);
+                (w.heavy.startPose, w.heavy.endPose) = (fresh.heavy.startPose, fresh.heavy.endPose);
+                w.lightCombo = Combo(w);
+                EditorUtility.SetDirty(w);
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>A one-handed all-rounder: a wide slash, and a lunging thrust that closes a gap.</summary>
@@ -135,9 +163,9 @@ namespace Deepfall.EditorTools
             w.guardRegenTime = 2.4f;
             w.guardRecoveryThreshold = 0.4f;
 
-            const float grip = 0.16f;
-            w.idlePose = new WeaponPose(-15f, -50f, 0f, 0.22f, new Vector3(0.24f, -0.11f, 0.22f), grip);
-            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.08f, new Vector3(0.32f, 0.22f, 0.25f), 0.48f);
+            const float grip = -0.12f; // as the club: the left hand below the right (0.14.8)
+            w.idlePose = new WeaponPose(32f, -58f, -60f, 0.1f, new Vector3(0f, 0.06f, 0.37f), grip);
+            w.guardPose = new WeaponPose(-62f, -48f, 0f, 0.1f, new Vector3(0.05f, 0.12f, 0.33f), grip);
 
             w.light = new AttackDefinition
             {

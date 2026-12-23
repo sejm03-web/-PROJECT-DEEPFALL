@@ -1,3 +1,4 @@
+using Deepfall.World;
 using Deepfall.Hub;
 using Deepfall.Net;
 using Deepfall.Player;
@@ -40,8 +41,11 @@ namespace Deepfall.EditorTools
         /// <summary>The co-op board, between the Shallow and Deep gates.</summary>
         private static void BuildCoopBoard(Transform hub, GameObject avatarPrefab, LevelMaterials m)
         {
-            GameObject board = Block("CoopBoard", hub, new Vector3(-3.1f, 0f, 5.55f), new Vector3(-1.9f, 2.1f, 5.75f), m.Wood);
-            Box("Sign", board.transform.parent, new Vector3(-2.5f, 1.55f, 5.52f), new Vector3(1f, 0.55f, 0.04f), Quaternion.identity, m.Paper);
+            // It faces the other way from the rest: turned round, in a group of its own.
+            Transform stand = Group("Stand", hub);
+            stand.SetLocalPositionAndRotation(new Vector3(-2.5f, 0f, 5.65f), Quaternion.Euler(0f, 180f, 0f));
+            stand.gameObject.AddComponent<Dressing>();
+            GameObject board = Noticeboard("CoopBoard", "Furniture/FellowshipBoard", stand, Vector3.zero, 0.8f, 2.4f, m);
             board.AddComponent<CoopBoard>().Configure(avatarPrefab);
             Light light = CreatePointLight("CoopBoardLight", hub, new Vector3(-2.5f, 2.4f, 5f), 3f, 1.2f);
             light.color = new Color(1f, 0.85f, 0.6f);
@@ -56,9 +60,12 @@ namespace Deepfall.EditorTools
             cloth.transform.SetParent(shoulders, false);
             var surface = cloth.AddComponent<MeshFilter>();
             var shown = cloth.AddComponent<MeshRenderer>();
-            shown.sharedMaterials = new[] { m.Cloth, m.Cloth };
+            shown.sharedMaterial = CapeCloth.Material();
+            var mantle = new GameObject("Mantle");
+            mantle.transform.SetParent(shoulders, false);
+            mantle.AddComponent<MeshRenderer>().sharedMaterial = shown.sharedMaterial;
             var cape = body.gameObject.AddComponent<CapeFigure>();
-            cape.Configure(shoulders, surface, shown, plain);
+            cape.Configure(shoulders, surface, mantle.AddComponent<MeshFilter>(), plain);
             shoulders.gameObject.SetActive(false);
             return cape;
         }
@@ -69,11 +76,13 @@ namespace Deepfall.EditorTools
             Transform root = Group("CapeStand", hub);
             root.localPosition = new Vector3(0.2f, 0.12f, -5.5f);
             root.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            Box("Base", root, new Vector3(0f, -0.06f, 0f), new Vector3(0.8f, 0.12f, 0.7f), Quaternion.identity, m.Wood);
+            Dressing dressing = DressingFor(hub);
+            Piece(dressing, "Furniture/CapeStand", new Vector3(0.2f, 0f, -5.5f), 180f, new Vector3(1f, 1.075f, 1f));
+            dressing.Hide(Box("Base", root, new Vector3(0f, -0.06f, 0f), new Vector3(0.6f, 0.12f, 0.6f), Quaternion.identity, m.Wood).GetComponent<Renderer>());
             Transform body = Group("Body", root);
-            Box("Post", body, new Vector3(0f, 0.43f, 0f), new Vector3(0.1f, 0.86f, 0.1f), Quaternion.identity, m.Wood);
-            Box("Torso", body, new Vector3(0f, 1.17f, 0f), new Vector3(0.44f, 0.62f, 0.24f), Quaternion.identity, m.Wood);
-            Box("Head", body, new Vector3(0f, 1.65f, 0f), new Vector3(0.22f, 0.26f, 0.23f), Quaternion.identity, m.Wood);
+            dressing.Hide(Box("Post", body, new Vector3(0f, 0.43f, 0f), new Vector3(0.1f, 0.86f, 0.1f), Quaternion.identity, m.Wood).GetComponent<Renderer>());
+            dressing.Hide(Box("Torso", body, new Vector3(0f, 1.17f, 0f), new Vector3(0.44f, 0.62f, 0.24f), Quaternion.identity, m.Wood).GetComponent<Renderer>());
+            dressing.Hide(Box("Head", body, new Vector3(0f, 1.65f, 0f), new Vector3(0.22f, 0.26f, 0.23f), Quaternion.identity, m.Wood).GetComponent<Renderer>());
             CapeFigure cape = BuildCape(body, null, m);
 
             var eye = new GameObject("CapeView");
@@ -97,8 +106,7 @@ namespace Deepfall.EditorTools
         /// <summary>The board of records (0.5.4), on the south wall between the start and the quest board.</summary>
         private static void BuildRecordsBoard(Transform hub, HubController controller, LevelMaterials m)
         {
-            GameObject board = Block("RecordsBoard", hub, new Vector3(1f, 0f, -5.95f), new Vector3(2.6f, 2.2f, -5.75f), m.Wood);
-            Box("Plaque", board.transform.parent, new Vector3(1.8f, 1.5f, -5.73f), new Vector3(1.2f, 0.9f, 0.04f), Quaternion.identity, m.Paper);
+            GameObject board = Noticeboard("RecordsBoard", "Furniture/RecordsBoard", hub, new Vector3(1.85f, 0f, -5.85f), 1f, 2.5f, m);
             board.AddComponent<RecordsBoard>().Configure(controller, BuildCapeStand(hub, m));
             Light light = CreatePointLight("RecordsBoardLight", hub, new Vector3(1.8f, 2.4f, -5.2f), 3f, 1.1f);
             light.color = new Color(1f, 0.85f, 0.6f);

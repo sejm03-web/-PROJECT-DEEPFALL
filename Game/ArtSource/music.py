@@ -141,8 +141,7 @@ def save(folder, name, d, wav=False):
 
 # ---------------------------------------------------------------- the tracks
 def tracks():
-    save(MUSIC, 'Hub_1', level(ring(load('LoopTheOldTowerInnwav/file.wav'), 0.05), -21))
-    save(MUSIC, 'Hub_2', level(load('Tavern0ogg/file.ogg'), -21))
+    # The hideout's own two pieces are composed in hearth.py.
     save(MUSIC, 'Dungeon_1', level(load('dungeon0020ogg/file.ogg'), -21))
     save(MUSIC, 'Cathedral_1', level(ring(load('forest20ogg/file.ogg'), 0.5), -21))
     fog = load('whispersinthefogogg/file.ogg')

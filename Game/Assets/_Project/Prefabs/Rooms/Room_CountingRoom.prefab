@@ -1,5 +1,50 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &204290721672197839
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5526838518730138841}
+  - component: {fileID: 281693914080268835}
+  m_Layer: 0
+  m_Name: Marker_LooseItem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5526838518730138841
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204290721672197839}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 9, y: 0, z: 2.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5942375360166000616}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &281693914080268835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204290721672197839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 4
 --- !u!1 &352875140630653684
 GameObject:
   m_ObjectHideFlags: 0
@@ -86,7 +131,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1191905148662770088}
-  m_Mesh: {fileID: 7558574897420914102, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 8744656583522567224, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &4065990077519508753
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -198,7 +243,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1248870321516082708}
-  m_Mesh: {fileID: 1747158960172059378, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 4952856300111525261, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &7060042799968864312
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -269,51 +314,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1309975391332984895
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4779981349647723708}
-  - component: {fileID: 4022746741169326604}
-  m_Layer: 0
-  m_Name: Marker_Enemy
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4779981349647723708
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1309975391332984895}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.38268346, z: 0, w: 0.9238795}
-  m_LocalPosition: {x: 3, y: 0, z: 3}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5942375360166000616}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4022746741169326604
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1309975391332984895}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 1
 --- !u!1 &1443393569893574210
 GameObject:
   m_ObjectHideFlags: 0
@@ -355,7 +355,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1443393569893574210}
-  m_Mesh: {fileID: -5011194903052960141, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -855441437802512066, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &2263788682987051803
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -562,7 +562,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1757875392185166215}
-  m_Mesh: {fileID: -6829557558219831245, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -3754859460144251833, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &8857220714320487114
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -664,10 +664,10 @@ Transform:
   m_Children:
   - {fileID: 8246059074044153755}
   - {fileID: 9190989690343996415}
-  - {fileID: 4779981349647723708}
+  - {fileID: 126192394275855676}
   - {fileID: 4281359731754643745}
   - {fileID: 9139886971190427207}
-  - {fileID: 8686408295177430309}
+  - {fileID: 5526838518730138841}
   - {fileID: 9021633087857298645}
   m_Father: {fileID: 3983354385568331076}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -712,7 +712,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2964253035632989132}
-  m_Mesh: {fileID: 7338993160772888415, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -6076091252087262322, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &6916373183434442429
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -914,7 +914,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3681397386447972106}
-  m_Mesh: {fileID: 5270388932777569198, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -7423728496343958647, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &5165710991328424721
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1026,7 +1026,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4646522392207797220}
-  m_Mesh: {fileID: -2710078615174930083, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 4944786446105196940, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &914782485915380707
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1235,7 +1235,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5147589397097574262}
-  m_Mesh: {fileID: -8175493313945798000, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 7593655916738856735, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &7688358850422468284
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1392,7 +1392,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5527735345271685414}
-  m_Mesh: {fileID: 3040778588188100364, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 4559264329635944204, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &4233644884091285226
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1504,7 +1504,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5920498276860340993}
-  m_Mesh: {fileID: -22417253949679931, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 3554034017904484921, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &7069265153159108900
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1616,7 +1616,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6427846942352564238}
-  m_Mesh: {fileID: -4808183345914335816, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -7033922046721439573, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &7519842549691511823
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1728,7 +1728,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6665846901975628011}
-  m_Mesh: {fileID: 6285168634326871294, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 5542532199619873280, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &2179165545381468846
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1840,7 +1840,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6780236324134538544}
-  m_Mesh: {fileID: -4782529698711902973, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 7095404492474941968, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &1250424215648882400
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1952,7 +1952,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7336003803489246952}
-  m_Mesh: {fileID: -6035627796707156765, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 6227478901277524838, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &641052713320177367
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2023,51 +2023,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &7874321801241935789
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8686408295177430309}
-  - component: {fileID: 4337772713686057904}
-  m_Layer: 0
-  m_Name: Marker_LooseItem
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8686408295177430309
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7874321801241935789}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 9, y: 0, z: 2.4}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5942375360166000616}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4337772713686057904
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7874321801241935789}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
-  kind: 4
 --- !u!1 &7995003573447036475
 GameObject:
   m_ObjectHideFlags: 0
@@ -2109,7 +2064,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7995003573447036475}
-  m_Mesh: {fileID: -1597900952198129225, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -9158868838447462944, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &5176933470468414278
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2221,7 +2176,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8402958307584756494}
-  m_Mesh: {fileID: -5426278452299071452, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -336189961181474633, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &5027674668156162746
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2292,6 +2247,51 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8536639149703246755
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 126192394275855676}
+  - component: {fileID: 6162100555101262070}
+  m_Layer: 0
+  m_Name: Marker_Enemy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &126192394275855676
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8536639149703246755}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.38268346, z: 0, w: 0.9238795}
+  m_LocalPosition: {x: 3, y: 0, z: 3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5942375360166000616}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6162100555101262070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8536639149703246755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449cd166ea9319446929de311cd00841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Dungeon.RoomMarker
+  kind: 1
 --- !u!1 &8742605998347962040
 GameObject:
   m_ObjectHideFlags: 0
@@ -2333,7 +2333,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8742605998347962040}
-  m_Mesh: {fileID: -4711731502678357808, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: -8129522568500563450, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &370909831220620546
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2445,7 +2445,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8902755593888398833}
-  m_Mesh: {fileID: 4569311580830653980, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
+  m_Mesh: {fileID: 857155174868776328, guid: b08a0b9650ee3924aa1a5a96dfcef6dd, type: 2}
 --- !u!65 &2874074204914515902
 BoxCollider:
   m_ObjectHideFlags: 0

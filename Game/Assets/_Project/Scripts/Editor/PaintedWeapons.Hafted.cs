@@ -22,7 +22,7 @@ namespace Deepfall.EditorTools
             var shape = new PaintedShape();
             (float z, float x, float y, float r)[] run =
             {
-                (-0.07f, 0f, 0f, 0.0165f), (0.12f, 0f, 0f, 0.017f), (0.24f, 0.002f, -0.002f, 0.0215f), (0.34f, -0.001f, 0.002f, 0.0275f), (0.4f, 0.004f, 0.001f, 0.0335f),
+                (-0.165f, 0f, 0f, 0.0165f), (0.12f, 0f, 0f, 0.017f), (0.24f, 0.002f, -0.002f, 0.0215f), (0.34f, -0.001f, 0.002f, 0.0275f), (0.4f, 0.004f, 0.001f, 0.0335f),
                 (0.46f, 0f, -0.003f, 0.0365f), (0.56f, -0.003f, 0.001f, 0.0455f), (0.63f, 0.002f, 0.003f, 0.0545f), (0.72f, 0f, 0f, 0.058f), (0.785f, -0.002f, -0.002f, 0.05f), (0.82f, 0f, 0f, 0.027f),
             };
             shape.Sweep(s.Wood, 9, run.Select(p => (new Vector3(p.x, p.y, p.z), p.r, p.r * 1.04f)).ToArray());
@@ -49,8 +49,8 @@ namespace Deepfall.EditorTools
                 }
             }
 
-            Bound(shape, s, 0.13f, -0.072f, 0f, 0f, 0.0185f, 0.0012f, weighted ? 14 : 11);
-            Turned(shape, weighted ? s.Fitting : s.Wood, 8, 0f, (0.019f, -0.068f), (0.0245f, -0.075f), (0.0235f, -0.086f), (0.012f, -0.093f));
+            Bound(shape, s, 0.07f, -0.166f, 0f, 0f, 0.0185f, 0.0012f, weighted ? 16 : 13);
+            Turned(shape, weighted ? s.Fitting : s.Wood, 8, 0f, (0.019f, -0.162f), (0.0245f, -0.169f), (0.0235f, -0.18f), (0.012f, -0.187f));
             return shape.Finish(name);
         }
 
@@ -59,7 +59,7 @@ namespace Deepfall.EditorTools
         {
             const float Head = 0.92f;
             var shape = new PaintedShape();
-            shape.Sweep(s.Wood, 8, 22.5f, (V(0f, -0.075f), 0.0165f, 0.0185f), (V(0f, 0.3f), 0.0165f, 0.0185f), (V(0f, 0.6f), 0.0175f, 0.0195f), (V(0f, 0.985f), 0.0175f, 0.0205f));
+            shape.Sweep(s.Wood, 8, 22.5f, (V(0f, -0.185f), 0.0165f, 0.0185f), (V(0f, 0.3f), 0.0165f, 0.0185f), (V(0f, 0.6f), 0.0175f, 0.0195f), (V(0f, 0.985f), 0.0175f, 0.0205f));
             // The straps that hold the head on, riveted.
             foreach (int side in new[] { -1, 1 })
             {
@@ -102,9 +102,9 @@ namespace Deepfall.EditorTools
 
             Turned(shape, s.Fitting, 8, 0f, (0.028f, 0.978f), (0.03f, 0.99f), (0.021f, 1f));
             shape.Sweep(s.Edge, 4, (V(0f, 0.996f), 0.014f, 0.014f), (V(0f, 1.07f), 0.0008f, 0.0008f));
-            Bound(shape, s, 0.4f, -0.07f, 0f, 0f, 0.0195f, 0f, 18);
-            Turned(shape, s.Fitting, 8, 0f, (0.0205f, 0.396f), (0.023f, 0.402f), (0.0205f, 0.412f));
-            Turned(shape, s.Fitting, 8, 0f, (0.021f, -0.066f), (0.0275f, -0.074f), (0.0265f, -0.09f), (0.012f, -0.1f));
+            Bound(shape, s, 0.3f, -0.18f, 0f, 0f, 0.0195f, 0f, 18);
+            Turned(shape, s.Fitting, 8, 0f, (0.0205f, 0.296f), (0.023f, 0.302f), (0.0205f, 0.312f));
+            Turned(shape, s.Fitting, 8, 0f, (0.021f, -0.176f), (0.0275f, -0.184f), (0.0265f, -0.2f), (0.012f, -0.21f));
             return shape.Finish(name);
         }
 

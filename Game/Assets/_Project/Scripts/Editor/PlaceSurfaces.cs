@@ -23,8 +23,10 @@ namespace Deepfall.EditorTools
     {
         public static readonly string[] Places = { "Dungeon", "Cathedral", "Fortress", "Hub" };
         private const string Folder = "Assets/_Project/Materials/Painted";
-        private const string Edition = "1d";
+        private const string Edition = "2";
         private const int Wide = 2048, BandHeight = 128, Bands = 16, Tall = Bands * BandHeight, Cells = 16;
+        /// <summary>Picture dots to one of the units everything here is laid out in (0.14.9).</summary>
+        private const int Fine = 2;
         private const int FaceFrom = 5, FaceTo = 101, EdgeFrom = 107, EdgeTo = 123;
 
         /// <summary>Sheet pixels to a metre.</summary>
@@ -76,18 +78,24 @@ namespace Deepfall.EditorTools
 
         private static void Paint(int place, string colourPath, string metalPath)
         {
-            var colours = new Color32[Wide * Tall];
+            var colours = new Color32[Wide * Fine * Tall * Fine];
             var metals = new Color32[Wide * Tall];
-            Parallel.For(0, Tall, y =>
+            Parallel.For(0, Tall * Fine, line =>
             {
-                int band = y / BandHeight, row = y % BandHeight;
-                for (int x = 0; x < Wide; x++)
+                float y = line / (float)Fine;
+                int band = Mathf.FloorToInt(y) / BandHeight;
+                float row = y - band * BandHeight;
+                for (int dot = 0; dot < Wide * Fine; dot++)
                 {
-                    var surface = (PlaceSurface)(band < Bands - 1 ? band : band + x * Cells / Wide);
+                    float x = dot / (float)Fine;
+                    var surface = (PlaceSurface)(band < Bands - 1 ? band : band + dot * Cells / (Wide * Fine));
                     (Color c, float metal, float smooth) = Pixel(place, surface, x, row);
-                    colours[y * Wide + x] = c;
-                    byte m = (byte)(Mathf.Clamp01(metal) * 255f);
-                    metals[y * Wide + x] = new Color32(m, m, m, (byte)(Mathf.Clamp01(smooth) * 255f));
+                    colours[line * Wide * Fine + dot] = c;
+                    if (line % Fine == 0 && dot % Fine == 0)
+                    {
+                        byte m = (byte)(Mathf.Clamp01(metal) * 255f);
+                        metals[line / Fine * Wide + dot / Fine] = new Color32(m, m, m, (byte)(Mathf.Clamp01(smooth) * 255f));
+                    }
                 }
             });
             Save(colours, colourPath, true);
@@ -96,17 +104,18 @@ namespace Deepfall.EditorTools
 
         private static void Save(Color32[] pixels, string path, bool colour)
         {
-            var sheet = new Texture2D(Wide, Tall, TextureFormat.RGBA32, false);
+            int of = colour ? Fine : 1;
+            var sheet = new Texture2D(Wide * of, Tall * of, TextureFormat.RGBA32, false);
             sheet.SetPixels32(pixels);
             sheet.Apply();
-            File.WriteAllBytes(path, colour ? sheet.EncodeToJPG(93) : sheet.EncodeToPNG());
+            File.WriteAllBytes(path, colour ? sheet.EncodeToJPG(90) : sheet.EncodeToPNG());
             Object.DestroyImmediate(sheet);
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.sRGBTexture = colour;
             importer.wrapModeU = TextureWrapMode.Repeat;
             importer.wrapModeV = TextureWrapMode.Clamp;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = 2048 * of;
             importer.anisoLevel = 4;
             importer.mipmapEnabled = true;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
@@ -119,10 +128,10 @@ namespace Deepfall.EditorTools
         {
             switch (s)
             {
-                case PlaceSurface.Stone: return new[] { new[] { 0x3A342E, 0x5E554B, 0x857A6B }, new[] { 0x2C3A3B, 0x4B6060, 0x74898A }, new[] { 0x343B42, 0x56616B, 0x808C95 }, new[] { 0x37363A, 0x5B5960, 0x85828A } }[place];
-                case PlaceSurface.DarkStone: return new[] { new[] { 0x26221F, 0x3D3731, 0x595148 }, new[] { 0x1C2728, 0x324344, 0x4E6162 }, new[] { 0x23282D, 0x3A424A, 0x57616A }, new[] { 0x242327, 0x3B3A3F, 0x57555B } }[place];
+                case PlaceSurface.Stone: return new[] { new[] { 0x3A342E, 0x5E554B, 0x857A6B }, new[] { 0x2C3A3B, 0x4B6060, 0x74898A }, new[] { 0x343B42, 0x56616B, 0x808C95 }, new[] { 0x4A4238, 0x74685A, 0x978A78 } }[place];
+                case PlaceSurface.DarkStone: return new[] { new[] { 0x26221F, 0x3D3731, 0x595148 }, new[] { 0x1C2728, 0x324344, 0x4E6162 }, new[] { 0x23282D, 0x3A424A, 0x57616A }, new[] { 0x171619, 0x272629, 0x3C3A3F } }[place];
                 case PlaceSurface.Trim: return new[] { new[] { 0x4A4238, 0x776B5B, 0xA39580 }, new[] { 0x3F5050, 0x6C8180, 0x9BADA9 }, new[] { 0x434B52, 0x6D7881, 0x9BA6AD }, new[] { 0x49464A, 0x76727A, 0xA39FA6 } }[place];
-                case PlaceSurface.Flag: return new[] { new[] { 0x322D29, 0x524A42, 0x756B5F }, new[] { 0x263435, 0x425556, 0x687C7C }, new[] { 0x302F2C, 0x514E48, 0x767167 }, new[] { 0x323135, 0x525055, 0x78757B } }[place];
+                case PlaceSurface.Flag: return new[] { new[] { 0x322D29, 0x524A42, 0x756B5F }, new[] { 0x263435, 0x425556, 0x687C7C }, new[] { 0x302F2C, 0x514E48, 0x767167 }, new[] { 0x39373A, 0x545154, 0x757176 } }[place];
                 case PlaceSurface.Timber: return place == 2 ? new[] { 0x35302B, 0x5A5047, 0x847767 } : new[] { 0x382618, 0x62442B, 0x8E6845 };
                 case PlaceSurface.DarkTimber: return place == 2 ? new[] { 0x25221F, 0x403A34, 0x5E564D } : new[] { 0x231811, 0x3E2B1D, 0x5D432E };
                 case PlaceSurface.Iron: return new[] { 0x1C1E21, 0x34373B, 0x5A5F65 };
@@ -138,7 +147,7 @@ namespace Deepfall.EditorTools
             }
         }
 
-        private static (Color, float, float) Pixel(int place, PlaceSurface s, int x, int row)
+        private static (Color, float, float) Pixel(int place, PlaceSurface s, float x, float row)
         {
             int seed = (int)s * 37;
             switch (s)
@@ -168,13 +177,8 @@ namespace Deepfall.EditorTools
             switch (s)
             {
                 case PlaceSurface.Timber: case PlaceSurface.DarkTimber:
-                {
-                    float grain = Fbm(x, row, 170f, 3.4f, seed + 9, 3), dark = Fbm(x, row, 340f, 7f, seed + 11, 2);
-                    c = Three(tone, grain * 0.75f + large * 0.25f);
-                    c *= Mathf.Lerp(1f, 0.55f, Smooth(0.62f, 0.72f, dark));
-                    smooth = 0.2f;
+                    c = Wood(x, row, tone, seed, large, out smooth);
                     break;
-                }
                 case PlaceSurface.Iron:
                     c = Color.Lerp(Three(tone, t), Rgb(0x5A3521), Smooth(0.56f, 0.74f, Fbm(x, row, 60f, 40f, seed + 21, 3)) * 0.75f);
                     metal = 0.6f;
@@ -187,7 +191,7 @@ namespace Deepfall.EditorTools
                     break;
                 case PlaceSurface.Banner: case PlaceSurface.Linen:
                 {
-                    float weave = ((x / 2 + row / 2) % 2 == 0 ? 0.06f : -0.06f) * (0.5f + fine);
+                    float weave = (((int)x / 2 + (int)row / 2) % 2 == 0 ? 0.06f : -0.06f) * (0.5f + fine);
                     c = Three(tone, 0.24f + 0.5f * Fbm(x, row, 17f, 23f, seed + 3, 4) + weave) * Mathf.Lerp(0.88f, 1.03f, large);
                     smooth = 0.04f;
                     break;
@@ -229,6 +233,81 @@ namespace Deepfall.EditorTools
 
             c.a = 1f;
             return (c, metal, smooth);
+        }
+
+        /// <summary>
+        /// Sawn wood (0.14.9): the year's rings running along the plank and parting round its knots, with the fibre, pores,
+        /// splits and weathering of old boards.
+        /// </summary>
+        private static Color Wood(float x, float row, int[] tone, int seed, float large, out float smooth)
+        {
+            Color deep = Rgb(tone[0]), light = Rgb(tone[2]);
+            const int cells = 15;
+            float cell = Wide / (float)cells, field = row, knot = 0f, halo = 0f, heart = 0f;
+            int near = Mathf.FloorToInt(x / cell);
+            for (int c = near - 1; c <= near + 1; c++)
+            {
+                int k = (c % cells + cells) % cells;
+                if (Hash(k, 3, seed) > 0.72f)
+                {
+                    continue;
+                }
+
+                float wide = Mathf.Lerp(5f, 13f, Hash(k, 9, seed)), high = wide * Mathf.Lerp(0.38f, 0.55f, Hash(k, 11, seed));
+                float dx = (x - (c + 0.15f + 0.7f * Hash(k, 5, seed)) * cell) / wide, dy = (row - Mathf.Lerp(12f, 94f, Hash(k, 7, seed))) / high, d2 = dx * dx + dy * dy, d = Mathf.Sqrt(d2);
+                field += dy * high * (d2 / (d2 + 2.2f) - 1f) * Mathf.Exp(-dx * dx * 0.045f);
+                if (d < 2f)
+                {
+                    knot = Mathf.Max(knot, 1f - Smooth(0.82f, 1.05f, d));
+                    halo = Mathf.Max(halo, 1f - Smooth(0.95f, 1.75f, d));
+                    heart = d;
+                }
+            }
+
+            float bend = (Fbm(x, row, 340f, 46f, seed + 2, 2) - 0.5f) * 34f + (Noise(x, row, 90f, 20f, seed + 3) - 0.5f) * 3f;
+            float rings = (field + bend) / 5.6f;
+            int year = Mathf.FloorToInt(rings);
+            float part = rings - year, strong = 0.35f + 0.65f * Hash(year, 21, seed);
+            float fibre = Noise(x, row, 128f, 0.9f, seed + 5) * 0.6f + Noise(x, row, 60f, 0.55f, seed + 7) * 0.4f;
+            Color made = Three(tone, 0.47f + (Hash(year, 23, seed) - 0.5f) * 0.34f + (large - 0.5f) * 0.42f + (fibre - 0.5f) * 0.36f);
+            float late = Smooth(0.38f, 0.93f, part) * (1f - Smooth(0.95f, 1f, part));
+            made = Color.Lerp(made, deep * 0.8f, late * late * 0.72f * strong);
+            made = Color.Lerp(made, light * 1.12f, (1f - Smooth(0.04f, 0.3f, part)) * 0.34f * strong);
+            made = Color.Lerp(made, deep * 0.7f, Smooth(0.76f, 0.9f, Noise(x, row, 22f, 0.8f, seed + 13)) * 0.45f);
+
+            // Where a branch grew.
+            made = Color.Lerp(made, deep, halo * 0.45f);
+            made = Color.Lerp(made, Color.Lerp(deep * 0.55f, Rgb(tone[1]) * 0.8f, 0.5f + 0.5f * Mathf.Sin(heart * 17f)), knot * 0.92f);
+
+            // Splits as it dried: dark, with the light catching their lower lip.
+            const int splits = 11;
+            float span = Wide / (float)splits;
+            int from = Mathf.FloorToInt(x / span);
+            for (int c = from - 1; c <= from; c++)
+            {
+                int k = (c % splits + splits) % splits;
+                for (int n = 0; n < 2; n++)
+                {
+                    float along = (x - (c + Hash(k, 31 + n, seed) * 0.6f) * span) / (span * Mathf.Lerp(0.4f, 1.25f, Hash(k, 33 + n, seed)));
+                    if (along < 0f || along > 1f)
+                    {
+                        continue;
+                    }
+
+                    float middle = Mathf.Lerp(8f, 98f, Hash(k, 35 + n, seed)) + (Noise(x, 0f, 36f, 1f, seed + 37 + n) - 0.5f) * 3.4f, half = 0.95f * Mathf.Sin(along * Mathf.PI);
+                    float off = row - middle;
+                    made = Color.Lerp(made, deep * 0.32f, (1f - Smooth(half * 0.5f, half + 0.45f, Mathf.Abs(off))) * 0.9f);
+                    made = Color.Lerp(made, light * 1.15f, (1f - Smooth(0f, 0.8f, Mathf.Abs(off + half + 0.7f))) * 0.4f * half);
+                }
+            }
+
+            // Bleached where hands and weather reach it, black where damp has stood.
+            float worn = Smooth(0.52f, 0.78f, Fbm(x, row, 210f, 38f, seed + 43, 3));
+            made = Color.Lerp(made, Color.Lerp(new Color(made.grayscale, made.grayscale, made.grayscale), light, 0.35f), worn * 0.38f);
+            float damp = Smooth(0.6f, 0.8f, Fbm(x, row, 150f, 60f, seed + 47, 3));
+            made *= Mathf.Lerp(1f, 0.6f, damp);
+            smooth = 0.16f + (1f - worn) * 0.1f - late * 0.06f + damp * 0.08f;
+            return made;
         }
 
         private static Color Rgb(int hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);

@@ -68,7 +68,9 @@ namespace Deepfall.EditorTools
                 {
                     if (new Vector2(x, z).magnitude < 25.5f)
                     {
-                        Piece(paving, "Tiles/FloorTIle", new Vector3(x, 0f, z), 0f, Vector3.one);
+                        // No two neighbours alike: five sets of slabs, each laid any way round (0.14.8).
+                        int which = Mathf.RoundToInt(x * 7f + z * 13f + 1000f);
+                        Piece(paving, "Tiles/FloorTIle" + (which / 2 * 3 % 5 + 1), new Vector3(x, 0f, z), (which * 5 / 3 % 4) * 90f, Vector3.one);
                     }
                 }
             }
@@ -318,16 +320,15 @@ namespace Deepfall.EditorTools
             Transform gate = Group($"Gate_{name}", hub);
             foreach (float side in new[] { -1f, 1f })
             {
-                Box("Pillar", gate, new Vector3(side * 1.4f, 1.6f, 0f), new Vector3(0.6f, 3.2f, 0.9f), Quaternion.identity, m.Wall);
-                NoCollider(Box("Foot", gate, new Vector3(side * 1.4f, 0.2f, 0f), new Vector3(0.8f, 0.4f, 1.1f), Quaternion.identity, m.Damp));
-                NoCollider(Box("Shoulder", gate, new Vector3(side * 0.95f, 3.35f, 0f), new Vector3(1.2f, 0.5f, 0.8f), Quaternion.Euler(0f, 0f, side * -32f), m.Wall));
-                NoCollider(Box("Spike", gate, new Vector3(side * 1.55f, 3.6f, 0f), new Vector3(0.24f, 1.1f, 0.24f), Quaternion.Euler(0f, 45f, side * -6f), m.Damp));
+                Box("Pillar", gate, new Vector3(side * 1.4f, 1.6f, 0f), new Vector3(0.6f, 3.2f, 0.9f), Quaternion.identity, m.Wall).GetComponent<Renderer>().enabled = false;
             }
 
-            NoCollider(Box("Keystone", gate, new Vector3(0f, 3.75f, 0f), new Vector3(0.7f, 0.7f, 0.9f), Quaternion.Euler(0f, 0f, 45f), m.Damp));
-            Box("Step", gate, new Vector3(0f, 0.05f, 0f), new Vector3(3.6f, 0.1f, 1.7f), Quaternion.identity, m.Damp);
+            // The solid parts are plain; what is seen is the stonework over them (0.14.8).
+            Box("Step", gate, new Vector3(0f, 0.05f, 0f), new Vector3(3.6f, 0.1f, 1.7f), Quaternion.identity, m.Damp).GetComponent<Renderer>().enabled = false;
+            Shape("Stones", gate, PortalStones(name), Vector3.zero, Quaternion.identity, 1f, PaintedPlaces.Materials[3]);
             Transform open = Group("Open", gate), broken = Group("Broken", gate);
-            NoCollider(Block("Portal", open, new Vector3(-1.1f, 0.1f, -0.1f), new Vector3(1.1f, 3.3f, 0.1f), PortalLight(name, glow)));
+            Shape("Portal", open, PortalOpening(), Vector3.zero, Quaternion.identity, 1f, PortalLight(name, glow));
+            PortalSmoke(open, name, glow);
             CreatePointLight("Glow", open, new Vector3(0f, 1.6f, -1f), 6f, 2.4f).color = glow;
             Rubble(broken, new Vector3(0.2f, 0.1f, 0f), 0.9f, 0.8f, m, 7);
 
@@ -346,24 +347,6 @@ namespace Deepfall.EditorTools
 
             Settle(gate, Vector3.zero, Vector3.forward, bearing, RingRadius);
             return gate;
-        }
-
-        /// <summary>Light turning slowly in an arch.</summary>
-        private static Material PortalLight(string name, Color glow)
-        {
-            string path = $"{MaterialsFolder}/Portal_{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Shaders/Portal.shader");
-            if (material == null)
-            {
-                material = new Material(shader);
-                AssetDatabase.CreateAsset(material, path);
-            }
-
-            material.shader = shader;
-            material.SetColor("_Colour", glow * glow);
-            EditorUtility.SetDirty(material);
-            return material;
         }
 
         /// <summary>The fire: a stone hearth standing free, with its chimney, and somewhere to sit.</summary>
@@ -396,9 +379,17 @@ namespace Deepfall.EditorTools
             foreach (float z in new[] { -5.7f, -2.1f })
             {
                 Block("Post", store, new Vector3(-6.5f, 0f, z - 0.08f), new Vector3(-6.34f, 2.15f, z + 0.08f), m.OldWood);
+                NoCollider(Block("PostFoot", store, new Vector3(-6.53f, 0f, z - 0.11f), new Vector3(-6.31f, 0.16f, z + 0.11f), m.Metal));
+                NoCollider(Block("WallPost", store, new Vector3(-8.06f, 0f, z - 0.07f), new Vector3(-7.94f, 2.5f, z + 0.07f), m.OldWood));
+                // Braces, from the posts out to the beams.
+                float inward = z < -4f ? 1f : -1f;
+                NoCollider(Box("Brace", store, new Vector3(-6.42f, 1.86f, z + inward * 0.27f), new Vector3(0.08f, 0.76f, 0.09f), Quaternion.Euler(inward * 45f, 0f, 0f), m.Wood));
+                NoCollider(Box("Rafter", store, new Vector3(-7.25f, 2.4f, z), new Vector3(2.2f, 0.12f, 0.1f), Quaternion.Euler(0f, 0f, -12f), m.OldWood));
             }
 
-            NoCollider(Box("Roof", store, new Vector3(-7.25f, 2.45f, -3.9f), new Vector3(2.3f, 0.12f, 4.4f), Quaternion.Euler(0f, 0f, -12f), m.Root));
+            NoCollider(Block("Plate", store, new Vector3(-6.49f, 2.1f, -6.05f), new Vector3(-6.35f, 2.24f, -1.75f), m.OldWood));
+            NoCollider(Block("Rail", store, new Vector3(-8.05f, 1.35f, -5.7f), new Vector3(-7.98f, 1.5f, -2.1f), m.OldWood));
+            NoCollider(Box("Roof", store, new Vector3(-7.25f, 2.52f, -3.9f), new Vector3(2.4f, 0.06f, 4.5f), Quaternion.Euler(0f, 0f, -12f), m.Wood));
             Prop(store, "Furniture/Barrel_Closed", new Vector3(-7.5f, 0f, -6.4f), 20f, solid: true);
             CreatePointLight("StashLight", store, new Vector3(-6.4f, 1.9f, -3.9f), 4.5f, 1.8f);
             // The chest of spoils stands beside it (0.11.4).

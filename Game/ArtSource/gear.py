@@ -271,14 +271,11 @@ def iron_helm():
 
 
 def behind_the_sights(piece):
-    # The head itself, seen through the sights, is a dark lining but for the eyes.
+    # The head itself, seen through the sights, is a dark lining.
     lining = Clay((-0.12, 1.55, -0.16), (0.12, 1.81, 0.12), 0.006)
     lining.add(Ball((0, 1.697, -0.030), (0.072, 0.086, 0.094)), 0.02)
     lining.add(Ball((0, 1.630, 0.012), (0.052, 0.058, 0.060)), 0.03)
     piece.add(*facets(*skin(lining), 260), "Soot", "head")
-    for s in (-1, 1):
-        for at, r, surface in (((s * 0.0305, 1.6828, 0.0560), 0.0128, "Eye"), ((s * 0.0298, 1.6828, 0.0650), 0.0062, "Iris")):
-            piece.add(*P.ball(at, r), surface, "head")
 
 
 def arming_coat(piece, surface, hem=0.80, sleeve=0.565, over=0.012, quilt=1.0):

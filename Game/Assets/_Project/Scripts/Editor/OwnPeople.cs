@@ -16,6 +16,8 @@ namespace Deepfall.EditorTools
     public static class OwnPeople
     {
         public const string Source = "ArtSource/People.txt";
+        /// <summary>The finer heads are each in a file of their own, with a picture of their skin beside the models (0.14.7).</summary>
+        private const string Heads = "Head_*.txt";
         private const string Folder = "Assets/_Project/Models/People";
         public const string PrefabPath = "Assets/_Project/Resources/" + Deepfall.Player.PlayerFigure.ModelPath + ".prefab";
 
@@ -25,6 +27,10 @@ namespace Deepfall.EditorTools
             public Vector3 At;
             public Vector3 Soft;
             public float Grime;
+            /// <summary>Its place on a picture of its own, for a face.</summary>
+            public Vector2 Spot;
+            /// <summary>Where it goes when the face moves.</summary>
+            public Dictionary<string, Vector3> Moves;
             public (int bone, float share)[] Weights;
 
             public static Corner Between(Corner a, Corner b, float t)
@@ -65,6 +71,11 @@ namespace Deepfall.EditorTools
         {
             var joints = new List<(string name, string parent, Vector3 at)>();
             List<Part> parts = Read(Source, joints);
+            foreach (string head in Directory.GetFiles(Path.GetDirectoryName(Source), Heads).OrderBy(f => f))
+            {
+                parts.AddRange(Read(head, joints));
+            }
+
             if (!AssetDatabase.IsValidFolder(Folder))
             {
                 Directory.CreateDirectory(Folder);
@@ -100,7 +111,7 @@ namespace Deepfall.EditorTools
                 skin.sharedMesh = mesh;
                 skin.bones = order;
                 skin.rootBone = bones["spine_01"];
-                skin.sharedMaterial = grades[0];
+                skin.sharedMaterials = mesh.subMeshCount > 1 ? new[] { grades[0], Face(part.Name) } : new[] { grades[0] };
                 skin.updateWhenOffscreen = true;
                 piece.AddComponent<PaintedModel>().Configure(skin, grades);
                 piece.SetActive(part.Name == "Body");
@@ -140,7 +151,7 @@ namespace Deepfall.EditorTools
                 skin.sharedMesh = Keep(Paint(part), rest, folder);
                 skin.bones = order;
                 skin.rootBone = order[0];
-                skin.sharedMaterial = painted;
+                skin.sharedMaterials = skin.sharedMesh.subMeshCount > 1 ? new[] { painted, Face(part.Name) } : new[] { painted };
                 skin.updateWhenOffscreen = true;
                 return skin;
             }).ToArray());
@@ -162,7 +173,7 @@ namespace Deepfall.EditorTools
         private static List<Part> Read(string source, List<(string, string, Vector3)> joints)
         {
             var parts = new List<Part>();
-            var numbers = new Dictionary<string, int>();
+            var numbers = joints.Select((j, i) => (j.Item1, i)).ToDictionary(j => j.Item1, j => j.i);
             float F(string text) => float.Parse(text, CultureInfo.InvariantCulture);
             foreach (string line in File.ReadLines(source))
             {
@@ -177,11 +188,17 @@ namespace Deepfall.EditorTools
                         parts.Add(new Part { Name = w[1].Replace('_', ' '), Narrower = F(w[2]) });
                         break;
                     case "v":
+                        string[] spot = w[w.Length - 1][0] == '@' ? w[w.Length - 1].Substring(1).Split(',') : null;
                         parts[parts.Count - 1].Points.Add(new Corner
                         {
+                            Spot = spot != null ? new Vector2(F(spot[0]), F(spot[1])) : Vector2.zero,
                             At = new Vector3(F(w[1]), F(w[2]), F(w[3])),
-                            Weights = w.Skip(4).Select(s => s.Split(':')).Select(s => (numbers[s[0]], F(s[1]))).ToArray(),
+                            Weights = w.Skip(4).Where(s => s[0] != '@').Select(s => s.Split(':')).Select(s => (numbers[s[0]], F(s[1]))).ToArray(),
                         });
+                        break;
+                    case "m":
+                        Corner moved = parts[parts.Count - 1].Points[int.Parse(w[2])];
+                        (moved.Moves ??= new Dictionary<string, Vector3>())[w[1]] = new Vector3(F(w[3]), F(w[4]), F(w[5]));
                         break;
                     case "f":
                         parts[parts.Count - 1].Faces.Add((w.Skip(2).Select(int.Parse).ToArray(), (Surface)Enum.Parse(typeof(Surface), w[1])));
@@ -195,6 +212,9 @@ namespace Deepfall.EditorTools
         // ------------------------------------------------------------------ Painting
 
         /// <summary>How much a surface's facets are rounded off by the light: skin and cloth a little, metal not at all.</summary>
+        /// <summary>Hair carved as one solid mass (heads.py), smooth but for the valleys between its locks.</summary>
+        private static bool Carved(string name) => name.StartsWith("Hair ") || name.StartsWith("Beard ");
+
         private static float Softness(Surface surface)
         {
             switch (surface)
@@ -294,6 +314,13 @@ namespace Deepfall.EditorTools
                     narrow = Mathf.Min(narrow, Vector3.Dot(inward, centre - from));
                 }
 
+                if (PaintedSurfaces.IsHair(surface) && (Carved(part.Name) || part.Name.StartsWith("Face ")))
+                {
+                    // Carved hair is one even colour: its shape does the work.
+                    Fan(ring, c => PaintedSurfaces.At(surface, 0.31f + (c.At.x + c.At.y + c.At.z) * 0.02f, 0.5f + c.At.y * 0.02f));
+                    continue;
+                }
+
                 // Trim and rivets are too small for a line of their own: they are worn all over.
                 if (narrow < 0.0036f)
                 {
@@ -318,6 +345,12 @@ namespace Deepfall.EditorTools
 
                 if (ring.Count < 3)
                 {
+                    continue;
+                }
+
+                if (surface == Surface.Face)
+                {
+                    Fan(ring, c => c.Spot + Vector2.up * OwnPicture);
                     continue;
                 }
 
@@ -356,7 +389,7 @@ namespace Deepfall.EditorTools
                 void Fan(List<Corner> shape, Func<Corner, Vector2> place)
                 {
                     // A face is all planes; a body is rounder.
-                    float rounding = Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
+                    float rounding = surface == Surface.Face ? 0.95f : PaintedSurfaces.IsHair(surface) && !part.Name.StartsWith("Face") && Carved(part.Name) ? 0.7f : Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
                     for (int i = 1; i < shape.Count - 1; i++)
                     {
                         foreach (Corner c in new[] { shape[0], shape[i], shape[i + 1] })
@@ -391,6 +424,40 @@ namespace Deepfall.EditorTools
             return (below.Count >= 3 ? below : new List<Corner>(), above.Count >= 3 ? above : new List<Corner>());
         }
 
+        /// <summary>Marks a place as being on a face's own picture and not the shared sheet, until the two are parted.</summary>
+        private const float OwnPicture = 10f;
+
+        /// <summary>The skin of one person's head, on its own picture.</summary>
+        private static Material Face(string name)
+        {
+            string number = name.Substring(name.LastIndexOf(' ') + 1), picture = $"{Folder}/Face_{number}.jpg", path = $"{Folder}/Face_{number}.mat";
+            AssetDatabase.ImportAsset(picture, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(picture);
+            if (importer.anisoLevel != 8)
+            {
+                importer.anisoLevel = 8;
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(picture));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Smoothness", 0.3f);
+            material.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         private static Mesh Keep((string name, List<(Corner corner, Vector3 normal, Vector2 uv)> points) painted, Matrix4x4[] rest, string folder = Folder)
         {
             // Corners that are alike in every way are shared.
@@ -414,12 +481,27 @@ namespace Deepfall.EditorTools
             bool fresh = mesh == null;
             mesh = fresh ? new Mesh() : mesh;
             mesh.Clear();
+            mesh.ClearBlendShapes();
             mesh.name = painted.name;
             mesh.indexFormat = kept.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(kept.Select(p => p.corner.At).ToList());
             mesh.SetNormals(kept.Select(p => p.normal).ToList());
-            mesh.SetUVs(0, kept.Select(p => p.uv).ToList());
-            mesh.SetTriangles(order, 0);
+            mesh.SetUVs(0, kept.Select(p => p.uv.y >= OwnPicture ? p.uv + Vector2.down * OwnPicture : p.uv).ToList());
+            // What is on the shared sheet comes first, then a face's own skin.
+            ILookup<bool, int> triangles = Enumerable.Range(0, order.Count / 3).ToLookup(t => kept[order[t * 3]].uv.y >= OwnPicture);
+            List<int> Of(bool own) => triangles[own].SelectMany(t => new[] { order[t * 3], order[t * 3 + 1], order[t * 3 + 2] }).ToList();
+            mesh.subMeshCount = triangles.Contains(true) ? 2 : 1;
+            mesh.SetTriangles(Of(false), 0);
+            if (mesh.subMeshCount > 1)
+            {
+                mesh.SetTriangles(Of(true), 1);
+            }
+
+            foreach (string move in kept.Where(p => p.corner.Moves != null).SelectMany(p => p.corner.Moves.Keys).Distinct().OrderBy(m => m).ToArray())
+            {
+                mesh.AddBlendShapeFrame(move, 100f, kept.Select(p => p.corner.Moves != null && p.corner.Moves.TryGetValue(move, out Vector3 by) ? by : Vector3.zero).ToArray(), null, null);
+            }
+
             mesh.boneWeights = kept.Select(p => Four(p.corner.Weights)).ToArray();
             mesh.bindposes = rest;
             mesh.RecalculateBounds();

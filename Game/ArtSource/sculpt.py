@@ -417,10 +417,15 @@ def write(pieces, joints, path):
             out.write(f"joint {name} {parent or '-'} {at[0]:.5f} {at[1]:.5f} {at[2]:.5f}\n")
         for piece in pieces:
             out.write(f"piece {piece.name.replace(' ', '_')} {getattr(piece, 'shift', 0):.5f}\n")
-            for p, w in zip(piece.points, piece.weights):
+            for p, w, spot in zip(piece.points, piece.weights, getattr(piece, "places", None) or [None] * len(piece.points)):
                 most = sorted(w.items(), key=lambda s: -s[1])[:4]
                 total = sum(s for _, s in most)
-                out.write("v {:.5f} {:.5f} {:.5f} ".format(*p) + " ".join(f"{b}:{s / total:.3f}" for b, s in most) + "\n")
+                out.write("v {:.5f} {:.5f} {:.5f} ".format(*p) + " ".join(f"{b}:{s / total:.3f}" for b, s in most) + (" @{:.5f},{:.5f}".format(*spot) if spot else "") + "\n")
+            for name, to in getattr(piece, "moves", {}).items():
+                for i, (a, b) in enumerate(zip(piece.points, to)):
+                    d = np.subtract(b, a)
+                    if np.abs(d).max() > 2e-5:
+                        out.write(f"m {name} {i} " + "{:.5f} {:.5f} {:.5f}\n".format(*d))
             for f, s in piece.faces:
                 out.write(f"f {s} " + " ".join(map(str, f)) + "\n")
 
@@ -455,9 +460,21 @@ def picture(pieces, shots, path, size=620, columns=4):
         for name in names:
             m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
             m.diffuse_color = (*COLOURS.get(name, (1, 0, 1)), 1)
+            if name == "Face":
+                # Heads have a picture of their own.
+                m = bpy.data.materials.new(name)
+                m.use_nodes = True
+                shown = m.node_tree.nodes.new("ShaderNodeTexImage")
+                shown.image = piece.image
+                m.node_tree.nodes.active = shown
+                shade.color_type = "TEXTURE"
             mesh.materials.append(m)
         for polygon, (_, s) in zip(mesh.polygons, piece.faces):
             polygon.material_index = names.index(s)
+        if hasattr(piece, "places"):
+            layer = mesh.uv_layers.new()
+            for loop in mesh.loops:
+                layer.data[loop.index].uv = piece.places[loop.vertex_index] or (0, 0)
         thing = bpy.data.objects.new(piece.name, mesh)
         scene.collection.objects.link(thing)
         made.append(thing)

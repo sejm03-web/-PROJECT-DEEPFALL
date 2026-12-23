@@ -15,6 +15,21 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: Aprons are fitted last, and capes share one painted sheet (0.14.9)
+
+- **Aprons:** they are now laid over the finished clothes and drawn taut, as real cloth is. Before, they were shaped on a plain body and then bent with it, which pushed them into every hollow.
+- **Men's clothes:** the right body was always chosen; it was the clothes that followed every hollow of the chest. They are now drawn straight across and down after fitting, and a test measures them.
+- **Capes:** all nine are painted on one sheet and use one material, so nine designs cost no more to draw than one. The torn and cut hems are part of the picture; the cloth itself still moves as before.
+- **Wood:** the sheet for places is painted at twice the size (4096) so that grain can be seen. Metal and shine stay at the old size to save memory.
+- **Noticeboards** are one family, so that quests, records and co-op read as the same kind of thing. The notes are real sheets lying on the planks.
+
+### 2026-12-23: Every facet faces somewhere, and holds are judged from the player's eyes (0.14.8)
+
+- **White glow:** facets smaller than about 3 mm across lost their direction to rounding, and one invalid pixel is enough for bloom to blow out. Shapes now scale up before working out a direction and fall back to "up". A test checks every mesh made for the game.
+- **Holds:** 0.14.6 passed its wrist limits and still looked wrong in play, so poses are now also photographed through the player's own camera, at rest, in every blow and on guard.
+- **Hideout paving is broken, dungeon paving is not:** below, cracked floor warns of a collapse, so worn slabs are used only in the hideout.
+- **Traders use the players' MakeHuman-based people** (CC0), so there is one way of making a person.
+
 ### 2026-12-23: One way of holding things, for the player and for friends (0.14.6)
 - Decision: a hand turns round a handle towards the line of the forearm, by one smooth sum, and the elbow moves to help. A test keeps it from spinning in any blow. The player's own arms and friends' use the same code and the same loading steps. The step and the item in hand are sent with what a player is doing.
 - Reason: hand-set angles for each pose left wrists folded in the poses between, and friends saw a loading that was not the real one.

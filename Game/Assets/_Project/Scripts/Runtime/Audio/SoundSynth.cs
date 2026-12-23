@@ -200,6 +200,8 @@ namespace Deepfall.Audio
         AreaBuilt,
         TrophyTouch,
         RewardTaken,
+        // 0.14.8: a barrel's lid coming off.
+        BarrelOpen,
     }
 
     /// <summary>
@@ -305,6 +307,7 @@ namespace Deepfall.Audio
                 case Sound.AreaBuilt:
                 case Sound.TrophyTouch:
                     return Sound.Equip;
+                case Sound.BarrelOpen:
                 case Sound.RewardTaken:
                     return Sound.ContainerOpen;
                 case Sound.BladeBlock:

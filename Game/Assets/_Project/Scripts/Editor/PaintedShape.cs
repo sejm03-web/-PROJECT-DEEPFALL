@@ -16,7 +16,16 @@ namespace Deepfall.EditorTools
             public Surface Surface;
             public int Part;
 
-            public Vector3 Normal => Vector3.Cross(B - A, C - A).normalized;
+            // Made larger first: Unity calls anything under a hundred-thousandth no direction at all, and the
+            // smallest facets (screws, lock parts) then drew as blinding white (0.14.8).
+            public Vector3 Normal
+            {
+                get
+                {
+                    Vector3 way = Vector3.Cross((B - A) * 10000f, (C - A) * 10000f).normalized;
+                    return way.sqrMagnitude < 0.5f ? Vector3.up : way;
+                }
+            }
         }
 
         private readonly List<Face> _faces = new List<Face>();

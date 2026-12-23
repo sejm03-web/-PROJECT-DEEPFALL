@@ -22,9 +22,10 @@ namespace Deepfall.Player
                 case WeaponVisual.Blunderbuss:
                     return 0.27f;
                 case WeaponVisual.Hammer:
-                    return 0.32f;
+                    return -0.12f;
                 default:
-                    return 0.16f;
+                    // Just below the right, at the end of the handle (0.14.8).
+                    return -0.1f;
             }
         }
 
@@ -35,8 +36,8 @@ namespace Deepfall.Player
             {
                 case WeaponVisual.Club:
                 case WeaponVisual.Hammer:
-                    hold.Right = new Vector3(0.15f, -0.44f, 0.24f);
-                    hold.Point = new Vector3(-58f, -42f, 0f);
+                    hold.Right = new Vector3(0.09f, -0.32f, 0.33f);
+                    hold.Point = new Vector3(-62f, 16f, 0f);
                     hold.LeftHangs = 0f;
                     hold.LeftGrips = 1f;
                     break;
@@ -159,8 +160,8 @@ namespace Deepfall.Player
                     Ready(ref hold, two);
                     hold.Lean = -3f;
                     hold.Sink = 0.07f;
-                    hold.Right = two ? new Vector3(0.24f, 0f, 0.38f) : fists ? new Vector3(0.12f, 0.06f, 0.3f) : new Vector3(0.2f, -0.04f, 0.4f);
-                    hold.Point = two ? new Vector3(-14f, -82f, 0f) : new Vector3(-38f, -62f, 0f);
+                    hold.Right = two ? new Vector3(0.06f, -0.04f, 0.38f) : fists ? new Vector3(0.12f, 0.06f, 0.3f) : new Vector3(0.2f, -0.04f, 0.4f);
+                    hold.Point = two ? new Vector3(-42f, -60f, 0f) : new Vector3(-38f, -62f, 0f);
                     hold.Left = new Vector3(-0.12f, 0.02f, 0.3f);
                     hold.LeftThumb = new Vector3(0.6f, 0.5f, -0.4f);
                     hold.LeftHangs = 0f;

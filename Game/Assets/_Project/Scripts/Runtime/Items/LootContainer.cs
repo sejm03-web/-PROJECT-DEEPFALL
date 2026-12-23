@@ -132,11 +132,15 @@ namespace Deepfall.Items
             }
             else
             {
-                GameAudio.PlayAt(requireDead != null ? Sound.ItemCloth : Sound.ContainerOpen, transform.position, 0.8f);
+                GameAudio.PlayAt(OpeningSound, transform.position, 0.8f);
             }
 
             MarkSearched();
         }
+
+        /// <summary>What opening it sounds like: a body, a barrel, or a chest or crate.</summary>
+        public Sound OpeningSound => requireDead != null ? Sound.ItemCloth
+            : !displayName.Contains("Urn") && TryGetComponent(out Deepfall.World.SearchedLook look) && look.Tips ? Sound.BarrelOpen : Sound.ContainerOpen;
 
         /// <summary>The player's own stash: offers the stash buttons (0.6.6).</summary>
         public bool IsStash => Stash != null;

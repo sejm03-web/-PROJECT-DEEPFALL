@@ -28,6 +28,11 @@ namespace Deepfall.Hub
         private float _size = 1f, _heed, _yaw, _nod, _phase;
         private bool _ready;
 
+        // Their face, as the players' have (0.14.8).
+        private SkinnedMeshRenderer _face;
+        private int _blink, _strain, _side, _up;
+        private float _nextBlink, _blinkFrom = -9f;
+
         public HubHabit Habit => habit;
 
         public void Configure(HubHabit does, Renderer seen)
@@ -54,6 +59,18 @@ namespace Deepfall.Hub
             _left = Limb("L", -1f);
             _right = Limb("R", 1f);
             _size = _head != null ? transform.InverseTransformPoint(_head.position).y / 1.54f : 1f;
+            foreach (SkinnedMeshRenderer each in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (each.sharedMesh != null && (_blink = each.sharedMesh.GetBlendShapeIndex("Blink")) >= 0)
+                {
+                    _face = each;
+                    _strain = each.sharedMesh.GetBlendShapeIndex("Strain");
+                    _side = each.sharedMesh.GetBlendShapeIndex("Side");
+                    _up = each.sharedMesh.GetBlendShapeIndex("Up");
+                    break;
+                }
+            }
+
             _phase = Mathf.Repeat(transform.position.x * 1.7f + transform.position.z * 2.9f, 20f);
         }
 
@@ -130,8 +147,33 @@ namespace Deepfall.Hub
             Turn(_neck, Quaternion.Euler(lean * 0.6f + _nod * 0.4f, _yaw * 0.55f, 0f));
             Turn(_head, Quaternion.Euler(_nod, _yaw, shift * 1.2f));
 
+            Mien(time, busy, look, side, to.y, far);
             Reach(_left, left, 0f, Mathf.Lerp(18f, 26f, busy));
             Reach(_right, right, wrist * busy, Mathf.Lerp(18f, grip, busy));
+        }
+
+        /// <summary>Blinks, watches whoever is near, and frowns a little over the work.</summary>
+        private void Mien(float time, float busy, bool look, float side, float up, float far)
+        {
+            if (_face == null)
+            {
+                return;
+            }
+
+            if (time > _nextBlink || _nextBlink > time + 8f)
+            {
+                _blinkFrom = time;
+                _nextBlink = time + Mathf.Lerp(1.9f, 5.6f, Mathf.PerlinNoise(time * 3.7f, _phase * 5f));
+            }
+
+            float shut = Deepfall.Player.PlayerFigure.Lid(time - _blinkFrom);
+            // The head has done most of the turning; the eyes do the rest.
+            float across = look ? Mathf.Clamp((side - _yaw) / 25f, -1f, 1f) : (Mathf.PerlinNoise(Mathf.Floor(time * 0.7f) * 0.37f, _phase) - 0.5f) * 0.9f * _heed;
+            float raise = look ? Mathf.Clamp((_nod + Mathf.Atan2(up, Mathf.Max(far, 0.5f)) * Mathf.Rad2Deg) / 25f, -0.7f, 0.7f) : -0.35f * busy;
+            _face.SetBlendShapeWeight(_blink, shut * 100f);
+            _face.SetBlendShapeWeight(_strain, busy * 22f * (1f - shut));
+            _face.SetBlendShapeWeight(_side, across * 100f);
+            _face.SetBlendShapeWeight(_up, raise * (1f - shut) * 100f);
         }
 
         /// <summary>Hands at ease: by the sides, or wherever suits them.</summary>

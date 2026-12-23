@@ -23,6 +23,9 @@ namespace Deepfall.World
         [Deepfall.Core.Optional]
         [SerializeField] private Renderer greybox;
 
+        /// <summary>True if it goes over onto its side when searched.</summary>
+        public bool Tips => tipOver;
+
         private LootContainer _container;
         private bool _tipped;
 

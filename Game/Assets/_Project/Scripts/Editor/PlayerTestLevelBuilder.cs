@@ -232,13 +232,13 @@ namespace Deepfall.EditorTools
             w.guardRegenTime = 2f;
             w.guardRecoveryThreshold = 0.4f;
 
-            const float grip = 0.14f; // support hand just above the main hand
+            const float grip = -0.1f; // the left hand just below the right, at the end of the handle (0.14.8)
 
-            // Ready: both hands low on the right of the handle, club angled up and forward towards the middle of the view.
-            w.idlePose = new WeaponPose(-15f, -45f, 0f, 0.25f, new Vector3(0.246f, -0.15f, 0.2f), grip);
+            // Ready: both hands together before the body, elbows down, the club up and leaning away over the shoulder.
+            w.idlePose = new WeaponPose(32f, -58f, -60f, 0.1f, new Vector3(0f, 0.035f, 0.36f), grip);
 
-            // Guard: club raised horizontally across the face, support hand slid up near the head.
-            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.1f, new Vector3(0.3f, 0.22f, 0.25f), 0.48f);
+            // Guard: the hands brought up, the club slantwise across the view.
+            w.guardPose = new WeaponPose(-62f, -48f, 0f, 0.1f, new Vector3(0.05f, 0.1f, 0.33f), grip);
 
             // Horizontal swing from right to left, both hands on the handle.
             w.light = new AttackDefinition

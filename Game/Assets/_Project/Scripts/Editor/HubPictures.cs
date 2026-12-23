@@ -1,3 +1,5 @@
+using Deepfall.Progression;
+using Deepfall.Player;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,7 +14,12 @@ namespace Deepfall.EditorTools
     /// <summary>Pictures of the hideout taken without playing (0.12.11): plaza, people, buildings and trophies.</summary>
     public static class HubPictures
     {
-        public static void Take()
+        /// <summary>Only the noticeboards, the cape stand and things made of wood, close to (0.14.9).</summary>
+        public static void Boards() => Take(true);
+
+        public static void Take() => Take(false);
+
+        private static void Take(bool boards)
         {
             const int wide = 800, high = 450;
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Hub.unity", OpenSceneMode.Single);
@@ -91,6 +98,42 @@ namespace Deepfall.EditorTools
                 shots.Clear();
             }
 
+            if (boards)
+            {
+                foreach (CapeStand stand in Object.FindObjectsByType<CapeStand>(FindObjectsInactive.Include))
+                {
+                    CapeFigure cape = stand.GetComponentInChildren<CapeFigure>(true);
+                    cape.Show(CapeRules.All[0]);
+                    cape.Settle();
+                    Transform t = stand.transform;
+                    Shoot(t.TransformPoint(new Vector3(0.9f, 1.5f, -1.9f)), t.TransformPoint(new Vector3(0f, 1f, 0f)), 55f);
+                    cape.Show(CapeRules.All[2]);
+                    cape.Settle();
+                    Shoot(t.TransformPoint(new Vector3(-0.7f, 1.6f, 1.7f)), t.TransformPoint(new Vector3(0f, 1.1f, 0f)), 55f);
+                }
+
+                void Near(string name, float away, float up, float at)
+                {
+                    foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude).Where(f => f.name == name && f.GetComponent<Collider>() != null).Take(1))
+                    {
+                        Vector3 middle = t.GetComponent<Collider>().bounds.center, out_ = new Vector3(-middle.x, 0f, -middle.z).normalized;
+                        middle.y = at;
+                        Shoot(middle + out_ * away + Vector3.Cross(out_, Vector3.up) * away * 0.25f + Vector3.up * (up - at), middle, 60f);
+                    }
+                }
+
+                Near("QuestBoard", 3.1f, 1.7f, 1.4f);
+                Near("QuestBoard", 1.4f, 1.7f, 1.6f);
+                Near("RecordsBoard", 2.6f, 1.7f, 1.4f);
+                Near("CoopBoard", 2.4f, 1.7f, 1.4f);
+                Near("Stash", 4.5f, 1.7f, 1.2f);
+                Near("Stash", 1.8f, 1.6f, 0.6f);
+                Near("MerchantCounter", 2.6f, 1.7f, 0.9f);
+                Near("Bench", 2.2f, 1.6f, 0.4f);
+                Save("Hub_Boards", 2);
+                return;
+            }
+
             // People: at work, and looking up.
             HubPerson[] people = Object.FindObjectsByType<HubPerson>(FindObjectsInactive.Exclude).OrderBy(p => p.Habit).ToArray();
             foreach (HubPerson person in people)
@@ -101,14 +144,30 @@ namespace Deepfall.EditorTools
                 }
 
                 Transform t = person.transform;
-                Vector3 near = t.TransformPoint(new Vector3(0.75f, 1.55f, 1.9f)), away = t.TransformPoint(new Vector3(0f, 1.6f, -30f));
+                // On whichever side there is no wall to stand in.
+                Vector3 near = new[] { 0.6f, -0.6f, 0f }.Select(x => t.TransformPoint(new Vector3(x, 1.55f, 1.45f))).FirstOrDefault(p => !Physics.CheckSphere(p, 0.3f, ~0, QueryTriggerInteraction.Ignore));
+                near = near == Vector3.zero ? t.TransformPoint(new Vector3(0f, 1.55f, 1.2f)) : near;
+                Vector3 away = t.TransformPoint(new Vector3(0f, 1.6f, -30f));
                 person.Pose(1.1f, 0f, away);
-                Shoot(near, t.TransformPoint(new Vector3(0f, 1.05f, 0.1f)), 52f);
+                Shoot(near, t.TransformPoint(new Vector3(0f, 1.05f, 0.1f)), 66f);
                 person.Pose(1.1f, 0f, near);
-                Shoot(near, t.TransformPoint(new Vector3(0f, 1.05f, 0.1f)), 52f);
+                Shoot(near, t.TransformPoint(new Vector3(0f, 1.05f, 0.1f)), 66f);
+                Transform head = person.GetComponentsInChildren<Transform>().First(b => b.name == "spine.005");
+                Vector3 eyes = head.position + Vector3.up * 0.09f;
+                Shoot(Vector3.Lerp(eyes, near, 0.42f), eyes, 34f);
             }
 
-            Save("Hub_People", 4);
+            Save("Hub_People", 3);
+            foreach (Transform gate in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude).Where(t => t.name.StartsWith("Gate_") && t.Find("Open") != null).OrderBy(t => t.name))
+            {
+                gate.Find("Open").gameObject.SetActive(true);
+                gate.Find("Broken").gameObject.SetActive(false);
+                Shoot(gate.TransformPoint(new Vector3(1.4f, 1.7f, -4.2f)), gate.TransformPoint(new Vector3(0f, 1.75f, 0f)), 62f);
+            }
+
+            Shoot(new Vector3(3.2f, 1.7f, -4.5f), new Vector3(5.6f, 0f, -7.5f), 70f);
+            Shoot(new Vector3(-4f, 1.7f, 4f), new Vector3(-9f, 0f, 9f), 70f);
+            Save("Hub_Portals", 2);
             foreach (float bearing in new[] { 0f, 72f, 144f, 216f, 288f })
             {
                 Vector3 way = Quaternion.Euler(0f, bearing, 0f) * Vector3.forward;

@@ -205,6 +205,7 @@ namespace Deepfall.Player
         /// <summary>Moves the figure on. Used by the game each frame, and by pictures and tests.</summary>
         public void Step(float dt)
         {
+            StepFace(dt);
             if (_dead)
             {
                 if (_limp == null)
@@ -611,8 +612,13 @@ namespace Deepfall.Player
         {
             foreach (Bone finger in fingers)
             {
-                bool thumb = finger.Joint.name.StartsWith("thumb");
-                float bend = thumb ? (finger.Joint.name.Contains("_01") ? 48f : 26f) : pointing && finger.Joint.name.StartsWith("index") ? 0f : 78f;
+                if (finger.Thumb)
+                {
+                    finger.Joint.localRotation = Quaternion.Slerp(finger.Local, finger.Closed, pointing ? 1f : closed);
+                    continue;
+                }
+
+                float bend = pointing && finger.Joint.name.StartsWith("index") ? 0f : 78f;
                 finger.Joint.localRotation = finger.Local * Quaternion.AngleAxis(bend * (pointing ? 1f : closed), finger.CurlAxis);
             }
         }

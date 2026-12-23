@@ -20,6 +20,9 @@ namespace Deepfall.EditorTools
 
         // The dead (0.12.5).
         DeadSkin, Rot,
+
+        // A head with a picture of its own (0.14.7): not on the sheet.
+        Face,
     }
 
     /// <summary>
@@ -36,7 +39,7 @@ namespace Deepfall.EditorTools
         private const int Tall = Size * 2;
         private const int FaceFrom = 6, FaceTo = 94, EdgeFrom = 102, EdgeTo = 124;
         private const string Folder = "Assets/_Project/Materials/Painted";
-        private const string Edition = "22";
+        private const string Edition = "24";
 
         /// <summary>Changes whenever the sheet does, so that what is laid out on it can be made again.</summary>
         public static string Sheet => Edition;
@@ -265,10 +268,10 @@ namespace Deepfall.EditorTools
                     break;
                 }
 
-                case Surface.Skin: Flesh(0x826f62, 0x665449, 0x2a221e, 0x6a463e); break;
-                case Surface.SkinPale: Flesh(0x8f7a6d, 0x705a4e, 0x2f2420, 0x744840); break;
-                case Surface.SkinDark: Flesh(0x4b3428, 0x37251c, 0x140d0a, 0x4a2a20); break;
-                case Surface.SkinOlive: Flesh(0x786251, 0x5d4a3c, 0x271d17, 0x664339); break;
+                case Surface.Skin: Flesh(0x98755f, 0x7a5945, 0x33231c, 0x84493b); break;
+                case Surface.SkinPale: Flesh(0xa8816c, 0x886250, 0x3a2822, 0x91503f); break;
+                case Surface.SkinDark: Flesh(0x573a2a, 0x40291d, 0x170e0a, 0x552c20); break;
+                case Surface.SkinOlive: Flesh(0x8d6b52, 0x6e4f3b, 0x2e1f17, 0x7a4836); break;
                 case Surface.DeadSkin: Flesh(0x666a58, 0x4a4e40, 0x1c1c16, 0x4d3f38); break;
                 case Surface.Rot: Flesh(0x47201a, 0x311410, 0x120706, 0x5a2a20); break;
                 case Surface.Lips: Flesh(0x6a4d43, 0x523931, 0x261815, 0x5c3a34); break;
@@ -397,6 +400,11 @@ namespace Deepfall.EditorTools
                 float bend = Fbm(x, y, 260f, 40f, seed + 2, 2) * 26f;
                 float grain = Noise(x, y + bend, 420f, 5f, seed + 4) * 0.55f + Noise(x, y + bend, 200f, 2.2f, seed + 6) * 0.45f;
                 colour = Three(dark, middle, light, 0.12f + grain * 0.62f + broad * 0.22f);
+                // The years' rings, each its own weight (0.14.9).
+                float rings = (y + bend + Fbm(x, y, 190f, 30f, seed + 12, 2) * 14f) / 8.5f, year = rings - Mathf.Floor(rings);
+                float heavy = 0.3f + 0.7f * Hash(Mathf.FloorToInt(rings), 21, seed + 14);
+                colour = Color.Lerp(colour, Rgb(dark) * 0.75f, Smooth(0.4f, 0.92f, year) * (1f - Smooth(0.94f, 1f, year)) * 0.55f * heavy);
+                colour = Color.Lerp(colour, Rgb(light) * 1.08f, (1f - Smooth(0.03f, 0.3f, year)) * 0.3f * heavy);
                 float pores = Smooth(0.7f, 0.82f, Noise(x, y + bend, 46f, 1.5f, seed + 8));
                 colour = Color.Lerp(colour, Rgb(dark) * 0.7f, pores * 0.6f);
                 colour = Color.Lerp(colour, Rgb(dark), wear * 0.5f * Smooth(0.48f, 0.74f, Fbm(x, y, 130f, 48f, seed + 9, 3)));

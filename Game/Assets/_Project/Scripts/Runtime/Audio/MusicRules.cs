@@ -59,8 +59,8 @@ namespace Deepfall.Audio
         public const float ArrivalPause = 5f;
 
         /// <summary>In the hub: how long each piece plays, and the pause before the next.</summary>
-        public const float HubPiece = 185f;
-        public const float HubPause = 30f;
+        public const float HubPiece = 220f;
+        public const float HubPause = 20f;
 
         public static Intensity Of(IEnumerable<Foe> foes)
         {

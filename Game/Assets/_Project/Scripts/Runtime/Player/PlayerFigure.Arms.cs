@@ -88,9 +88,25 @@ namespace Deepfall.Player
             }
 
             // Always at arm's length from the line of the arm, so it goes round it. Cutting across the middle would spin it.
-            rest.Elbow.At = at.normalized;
+            rest.Elbow.At = _own ? Hanging(at.normalized, turned, rest == _restR ? 1f : -1f) : at.normalized;
             rest.Elbow.Velocity = Vector3.ProjectOnPlane(rest.Elbow.Velocity, rest.Elbow.At);
             return frame * rest.Elbow.At;
+        }
+
+        /// <summary>How far round from hanging the player's own elbows may go, in degrees.</summary>
+        private const float OwnElbowMost = 62f;
+
+        /// <summary>
+        /// Keeps one of the player's own elbows down and out (0.14.8). Coming back from a blow it could otherwise go round over
+        /// the top, and the upper arm rose through the middle of the view.
+        /// </summary>
+        private static Vector3 Hanging(Vector3 elbow, Vector3 way, float side)
+        {
+            Vector3 hang = Vector3.ProjectOnPlane(new Vector3(side * 0.75f, -1f, -0.25f).normalized, way);
+            // With the arm along that line there is no lower side to keep to.
+            float most = Mathf.Lerp(180f, OwnElbowMost, Mathf.InverseLerp(0.1f, 0.5f, hang.magnitude));
+            float off = Vector3.SignedAngle(hang, elbow, way);
+            return Mathf.Abs(off) <= most ? elbow : Quaternion.AngleAxis(Mathf.Sign(off) * most, way) * hang.normalized;
         }
 
         private void Bend(Limb arm, ArmRest rest, Vector3 wrist, Vector3 pole)
@@ -259,7 +275,7 @@ namespace Deepfall.Player
                 Vector3 elbow = (way * cos + to * sin) * arm.UpperLength;
                 Vector3 forearm = (way * far - elbow).normalized;
                 Give(forearm, Vector3.Cross(way, to), Fingers(along, say, forearm, thumb), thumb, side, say, out float strain);
-                float cost = strain + turn * turn / 2000f + InTheWay(shoulder, shoulder + elbow, wrist);
+                float cost = strain + turn * turn / (_own ? 700f : 2000f) + InTheWay(shoulder, shoulder + elbow, wrist);
                 _costs[i] = cost;
                 least = Mathf.Min(least, cost);
             }

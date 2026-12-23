@@ -13,7 +13,7 @@ namespace Deepfall.EditorTools
     /// <summary>What stands in rooms: arches, lamps, furniture and clutter. Each keeps the size and footing its name has always had.</summary>
     public static partial class PaintedPlaces
     {
-        private const string PieceEdition = "2";
+        private const string PieceEdition = "5";
 
         /// <summary>A flame on a piece: where it burns, how large it is, and the light it gives.</summary>
         private readonly struct Flame
@@ -62,7 +62,7 @@ namespace Deepfall.EditorTools
             const string path = Folder + "/Pieces.asset";
             Directory.CreateDirectory(Folder);
             Material[] materials = Materials;
-            string mark = $"{PieceEdition}/{PlaceSurfaces.Sheet}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Pieces.cs").Ticks}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Clutter.cs").Ticks}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Trimmings.cs").Ticks}";
+            string mark = $"{PieceEdition}/{PlaceSurfaces.Sheet}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Pieces.cs").Ticks}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Clutter.cs").Ticks}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Trimmings.cs").Ticks}/{File.GetLastWriteTimeUtc("Assets/_Project/Scripts/Editor/PaintedPlaces.Boards.cs").Ticks}";
             AssetImporter importer = AssetImporter.GetAtPath(path);
             if (importer != null && importer.userData == mark)
             {
@@ -245,7 +245,11 @@ namespace Deepfall.EditorTools
                 s.Space = Matrix4x4.Translate(V(0f, 2.5f, 0f));
                 Pillar(s, V(0.81f, 5f, 0.81f), 0);
             });
-            Add("Tiles/FloorTIle", s => Flags(s, Flag, 4f, 4f, 0.72f, 1.35f, 0.007f));
+            for (int i = 1; i <= 5; i++)
+            {
+                Add("Tiles/FloorTIle" + i, s => WornFlags(s, 4f));
+            }
+
             Add("Tiles/Door_Wooden_Round_Right", s =>
             {
                 // Hung on its left edge; the size the doorway's stretch expects.
@@ -520,6 +524,7 @@ namespace Deepfall.EditorTools
 
             AddClutter(Add);
             AddTrimmings(Add);
+            AddBoards(Add);
             return all;
         }
 

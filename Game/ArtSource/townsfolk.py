@@ -2,6 +2,7 @@
 
 blender --background --factory-startup --python townsfolk.py -- [picture folder or -] [names]
 """
+import copy
 import os
 import sys
 
@@ -10,40 +11,47 @@ sys.path.insert(0, HERE)
 os.environ["DEEPFALL_OUT"] = os.path.join(HERE, "Townsfolk")
 from monsters import *  # noqa: E402,F403
 import monsters as M  # noqa: E402
-import faces as F  # noqa: E402
+import human as U  # noqa: E402
+import persons as H  # noqa: E402
 import build as W  # noqa: E402
 
-HER = F.PEOPLE[5]
-FACES = {
-    # Hild: freckled and strong-jawed, red hair tied back from the fire.
-    11: dict(HER, skin="SkinPale", lips="LipsPale", hair="HairRed", brow=(0.0032, 0.0021, 0.05),
-             face=HER["face"] + [((56, -10, -5), 28, (4.5, -1.5, 1)), ((0, 53, 92), 12, (0, -1.5, 2.0)), ((50, 44, 38), 17, (2.0, 0, 1.0))]),
+WHITE = (0x4a4744, 0x857f77, 0xbab3a8)
+# Who they are, for the painters of our own people (persons.py), so that they are made as the players are (0.14.8).
+H.PEOPLE.update({
+    # Hild: freckled and strong-jawed, red hair tied back from the fire, and soot from it.
+    11: dict(male=0, old=0.18, muscle=0.75, weight=0.52, ideal=0.6, folk={"caucasian": 1},
+             face={"chin/chin-width-incr": 0.5, "chin/chin-bones-incr": 0.35, "head/head-square": 0.3, "cheek/cheek-bones-incr": 0.35, "nose/nose-hump-incr": 0.15},
+             skin="SkinPale", hair="HairRed", hairs=H.RED, shade=0x5a2814, style="loose", woman=True, brow_tall=7.2, grime=1.25, creases=[([(18, 74), (28, 70.5), (39, 73)], 1.3, 0.26), ([(5, 97), (6, 103)], 0.9, 0.26)],
+             iris=(0x6f8f7a, 0x2c4236), red=0xa35f4e, rouge=0.5, flush=1.0, socket=0.35, freckles=0.6, lash=0.6, scars=[([(30, 112), (36, 104), (38, 97)], 0.6, -1)]),
     # Bram: bald, broad and black-bearded, with a nose broken more than once.
-    12: dict(skin="SkinOlive", lips="Lips", hair="HairBlack", brow=(0.0060, 0.0036, -0.05), eyes=0,
-             face=[((56, -10, -6), 28, (6.0, -1.0, 1)), ((52, 45, 36), 20, (3.5, 0, 2.0)), ((0, 53, 92), 11, (2.0, -1.0, -2.0)), ((0, 72, 79), 9, (-1.5, 0, 3.0)), ((22, 98, 68), 20, (0, -1.5, 3.0)), ((60, 112, 28), 24, (3.0, 0, 0))],
-             hairline=None, deep=(0, 0), style="shaven", beard="full", ears=(1.10, 0.5)),
+    12: dict(male=1, old=0.38, muscle=0.9, weight=0.72, ideal=0.4, folk={"caucasian": 1},
+             face={"head/head-square": 0.5, "chin/chin-width-incr": 0.5, "nose/nose-width2-incr": 0.6, "nose/nose-hump-incr": 0.5, "eyebrows/eyebrows-trans-down": 0.3},
+             skin="SkinOlive", hair="HairBlack", hairs=H.BLACK, shade=0x2a221e, roots=0.35, beard="full", brow_tall=10.0, brow_wild=0.8, grime=0.95, creases=H.HARD_LINES + H.OLD_LINES[4:6], scars=[([(-8, 74), (1, 71), (9, 75)], 0.8, 0)],
+             iris=(0x5e4327, 0x26170b), red=0x8d5244, rouge=0.55, flush=0.9, socket=0.45),
     # Odo: well fed, with a grey moustache and quick eyes.
-    13: dict(skin="Skin", lips="Lips", hair="HairGrey", brow=(0.0046, 0.0030, 0.35), eyes=0,
-             face=[((48, 42, 42), 22, (5.0, 0, 5.0)), ((52, 8, 10), 26, (6.5, -2.0, 3.0)), ((0, -8, 74), 18, (0, 1.0, 1.5)), ((0, 53, 92), 11, (0, 0, 2.5)), ((9, 52, 83), 9, (2.0, 0, 1.0)), ((31, 76, 53), 8, (0, 0.8, 1.0))],
-             hairline=[2, 2, 2, 2, 3, 4, 6, 6, 12, 13, 13, 13], deep=(6, 10), style="side", beard="moustache"),
+    13: dict(male=1, old=0.5, muscle=0.35, weight=0.95, ideal=0.2, folk={"caucasian": 1},
+             face={"head/head-round": 0.5, "cheek/cheek-volume-incr": 0.6, "nose/nose-width2-incr": 0.3, "chin/chin-jaw-drop-incr": 0.2},
+             skin="Skin", hair="HairGrey", hairs=H.GREY, shade=0x4a4744, style="crop", beard="moustache", stubble=0.3, brow_tall=8.5, grime=0.6, creases=H.OLD_LINES[3:8],
+             iris=(0x6d8794, 0x2c3f4a), red=0x9f5a4a, rouge=0.8, flush=1.3, socket=0.3),
     # Maud: past sixty, lined and kind.
-    14: dict(HER, skin="Skin", lips="LipsPale", hair="HairGrey", brow=(0.0024, 0.0016, 0.1), lashes=False,
-             face=HER["face"] + [((48, 44, 40), 17, (-3.0, -1.0, -3.5)), ((50, 10, 20), 16, (1.0, -2.5, 0)), ((0, 33, 78), 10, (0, 0, -1.8)), ((31, 70, 55), 9, (0, -1.0, 1.0))]),
+    14: dict(male=0, old=0.85, muscle=0.4, weight=0.55, ideal=0.3, folk={"caucasian": 1},
+             face={"cheek/cheek-volume-incr": 0.2, "head/head-oval": 0.3},
+             skin="Skin", hair="HairGrey", hairs=WHITE, shade=0x857f77, style="tied", woman=True, brow_tall=5.6, grime=0.55, creases=H.OLD_LINES, iris=(0x7d94a0, 0x3a4c57), red=0x96584c, rouge=0.55, flush=0.9, socket=0.4, lash=0.35),
     # Sable: pale and sharp, seldom out of a cellar.
-    15: dict(skin="SkinPale", lips="LipsPale", hair="HairBlack", brow=(0.0036, 0.0020, 0.25), eyes=0,
-             face=[((48, 45, 40), 19, (-5.0, 0, -4.0)), ((57, -8, -8), 24, (-3.5, 0, 0)), ((0, 53, 92), 11, (0, -2.5, 3.0)), ((56, 68, 34), 13, (1.5, 0.5, 2.0)), ((0, -8, 77), 13, (0, -3, 1.5))],
-             hairline=[2, 2, 2, 2, 3, 4, 6, 6, 12, 13, 13, 13], deep=(5, 8), style="side", beard="trimmed"),
+    15: dict(male=1, old=0.3, muscle=0.45, weight=0.25, ideal=0.5, folk={"caucasian": 0.75, "asian": 0.25},
+             face={"cheek/cheek-volume-decr": 0.4, "cheek/cheek-bones-incr": 0.6, "head/head-rectangular": 0.4, "nose/nose-hump-incr": 0.4, "chin/chin-prominent-incr": 0.35},
+             skin="SkinPale", hair="HairBlack", hairs=H.BLACK, shade=0x1a1614, beard="short", brow_tall=6.5, grime=0.8, creases=H.HARD_LINES, iris=(0x8fa06a, 0x3c4a24), red=0x8a544c, rouge=0.3, flush=0.4, socket=0.6),
     # Vey: grey at the temples, scarred, and unimpressed.
-    16: dict(F.PEOPLE[3], hair="HairGrey", scar=True, brow=(0.0044, 0.0028, -0.1),
-             face=F.PEOPLE[3]["face"] + [((50, 44, 38), 17, (-2.5, 0, -2.0)), ((57, -10, -8), 25, (2.5, 0, 0)), ((0, 53, 92), 10, (0, -2.0, 3.0))]),
+    16: dict(male=1, old=0.45, muscle=0.8, weight=0.5, ideal=0.7, folk={"african": 0.85, "caucasian": 0.15},
+             face={"head/head-rectangular": 0.35, "cheek/cheek-bones-incr": 0.4, "chin/chin-width-incr": 0.4},
+             skin="SkinDark", hair="HairGrey", hairs=H.GREY, shade=0x3c3835, style="crop", beard="short", brow_tall=8.5, grime=0.7, creases=H.HARD_LINES + H.OLD_LINES[4:7], iris=(0x5a3a22, 0x24140a), red=0x6b3a30, rouge=0.5, flush=0.6, socket=0.45,
+             scars=[([(22, 114), (28, 102), (34, 88), (38, 72)], 1.1, 1), ([(44, 62), (39, 52)], 0.8, -1)]),
     # Ansel: old and long-faced, with a scholar's beard.
-    17: dict(F.PEOPLE[1], skin="SkinPale", lips="LipsPale", brow=(0.0058, 0.0034, 0.2), lean=5,
-             face=[((48, 45, 40), 19, (-5.0, 0, -4.0)), ((0, 53, 92), 11, (0, -3.0, 2.0)), ((0, 88, 65), 13, (0, 1.0, 2.0)), ((57, -8, -8), 24, (-3.0, 0, 0)), ((31, 87, 55), 9, (0, -1.0, 0))]),
-}
-F.PEOPLE.update(FACES)
-# Only those who live here are needed.
-for _n in (1, 2, 3, 4, 5):
-    F.PEOPLE.pop(_n)
+    17: dict(male=1, old=0.9, muscle=0.35, weight=0.35, ideal=0.4, folk={"caucasian": 1},
+             face={"head/head-rectangular": 0.6, "nose/nose-hump-incr": 0.5, "cheek/cheek-volume-decr": 0.3},
+             skin="SkinPale", hair="HairGrey", hairs=WHITE, shade=0x857f77, style="back", beard="long", brow_tall=10.5, brow_wild=1.5, grime=0.5, creases=H.OLD_LINES, iris=(0x7c8f9c, 0x35454f), red=0x8f5a4e, rouge=0.5, flush=0.8, socket=0.55, spots=0.12),
+})
+HAT = Piece("Head")
 
 
 class HerBuild(Build):
@@ -63,58 +71,229 @@ class HerBuild(Build):
             P.JOINTS = was
 
 
-def person(name, number, dress, build, her=False, hair=True, hands=None):
-    """Dresses someone, cut to a woman's shape if need be, and gives them their own head."""
-    clothes = Piece(name)
+def fitted(piece, her):
+    """Drawn out and set on the bodies our people now have, as everything the players wear is."""
+    piece.points = list(P.proportioned(P.grown(piece.points), her))
+    return piece
+
+
+def person(name, number, dress, build, her=False, hands=True):
+    """Dresses someone, cut to a woman's shape if need be, and gives them their own head. Returns all their pieces in our own rig, and their build."""
+    clothes = Piece("Shirt " + name)
+    HAT.__init__("Head")
+    APRONS.clear()
     dress(clothes)
-    head = Piece(name)
-    bare = man(head, number, True, hair)
-    if hands is not False:
-        put(clothes, bare)
-    # Bare forearms, wherever a sleeve stops short.
-    whole_ = [p for p in P.body_pieces() if p.name == "Body"][0]
-    put(clothes, whole_, None, lambda p: np.abs(p[:, 0]) < 0.40)
+    if hands:
+        put(clothes, next(p for p in P.body_pieces() if p.name == "Hands"))
     if her:
-        clothes = W.hers(clothes, 0.030)
-        clothes.name = name
-    put(clothes, head)
-    skin_ = FACES[number]["skin"]
-    clothes.faces = [(f, skin_ if s == "Skin" else s) for f, s in clothes.faces]
-    return clothes, None, build
+        clothes, hat = W.hers(clothes, 0.030), W.hers(HAT) if HAT.points else copy.deepcopy(HAT)
+    else:
+        hat = copy.deepcopy(HAT)
+    fitted(clothes, her).name = "Shirt " + name
+    P.Snug.over(clothes, H.whole(her))
+    if not her:
+        P.Snug.hang(clothes)
+    for each in APRONS:
+        tie_on(clothes, her, **each)
+    # Bare forearms, wherever a sleeve stops short: these already stand as they should.
+    put(clothes, next(p for p in H.bodies() if p.name == ("Body F" if her else "Body")), None, lambda p: np.abs(p[:, 0]) < 0.40)
+    head = H.made(number, os.path.join(HERE, "..", "Assets", "_Project", "Models", "People"))
+    if hat.points:
+        fitted(hat, her)
+        q = np.concatenate([np.array(p.points) for p in head if not p.name.startswith("Beard")])
+        P.Snug.helmet(hat, q[q[:, 1] > 1.56])
+        put(clothes, hat)
+    clothes.name = name
+    clothes.faces = [(f, H.PEOPLE[number]["skin"] if s == "Skin" else s) for f, s in clothes.faces]
+    return [clothes] + head, build
 
 
-def apron(piece, surface, bib=1.350, low=0.50, wide=62, over=0.034, ties="Cord", ragged=0.0, seed=1, bib_wide=26, full=0.0):
-    """A work apron: a bib on the chest, tied behind the neck and round the waist, and a long skirt before the legs."""
-    heights = np.linspace(bib, 1.030, 6)
-    grid, ways = [], []
-    for y in heights:
+def write_person(pieces, build):
+    """Stands them in their own build, and writes them with the monsters' bones. A face takes its expressions along."""
+    old, new, change = build.joints()
+    shaped = lambda q, w: bend(np.array(q, float), w, old, new, change)  # noqa: E731
+    points = [shaped(p.points, p.weights) for p in pieces]
+    everything = np.concatenate(points)
+    low, high = everything[:, 1].min(), everything[:, 1].max()
+    by, middle = build.height / (high - low), np.array((0, low, (new["foot_l"][2] + new["foot_r"][2]) / 2 + 0.03))
+    joints = {n: (q - middle) * by for n, q in new.items()}
+    was = len(pieces[0].faces)
+    seen(pieces[0], points[0])
+    print("PEOPLE", pieces[0].name, was, "faces, seen", len(pieces[0].faces))
+    keep = {}
+    for name, (parent, _) in P.JOINTS.items():
+        if NAMES[name] not in keep:
+            keep[NAMES[name]] = (NAMES[parent] if parent else None, joints[name])
+    for _, end in SIDES:
+        E = end[-1].upper()
+        for i in (1, 2):
+            keep[f"hand.{E}.00{i}"] = (keep[f"hand.{E}.00{i}"][0], (joints[f"middle_0{i}{end}"] + joints[f"ring_0{i}{end}"]) / 2)
+    done = []
+    for piece, q in zip(pieces, points):
+        out = Piece(piece.name)
+        out.points, out.faces = ((q - middle) * by).tolist(), piece.faces
+        for w in piece.weights:
+            share = {}
+            for n, v in w.items():
+                share[NAMES[n]] = share.get(NAMES[n], 0) + v
+            out.weights.append(share)
+        if hasattr(piece, "places"):
+            out.places, out.image = piece.places, getattr(piece, "image", None)
+        if hasattr(piece, "moves"):
+            out.moves = {m: ((shaped(to, piece.weights) - middle) * by).tolist() for m, to in piece.moves.items()}
+        done.append(out)
+    path = os.path.join(os.environ["DEEPFALL_OUT"], pieces[0].name + ".txt")
+    write(done, keep, path)
+    with open(path, "a", newline="\n") as out:
+        out.write(f"height {build.height:.5f}\n")
+    return done, joints
+
+
+APRONS = []
+
+
+def apron(piece, surface, bib=1.375, low=0.50, wide=62, ties="Cord", ragged=0.0, seed=1, bib_wide=44, full=0.0, pocket=True):
+    """A work apron. It is tied on last, over whatever its wearer has on by now, once that has been cut to their shape."""
+    APRONS.append(dict(before=len(piece.points), surface=surface, bib=bib, low=low, wide=wide, ties=ties, ragged=ragged, seed=seed, bib_wide=bib_wide, full=full, pocket=pocket))
+
+
+def taut(r, a):
+    """Cloth drawn across a hollow does not go down into it: a, the angles round; r, how far out."""
+    out = r.copy()
+    for j in range(len(a)):
+        for k in range(j + 2, len(a)):
+            i = np.arange(j + 1, k)
+            if a[k] - a[j] < 2.9:
+                out[i] = np.maximum(out[i], r[j] * r[k] * np.sin(a[k] - a[j]) / (r[j] * np.sin(a[i] - a[j]) + r[k] * np.sin(a[k] - a[i])))
+    return out
+
+
+def hung(r, y):
+    """Cloth held at both ends hangs straight from whatever stands out most."""
+    out = r.copy()
+    for j in range(len(y)):
+        for k in range(j + 2, len(y)):
+            i = np.arange(j + 1, k)
+            out[i] = np.maximum(out[i], r[j] + (r[k] - r[j]) * (y[i] - y[j]) / (y[k] - y[j]))
+    return out
+
+
+def tie_on(clothes, her, before, surface, bib, low, wide, ties, ragged, seed, bib_wide, full, pocket):
+    """One sheet from the breast to the hem, lying over the chest it is worn on, with its strap and its tapes (0.14.9)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    def moved(q):
+        q = np.array(q, float)
+        flat = q.reshape(-1, 3)
+        return np.array(P.proportioned(P.grown(W.drawn(flat, 0.030) if her else flat), her)).reshape(q.shape)
+
+    under = [f for f, _ in clothes.faces if max(f) < before]
+    tree = BVHTree.FromPolygons([Vector(q) for q in clothes.points], under)
+
+    def reach(q):
+        """Which way out each place is from the middle, and how far out the clothes come there."""
+        q = np.asarray(q, float)
+        way = q - np.stack([q[..., 0] * 0, q[..., 1], q[..., 0] * 0 + SPINE], -1)
+        r = np.linalg.norm(way, axis=-1)
+        way = way / r[..., None]
+        out = r.copy()
+        for at in np.ndindex(r.shape):
+            middle = np.array((0, q[at][1], SPINE))
+            hit, _, _, _ = tree.ray_cast(Vector(middle + way[at] * 0.55), Vector(-way[at]), 0.55)
+            if hit is not None:
+                out[at] = np.linalg.norm(np.array(hit) - middle)
+        return way, out, r
+
+    def set_out(q, way, r):
+        return np.stack([way[..., 0] * r, q[..., 1], SPINE + way[..., 2] * r], -1)
+
+    cols, tops, downs = 13, 9, 8
+    plan = []
+    for y in np.linspace(bib, 1.030, tops):
         k = (bib - y) / (bib - 1.030)
-        half = bib_wide + (wide - bib_wide) * k ** 1.6
-        p, w = G.around("coat", 1, [y], np.radians(np.linspace(-half, half, 11)), A.middle)
-        grid.append(p[0] + w[0] * over)
-        ways.append(w[0])
-    piece.add(*G.plate(np.array(grid), np.array(ways), 0.0, 0.006), surface, weigh=G.spines)
-    last, k = grid[-1], np.linspace(0, 1, 6)
-    rows = []
-    for t in k:
-        y = 1.030 + (low - 1.030) * t
-        row = last.copy()
-        row[:, 1] = y
-        a = np.linspace(-1, 1, 11)
+        half = bib_wide + (wide - bib_wide) * k ** 2.2
+        pts, _ = G.around("coat", 1, [y], np.radians(np.linspace(-half, half, cols)), A.middle)
+        plan.append(pts[0])
+    a = np.linspace(-1, 1, cols)
+    for t in np.linspace(0, 1, downs)[1:]:
+        row = plan[tops - 1].copy()
+        row[:, 1] = 1.030 + (low - 1.030) * t
         row[:, 0] *= 1 + (0.16 + full * 0.5) * t
-        row[:, 2] = SPINE + (row[:, 2] - SPINE) * (1 + 0.20 * np.sin(min(t * 2.2, 1.57)) + full * t ** 0.7) + 0.012 * t * np.sin(a * 7 + seed)
-        rows.append(row)
-    rows = np.array(rows)
+        row[:, 2] = SPINE + (row[:, 2] - SPINE) * (1 + 0.20 * np.sin(min(t * 2.2, 1.57)) + full * t ** 0.7) + (0.004 + 0.016 * t) * np.cos(a * 11 + seed)
+        plan.append(row)
+    plan = np.array(plan)
     if ragged:
-        rows[-1, :, 1] += np.random.default_rng(seed).uniform(0, ragged, 11)
-    out = rows - np.array((0, 0, SPINE))
-    out[..., 1] = 0
-    piece.add(*G.plate(rows, out / np.linalg.norm(out, axis=-1, keepdims=True), 0.0, 0.006), surface, weigh=A.with_legs)
-    for side in (0, -1):
-        piece.add(*G.tube([g[side] for g in grid], 0.0052, 4), ties, weigh=G.spines)
-    for s in (-1, 1):
-        strap(piece, [(bib - 0.006, s * (bib_wide - 3)), (1.405, s * 34), (1.450, s * 62), (1.462, s * 110), (1.455, s * 150)], ties if ties != "Cord" else surface, 0.012, 0.005, over - 0.004, "coat")
-    girdle(piece, 1.040, over + 0.008, 0.009, ties, "Brass", "coat")
+        plan[-1, :, 1] += np.random.default_rng(seed).uniform(0, ragged, cols)
+    q = moved(plan)
+    way, body, drawn_ = reach(q)
+    turn = np.arctan2(way[..., 0], way[..., 2])
+    # Clear of whatever stands out between one corner of the sheet and the next, too.
+    wide_ = np.pad(body, 1, mode="edge")
+    r = np.max([wide_[1 + i:1 + i + body.shape[0], 1 + j:1 + j + cols] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0) * 0.65 + body * 0.35 + 0.012
+    for _ in range(2):
+        r[:tops] = [taut(r[n], turn[n]) for n in range(tops)]
+        r[:tops] = np.array([hung(r[:tops, c], -q[:tops, c, 1]) for c in range(cols)]).T
+    r[tops:] = np.maximum(r[tops:], drawn_[tops:])
+    sheet_ = set_out(q, way, r)
+    spine, legs = G.spines(plan[:tops].reshape(-1, 3)), A.with_legs(plan[tops:].reshape(-1, 3))
+    held = spine + legs
+    clothes.add(*G.plate(sheet_, way, 0.0, 0.005), surface, weigh=lambda _: held + held)
+    # A turned hem down each side and along the bib.
+    for line, w in ((sheet_[:, 0], held[0::cols]), (sheet_[:, -1], held[cols - 1::cols]), (sheet_[0], held[:cols])):
+        path = line + (way[:, 0] if len(line) == len(sheet_) else way[0]) * 0.001
+        clothes.add(*G.tube(path, 0.0036, 4), surface, weigh=lambda p, w=w: [w[int(np.argmin(np.linalg.norm(line - at, axis=1)))] for at in p])
+    if pocket:
+        # A pouch pocket sewn on below the waist, gaping a little.
+        c0, n0 = cols // 2, tops
+        patch = sheet_[n0:n0 + 3, c0 - 2:c0 + 3].copy() + way[n0:n0 + 3, c0 - 2:c0 + 3] * np.array((0.013, 0.008, 0.005))[:, None, None]
+        w = [held[(n0 + i) * cols + c0 - 2 + j] for i in range(3) for j in range(5)]
+        clothes.add(*G.plate(patch, way[n0:n0 + 3, c0 - 2:c0 + 3], 0.0, 0.004), surface, weigh=lambda _: w + w)
+        clothes.add(*G.tube(patch[0], 0.0042, 4), ties, weigh=lambda p: [w[2]] * len(p))
+
+    # The strap: from each corner of the bib up over the shoulder beside the neck, meeting behind.
+    middle = np.array((0, float(moved([(0, 1.36, SPINE)])[0, 1]), SPINE))
+    cloth_ = ties if ties != "Cord" else surface
+    for s, corner in ((-1, sheet_[0, 1]), (1, sheet_[0, -2])):
+        if corner[0] * s < 0:
+            corner = corner * (-1, 1, 1)
+        first = np.arctan2(corner[1] - middle[1], corner[2] - SPINE)
+        turns = np.linspace(first, np.radians(172), 26)
+        x = np.interp(turns, (first, np.radians(80), np.radians(110), np.radians(172)), (abs(corner[0]), 0.088, 0.084, 0.006)) * s
+        ways = np.stack([turns * 0, np.sin(turns), np.cos(turns)], -1)
+        far = np.zeros((3, len(turns)))
+        for i, d in enumerate((-0.013, 0.0, 0.013)):
+            for k in range(len(turns)):
+                hit, _, _, _ = tree.ray_cast(Vector((x[k] + d, *(middle + ways[k] * 0.45)[1:])), Vector(-ways[k]), 0.45)
+                far[i, k] = np.linalg.norm((np.array(hit) - middle)[1:]) if hit is not None else 0.08
+            far[i] = taut(np.maximum(far[i], np.maximum(np.roll(far[i], 1), np.roll(far[i], -1)) * 0.995), turns)
+        far[:, 0] = np.hypot(corner[1] - middle[1], corner[2] - SPINE) - 0.004
+        far = np.maximum(far, far.max(0) - 0.006) + 0.005
+        rows = np.stack([np.stack([x + d, middle[1] + np.sin(turns) * f, SPINE + np.cos(turns) * f], -1) for d, f in zip((-0.013, 0.0, 0.013), far)])
+        w = P.weigh(rows[1], lambda n: n.startswith("spine"), 1.6)
+        clothes.add(*G.plate(rows, np.broadcast_to(ways, rows.shape), 0.0, 0.004), cloth_, weigh=lambda _: w * 6)
+        clothes.add(*stud(rows[1, 1] + ways[1] * 0.002, ways[1], 0.008, 5), "Brass" if surface == "Leather" else cloth_, weigh=lambda p: [w[1]] * len(p))
+
+    # Its tapes go round the waist and are knotted behind.
+    round_ = np.radians(np.arange(28) * 360 / 28 - 180)
+    ring = moved(G.around("coat", 1, [1.036], round_, A.middle)[0][0])
+    w_, body, _ = reach(ring)
+    at = np.arctan2(w_[:, 0], w_[:, 2])
+    front = np.interp(at, turn[tops - 1], r[tops - 1], left=0, right=0)
+    out = np.maximum(body + 0.005, front + 0.004)
+    out = np.maximum(out, (np.roll(out, 1) + np.roll(out, -1)) / 2)
+    ring = set_out(ring, w_, out)
+    rows = np.stack([ring + (0, 0.012, 0), ring - (0, 0.012, 0)])
+    clothes.add(*G.plate(rows, np.stack([w_, w_]), 0.0, 0.005, True), ties if ties != "Cord" else surface, weigh=lambda p: [{"spine_01": 0.6, "spine_02": 0.4}] * len(p))
+    back = ring[0]
+    knot = [{"spine_01": 1.0}]
+    clothes.add(*box(back + (0, 0, -0.010), (0.034, 0.032, 0.020), (0, 0, -1)), ties if ties != "Cord" else surface, weigh=lambda p: knot * len(p))
+    for s, long in ((-1, 0.20), (1, 0.16)):
+        tail = np.array([back + (s * 0.010, 0, -0.012), back + (s * 0.035, -long * 0.45, -0.024), back + (s * 0.042, -long, -0.030)])
+        rows = np.stack([tail - (0.011, 0, 0), tail + (0.011, 0, 0)])
+        clothes.add(*G.plate(rows, np.broadcast_to(np.array((0.0, 0.0, -1.0)), rows.shape), 0.0, 0.004), ties if ties != "Cord" else surface, weigh=lambda p: knot * len(p))
+    if surface == "Leather":
+        clothes.add(*stud(ring[14] + w_[14] * 0.004, w_[14], 0.016, 4), "Brass", weigh=lambda p: knot * len(p))
 
 
 def wide_sleeves(piece, surface, trim=None, near=0.20, much=1.0):
@@ -166,7 +345,7 @@ def hild():
             piece.add(*G.tube(np.stack([np.full(12, s * 0.445), 1.385 + np.cos(a) * 0.056, SPINE + np.sin(a) * 0.054], -1), 0.0135, 5, True), "Linen", "upperarm" + end)
         G.trousers(piece, "Cloth", 0.10, 0.009)
         G.boot(piece, "Leather", 0.36, 0.011)
-        apron(piece, "Leather", 1.345, 0.46, 66, 0.020, "Leather", 0.02, 3)
+        apron(piece, "Leather", 1.385, 0.46, 66, "Leather", 0.02, 3)
         G.glove(piece, "Leather", 0.0050, 0.66, 900)
         pouch(piece, 74)
         # Tongs through the belt.
@@ -206,21 +385,19 @@ def odo():
         strap(piece, [(1.440, 122), (1.330, 152), (1.200, 184), (1.090, 216), (1.000, 246)], over=0.034, wide=0.017, guide="coat")
         pouch(piece, -84, 0.900, (0.21, 0.19, 0.075), over=0.075)
         pouch(piece, 52, 0.985, (0.07, 0.08, 0.045), "Cloth")
-        tricorne(piece, "Leather", "Brass")
+        tricorne(HAT, "Leather", "Brass")
     return person("Odo", 13, dress, Build({"spine_01": (1.14, 1, 1.24), "spine_02": (1.16, 1, 1.32), "spine_03": (1.08, 1, 1.14), "upperleg": (1.05, 1, 1.05)}, {"spine_02": -2, "spine_04": 4, "neck": 2}, 1.80))
 
 
 def maud():
     def dress(piece):
-        put(piece, worn("Shirt"), {"Linen": "Cloth"})
-        sleeves(piece, "Cloth", 0.20, 0.60, 0.012)
+        G.arming_coat(piece, "Cloth", 0.92, 0.45, 0.012, 0.0)
         robe(piece, "Cloth", ((1.050, 0.172, 0.136, 0.142), (0.90, 0.206, 0.164, 0.176), (0.60, 0.236, 0.200, 0.214), (0.30, 0.262, 0.230, 0.246), (0.09, 0.280, 0.250, 0.268)), folds=12, deep=0.05, ragged=0.02, seed=8)
         G.boot(piece, "Leather", 0.20, 0.010)
-        apron(piece, "Linen", 1.330, 0.34, 58, 0.022, "Linen", 0.02, 5, 22, 0.62)
+        apron(piece, "Linen", 1.375, 0.34, 58, "Linen", 0.02, 5, 42, 0.62)
         A.throat(piece, "RedWool", ((1.530, 0.080, 0.072, 0.088), (1.485, 0.112, 0.100, 0.108), (1.445, 0.140, 0.112, 0.128)), 0.006)
         pouch(piece, 68, 0.985, (0.12, 0.10, 0.05))
         flask(piece, -48, 0.985, "GreenGlass", 0.9)
-        put(piece, worn("Head 1"), {"Leather": "Linen", "Cord": "Linen", "Brass": "Linen", "DarkIron": "Linen"})
     return person("Maud", 14, dress, HerBuild({"spine_01": (1.08, 1, 1.10), "spine_02": (1.10, 1, 1.10)}, {"spine_03": 5, "spine_04": 9, "neck": 12}, 1.66), her=True)
 
 
@@ -230,12 +407,12 @@ def alchemist():
         robe(piece, "Cloth", ((1.040, 0.180, 0.142, 0.148), (0.88, 0.212, 0.172, 0.182), (0.60, 0.240, 0.206, 0.218), (0.32, 0.266, 0.234, 0.250), (0.07, 0.288, 0.256, 0.276)), folds=11, deep=0.055, ragged=0.05, seed=4)
         G.boot(piece, "Leather", 0.20, 0.010)
         wide_sleeves(piece, "Cloth", "Brass", 0.20, 0.7)
-        apron(piece, "Leather", 1.300, 0.62, 52, 0.026, "Leather", 0.03, 9, 22, 0.50)
-        put(piece, worn("Head 3"), {"Wool": "Cloth", "Silver": "Brass", "BlueGem": "GreenGem"})
+        apron(piece, "Leather", 1.360, 0.62, 54, "Leather", 0.03, 9, 40, 0.50)
+        put(HAT, worn("Head 3"), {"Wool": "Cloth", "Silver": "Brass", "BlueGem": "GreenGem"})
         for turn, y, glass, size in ((40, 0.985, "GreenGlass", 1.0), (62, 0.980, "AmberGem", 0.85), (-42, 0.985, "BlueGlass", 0.95), (-64, 0.978, "RedGem", 0.8)):
             flask(piece, turn, y, glass, size)
         G.glove(piece, "Leather", 0.0035, 0.70, 800)
-    return person("Alchemist", 15, dress, Build({"spine_01": (0.94, 1, 0.94), "spine_02": (0.94, 1, 0.94)}, {"spine_03": 7, "spine_04": 12, "neck": 16}, 1.80), hair=False, hands=False)
+    return person("Alchemist", 15, dress, Build({"spine_01": (0.94, 1, 0.94), "spine_02": (0.94, 1, 0.94)}, {"spine_03": 7, "spine_04": 12, "neck": 16}, 1.80), hands=False)
 
 
 def vey():
@@ -279,10 +456,6 @@ EVERYONE_HERE = {"Hild": hild, "Bram": bram, "Odo": odo, "Maud": maud, "Alchemis
 if __name__ == "__main__" or any(a.endswith("townsfolk.py") for a in sys.argv):
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for name in asked[1:] or list(EVERYONE_HERE):
-        piece, eyes, build = EVERYONE_HERE[name]()
-        points, joints = write_monster(piece, eyes, build)
-        print("PEOPLE", name, len(piece.faces), "faces")
-        if asked and asked[0] != "-":
-            shown, tall, head = standing(piece, points, joints), points[:, 1].max(), joints["head"]
-            picture([shown], [((0, tall * 0.5, 0), a, 5, tall * 1.12) for a in (18, 90, 200)] + [((0, head[1] + 0.05, head[2]), 24, 2, 0.62)], os.path.join(asked[0], name + ".png"), 560, 4)
+        done, joints = write_person(*EVERYONE_HERE[name]())
+        print("PEOPLE", name, [(p.name, len(p.faces)) for p in done])
     print("PEOPLE done")

@@ -1,3 +1,4 @@
+using Deepfall.Player;
 using System.Collections.Generic;
 using Deepfall.Core;
 using Deepfall.Persistence;
@@ -133,6 +134,41 @@ namespace Deepfall.Tests
             finally
             {
                 Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
+        public void EveryCapeHasItsOwnPlaceOnTheSheet()
+        {
+            var taken = new System.Collections.Generic.List<Rect>();
+            for (int i = 0; i < CapeRules.All.Count; i++)
+            {
+                Assert.That(CapeLook.IndexOf(CapeRules.All[i]), Is.EqualTo(i));
+                foreach (Rect part in new[] { CapeLook.Face(i), CapeLook.Mantle(i), CapeLook.Lining(i) })
+                {
+                    Assert.That(part.xMin >= 0f && part.yMin >= 0f && part.xMax <= CapeLook.Sheet && part.yMax <= CapeLook.Sheet, "it is on the sheet");
+                    Assert.That(taken.Exists(t => t.Overlaps(part)), Is.False, "nothing else is painted there");
+                    taken.Add(part);
+                }
+            }
+
+            foreach (bool iron in new[] { false, true })
+            {
+                Assert.That(taken.Exists(t => t.Overlaps(CapeLook.Metal(iron))), Is.False);
+            }
+        }
+
+        [Test]
+        public void EveryMantleIsLightAndSitsOnTheShoulders()
+        {
+            for (int i = 0; i < CapeRules.All.Count; i++)
+            {
+                Mesh mantle = CapeLook.MakeMantle(i, 0.17f, 0.2f);
+                Assert.That(mantle.triangles.Length / 3, Is.InRange(100, 1500));
+                Assert.That(mantle.bounds.max.y, Is.LessThan(0.12f), "it is clear of the face");
+                Assert.That(mantle.bounds.min.y, Is.GreaterThan(-0.35f));
+                Assert.That(mantle.bounds.extents.x, Is.LessThan(0.32f), "it is no wider than the shoulders");
+                Object.DestroyImmediate(mantle);
             }
         }
     }

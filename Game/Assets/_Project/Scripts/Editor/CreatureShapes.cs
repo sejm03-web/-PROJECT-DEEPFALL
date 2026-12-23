@@ -54,6 +54,14 @@ namespace Deepfall.EditorTools
                 }
             }
 
+            // Unity names an asset's first mesh after its file, so that one is never found again by name: empty it, as nothing uses it.
+            string first = System.IO.Path.GetFileNameWithoutExtension(store);
+            if (kept.TryGetValue(first, out Mesh stray) && !made.ContainsKey(first))
+            {
+                stray.Clear();
+                EditorUtility.SetDirty(stray);
+            }
+
             foreach (string name in new List<string>(made.Keys))
             {
                 Mesh fresh = made[name];
