@@ -110,6 +110,12 @@ namespace Deepfall.EditorTools
         {
             var root = new GameObject("TunnelHound");
             (EnemyController controller, Health health, Transform body) = BeastBody(root, definition, 0.35f, 1f);
+            // It runs on all fours, so the part that can be hit lies along its back, nose to rump (0.7.1), not upright.
+            var lying = root.GetComponent<CapsuleCollider>();
+            lying.direction = 2;
+            lying.radius = 0.42f;
+            lying.height = 1.9f;
+            lying.center = new Vector3(0f, 0.52f, 0.12f);
 
             var flesh = new List<Object>
             {
@@ -154,17 +160,56 @@ namespace Deepfall.EditorTools
             var root = new GameObject("BloatedCrawler");
             (EnemyController controller, Health health, Transform body) = BeastBody(root, definition, 0.5f, 1.1f);
 
+            Dictionary<string, Mesh> shapes = CreatureShapes.Make();
+            GameObject Shape(string name, string mesh, Vector3 at, Vector3 size, Quaternion turn, Material material)
+            {
+                var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                part.transform.SetParent(body, false);
+                part.transform.SetLocalPositionAndRotation(at, turn);
+                part.transform.localScale = size;
+                part.GetComponent<MeshFilter>().sharedMesh = shapes[mesh];
+                part.GetComponent<MeshRenderer>().sharedMaterial = material;
+                return part;
+            }
+
+            // A swollen corpse dragging its belly on bent, clawed limbs. The head stays within what a blow can hit.
             var flesh = new List<Object>
             {
-                Part("Sac", body, new Vector3(0f, 0.6f, 0f), new Vector3(0.95f, 0.8f, 1.1f), Quaternion.identity, m.Hollow),
-                Part("Leg_L", body, new Vector3(-0.35f, 0.15f, 0.2f), new Vector3(0.12f, 0.3f, 0.12f), Quaternion.identity, m.Hollow),
-                Part("Leg_R", body, new Vector3(0.35f, 0.15f, 0.2f), new Vector3(0.12f, 0.3f, 0.12f), Quaternion.identity, m.Hollow),
+                Shape("Sac", "Sac", new Vector3(0f, 0.6f, -0.12f), Vector3.one, Quaternion.identity, m.Hollow).GetComponent<Renderer>(),
+                Shape("Shoulders", "Shoulders", new Vector3(0f, 0.52f, 0.24f), Vector3.one, Quaternion.identity, m.Hollow).GetComponent<Renderer>(),
+                Shape("Head", "Head", new Vector3(0f, 0.53f, 0.5f), Vector3.one, Quaternion.Euler(12f, 0f, 7f), m.Hollow).GetComponent<Renderer>(),
             };
             var warning = new List<Object>
             {
-                Part("Boil_1", body, new Vector3(0.2f, 0.95f, 0.2f), new Vector3(0.22f, 0.18f, 0.22f), Quaternion.identity, m.Healing),
-                Part("Boil_2", body, new Vector3(-0.25f, 0.8f, -0.2f), new Vector3(0.18f, 0.16f, 0.18f), Quaternion.identity, m.Healing),
+                Shape("Eye_1", "Boil", new Vector3(-0.045f, 0.555f, 0.615f), Vector3.one * 0.04f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Shape("Eye_2", "Boil", new Vector3(0.05f, 0.56f, 0.612f), Vector3.one * 0.04f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
             };
+            foreach ((Vector3 at, float size) in new[]
+                     {
+                         (new Vector3(0.17f, 0.9f, 0.02f), 0.2f), (new Vector3(-0.2f, 0.87f, -0.18f), 0.24f), (new Vector3(0.05f, 0.92f, -0.27f), 0.15f),
+                         (new Vector3(0.36f, 0.72f, -0.24f), 0.19f), (new Vector3(-0.38f, 0.68f, 0.03f), 0.16f), (new Vector3(-0.08f, 0.93f, 0.05f), 0.11f),
+                     })
+            {
+                warning.Add(Shape("Boil", "Boil", at, new Vector3(size, size * 0.8f, size), Quaternion.Euler(at.z * 200f, at.x * 300f, 0f), m.Healing).GetComponent<Renderer>());
+            }
+
+            var legs = new List<CrawlerLegs.Leg>();
+            foreach ((Vector3 joint, Vector3 foot, float phase) in new[]
+                     {
+                         (new Vector3(-0.23f, 0.5f, 0.28f), new Vector3(-0.5f, 0.02f, 0.48f), 0f), (new Vector3(0.23f, 0.5f, 0.28f), new Vector3(0.5f, 0.02f, 0.42f), 0.5f),
+                         (new Vector3(-0.32f, 0.46f, -0.28f), new Vector3(-0.6f, 0.02f, -0.42f), 0.5f), (new Vector3(0.32f, 0.46f, -0.28f), new Vector3(0.6f, 0.02f, -0.48f), 0f),
+                     })
+            {
+                GameObject upper = Shape("Limb_Upper", "UpperLimb", joint, Vector3.one, Quaternion.identity, m.Hollow);
+                GameObject lower = Shape("Limb_Lower", "LowerLimb", joint, Vector3.one, Quaternion.identity, m.Hollow);
+                flesh.Add(upper.GetComponent<Renderer>());
+                flesh.Add(lower.GetComponent<Renderer>());
+                legs.Add(new CrawlerLegs.Leg { upper = upper.transform, lower = lower.transform, joint = joint, foot = foot, phase = phase });
+            }
+
+            var walk = root.AddComponent<CrawlerLegs>();
+            walk.Configure(body, legs.ToArray(), CreatureShapes.UpperLength, CreatureShapes.LowerLength);
+            walk.Pose(0f, Vector3.forward, 0f);
 
             Transform eyes = new GameObject("Eyes").transform;
             eyes.SetParent(body, false);

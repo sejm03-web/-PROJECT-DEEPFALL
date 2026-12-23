@@ -186,6 +186,11 @@ namespace Deepfall.UI
                 weaponName += $"  <size=17><color=#9a9188>{Mathf.RoundToInt(held.Condition * 100f)}%</color></size>";
             }
 
+            if (firearm != null && firearm.Paired)
+            {
+                weaponName = "Pair of Pistols";
+            }
+
             string broke = inventory != null && Time.time < _brokeUntil ? $"\n<color=#e06050>{_brokeName} broke: have it repaired in the hub</color>" : string.Empty;
             string status = (FirearmStatus() + ThrowableStatus() + broke).TrimStart('\n');
             if (weaponStatus != null)
@@ -294,6 +299,25 @@ namespace Deepfall.UI
             }
         }
 
+        /// <summary>One pistol of a pair: loaded, being loaded or empty.</summary>
+        private string PairSide(bool left)
+        {
+            int rounds = firearm.RoundsIn(left);
+            string state = rounds > 1 ? $"<color=#b8e08a>loaded ({rounds} shots)</color>" : rounds > 0 ? "<color=#b8e08a>loaded</color>"
+                : firearm.IsReloading && firearm.LoadingLeft == left ? "<color=#e0c88a>loading</color>" : "<color=#e08a7a>empty</color>";
+            Deepfall.Items.ItemStack gun = left ? inventory.Equipment.LeftHand : inventory.HeldWeapon;
+            if (gun != null && gun.Broken)
+            {
+                state = "<color=#e06050>broken</color>";
+            }
+            else if (gun != null && gun.Condition < 0.995f)
+            {
+                state += $" <color=#9a9188>{Mathf.RoundToInt(gun.Condition * 100f)}%</color>";
+            }
+
+            return (left ? "Left " : "Right ") + state;
+        }
+
         // Text is only rebuilt when a shown number changes, to avoid making garbage every frame.
         private string FirearmStatus()
         {
@@ -303,7 +327,12 @@ namespace Deepfall.UI
             }
 
             string state;
-            if (firearm.IsLoaded)
+            if (firearm.Paired)
+            {
+                state = $"{PairSide(true)}   {PairSide(false)}\n<color=#9a9188>Powder and shot</color> {firearm.AmmunitionCarried}";
+                return "\n" + state + (firearm.Notice != null ? $"    {firearm.Notice}" : string.Empty);
+            }
+            else if (firearm.IsLoaded)
             {
                 state = firearm.Rounds > 1 ? $"<color=#b8e08a>Loaded ({firearm.Rounds} shots)</color>" : "<color=#b8e08a>Loaded</color>";
             }
@@ -314,7 +343,7 @@ namespace Deepfall.UI
             }
             else
             {
-                state = "<color=#e08a7a>Empty: hold R to reload</color>";
+                state = $"<color=#e08a7a>Empty: hold {ControlKeys.Name("Reload")} to reload</color>";
             }
 
             string line = $"\n{state}    <color=#9a9188>Powder and shot</color> {firearm.AmmunitionCarried}";
@@ -325,7 +354,7 @@ namespace Deepfall.UI
         private string ThrowableStatus()
         {
             Deepfall.Items.ItemStack equipped = throwing != null ? throwing.Equipped : null;
-            return equipped != null ? $"\n<color=#9a9188>[G]</color> {equipped.Definition.displayName} x{equipped.Count}" : string.Empty;
+            return equipped != null ? $"\n<color=#9a9188>[{ControlKeys.Name("Throw")}]</color> {equipped.Definition.displayName} x{equipped.Count}" : string.Empty;
         }
 
         private void UpdateNumbers()

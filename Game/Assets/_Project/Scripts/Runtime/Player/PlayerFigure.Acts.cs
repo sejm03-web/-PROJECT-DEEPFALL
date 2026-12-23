@@ -10,7 +10,7 @@ namespace Deepfall.Player
     public sealed partial class PlayerFigure
     {
         private static bool TwoHanded(WeaponVisual weapon) =>
-            weapon == WeaponVisual.Club || weapon == WeaponVisual.Hammer || weapon == WeaponVisual.Musket;
+            weapon == WeaponVisual.Club || weapon == WeaponVisual.Hammer || weapon.IsLongGun();
 
         /// <summary>How far along the weapon the left hand holds.</summary>
         private static float SupportAt(WeaponVisual weapon)
@@ -19,6 +19,8 @@ namespace Deepfall.Player
             {
                 case WeaponVisual.Musket:
                     return 0.4f;
+                case WeaponVisual.Blunderbuss:
+                    return 0.3f;
                 case WeaponVisual.Hammer:
                     return 0.32f;
                 default:
@@ -39,6 +41,7 @@ namespace Deepfall.Player
                     hold.LeftGrips = 1f;
                     break;
                 case WeaponVisual.Musket:
+                case WeaponVisual.Blunderbuss:
                     hold.Right = new Vector3(0.18f, -0.42f, 0.16f);
                     hold.Point = new Vector3(-42f, -48f, 0f);
                     hold.LeftHangs = 0f;
@@ -169,7 +172,7 @@ namespace Deepfall.Player
                     {
                         // The kick, and settling from it.
                         float kick = Mathf.Exp(-Mathf.Max(0f, time - 0.05f) * 9f);
-                        hold.Point.x -= (weapon == WeaponVisual.Musket ? 16f : 34f) * kick;
+                        hold.Point.x -= (weapon.IsLongGun() ? 16f : 34f) * kick;
                         hold.Right += new Vector3(0f, 0.07f, -0.1f) * kick;
                         hold.Lean -= 9f * kick;
                     }
@@ -304,7 +307,7 @@ namespace Deepfall.Player
             hold.Brace = 0.8f;
             hold.RightHangs = 0f;
             hold.Point = Vector3.zero;
-            if (weapon == WeaponVisual.Musket)
+            if (weapon.IsLongGun())
             {
                 hold.Right = new Vector3(0.14f, 0.05f, 0.24f);
                 hold.Twist = 22f;
@@ -320,7 +323,7 @@ namespace Deepfall.Player
         /// <summary>The gun stood on end, the left hand ramming the shot home.</summary>
         private static void Load(ref Hold hold, WeaponVisual weapon, float time)
         {
-            bool musket = weapon == WeaponVisual.Musket;
+            bool musket = weapon.IsLongGun();
             hold.LeftHangs = 0f;
             hold.LeftGrips = 0f;
             hold.Nod = 20f;
@@ -329,7 +332,7 @@ namespace Deepfall.Player
             hold.Point = new Vector3(musket ? -84f : -72f, -24f, 0f);
             Vector3 along = Quaternion.Euler(hold.Point) * Vector3.forward;
             float ram = 0.5f + 0.5f * Mathf.Sin(time * 7f);
-            hold.Left = hold.Right + along * ((musket ? 0.7f : 0.34f) + ram * 0.14f) + new Vector3(-0.03f, 0f, 0f);
+            hold.Left = hold.Right + along * ((musket ? weapon.BarrelEnd() - 0.38f : 0.34f) + ram * 0.14f) + new Vector3(-0.03f, 0f, 0f);
             hold.LeftThumb = Vector3.up;
             hold.LeftFist = 0.9f;
         }

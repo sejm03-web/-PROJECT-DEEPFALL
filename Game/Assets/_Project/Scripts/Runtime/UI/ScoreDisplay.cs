@@ -85,6 +85,14 @@ namespace Deepfall.UI
             float y = UiTheme.SafeMargin + 96f * scale;
             Shadowed(new Rect(right - 400f * scale, y, 400f * scale, 40f * scale), $"Score {_runner.Score}", _total, new Color(UiTheme.Gold.r, UiTheme.Gold.g, UiTheme.Gold.b, _runner.CornerLevel));
             y += 36f * scale;
+            float map = Minimap.Sizes[Deepfall.Audio.GameSettings.MapSize];
+            if (map > 0f)
+            {
+                // Beside the corner map, not over it.
+                right -= (map + 12f) * scale;
+                y += 10f * scale;
+            }
+
             foreach (Popup popup in _popups)
             {
                 float alpha = 1f - popup.Age / PopupTime;

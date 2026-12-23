@@ -6,7 +6,15 @@ namespace Deepfall.Dungeon
     /// <summary>Stairs down to the next floor, in the exit chamber beside the extraction pad.</summary>
     public sealed class Stairwell : MonoBehaviour, IInteractable
     {
+        [Tooltip("The middle of the steps, from this object: where a group gathers.")]
+        [SerializeField] private Vector3 centre;
+
         private DungeonRunner _runner;
+
+        /// <summary>The middle of the steps, in the world.</summary>
+        public Vector3 Centre => transform.TransformPoint(centre);
+
+        public void Configure(Vector3 middle) => centre = middle;
 
         private DungeonRunner Runner => _runner != null ? _runner : _runner = FindAnyObjectByType<DungeonRunner>();
 

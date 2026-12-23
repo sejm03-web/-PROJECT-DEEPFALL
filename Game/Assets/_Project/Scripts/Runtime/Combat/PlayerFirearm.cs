@@ -1,6 +1,7 @@
 using Deepfall.Audio;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Items;
@@ -14,7 +15,7 @@ namespace Deepfall.Combat
     /// The player's firearm, used while the held weapon is a firearm: left click fires (after a
     /// short delay as the flint strikes), right click aims down the sights, holding R works through
     /// a staged reload that uses ammunition from the backpack or pouch. Each shot is loud, drawing
-    /// nearby enemies.
+    /// nearby enemies. With a pistol in each hand (0.8.13), each button fires its own and one long reload does both.
     /// </summary>
     [DefaultExecutionOrder(-10)]
     public sealed class PlayerFirearm : MonoBehaviour
@@ -31,30 +32,87 @@ namespace Deepfall.Combat
         [SerializeField] private Transform muzzle;
         [Tooltip("Where the musket's shot leaves from.")]
         [SerializeField] private Transform musketMuzzle;
+        [Tooltip("Where the blunderbuss's shot leaves from.")]
+        [SerializeField] private Transform blunderbussMuzzle;
+        [Tooltip("Where the left pistol of a pair's shot leaves from.")]
+        [SerializeField] private Transform leftMuzzle;
         [Tooltip("Placeholder material for smoke, sparks and the flash.")]
         [SerializeField] private Material effectMaterial;
 
         private readonly RaycastHit[] _hits = new RaycastHit[16];
-        private ReloadModel _reload;
-        private ItemStack _gun;
+        private readonly ShotTally _tally = new ShotTally();
+        /// <summary>Every gun remembers how far its reload had got, even put away.</summary>
+        private readonly ConditionalWeakTable<ItemStack, HeldGun> _known = new ConditionalWeakTable<ItemStack, HeldGun>();
+        private HeldGun _right;
+        private HeldGun _left;
         private float _aim;
-        private float _fireTimer = -1f;
-        private float _recoil;
-        private WeaponPose _loading;
+        private float _handover;
         private string _notice;
         private float _noticeUntil;
 
+        /// <summary>How fast each of a pair is loaded: putting one up to load the other makes the two take two and a half times as long as one.</summary>
+        public const float PairPace = 0.8f;
+
+        /// <summary>Seconds between loading the first of a pair and starting on the second.</summary>
+        private const float HandoverTime = 0.7f;
+
+        /// <summary>A gun in one hand.</summary>
+        private sealed class HeldGun
+        {
+            public readonly ItemStack Stack;
+            public readonly ReloadModel Reload;
+            public float FireTimer = -1f;
+            public float Recoil;
+            /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
+            public int PendingExtra;
+            public WeaponPose Loading;
+            public float Blend;
+
+            public HeldGun(ItemStack stack)
+            {
+                Stack = stack;
+                Reload = new ReloadModel(StageDurations(Settings));
+            }
+
+            public FirearmSettings Settings => Stack.Definition.weapon.firearm;
+
+            /// <summary>Put away: nothing half done but the stages already finished.</summary>
+            public void PutAway()
+            {
+                FireTimer = -1f;
+                Recoil = 0f;
+                Blend = 0f;
+                Reload.Interrupt();
+            }
+        }
+
         /// <summary>True while a firearm is held.</summary>
-        public bool Active => _gun != null && Settings != null;
-        public bool IsLoaded => _gun != null && _gun.Loaded;
+        public bool Active => _right != null && combat.CurrentWeapon.isFirearm;
+
+        /// <summary>A pistol is in each hand.</summary>
+        public bool Paired => Active && _left != null;
+
+        /// <summary>The gun held is loaded; both are, with a pair.</summary>
+        public bool IsLoaded => _right != null && _right.Stack.Loaded && (_left == null || _left.Stack.Loaded);
 
         /// <summary>Shots ready to fire.</summary>
-        public int Rounds => _gun != null ? _gun.Rounds : 0;
+        public int Rounds => RoundsIn(false) + RoundsIn(true);
 
-        /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
-        private int _pendingExtra;
+        /// <summary>Shots ready to fire in one hand. A gun on its own is in the right.</summary>
+        public int RoundsIn(bool left)
+        {
+            HeldGun gun = left ? _left : _right;
+            return gun != null ? gun.Stack.Rounds : 0;
+        }
+
+        /// <summary>The gun being loaded, or the next that would be: the right first, then the left.</summary>
+        private HeldGun Working => _left != null && _right.Stack.Loaded ? _left : _right;
+
+        /// <summary>It is the left pistol's turn to be loaded.</summary>
+        public bool LoadingLeft => Paired && Working == _left;
+
         public bool IsReloading { get; private set; }
-        public ReloadModel Reload => _reload;
+        public ReloadModel Reload => _right != null ? Working.Reload : null;
         public float AimAmount => _aim;
 
         /// <summary>What the hands are doing in the reload, and how far through that they are, for drawing (0.6.11).</summary>
@@ -63,19 +121,39 @@ namespace Deepfall.Combat
         public float ReloadProgress { get; private set; }
 
         /// <summary>0 with the gun held ready to 1 with it held for loading.</summary>
-        public float ReloadBlend { get; private set; }
+        public float ReloadBlend => Mathf.Max(_right != null ? _right.Blend : 0f, _left != null ? _left.Blend : 0f);
 
-        public FirearmSettings Settings => combat.CurrentWeapon.isFirearm ? combat.CurrentWeapon.firearm : null;
+        /// <summary>The settings of the gun being loaded or next to be.</summary>
+        public FirearmSettings Settings => Active ? Working.Settings : null;
 
         /// <summary>Name of the reload stage being worked on, or null.</summary>
         public string CurrentStageName =>
-            Active && _reload != null && _reload.InProgress && _reload.Stage < Settings.reloadStages.Length ? Settings.reloadStages[_reload.Stage].name : null;
+            Active && Reload.InProgress && Reload.Stage < Settings.reloadStages.Length ? Settings.reloadStages[Reload.Stage].name : null;
 
         /// <summary>A short message about the gun, such as being out of ammunition. Null when there's nothing to say.</summary>
         public string Notice => Time.time < _noticeUntil ? _notice : null;
 
         /// <summary>How much ammunition for the held gun is carried.</summary>
         public int AmmunitionCarried => Active && Settings.ammunition != null ? inventory.CountCarried(Settings.ammunition) : 0;
+
+        /// <summary>The gun that last went off, and whether it was in the left hand. Set before <see cref="Fired"/>.</summary>
+        public ItemStack LastFired { get; private set; }
+
+        public bool LastFiredLeft { get; private set; }
+
+        /// <summary>The left pistol of a pair, and how it is held now.</summary>
+        public WeaponDefinition LeftWeapon => _left != null ? _left.Stack.Definition.weapon : null;
+
+        public WeaponPose LeftPose
+        {
+            get
+            {
+                WeaponPose idle = LeftWeapon.idlePose;
+                WeaponPose off = PoseOffset(_left, idle);
+                var held = new WeaponPose(idle.yaw + off.yaw, idle.pitch + off.pitch, idle.roll + off.roll, idle.extension + off.extension, idle.offset + off.offset, 0f);
+                return WeaponDefinition.Mirror(held, LeftWeapon.pivotOffset);
+            }
+        }
 
         public event Action Fired;
 
@@ -84,6 +162,9 @@ namespace Deepfall.Combat
 
         /// <summary>Set by the inventory: a powder horn speeds reloading.</summary>
         public float EquipmentReloadSpeed { get; set; } = 1f;
+
+        /// <summary>How fast the gun in hand is being loaded, all told.</summary>
+        public float ReloadPace => ReloadSpeed * EquipmentReloadSpeed * (Paired ? PairPace : 1f);
 
         private void OnEnable()
         {
@@ -98,53 +179,35 @@ namespace Deepfall.Combat
         private void Update()
         {
             float dt = Time.deltaTime;
-            TrackHeldGun();
+            TrackHeldGuns();
 
             if (!Active)
             {
                 _aim = 0f;
                 IsReloading = false;
-                ReloadBlend = 0f;
                 combat.FirearmAiming = false;
                 return;
             }
 
-            FirearmSettings settings = Settings;
+            FirearmSettings settings = _right.Settings;
             bool controls = input.ControlsEnabled && !combat.IsSwitching;
 
-            // Aiming.
-            bool aiming = controls && input.BlockHeld && !IsReloading;
+            // Aiming. With a pistol in each hand there is no aiming: that button fires the right one.
+            bool aiming = controls && input.BlockHeld && !IsReloading && !Paired;
             _aim = Mathf.MoveTowards(_aim, aiming ? 1f : 0f, dt / settings.aimTime);
             combat.FirearmAiming = aiming;
 
-            // Firing: the trigger is pulled, then the shot goes off a moment later.
-            if (_fireTimer >= 0f)
+            if (Paired)
             {
-                _fireTimer -= dt;
-                if (_fireTimer < 0f)
-                {
-                    Shoot(settings);
-                }
+                WorkTrigger(_left, controls && input.AttackPressed, dt);
+                WorkTrigger(_right, controls && input.BlockPressed, dt);
             }
-            else if (controls && input.AttackPressed && !IsReloading)
+            else
             {
-                if (_gun.Loaded && _gun.Broken)
-                {
-                    GameAudio.Play2D(Sound.DryFire, 0.7f);
-                    ShowNotice("Too badly damaged to fire: have the blacksmith repair it");
-                }
-                else if (_gun.Loaded)
-                {
-                    _fireTimer = settings.fireDelay;
-                }
-                else
-                {
-                    GameAudio.Play2D(Sound.DryFire, 0.7f);
-                    ShowNotice(AmmunitionCarried > 0 || _reload.InProgress ? "Not loaded: hold R to reload" : "Not loaded, and no powder and shot");
-                }
+                WorkTrigger(_right, controls && input.AttackPressed, dt);
             }
 
-            UpdateReload(dt, controls, settings);
+            UpdateReload(dt, controls);
 
             // Movement: slower while aiming or reloading.
             float speed = 1f;
@@ -163,31 +226,75 @@ namespace Deepfall.Combat
                 motor.ActionLocked = IsReloading || aiming;
             }
 
-            _recoil = Mathf.MoveTowards(_recoil, 0f, dt * 4f);
-            FollowReload(dt, settings);
-            combat.FirearmPoseOffset = PoseOffset();
-        }
-
-        /// <summary>Notices when the held weapon changes. A reload in progress belongs to the gun it was started on.</summary>
-        private void TrackHeldGun()
-        {
-            ItemStack held = inventory.HeldWeapon;
-            if (held != null && !(held.Definition.weapon != null && held.Definition.weapon.isFirearm))
+            FollowReload(_right, dt);
+            if (_left != null)
             {
-                held = null;
+                FollowReload(_left, dt);
             }
 
-            if (held == _gun)
+            combat.FirearmPoseOffset = PoseOffset(_right, combat.CurrentWeapon.idlePose);
+        }
+
+        /// <summary>Firing: the trigger is pulled, then the shot goes off a moment later.</summary>
+        private void WorkTrigger(HeldGun gun, bool pulled, float dt)
+        {
+            if (gun.FireTimer >= 0f)
+            {
+                gun.FireTimer -= dt;
+                if (gun.FireTimer < 0f)
+                {
+                    Shoot(gun);
+                }
+
+                return;
+            }
+
+            if (!pulled || IsReloading)
             {
                 return;
             }
 
-            _gun = held;
-            _fireTimer = -1f;
-            IsReloading = false;
-            ReloadBlend = 0f;
-            _reload = held != null ? new ReloadModel(StageDurations(held.Definition.weapon.firearm)) : null;
+            if (gun.Stack.Loaded && !gun.Stack.Broken)
+            {
+                gun.FireTimer = gun.Settings.fireDelay;
+                return;
+            }
+
+            GameAudio.Play2D(Sound.DryFire, 0.7f);
+            string which = !Paired ? string.Empty : gun == _left ? "Left pistol: " : "Right pistol: ";
+            if (gun.Stack.Loaded)
+            {
+                ShowNotice(which + "Too badly damaged to fire: have the blacksmith repair it");
+            }
+            else
+            {
+                ShowNotice(which + (AmmunitionCarried > 0 || gun.Reload.InProgress ? $"Not loaded: hold {ControlKeys.Name("Reload")} to reload" : "Not loaded, and no powder and shot"));
+            }
         }
+
+        /// <summary>Notices when what is held changes. A reload in progress belongs to the gun it was started on.</summary>
+        private void TrackHeldGuns()
+        {
+            HeldGun right = GunOf(inventory.HeldWeapon);
+            HeldGun left = right != null ? GunOf(inventory.Equipment.LeftHand) : null;
+            if (right == _right && left == _left)
+            {
+                return;
+            }
+
+            foreach (HeldGun before in new[] { _right, _left })
+            {
+                before?.PutAway();
+            }
+
+            _right = right;
+            _left = left;
+            _handover = 0f;
+            IsReloading = false;
+        }
+
+        private HeldGun GunOf(ItemStack stack) =>
+            stack != null && stack.Definition.weapon != null && stack.Definition.weapon.isFirearm ? _known.GetValue(stack, s => new HeldGun(s)) : null;
 
         private static float[] StageDurations(FirearmSettings settings)
         {
@@ -200,26 +307,37 @@ namespace Deepfall.Combat
             return durations;
         }
 
-        private void UpdateReload(float dt, bool controls, FirearmSettings settings)
+        private void UpdateReload(float dt, bool controls)
         {
-            bool wantsReload = controls && input.ReloadHeld && !_gun.Loaded && _fireTimer < 0f;
+            HeldGun gun = Working;
+            FirearmSettings settings = gun.Settings;
+            bool firing = _right.FireTimer >= 0f || (_left != null && _left.FireTimer >= 0f);
+            bool wantsReload = controls && input.ReloadHeld && !gun.Stack.Loaded && !firing;
             if (!wantsReload)
             {
                 if (IsReloading)
                 {
-                    _reload.Interrupt();
+                    gun.Reload.Interrupt();
                     IsReloading = false;
                 }
 
-                if (controls && input.ReloadHeld && _gun.Loaded)
+                _handover = 0f;
+                if (controls && input.ReloadHeld && gun.Stack.Loaded)
                 {
-                    ShowNotice("Already loaded");
+                    ShowNotice(Paired ? "Both loaded" : "Already loaded");
                 }
 
                 return;
             }
 
-            if (!_reload.AmmunitionCommitted)
+            if (_handover > 0f)
+            {
+                // The one just loaded is put up, and the other brought down.
+                _handover -= dt;
+                return;
+            }
+
+            if (!gun.Reload.AmmunitionCommitted)
             {
                 if (settings.ammunition != null && !inventory.TryConsumeCarried(settings.ammunition, 1))
                 {
@@ -228,35 +346,37 @@ namespace Deepfall.Combat
                     return;
                 }
 
-                _pendingExtra = 0;
-                while (_pendingExtra < settings.barrels - 1 && (settings.ammunition == null || inventory.TryConsumeCarried(settings.ammunition, 1)))
+                gun.PendingExtra = 0;
+                while (gun.PendingExtra < settings.barrels - 1 && (settings.ammunition == null || inventory.TryConsumeCarried(settings.ammunition, 1)))
                 {
-                    _pendingExtra++;
+                    gun.PendingExtra++;
                 }
 
-                _reload.CommitAmmunition();
+                gun.Reload.CommitAmmunition();
             }
 
             IsReloading = true;
-            int stageBefore = _reload.Stage;
-            float progressBefore = _reload.StageProgress;
-            if (_reload.Tick(dt * ReloadSpeed * EquipmentReloadSpeed))
+            int stageBefore = gun.Reload.Stage;
+            float progressBefore = gun.Reload.StageProgress;
+            if (gun.Reload.Tick(dt * ReloadPace))
             {
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadDone, transform.position, 0.8f);
-                _gun.Loaded = true;
-                _gun.ExtraRounds = _pendingExtra;
-                _pendingExtra = 0;
-                IsReloading = false;
-                ShowNotice("Loaded");
+                gun.Stack.Loaded = true;
+                gun.Stack.ExtraRounds = gun.PendingExtra;
+                gun.PendingExtra = 0;
+                bool more = Paired && !Working.Stack.Loaded && (Working.Reload.AmmunitionCommitted || AmmunitionCarried > 0);
+                IsReloading = more;
+                _handover = more ? HandoverTime : 0f;
+                ShowNotice(!Paired ? "Loaded" : more ? "One loaded" : "Both loaded");
                 cameraKick.Kick(new Vector3(0.6f, 0f, 0f));
             }
             else
             {
                 // Each step is heard as the hands do it: pouring, ramming home, the lock drawn back.
-                float before = _reload.Stage == stageBefore ? progressBefore : 0f;
-                if (_reload.Stage < settings.reloadStages.Length
-                    && SoundChoice.Reached(settings.reloadStages[_reload.Stage].action, before, _reload.StageProgress, out Sound step))
+                float before = gun.Reload.Stage == stageBefore ? progressBefore : 0f;
+                if (gun.Reload.Stage < settings.reloadStages.Length
+                    && SoundChoice.Reached(settings.reloadStages[gun.Reload.Stage].action, before, gun.Reload.StageProgress, out Sound step))
                 {
                     GameAudio.Play2D(step, 0.75f);
                     Deepfall.Net.CoopHooks.PlayerSound?.Invoke(step, transform.position, 0.6f);
@@ -268,18 +388,20 @@ namespace Deepfall.Combat
         {
             if (info.Amount > 0f && IsReloading)
             {
-                _reload.Interrupt();
+                Working.Reload.Interrupt();
                 IsReloading = false;
+                _handover = 0f;
                 ShowNotice("Reload interrupted");
             }
         }
 
         // ------------------------------------------------------------ Shooting
 
-        private void Shoot(FirearmSettings settings)
+        private void Shoot(HeldGun gun)
         {
-            _gun.SpendRound();
-            if (Random.value < Deepfall.Items.GearRules.MisfireChance(_gun.Condition))
+            FirearmSettings settings = gun.Settings;
+            gun.Stack.SpendRound();
+            if (Random.value < Deepfall.Items.GearRules.MisfireChance(gun.Stack.Condition))
             {
                 // A worn lock: the powder flashes in the pan but the shot doesn't go off.
                 GameAudio.Play2D(Sound.DryFire, 0.9f);
@@ -287,44 +409,60 @@ namespace Deepfall.Combat
                 return;
             }
 
-            _recoil = 1f;
+            gun.Recoil = 1f;
 
             float spread = Mathf.Lerp(settings.hipSpread, settings.aimSpread, _aim);
             Vector2 offset = Random.insideUnitCircle * spread;
             Vector3 direction = Quaternion.AngleAxis(offset.x, viewOrigin.up) * Quaternion.AngleAxis(offset.y, viewOrigin.right) * viewOrigin.forward;
             Vector3 origin = viewOrigin.position;
 
-            Vector3 end = origin + direction * settings.range;
-            if (TryHit(origin, direction, settings.range, out RaycastHit hit))
+            WeaponVisual visual = gun.Stack.Definition.weapon.visual;
+            Transform barrel = gun == _left ? leftMuzzle : Barrel(visual);
+            Vector3 from = barrel != null ? barrel.position : origin;
+            Quaternion aim = Quaternion.LookRotation(direction, viewOrigin.up);
+            float turn = Random.Range(0f, 360f);
+            for (int i = 0; i < settings.pellets; i++)
             {
-                end = hit.point;
-                IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-                if (target != null)
+                Vector2 stray = PelletRules.Stray(i, settings.pellets, settings.pelletCone, turn);
+                Vector3 way = aim * Quaternion.Euler(-stray.y, stray.x, 0f) * Vector3.forward;
+                Vector3 end = origin + way * settings.range;
+                if (TryHit(origin, way, settings.range, out RaycastHit hit))
                 {
-                    Vector3 flat = direction;
-                    flat.y = 0f;
-                    bool wasAlive = target is Health hurt && !hurt.IsDead;
-                    target.ApplyDamage(new DamageInfo(settings.DamageAt(hit.distance), gameObject, flat.normalized, hit.point, settings.impact) { Unblockable = true });
-                    if (wasAlive)
+                    end = hit.point;
+                    IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
+                    if (target != null)
                     {
-                        combat.JoltFrom(false, ((Health)target).IsDead);
+                        _tally.Add(target, settings.DamageAt(hit.distance), hit.point, way);
                     }
+
+                    ShotEffects.Impact(hit.point, hit.normal, effectMaterial, settings.pellets > 1 ? 1 : 5);
                 }
 
-                ShotEffects.Impact(hit.point, hit.normal, effectMaterial);
+                ShotEffects.Tracer(from, end, effectMaterial);
             }
 
-            Transform barrel = combat.CurrentWeapon.visual == WeaponVisual.Musket && musketMuzzle != null ? musketMuzzle : muzzle;
-            Vector3 from = barrel != null ? barrel.position : origin;
+            (bool hurt, bool killed) = _tally.Land(gameObject, settings.impact, settings.pellets);
+            if (hurt)
+            {
+                combat.JoltFrom(false, killed);
+            }
+
             ShotEffects.MuzzleBlast(from, direction, effectMaterial);
-            ShotEffects.Tracer(from, end, effectMaterial);
 
             cameraKick.Kick(new Vector3(-settings.recoil, Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
-            Sound shot = SoundChoice.Shot(combat.CurrentWeapon.visual);
+            Sound shot = SoundChoice.Shot(visual);
             GameAudio.Play2D(shot);
             Deepfall.Net.CoopHooks.PlayerSound?.Invoke(shot, from, 1f);
+            LastFired = gun.Stack;
+            LastFiredLeft = gun == _left;
             Fired?.Invoke();
+        }
+
+        private Transform Barrel(WeaponVisual visual)
+        {
+            Transform own = visual == WeaponVisual.Musket ? musketMuzzle : visual == WeaponVisual.Blunderbuss ? blunderbussMuzzle : muzzle;
+            return own != null ? own : muzzle;
         }
 
         /// <summary>The nearest thing the shot hits, ignoring the player's own colliders and triggers.</summary>
@@ -349,32 +487,35 @@ namespace Deepfall.Combat
 
         // ------------------------------------------------------------ Pose
 
-        /// <summary>Moves the gun between the ways it is held for each step of a reload, and back to ready.</summary>
-        private void FollowReload(float dt, FirearmSettings settings)
+        /// <summary>Moves a gun between the ways it is held for each step of a reload, and back to ready.</summary>
+        private void FollowReload(HeldGun gun, float dt)
         {
-            if (IsReloading && _reload.Stage < settings.reloadStages.Length)
+            FirearmSettings settings = gun.Settings;
+            bool loading = IsReloading && gun == Working && _handover <= 0f;
+            if (loading && gun.Reload.Stage < settings.reloadStages.Length)
             {
-                ReloadStep = settings.reloadStages[_reload.Stage].action;
-                ReloadProgress = _reload.StageProgress;
-                WeaponPose held = ReloadMotion.GunPose(ReloadStep, ReloadProgress, combat.CurrentWeapon.visual == WeaponVisual.Musket);
-                _loading = ReloadBlend <= 0f ? held : WeaponPose.Lerp(_loading, held, 1f - Mathf.Exp(-9f * dt));
+                ReloadStep = settings.reloadStages[gun.Reload.Stage].action;
+                ReloadProgress = gun.Reload.StageProgress;
+                WeaponPose held = ReloadMotion.GunPose(ReloadStep, ReloadProgress, gun.Stack.Definition.weapon.visual);
+                gun.Loading = gun.Blend <= 0f ? held : WeaponPose.Lerp(gun.Loading, held, 1f - Mathf.Exp(-9f * dt));
             }
 
-            ReloadBlend = Mathf.MoveTowards(ReloadBlend, IsReloading ? 1f : 0f, dt * 3.5f);
+            gun.Blend = Mathf.MoveTowards(gun.Blend, loading ? 1f : 0f, dt * 3.5f);
+            gun.Recoil = Mathf.MoveTowards(gun.Recoil, 0f, dt * 4f);
         }
 
-        /// <summary>Kick on firing, and how far the gun is from its usual place while it is loaded.</summary>
-        private WeaponPose PoseOffset()
+        /// <summary>Kick on firing, and how far a gun is from its usual place while it is loaded.</summary>
+        private static WeaponPose PoseOffset(HeldGun gun, WeaponPose idle)
         {
-            WeaponPose idle = combat.CurrentWeapon.idlePose;
-            float t = Mathf.SmoothStep(0f, 1f, ReloadBlend);
+            float t = Mathf.SmoothStep(0f, 1f, gun.Blend);
+            WeaponPose loading = gun.Loading;
             return new WeaponPose(
-                (_loading.yaw - idle.yaw) * t,
-                (_loading.pitch - idle.pitch) * t - 25f * _recoil,
-                (_loading.roll - idle.roll) * t,
-                (_loading.extension - idle.extension) * t - 0.08f * _recoil,
-                (_loading.offset - idle.offset) * t,
-                (_loading.supportHand - idle.supportHand) * t);
+                (loading.yaw - idle.yaw) * t,
+                (loading.pitch - idle.pitch) * t - 25f * gun.Recoil,
+                (loading.roll - idle.roll) * t,
+                (loading.extension - idle.extension) * t - 0.08f * gun.Recoil,
+                (loading.offset - idle.offset) * t,
+                (loading.supportHand - idle.supportHand) * t);
         }
 
         private void ShowNotice(string text)

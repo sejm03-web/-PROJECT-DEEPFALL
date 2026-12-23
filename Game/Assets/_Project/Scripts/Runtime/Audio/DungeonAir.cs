@@ -25,7 +25,7 @@ namespace Deepfall.Audio
         {
             // Comes and goes, as air does.
             float swell = 0.65f + 0.35f * Mathf.Sin(Time.time * 0.21f);
-            _draught.volume = Mathf.MoveTowards(_draught.volume, Loudness * swell, Time.deltaTime * 0.08f);
+            _draught.volume = Mathf.MoveTowards(_draught.volume, Loudness * swell * GameSettings.AmbienceVolume, Time.deltaTime * 0.08f);
             Camera ear = Camera.main;
             if (Time.time < _drip || ear == null)
             {
@@ -34,7 +34,7 @@ namespace Deepfall.Audio
 
             _drip = Time.time + Random.Range(7f, 22f);
             Vector2 way = Random.insideUnitCircle.normalized * Random.Range(5f, 11f);
-            GameAudio.PlayAt(Sound.Drip, ear.transform.position + new Vector3(way.x, -1f, way.y), Random.Range(0.25f, 0.5f), 16f);
+            GameAudio.PlayAt(Sound.Drip, ear.transform.position + new Vector3(way.x, -1f, way.y), Random.Range(0.25f, 0.5f) * GameSettings.AmbienceVolume, 16f);
         }
     }
 }

@@ -81,14 +81,31 @@ namespace Deepfall.Traps
             }
         }
 
-        /// <summary>Sets it off as if stepped on.</summary>
+        /// <summary>Times it has gone down on this floor.</summary>
+        public int Presses { get; private set; }
+
+        /// <summary>Sets it off as if stepped on, for everyone.</summary>
         public void Press()
         {
-            if (!IsArmed)
+            if (IsArmed)
             {
-                return;
+                GoDown();
+                Deepfall.Net.CoopHooks.PlatePressed?.Invoke(this);
             }
+        }
 
+        /// <summary>Stepped on in another player's game (0.8.4): it goes off here too, and isn't passed on again.</summary>
+        public void PressAsOthersDid()
+        {
+            if (_fireTimer < 0f)
+            {
+                GoDown();
+            }
+        }
+
+        private void GoDown()
+        {
+            Presses++;
             _fireTimer = delay;
             GameAudio.PlayAt(Sound.DryFire, transform.position, 1f, 18f);
             if (stone != null)
@@ -104,7 +121,7 @@ namespace Deepfall.Traps
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = _overlaps[i].GetComponentInParent<IDamageable>();
-                if (target != null && !target.IsDead && !(target is IIgnoredByTraps))
+                if (target != null && !target.IsDead && !(target is IIgnoredByTraps) && TrapSense.Speaks(target))
                 {
                     return true;
                 }

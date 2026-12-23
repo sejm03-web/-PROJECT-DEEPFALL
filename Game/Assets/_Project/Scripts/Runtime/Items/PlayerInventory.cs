@@ -328,6 +328,8 @@ namespace Deepfall.Items
         /// <summary>Moves everything in the backpack but supplies into the stash (0.6.6). Returns how many stacks moved whole.</summary>
         public int StashAll(InventoryGrid stash) => MoveBackpack(stash, stack => !IsSupply(stack.Definition) && stash.TryAdd(stack));
 
+        public int StashAll(Stash stash) => MoveBackpack(stash?.Items, stack => !IsSupply(stack.Definition) && stash.TryAdd(stack));
+
         /// <summary>Moves only what tops up piles already in the stash (0.6.6). Returns how many stacks moved whole.</summary>
         public int StackInto(InventoryGrid stash) => MoveBackpack(stash, stack => stash.TopUp(stack) > 0 && stack.Count == 0);
 
@@ -490,11 +492,23 @@ namespace Deepfall.Items
         /// <summary>The healing item the hotbar would use (one that restores health, not cloth): the first in the pouch, else the backpack.</summary>
         public bool TryFindHealing(out GridItem item, out InventoryGrid grid)
         {
+            // The one the player chose for the slot, while they carry any (0.7.1).
+            string chosen = GameSettings.QuickHeal;
+            if (chosen.Length > 0 && TryFindUsable(each => each.name == chosen, out item, out grid))
+            {
+                return true;
+            }
+
+            return TryFindUsable(each => each.healAmount > 0f, out item, out grid);
+        }
+
+        private bool TryFindUsable(System.Func<ItemDefinition, bool> match, out GridItem item, out InventoryGrid grid)
+        {
             foreach (InventoryGrid candidate in new[] { Pouch, Backpack })
             {
                 foreach (GridItem each in candidate.Items)
                 {
-                    if (each.Stack.Definition.healAmount > 0f)
+                    if (each.Stack.Definition.IsUsable && match(each.Stack.Definition))
                     {
                         item = each;
                         grid = candidate;
@@ -506,24 +520,6 @@ namespace Deepfall.Items
             item = null;
             grid = null;
             return false;
-        }
-
-        /// <summary>How many healing items are carried in the pouch and backpack.</summary>
-        public int HealingCount()
-        {
-            int count = 0;
-            foreach (InventoryGrid grid in new[] { Pouch, Backpack })
-            {
-                foreach (GridItem each in grid.Items)
-                {
-                    if (each.Stack.Definition.healAmount > 0f)
-                    {
-                        count += each.Stack.Count;
-                    }
-                }
-            }
-
-            return count;
         }
 
         /// <summary>Equips an item from a grid. Whatever was in that slot goes back where the item was, or anywhere it fits.</summary>
@@ -758,7 +754,7 @@ namespace Deepfall.Items
 
         private void OnFired()
         {
-            Wear(HeldWeapon, GearRules.FirearmWearPerShot);
+            Wear(firearm.LastFired, GearRules.FirearmWearPerShot);
         }
 
         // ------------------------------------------------------------ Death

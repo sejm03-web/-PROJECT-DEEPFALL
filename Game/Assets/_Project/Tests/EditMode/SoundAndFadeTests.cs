@@ -60,7 +60,7 @@ namespace Deepfall.Tests
             {
                 if (SoundSynth.StandIn(sound) != sound)
                 {
-                    Assert.That(recorded, Does.Contain(sound.ToString()));
+                    Assert.That(recorded, Does.Contain((SoundChoice.Borrowed(sound, out Sound lender, out _) ? lender : sound).ToString()));
                 }
             }
         }

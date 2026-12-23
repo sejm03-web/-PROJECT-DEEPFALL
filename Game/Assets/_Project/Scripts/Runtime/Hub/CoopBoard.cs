@@ -80,7 +80,7 @@ namespace Deepfall.Hub
             }
 
             yield return new WaitForSeconds(2f);
-            ExpeditionGate gate = FindAnyObjectByType<ExpeditionGate>();
+            ExpeditionGate gate = System.Array.Find(FindObjectsByType<ExpeditionGate>(), g => g.Floors > 1 && g.StartDanger == 1);
             if (gate != null && !_testSetOut)
             {
                 _testSetOut = true;

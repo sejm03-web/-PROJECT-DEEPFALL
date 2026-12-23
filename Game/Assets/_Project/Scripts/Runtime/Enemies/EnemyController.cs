@@ -205,8 +205,9 @@ namespace Deepfall.Enemies
                 return;
             }
 
-            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            if (!HoldsPlace && !definition.ghostly && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
             {
+                agent.enabled = true;
                 agent.Warp(hit.position);
             }
 
@@ -244,6 +245,11 @@ namespace Deepfall.Enemies
             StateTime += dt;
             _cooldown -= dt;
             Poise.Tick(dt);
+            if (_falling)
+            {
+                TickFall(dt);
+                return;
+            }
 
             // About once a second it looks again at which player to go after.
             _findTargetTimer -= dt;
@@ -262,6 +268,12 @@ namespace Deepfall.Enemies
             else
             {
                 _timeSinceSeen += dt;
+                if (definition.ghostly && targetValid && State == EnemyState.Chasing && FlatDistance(_target.position) < WraithRules.Senses)
+                {
+                    // It feels whoever it is hunting through any wall.
+                    _lastKnownPosition = _target.position;
+                    _timeSinceSeen = 0f;
+                }
             }
 
             // An empty gun is reloaded while there is nothing else to do.
@@ -357,7 +369,7 @@ namespace Deepfall.Enemies
                     {
                         Enter(EnemyState.Noticing);
                     }
-                    else if (agent.isOnNavMesh && !agent.pathPending && agent.remainingDistance <= 0.2f)
+                    else if (definition.ghostly ? FlatDistance(_home) <= 0.3f : agent.isOnNavMesh && !agent.pathPending && agent.remainingDistance <= 0.2f)
                     {
                         if (_leashed)
                         {

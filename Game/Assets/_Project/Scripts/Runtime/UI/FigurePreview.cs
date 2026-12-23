@@ -1,0 +1,100 @@
+using Deepfall.Combat;
+using Deepfall.Items;
+using Deepfall.Net;
+using Deepfall.Player;
+using Deepfall.World;
+using UnityEngine;
+
+namespace Deepfall.UI
+{
+    /// <summary>
+    /// The player seen from outside on the inventory screen (0.7.1), in what they are wearing: the same figure friends see
+    /// in co-op. It stands far below the world under its own lamp, and is only drawn while the screen is open.
+    /// </summary>
+    public sealed class FigurePreview : MonoBehaviour
+    {
+        private static readonly Vector3 Stage = new Vector3(0f, -400f, 0f);
+
+        [SerializeField] private PlayerFigure figure;
+        [SerializeField] private Camera eye;
+        [SerializeField] private Light lamp;
+        [SerializeField] private PlayerInventory inventory;
+        [SerializeField] private PlayerCombat combat;
+        [SerializeField] private Color ownCloth = new Color(0.42f, 0.27f, 0.17f);
+
+        private RenderTexture _picture;
+        private FigureGear _worn;
+        private bool _dressed;
+        private Color _cloth;
+        private Deepfall.Progression.Cape _cape;
+        private float _turn = 200f;
+
+        public Texture Picture => _picture;
+
+        private void Awake()
+        {
+            transform.SetParent(null);
+            transform.SetPositionAndRotation(Stage, Quaternion.identity);
+            _picture = new RenderTexture(520, 900, 24) { name = "FigurePreview", antiAliasing = 4 };
+            eye.targetTexture = _picture;
+            Show(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_picture != null)
+            {
+                eye.targetTexture = null;
+                _picture.Release();
+                Destroy(_picture);
+            }
+        }
+
+        public void Show(bool shown)
+        {
+            eye.enabled = shown;
+            lamp.enabled = shown;
+            figure.gameObject.SetActive(shown);
+            if (!shown || figure.IsBound)
+            {
+                return;
+            }
+
+            figure.Bind(DressingCatalogue.Active);
+        }
+
+        /// <summary>Turns the figure round, in degrees.</summary>
+        public void Turn(float degrees) => _turn += degrees;
+
+        private void LateUpdate()
+        {
+            // The player it belongs to has gone (a new scene): so does this.
+            if (inventory == null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (!eye.enabled || !figure.IsBound || Time.deltaTime <= 0f)
+            {
+                return;
+            }
+
+            FigureGear gear = FigureReader.GearOf(inventory, combat.CurrentWeapon);
+            Color cloth = CoopSession.Active ? CoopAvatar.ColourFor(CoopLink.LocalId) : ownCloth;
+            if (!_dressed || !gear.Equals(_worn) || cloth != _cloth || inventory.Cape != _cape)
+            {
+                _dressed = true;
+                _worn = gear;
+                _cloth = cloth;
+                _cape = inventory.Cape;
+                figure.Wear(gear);
+                figure.Colour(cloth, 0);
+                figure.Cape.Show(_cape);
+            }
+
+            figure.transform.localRotation = Quaternion.Euler(0f, _turn, 0f);
+            figure.Signal(default, 0f, false, false);
+        }
+    }
+}

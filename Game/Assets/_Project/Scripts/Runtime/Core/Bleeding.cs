@@ -16,6 +16,11 @@ namespace Deepfall.Core
         [Tooltip("Health lost per second while bleeding. 0.75 takes a full 100 health in a little over two minutes.")]
         [SerializeField, Min(0f)] private float damagePerSecond = 0.75f;
 
+        /// <summary>Everything bleeding right now, for the mark over wounded enemies (0.7.1).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static readonly System.Collections.Generic.List<Bleeding> Open = new System.Collections.Generic.List<Bleeding>();
+
+        private bool _listed;
         private BleedModel _model;
         private float _nextDrop;
         private bool _mirrored;
@@ -43,6 +48,25 @@ namespace Deepfall.Core
         private void OnDisable()
         {
             health.DamageTaken -= OnDamageTaken;
+            List(false);
+        }
+
+        private void List(bool bleeding)
+        {
+            if (bleeding == _listed)
+            {
+                return;
+            }
+
+            _listed = bleeding;
+            if (bleeding)
+            {
+                Open.Add(this);
+            }
+            else
+            {
+                Open.Remove(this);
+            }
         }
 
         private void Update()
@@ -50,8 +74,11 @@ namespace Deepfall.Core
             if (health.IsDead)
             {
                 Model.Stop();
+                List(false);
                 return;
             }
+
+            List(IsBleeding);
 
             // Leave a trail of blood on the floor while the wound is open.
             if (IsBleeding && Time.time >= _nextDrop)

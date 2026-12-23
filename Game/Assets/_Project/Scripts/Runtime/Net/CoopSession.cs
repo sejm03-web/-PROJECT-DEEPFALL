@@ -91,6 +91,12 @@ namespace Deepfall.Net
             Ended = null;
         }
 
+        /// <summary>The figure every player is made from, for laying down the body of one who has fallen.</summary>
+        public static CoopAvatar AvatarPattern =>
+            _instance != null && _instance._network != null && _instance._network.NetworkConfig?.PlayerPrefab != null
+                ? _instance._network.NetworkConfig.PlayerPrefab.GetComponent<CoopAvatar>()
+                : null;
+
         /// <summary>Hosts a session through Unity's relay; the join code appears once it is ready.</summary>
         public static void HostOnline(GameObject avatarPrefab) => Begin(avatarPrefab, host: true, online: true, null);
 
@@ -168,18 +174,18 @@ namespace Deepfall.Net
                     if (host)
                     {
                         // target is where to listen: every network address, or this PC only.
-                        transport.SetConnectionData("127.0.0.1", SessionRules.DirectPort, target);
+                        transport.SetConnectionData("127.0.0.1", SessionRules.PortFor(System.Environment.GetCommandLineArgs()), target);
                         if (!_network.StartHost())
                         {
                             throw new InvalidOperationException("couldn't start hosting (is another copy already hosting?)");
                         }
 
-                        Code = $"this PC, port {SessionRules.DirectPort}";
+                        Code = $"this PC, port {SessionRules.PortFor(System.Environment.GetCommandLineArgs())}";
                     }
                     else
                     {
                         string address = string.IsNullOrWhiteSpace(target) ? "127.0.0.1" : target.Trim();
-                        transport.SetConnectionData(address, SessionRules.DirectPort);
+                        transport.SetConnectionData(address, SessionRules.PortFor(System.Environment.GetCommandLineArgs()));
                         if (!_network.StartClient())
                         {
                             throw new InvalidOperationException("couldn't start connecting");

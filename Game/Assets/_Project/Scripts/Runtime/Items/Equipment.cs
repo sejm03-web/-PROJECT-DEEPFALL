@@ -47,6 +47,12 @@ namespace Deepfall.Items
 
             ItemStack previous = Get(slot);
             _equipped[slot] = stack;
+            if ((slot == EquipSlot.Weapon || slot == EquipSlot.Sidearm) && previous != stack)
+            {
+                // A new pistol beside another is taken up with it.
+                OneOnly = false;
+            }
+
             Changed?.Invoke(slot);
             return previous;
         }
@@ -55,11 +61,40 @@ namespace Deepfall.Items
         public EquipSlot InHand { get; private set; } = EquipSlot.Weapon;
 
         /// <summary>The weapon in hand: the one in the slot in hand, or the other when that slot is empty, so either works alone.</summary>
-        public ItemStack Held => Get(InHand) ?? Get(InHand == EquipSlot.Weapon ? EquipSlot.Sidearm : EquipSlot.Weapon);
+        public ItemStack Held => Paired ? Get(EquipSlot.Sidearm) : Get(InHand) ?? Get(InHand == EquipSlot.Weapon ? EquipSlot.Sidearm : EquipSlot.Weapon);
+
+        /// <summary>With a pistol in each slot, the player has chosen to hold just one.</summary>
+        public bool OneOnly { get; private set; }
+
+        /// <summary>A pistol in each hand (0.8.13): the primary slot's in the left, fired with the left button, the secondary's in the right.</summary>
+        public bool Paired => !OneOnly && BothPistols;
+
+        /// <summary>The pistol in the left hand when holding a pair, else null.</summary>
+        public ItemStack LeftHand => Paired ? Get(EquipSlot.Weapon) : null;
+
+        private bool BothPistols => IsPistol(Get(EquipSlot.Weapon)) && IsPistol(Get(EquipSlot.Sidearm));
+
+        private static bool IsPistol(ItemStack stack) =>
+            stack != null && stack.Definition.weapon != null && stack.Definition.weapon.isFirearm && stack.Definition.weapon.visual == Deepfall.Combat.WeaponVisual.Pistol;
+
+        /// <summary>Brings up the weapon in one slot, on its own. Returns false if it is empty or already so.</summary>
+        public bool BringUp(EquipSlot slot)
+        {
+            ItemStack wanted = Get(slot);
+            if (wanted == null || (!Paired && Held == wanted))
+            {
+                return false;
+            }
+
+            OneOnly = BothPistols;
+            InHand = slot;
+            Changed?.Invoke(slot);
+            return true;
+        }
 
         /// <summary>
         /// Brings up the other weapon. The weapons stay in the slots the player put them in; only which one is in
-        /// hand changes. Returns false unless both slots hold a weapon.
+        /// hand changes. With two pistols, goes between holding both and one. Returns false unless both slots hold a weapon.
         /// </summary>
         public bool SwitchHands()
         {
@@ -68,7 +103,15 @@ namespace Deepfall.Items
                 return false;
             }
 
-            InHand = Held == Get(EquipSlot.Weapon) ? EquipSlot.Sidearm : EquipSlot.Weapon;
+            if (BothPistols)
+            {
+                OneOnly = !OneOnly;
+            }
+            else
+            {
+                InHand = Held == Get(EquipSlot.Weapon) ? EquipSlot.Sidearm : EquipSlot.Weapon;
+            }
+
             Changed?.Invoke(EquipSlot.Weapon);
             return true;
         }

@@ -264,7 +264,7 @@ namespace Deepfall.Player
         /// <summary>Puts on what the player wears and gives them their weapon.</summary>
         public void Wear(FigureGear gear)
         {
-            if (gear.Weapon != _gear.Weapon)
+            if (gear.Weapon != _gear.Weapon || gear.Pair != _gear.Pair)
             {
                 Rehold();
             }
@@ -296,6 +296,12 @@ namespace Deepfall.Player
                     HeldModel.Show(weapons[i], (WeaponVisual)i, _gear.Fine != 0);
                     dressing.Tint(_gear.Tint);
                 }
+            }
+
+            ArmLeft();
+            if (Paired && leftPistol.TryGetComponent(out Dressing second))
+            {
+                second.Tint(_gear.LeftTint);
             }
 
             if (!UsesPack)

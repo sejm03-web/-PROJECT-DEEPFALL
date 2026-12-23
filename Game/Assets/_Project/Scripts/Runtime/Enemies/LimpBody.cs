@@ -81,6 +81,15 @@ namespace Deepfall.Enemies
         public void KeepApart(int a, int b, float distance) =>
             _links.Add(new Link { A = a, B = b, Length = distance, Stiffness = 1f, Kind = LinkKind.AtLeast });
 
+        /// <summary>What it lay on has gone (0.8.5): it moves again until it finds another floor.</summary>
+        public void Wake()
+        {
+            AtRest = false;
+            _age = 0f;
+            _still = 0f;
+            MuscleTime = 0f;
+        }
+
         /// <summary>Moves it on by a frame.</summary>
         public void Step(float dt)
         {

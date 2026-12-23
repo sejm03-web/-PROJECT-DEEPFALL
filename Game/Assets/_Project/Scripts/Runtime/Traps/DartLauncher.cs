@@ -43,7 +43,7 @@ namespace Deepfall.Traps
 
                     end = _hits[h].point;
                     IDamageable target = _hits[h].collider.GetComponentInParent<IDamageable>();
-                    if (target != null && !target.IsDead && !(target is IIgnoredByTraps))
+                    if (target != null && !target.IsDead && !(target is IIgnoredByTraps) && TrapSense.Speaks(target))
                     {
                         target.ApplyDamage(new DamageInfo(damage, gameObject, transform.forward, end, 0.3f) { Unblockable = true });
                         GameAudio.PlayAt(Sound.HitFlesh, end, 0.8f);

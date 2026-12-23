@@ -58,6 +58,13 @@ namespace Deepfall.Enemies
             StepDropped(dt);
         }
 
+        /// <summary>The floor under the body has gone: it falls again, with what lies beside it.</summary>
+        public void WakeBody()
+        {
+            _figure?.Wake();
+            _dropped?.Wake();
+        }
+
         /// <summary>Lets go of the body, thrown by a blow.</summary>
         public void GoLimp(DamageInfo blow)
         {
@@ -69,7 +76,7 @@ namespace Deepfall.Enemies
             if (_grip != null && !Prowl)
             {
                 // It falls from the hand, not from where the last blow was traced.
-                _grip.position = _armR.End.position;
+                _grip.position = Palm;
             }
 
             float size = Size;

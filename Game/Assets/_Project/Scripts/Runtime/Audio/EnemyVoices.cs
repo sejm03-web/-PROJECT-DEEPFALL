@@ -9,6 +9,12 @@ namespace Deepfall.Audio
         Crawler,
         Warden,
         Abbot,
+        /// <summary>The Hollows' voice, much deeper.</summary>
+        Knight,
+        /// <summary>The Crawlers' voice, a little deeper.</summary>
+        Mimic,
+        /// <summary>The Hollows' voice, thin and high.</summary>
+        Wraith,
     }
 
     /// <summary>What an enemy is crying out about, the least urgent first.</summary>
@@ -31,7 +37,10 @@ namespace Deepfall.Audio
         public const float LeastHurt = 2.5f;
 
         /// <summary>The name its recordings are filed under, such as "Hollow_Hurt".</summary>
-        public static string Key(EnemyVoice voice, VoiceMoment moment) => $"{voice}_{moment}";
+        public static string Key(EnemyVoice voice, VoiceMoment moment) => $"{(voice == EnemyVoice.Knight || voice == EnemyVoice.Wraith ? EnemyVoice.Hollow : voice == EnemyVoice.Mimic ? EnemyVoice.Crawler : voice)}_{moment}";
+
+        /// <summary>How deep a voice is, against its recordings.</summary>
+        public static float Pitch(EnemyVoice voice) => voice == EnemyVoice.Knight ? 0.72f : voice == EnemyVoice.Mimic ? 0.8f : voice == EnemyVoice.Wraith ? 1.35f : 1f;
 
         /// <summary>A new cry cuts off one that matters no more than it does.</summary>
         public static bool Interrupts(VoiceMoment next, VoiceMoment current) => next >= current;

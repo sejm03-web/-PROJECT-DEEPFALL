@@ -14,7 +14,7 @@ namespace Deepfall.Hub
     /// something changes, and starts expeditions. An expedition still marked as under way when the
     /// hub loads was abandoned (the game was closed mid-run), and counts as a death.
     /// </summary>
-    public sealed class HubController : MonoBehaviour
+    public sealed partial class HubController : MonoBehaviour
     {
         [SerializeField] private ItemCatalogue catalogue;
         [SerializeField] private LootContainer stash;
@@ -23,6 +23,7 @@ namespace Deepfall.Hub
         [SerializeField, Min(0f)] private float saveDelay = 0.5f;
 
         private SaveData _save;
+        private Stash _stash;
         private PlayerInventory _inventory;
         private PlayerUpgrades _upgrades;
         private Deepfall.Core.Health _health;
@@ -51,11 +52,23 @@ namespace Deepfall.Hub
             }
         }
 
+        /// <summary>Automated tests (which use test saves) can ask for stations at any level: -deepfallTestStations 3,2,1,0.</summary>
+        private void SetTestStations()
+        {
+            string[] arguments = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(arguments, "-deepfallTestStations");
+            if (SaveSystem.UsesTestSave && at >= 0 && at + 1 < arguments.Length)
+            {
+                _save.stations = Deepfall.Progression.StationRules.Mend(System.Array.ConvertAll(arguments[at + 1].Split(','), int.Parse));
+            }
+        }
+
         private void Start()
         {
             // Traders may already have read it, for their reputation, if their Start ran first.
             _save ??= SaveSystem.Load();
             WearTestCape();
+            SetTestStations();
 
             // Home again: the group's run is over, and others may join the session once more.
             Deepfall.Net.CoopRun.End();
@@ -91,13 +104,12 @@ namespace Deepfall.Hub
             _save.lastRunMessage = null;
             _save.lastRunTitle = null;
 
-            stash.UseGrid(LoadGrid(_save.stash, stash));
-            stash.IsStash = true;
+            LoadStash(_save.stash, _save.weaponStash);
 
             // The old sell box is gone: anything left in it goes back to the stash.
             if (_save.sellBox.Count > 0)
             {
-                foreach (ItemStack overflow in InventorySaver.Read(_save.sellBox, stash.Contents, catalogue))
+                foreach (ItemStack overflow in InventorySaver.Read(_save.sellBox, _stash.Items, catalogue))
                 {
                     _inventory.Backpack.TryAdd(overflow);
                 }
@@ -105,7 +117,7 @@ namespace Deepfall.Hub
                 _save.sellBox.Clear();
             }
 
-            int banked = BankCoins(_inventory.Backpack) + BankCoins(_inventory.Pouch) + BankCoins(stash.Contents);
+            int banked = BankCoins(_inventory.Backpack) + BankCoins(_inventory.Pouch) + BankCoins(_stash.Items);
             if (banked > 0)
             {
                 _save.copper += banked;
@@ -124,23 +136,24 @@ namespace Deepfall.Hub
                 QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
             }
 
-            // The welcome comes first, once per launch; a run's result waits behind it.
+            // The welcome comes first, once per launch; then the choice of save; a run's result waits behind them.
             if (!_welcomed && !Application.isBatchMode && !Deepfall.Net.FigureTrial.Watching)
             {
                 _welcomed = true;
                 ShowResult("Deepfall", WelcomeText(Application.version));
             }
 
-            if (HasResult(title, message))
+            if (AsksForSlot)
             {
-                ShowResult(title, message);
+                _titleAfterSlots = title;
+                _messageAfterSlots = message;
+                ShowSlots(canGoBack: false);
             }
             else
             {
-                ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
+                Greet(title, message);
             }
 
-            stash.Contents.Changed += RequestSave;
             _inventory.Backpack.Changed += RequestSave;
             _inventory.Pouch.Changed += RequestSave;
             _inventory.Equipment.Changed += _ => RequestSave();
@@ -150,6 +163,12 @@ namespace Deepfall.Hub
 
         private void Update()
         {
+            if (_slots != null)
+            {
+                HoldMouse(true);
+                return;
+            }
+
             if (_saveAt >= 0f && Time.unscaledTime >= _saveAt)
             {
                 SaveNow();
@@ -249,14 +268,16 @@ namespace Deepfall.Hub
 
         public void SaveNow()
         {
-            if (_save == null || _leaving)
+            // Nothing is written while the player is still choosing which save to play.
+            if (_save == null || _leaving || _slots != null)
             {
                 return;
             }
 
             _saveAt = -1f;
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
-            _save.stash = InventorySaver.Write(stash.Contents);
+            _save.stash = InventorySaver.Write(_stash.Items);
+            _save.weaponStash = InventorySaver.Write(_stash.Weapons);
             _save.homeHealth = CurrentHealth;
             SaveSystem.Save(_save);
         }
@@ -303,7 +324,7 @@ namespace Deepfall.Hub
         /// <summary>Takes items from the stash first, then the backpack and pouch. Only call once <see cref="CountOwned"/> says there are enough.</summary>
         public void ConsumeOwned(ItemDefinition item, int count)
         {
-            int taken = stash.Contents.Consume(item, count);
+            int taken = _stash.Consume(item, count);
             taken += _inventory.Backpack.Consume(item, count - taken);
             _inventory.Pouch.Consume(item, count - taken);
         }
@@ -319,13 +340,7 @@ namespace Deepfall.Hub
                 return false;
             }
 
-            int materials = GearRules.RepairCost(stack.Definition, stack.Condition).materials;
-            _save.copper -= RepairCopper(stack, trade);
-            if (stack.Definition.repairMaterial != null)
-            {
-                ConsumeOwned(stack.Definition.repairMaterial, materials);
-            }
-            stack.Condition = 1f;
+            Mend(stack, trade);
             AfterGearWork($"Repaired the {stack.Definition.displayName}.");
             return true;
         }
@@ -351,25 +366,51 @@ namespace Deepfall.Hub
             return true;
         }
 
-        /// <summary>Turns materials into something else, such as scrap into powder and shot. The result goes to the stash.</summary>
-        public bool TryCraft(ItemDefinition input, int inputCount, ItemDefinition output, int outputCount)
+        /// <summary>Repairs everything worn that this trade works on, as far as money and materials go (0.7.1).</summary>
+        public bool TryRepairAll(Trade trade)
         {
-            if (input == null || output == null || CountOwned(input) < inputCount)
+            int mended = 0, left = 0;
+            string blocker = null;
+            foreach (ItemStack stack in EquippedGear(item => Workbench.Serves(trade, item)))
             {
-                ShowMessage($"You need {inputCount} {input?.displayName}.");
+                if (stack.Condition >= 0.999f)
+                {
+                    continue;
+                }
+
+                string stopped = Workshop.RepairBlocker(stack, Purse, CountOwned(stack.Definition.repairMaterial), RepairFactor(trade));
+                if (stopped != null)
+                {
+                    blocker = stopped;
+                    left++;
+                    continue;
+                }
+
+                Mend(stack, trade);
+                mended++;
+            }
+
+            if (mended == 0)
+            {
+                ShowMessage(blocker != null ? blocker + "." : "Nothing needs repairing.");
                 return false;
             }
 
-            var made = new ItemStack(output, outputCount);
-            if (!stash.Contents.TryAdd(made) && !_inventory.Backpack.TryAdd(made))
-            {
-                ShowMessage("No room in your stash or backpack.");
-                return false;
-            }
-
-            ConsumeOwned(input, inputCount);
-            AfterGearWork($"Made {outputCount} {output.displayName}.");
+            AfterGearWork(left == 0 ? $"Repaired everything ({mended})." : $"Repaired {mended}; {left} left: {blocker}.");
             return true;
+        }
+
+        /// <summary>Takes the price and makes it as new.</summary>
+        private void Mend(ItemStack stack, Trade trade)
+        {
+            int materials = GearRules.RepairCost(stack.Definition, stack.Condition).materials;
+            _save.copper -= RepairCopper(stack, trade);
+            if (stack.Definition.repairMaterial != null)
+            {
+                ConsumeOwned(stack.Definition.repairMaterial, materials);
+            }
+
+            stack.Condition = 1f;
         }
 
         /// <summary>Highest reinforcement a trader's bench will do. Masterwork comes with reputation.</summary>
@@ -474,16 +515,14 @@ namespace Deepfall.Hub
             // An item reward goes to the stash, or the backpack if the stash is full.
             if (!string.IsNullOrEmpty(quest.rewardItem))
             {
-                ItemDefinition reward = catalogue.Find(quest.rewardItem);
-                if (reward != null)
+                if (!GiveReward(quest.rewardItem, 1))
                 {
-                    var stack = new ItemStack(reward);
-                    if (!stash.Contents.TryAdd(stack) && !_inventory.Backpack.TryAdd(stack))
-                    {
-                        ShowMessage($"No room for {reward.displayName}: make space in your stash first.");
-                        return false;
-                    }
+                    return false;
                 }
+            }
+            else if (!string.IsNullOrEmpty(quest.rewardMaterial) && !GiveReward(quest.rewardMaterial, quest.rewardMaterialCount))
+            {
+                return false;
             }
 
             if (QuestRules.HandsInItems(quest))
@@ -528,7 +567,7 @@ namespace Deepfall.Hub
         private void AfterGearWork(string message)
         {
             _inventory.ApplyGear();
-            stash.Contents.NotifyChanged();
+            _stash.NotifyChanged();
             _inventory.Backpack.NotifyChanged();
             SaveNow();
             ShowMessage(message);
@@ -537,7 +576,7 @@ namespace Deepfall.Hub
         /// <summary>How many of an item the player has in the backpack, pouch and stash.</summary>
         public int CountOwned(ItemDefinition item)
         {
-            return item == null ? 0 : _inventory.Backpack.CountOf(item) + _inventory.Pouch.CountOf(item) + stash.Contents.CountOf(item);
+            return item == null ? 0 : _inventory.Backpack.CountOf(item) + _inventory.Pouch.CountOf(item) + _stash.CountOf(item);
         }
 
         /// <summary>
@@ -555,7 +594,7 @@ namespace Deepfall.Hub
 
             (int copper, int relics) = UpgradeRules.NextCost(settings, _save.upgrades, track);
             _save.copper -= copper;
-            int taken = stash.Contents.Consume(settings.relic, relics);
+            int taken = _stash.Consume(settings.relic, relics);
             taken += _inventory.Backpack.Consume(settings.relic, relics - taken);
             _inventory.Pouch.Consume(settings.relic, relics - taken);
             _save.upgrades[(int)track]++;
@@ -573,10 +612,21 @@ namespace Deepfall.Hub
         /// <summary>Rebuilds the stash at its trained size, keeping everything where it was.</summary>
         private void ResizeStash()
         {
-            List<SavedItem> kept = InventorySaver.Write(stash.Contents);
-            stash.Contents.Changed -= RequestSave;
-            stash.UseGrid(LoadGrid(kept, stash));
-            stash.Contents.Changed += RequestSave;
+            LoadStash(InventorySaver.Write(_stash.Items), InventorySaver.Write(_stash.Weapons));
+        }
+
+        /// <summary>Lays out both of the stash's grids. Weapons still among the items move to their own.</summary>
+        private void LoadStash(List<SavedItem> items, List<SavedItem> weapons)
+        {
+            if (_stash != null)
+            {
+                _stash.Changed -= RequestSave;
+            }
+
+            _stash = new Stash(LoadGrid(items, stash), LoadGrid(weapons, stash));
+            _stash.SortWeapons();
+            _stash.Changed += RequestSave;
+            stash.UseStash(_stash);
         }
 
         /// <summary>Testing: Shift + F10 adds 10 gold to the purse and 3 Ancient Relics to the stash.</summary>
@@ -585,7 +635,7 @@ namespace Deepfall.Hub
             _save.copper += 10 * Money.CopperPerGold;
             if (_upgrades != null && _upgrades.Settings != null && _upgrades.Settings.relic != null)
             {
-                stash.Contents.TryAdd(new ItemStack(_upgrades.Settings.relic, 3));
+                _stash.TryAdd(new ItemStack(_upgrades.Settings.relic, 3));
             }
 
             SaveNow();
@@ -615,7 +665,7 @@ namespace Deepfall.Hub
         private void WipeSave()
         {
             _leaving = true;
-            SaveSystem.Delete(SaveSystem.DefaultPath);
+            SaveSystem.DeleteSlot(SaveSystem.Slot);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -761,6 +811,12 @@ namespace Deepfall.Hub
                     CloseResult();
                 }
 
+                return;
+            }
+
+            if (_slots != null)
+            {
+                _slots.Draw();
                 return;
             }
 

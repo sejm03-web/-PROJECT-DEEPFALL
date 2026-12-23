@@ -70,6 +70,103 @@ namespace Deepfall.Tests
             Assert.That(Vector3.Distance(grip.position, hand.position), Is.LessThan(0.001f), "the weapon is carried in the hand");
         }
 
+        [TestCase("SkeletonWarrior", "BarrowKnight", 2.05f, 1.86f)]
+        [TestCase("Minotaur", "GraveWarden", 2.25f, 2.02f)]
+        [TestCase("SkeletonMage", "CarrionAbbot", 2.5f, 2.28f)]
+        public void TheFistStaysRoundTheWeaponThroughEveryBlow(string monster, string named, float height, float eyeHeight)
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_PackDressing/Monsters/{monster}.prefab");
+            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDefinition>($"Assets/_Project/Data/Enemies/{named}.asset");
+            Assume.That(prefab, Is.Not.Null, "needs the monster pack");
+            Assert.That(definition, Is.Not.Null);
+
+            GameObject host = Make("Enemy");
+            Transform body = Make("Body").transform;
+            body.SetParent(host.transform, false);
+            Transform model = Object.Instantiate(prefab, body, false).transform;
+            model.localScale *= height / model.GetComponent<MonsterEyes>().Height;
+            Transform eyes = Make("Eyes").transform;
+            eyes.SetParent(body, false);
+            eyes.localPosition = new Vector3(0f, eyeHeight, 0f);
+            Transform pivot = Make("Pivot").transform;
+            pivot.SetParent(eyes, false);
+            Transform grip = Make("Grip").transform;
+            grip.SetParent(pivot, false);
+            EnemyRig rig = EnemyRig.Attach(null, body, grip, model, host);
+            rig.SupportHand = definition.idlePose.supportHand;
+
+            // At rest: point up, hand at the waist, and both hands on a long weapon.
+            pivot.localPosition = definition.weapon.pivotOffset + definition.idlePose.offset;
+            pivot.localRotation = Quaternion.Euler(definition.idlePose.pitch, definition.idlePose.yaw, definition.idlePose.roll);
+            grip.localPosition = new Vector3(0f, 0f, definition.idlePose.extension);
+            rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
+            Assert.That(grip.forward.y, Is.GreaterThan(0.6f), "the point is up");
+            Assert.That(rig.Palm.y, Is.InRange(height * 0.38f, height * 0.7f), "the hand is about waist height");
+            if (rig.SupportHand != 0f)
+            {
+                Assert.That(rig.SupportGap, Is.InRange(0f, 0.03f), "the other hand is on the hilt too");
+                for (float stride = 0f; stride < 1f; stride += 0.125f)
+                {
+                    pivot.localPosition = definition.weapon.pivotOffset + definition.idlePose.offset;
+                    pivot.localRotation = Quaternion.Euler(definition.idlePose.pitch, definition.idlePose.yaw, definition.idlePose.roll);
+                    grip.localPosition = new Vector3(0f, 0f, definition.idlePose.extension);
+                    rig.Preview(EnemyState.Chasing, AttackPhase.None, 0f, 2.5f, stride);
+                    Assert.That(rig.SupportGap, Is.InRange(0f, 0.05f), $"both hands stay on it walking, {stride} of a stride in");
+                }
+            }
+
+            float worstLean = 0f, worstJump = 0f;
+            foreach (EnemyAttack blow in definition.attacks)
+            {
+                if (blow.withShield)
+                {
+                    continue;
+                }
+
+                Vector3 thumbBefore = Vector3.zero, bladeBefore = Vector3.zero;
+                for (int i = 0; i <= 80; i++)
+                {
+                    bool winding = i < 40;
+                    float t = winding ? i / 40f : (i - 40) / 40f;
+                    Deepfall.Combat.WeaponPose pose = winding
+                        ? SwordStance.WindUp(definition.idlePose, blow.attack, t)
+                        : Deepfall.Combat.WeaponPose.Lerp(blow.attack.startPose, blow.attack.endPose, t);
+                    pivot.localPosition = definition.weapon.pivotOffset + pose.offset;
+                    pivot.localRotation = Quaternion.Euler(pose.pitch, pose.yaw, pose.roll);
+                    grip.localPosition = new Vector3(0f, 0f, pose.extension);
+                    rig.ShownAttack = blow.attack;
+                    rig.PreviewTurn = i == 0 ? 180f : 900f * (winding ? blow.attack.windup : blow.attack.active) / 40f;
+                    rig.Preview(EnemyState.Attacking, winding ? AttackPhase.Windup : AttackPhase.Active, t, 0f, 0f);
+
+                    Assert.That(Vector3.Distance(grip.position, rig.Palm), Is.LessThan(0.001f), "the haft is in the palm");
+                    worstLean = Mathf.Max(worstLean, Vector3.Angle(rig.Thumb, grip.forward));
+                    if (i > 0)
+                    {
+                        worstJump = Mathf.Max(worstJump, (Vector3.Angle(thumbBefore, rig.Thumb) - Vector3.Angle(bladeBefore, grip.forward)) / rig.PreviewTurn);
+                    }
+
+                    thumbBefore = rig.Thumb;
+                    bladeBefore = grip.forward;
+                }
+            }
+
+            TestContext.WriteLine($"{named}: the thumb is at most {worstLean:0} degrees off the haft, and the hand turns past the weapon at {worstJump:0.00} of its top speed at most.");
+            Assert.That(worstLean, Is.LessThan(50f), "the haft lies through the fist");
+            Assert.That(worstJump, Is.LessThan(1.2f), "the hand never snaps round: it turns at a hand's speed");
+        }
+
+        [Test]
+        public void AGreatswordsGuardIsInLineWithItsEdges()
+        {
+            var warden = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/GraveWarden.prefab");
+            Transform hand = warden.transform.Find("Body/Eyes/WeaponPivot/Hand");
+            foreach (string part in new[] { "Greatblade", "Hilt" })
+            {
+                Vector3 size = hand.Find(part).GetComponent<MeshFilter>().sharedMesh.bounds.size;
+                Assert.That(size.y, Is.GreaterThan(size.x * 3f), $"{part} is broad the way it cuts");
+            }
+        }
+
         [Test]
         public void MirroredLimbsAreSwappedSoTheWeaponArmIsOnTheRight()
         {

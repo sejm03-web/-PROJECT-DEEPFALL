@@ -17,7 +17,10 @@ namespace Deepfall.EditorTools
     {
         private const int Size = 320;
         private const int Columns = 6;
-        private const int Rows = 6;
+        private const int Rows = 7;
+
+        private static Transform _shield;
+        private static EnemyAttack _move;
 
         private static Texture2D _sheet;
         private static int _tile;
@@ -30,11 +33,63 @@ namespace Deepfall.EditorTools
             Render("Orc", data + "Brigand.asset", 1.85f, 1.66f);
             Render("Minotaur", data + "GraveWarden.asset", 2.25f, 2.02f);
             Render("SkeletonMage", data + "CarrionAbbot.asset", 2.5f, 2.28f);
+            Render("SkeletonWarrior", data + "BarrowKnight.asset", 2.05f, 1.86f);
+            RenderPrefab("BloatedCrawler", new Vector3(0f, 0.45f, 0f), 2.6f);
             Render("Werewolf", data + "TunnelHound.asset", 1.6f, 0.7f, true, -0.15f, 0.55f);
+        }
+
+        /// <summary>An enemy prefab seen from around it, and for a crawler, stepping.</summary>
+        private static void RenderPrefab(string name, Vector3 centre, float distance)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(40f, -30f, 0f);
+            RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            GameObject enemy = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/{name}.prefab"));
+            foreach (Deepfall.World.Dressing dressing in enemy.GetComponentsInChildren<Deepfall.World.Dressing>())
+            {
+                dressing.Apply(Deepfall.World.DressingCatalogue.Active);
+            }
+
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.16f, 0.16f, 0.18f);
+            camera.fieldOfView = 35f;
+            camera.targetTexture = new RenderTexture(480, 480, 24);
+            var sheet = new Texture2D(480 * 4, 480 * 2, TextureFormat.RGB24, false);
+            CrawlerLegs legs = enemy.GetComponent<CrawlerLegs>();
+            for (int i = 0; i < 8; i++)
+            {
+                if (legs != null)
+                {
+                    legs.Pose((i - 4) * 0.25f, Vector3.forward, i < 4 ? 0f : 1f);
+                }
+
+                float turn = (i < 4 ? new[] { 25f, 90f, 200f, 0f } : new[] { 60f, 60f, 60f, 60f })[i % 4];
+                Vector3 away = Quaternion.Euler(-(i == 3 ? 55f : 18f), turn, 0f) * Vector3.forward;
+                camera.transform.position = centre + away * distance;
+                camera.transform.LookAt(centre);
+                camera.Render();
+                RenderTexture.active = camera.targetTexture;
+                sheet.ReadPixels(new Rect(0, 0, 480, 480), i % 4 * 480, (1 - i / 4) * 480);
+                RenderTexture.active = null;
+            }
+
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Poses"));
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, $"{name}_prefab.png"), sheet.EncodeToPNG());
         }
 
         /// <summary>Framing grows with the monster: a 1.8 m monster is framed as is.</summary>
         private static float _frame = 1f;
+
+        private static readonly Vector3 SideView = new Vector3(3.4f, 1.5f, 2.2f);
+        private static Vector3 _view = SideView;
 
         public static void Render(string monster, string definitionPath, float height, float eyeHeight, bool prowl = false, float prowlShift = 0f, float eyesAhead = 0f)
         {
@@ -85,6 +140,43 @@ namespace Deepfall.EditorTools
                 axe.transform.SetLocalPositionAndRotation(new Vector3(0f, 0f, 0.38f), Deepfall.World.ItemModel.Held);
             }
 
+            // The Barrow Knight's sword and shield (0.7.4).
+            _shield = null;
+            _move = null;
+            if (monster == "SkeletonWarrior")
+            {
+                blade.GetComponent<Renderer>().enabled = false;
+                var shapes = KnightShapes.Make();
+                Material Load(string name) => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets($"{name} t:Material", new[] { "Assets/_Project" })[0]));
+                Material metal = Load("Greybox_Metal"), wood = Load("Greybox_Wood"), brass = Load("Greybox_Brass");
+                PlayerTestLevelBuilder.AddShape("Blade", grip, shapes["SwordBlade"], metal);
+                PlayerTestLevelBuilder.AddShape("Hilt", grip, shapes["SwordHilt"], brass);
+                _shield = PlayerTestLevelBuilder.MakeKnightShield(body, shapes, metal, wood, brass);
+            }
+
+            // The Brigand's flintlock and the blade under it (0.7.2).
+            var flintlock = Deepfall.World.DressingCatalogue.Active != null ? Deepfall.World.DressingCatalogue.Active.Find("Pirate/Flintlock") : null;
+            if (monster == "Orc" && flintlock != null)
+            {
+                GameObject pistol = Object.Instantiate(flintlock, grip, false);
+                pistol.transform.SetLocalPositionAndRotation(PlayerTestLevelBuilder.BrigandPistolAt, Quaternion.identity);
+                blade.GetComponent<MeshFilter>().sharedMesh = CreatureShapes.Make()["Spike"];
+                blade.transform.localPosition = new Vector3(0f, -0.022f, 0.2f);
+                blade.transform.localScale = new Vector3(0.014f, 0.042f, 0.38f);
+            }
+
+            // The Warden's and the Abbot's own weapons, from their prefabs (0.8.6).
+            string armed = monster == "Minotaur" ? "GraveWarden" : monster == "SkeletonMage" ? "CarrionAbbot" : null;
+            if (armed != null)
+            {
+                blade.GetComponent<Renderer>().enabled = false;
+                Transform held = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/{armed}.prefab").transform.Find("Body/Eyes/WeaponPivot/Hand");
+                foreach (Transform part in held)
+                {
+                    Object.Instantiate(part.gameObject, grip, false);
+                }
+            }
+
             EnemyRig rig = EnemyRig.Attach(null, body, grip, model, enemy);
             if (rig == null)
             {
@@ -93,6 +185,8 @@ namespace Deepfall.EditorTools
             }
 
             rig.Prowl = prowl;
+            rig.HoldsPistol = definition.hasFirearm;
+            rig.SupportHand = definition.idlePose.supportHand;
             rig.ProwlShift = prowlShift;
 
             // Glowing eyes in the measured sockets, as in the game.
@@ -146,9 +240,10 @@ namespace Deepfall.EditorTools
             {
                 AttackDefinition swing = attack.attack;
                 rig.ShownAttack = swing;
+                _move = attack;
                 foreach ((AttackPhase phase, float t, WeaponPose pose) in new[]
                          {
-                             (AttackPhase.Windup, 0.4f, WeaponPose.Lerp(definition.idlePose, swing.startPose, 0.4f)),
+                             (AttackPhase.Windup, 0.4f, SwordStance.WindUp(definition.idlePose, swing, 0.4f)),
                              (AttackPhase.Windup, 1f, swing.startPose),
                              (AttackPhase.Active, 0.35f, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.35f)),
                              (AttackPhase.Active, 1f, swing.endPose),
@@ -159,6 +254,64 @@ namespace Deepfall.EditorTools
                     Shot(rig, camera, EnemyState.Attacking, phase, t, 0f, 0f, pose, definition, pivot, grip);
                 }
 
+                rig.ShownAttack = null;
+            }
+
+            if (_shield != null)
+            {
+                foreach (EnemyAttack other in definition.attacks)
+                {
+                    if (other.withShield)
+                    {
+                        _move = other;
+                        rig.ShownAttack = other.attack;
+                        Shot(rig, camera, EnemyState.Attacking, AttackPhase.Windup, 1f, 0f, 0f, definition.idlePose, definition, pivot, grip);
+                        Shot(rig, camera, EnemyState.Attacking, AttackPhase.Active, 0.8f, other.lungeDistance > 0f ? 5f : 0f, 1f, definition.idlePose, definition, pivot, grip);
+                        Shot(rig, camera, EnemyState.Attacking, AttackPhase.Recovery, 0.3f, 0f, 0f, definition.idlePose, definition, pivot, grip);
+                    }
+                }
+
+                rig.ShownAttack = null;
+                _move = null;
+            }
+
+            Hands(monster, folder, rig, camera, definition, pivot, grip);
+
+            // Every armed blow of a boss or elite on a sheet of its own, seen from in front, where a player stands (0.8.6).
+            if (definition.isElite)
+            {
+                Texture2D motion = _sheet;
+                int tile = _tile;
+                _sheet = new Texture2D(Size * Columns, Size * Rows, TextureFormat.RGB24, false);
+                _tile = 0;
+                _view = new Vector3(1.5f, 1.7f, 3.6f);
+                foreach (EnemyAttack blow in definition.attacks)
+                {
+                    if (blow.withShield || _tile >= Columns * Rows)
+                    {
+                        continue;
+                    }
+
+                    AttackDefinition swing = blow.attack;
+                    _move = blow;
+                    rig.ShownAttack = swing;
+                    Shot(rig, camera, EnemyState.Attacking, AttackPhase.Windup, 0.5f, 0f, 0f, SwordStance.WindUp(definition.idlePose, swing, 0.5f), definition, pivot, grip);
+                    Shot(rig, camera, EnemyState.Attacking, AttackPhase.Windup, 1f, 0f, 0f, swing.startPose, definition, pivot, grip);
+                    foreach (float t in new[] { 0.3f, 0.6f, 1f })
+                    {
+                        Shot(rig, camera, EnemyState.Attacking, AttackPhase.Active, t, 0f, 0f, WeaponPose.Lerp(swing.startPose, swing.endPose, t), definition, pivot, grip);
+                    }
+
+                    Shot(rig, camera, EnemyState.Attacking, AttackPhase.Recovery, 0.5f, 0f, 0f, WeaponPose.Lerp(swing.endPose, definition.idlePose, 0.5f), definition, pivot, grip);
+                }
+
+                _sheet.Apply();
+                File.WriteAllBytes(Path.Combine(folder, $"{monster}_blows.png"), _sheet.EncodeToPNG());
+                Object.DestroyImmediate(_sheet);
+                _sheet = motion;
+                _tile = tile;
+                _view = SideView;
+                _move = null;
                 rig.ShownAttack = null;
             }
 
@@ -200,6 +353,44 @@ namespace Deepfall.EditorTools
             Debug.Log($"DEEPFALL: monster poses saved in {folder}.");
         }
 
+        /// <summary>Close-ups of the weapon hand and the whole stance, from both sides (0.8.6).</summary>
+        private static void Hands(string monster, string folder, EnemyRig rig, Camera camera, EnemyDefinition definition, Transform pivot, Transform grip)
+        {
+            const int size = 480;
+            var target = new RenderTexture(size, size, 24);
+            RenderTexture usual = camera.targetTexture;
+            camera.targetTexture = target;
+            var sheet = new Texture2D(size * 4, size, TextureFormat.RGB24, false);
+            Place(EnemyState.Idle, definition.idlePose, definition, pivot, grip);
+            rig.Preview(EnemyState.Chasing, AttackPhase.None, 0f, 1f, 1f);
+            foreach (SkinnedMeshRenderer skinned in rig.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                skinned.forceMatrixRecalculationPerRender = true;
+            }
+
+            Vector3 middle = new Vector3(0f, 1.05f, 0.1f) * _frame;
+            Vector3 palm = rig.Palm;
+            var views = new[]
+            {
+                (middle, new Vector3(0.9f, 0.3f, 3.6f) * _frame), (middle, new Vector3(3.6f, 0.3f, 0.6f) * _frame),
+                (palm, new Vector3(0.75f, 0.25f, 0.7f)), (palm, new Vector3(-0.35f, 0.35f, 0.95f)),
+            };
+            for (int i = 0; i < views.Length; i++)
+            {
+                camera.transform.position = views[i].Item1 + views[i].Item2;
+                camera.transform.LookAt(views[i].Item1);
+                camera.Render();
+                RenderTexture.active = target;
+                sheet.ReadPixels(new Rect(0, 0, size, size), i * size, 0);
+                RenderTexture.active = null;
+            }
+
+            File.WriteAllBytes(Path.Combine(folder, $"{monster}_hands.png"), sheet.EncodeToPNG());
+            camera.targetTexture = usual;
+            Object.DestroyImmediate(sheet);
+            Object.DestroyImmediate(target);
+        }
+
         private static void Place(EnemyState state, WeaponPose pose, EnemyDefinition definition, Transform pivot, Transform grip)
         {
             pivot.localPosition = definition.weapon.pivotOffset + pose.offset;
@@ -212,6 +403,13 @@ namespace Deepfall.EditorTools
             float gait, WeaponPose pose, EnemyDefinition definition, Transform pivot, Transform grip, float wounded = 0f, float time = 0.18f)
         {
             Place(state, pose, definition, pivot, grip);
+            if (_shield != null)
+            {
+                ShieldGuard.Hold(state, _move, phase, progress, out Vector3 at, out Quaternion turn);
+                _shield.SetLocalPositionAndRotation(at, turn);
+                rig.Shield = _shield;
+            }
+
             rig.Preview(state, phase, progress, speed, gait, false, wounded, time);
             Tile(camera, rig.transform);
         }
@@ -225,7 +423,7 @@ namespace Deepfall.EditorTools
                 skinned.forceMatrixRecalculationPerRender = true;
             }
 
-            camera.transform.position = new Vector3(3.4f, 1.5f, 2.2f) * _frame;
+            camera.transform.position = _view * _frame;
             camera.transform.LookAt(new Vector3(0f, 0.8f, -0.1f) * _frame);
             camera.Render();
             RenderTexture.active = camera.targetTexture;

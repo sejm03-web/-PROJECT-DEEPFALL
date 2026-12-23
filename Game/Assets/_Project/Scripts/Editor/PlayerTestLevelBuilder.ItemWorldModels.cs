@@ -50,12 +50,20 @@ namespace Deepfall.EditorTools
             ["Abbot'sHandbell"] = (0.22f, Quaternion.Inverse(Quaternion.Euler(-8f, 0f, -16f))),
             ["Grave-saltPouch"] = (0.17f, Quaternion.identity),
             ["Firebomb"] = (0.26f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f))),
+            ["SmokeBomb"] = (0.2f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f))),
+            ["PowderGrenade"] = (0.2f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f))),
+            ["HolyWater"] = (0.24f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f))),
             ["Bandage"] = (0.16f, Quaternion.Inverse(Quaternion.Euler(-28f, -28f, -6f))),
             ["Cloth"] = (0.28f, Quaternion.Inverse(Quaternion.Euler(-32f, 30f, 0f))),
             ["TannedHide"] = (0.36f, Quaternion.Inverse(Quaternion.Euler(-40f, 24f, -10f))),
             ["ArmourPatches"] = (0.26f, Quaternion.Inverse(Quaternion.Euler(-60f, 0f, 0f))),
             ["CleaningKit"] = (0.32f, FaceUp),
             ["PowderandShot"] = (0.2f, Quaternion.identity),
+            ["StrongPotion"] = (0.26f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f))),
+            ["Bitterroot"] = (0.24f, FaceUp),
+            ["GraveDust"] = (0.16f, Quaternion.identity),
+            ["Saltpetre"] = (0.18f, Quaternion.identity),
+            ["Blackwood"] = (0.42f, Quaternion.Inverse(Quaternion.Euler(-32f, 30f, 0f))),
         };
 
         /// <summary>Weapons whose finer kind has a model of its own, by weapon asset name.</summary>

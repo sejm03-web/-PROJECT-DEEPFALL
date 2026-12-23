@@ -3,6 +3,7 @@ using System.IO;
 using Deepfall.Combat;
 using Deepfall.Items;
 using Deepfall.Player;
+using Deepfall.UI;
 using Deepfall.World;
 using UnityEditor;
 using UnityEngine;
@@ -111,7 +112,7 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>A figure under <paramref name="root"/>: the greybox body, the weapons it can hold and its cape.</summary>
-        private static PlayerFigure BuildFigure(GameObject root, LevelMaterials m, bool armed = true)
+        private static PlayerFigure BuildFigure(GameObject root, LevelMaterials m, bool armed = true, Transform heldFrom = null)
         {
             Transform body = Group("Body", root.transform);
             Transform bones = Group("Greybox", body);
@@ -166,7 +167,7 @@ namespace Deepfall.EditorTools
             }
 
             Transform grip = Group("Grip", body);
-            GameObject[] weapons = armed ? CopyHeldWeapons(grip) : new GameObject[0];
+            GameObject[] weapons = armed ? CopyHeldWeapons(grip, heldFrom) : new GameObject[0];
             CapeFigure cape = BuildCape(body, cloak, m);
             foreach (Collider part in body.GetComponentsInChildren<Collider>(true))
             {
@@ -175,14 +176,65 @@ namespace Deepfall.EditorTools
 
             var figure = root.AddComponent<PlayerFigure>();
             figure.Configure(body, bones, clothes.ToArray(), grip, weapons, cape, body.Find("Cape"), m.Cloth);
+            GameObject pistol = armed ? weapons[(int)WeaponVisual.Pistol] : null;
+            if (pistol != null)
+            {
+                Transform gripLeft = Group("GripLeft", body);
+                GameObject second = Object.Instantiate(pistol, gripLeft, false);
+                second.name = "Pistol";
+                second.SetActive(false);
+                figure.GiveSecondPistol(gripLeft, second);
+            }
+
             return figure;
         }
 
-        /// <summary>The weapons the player sees in their own hand, for the figure's: the same shapes and models.</summary>
-        private static GameObject[] CopyHeldWeapons(Transform grip)
+        /// <summary>The player as others see them, under a lamp of their own, for the inventory screen (0.7.1).</summary>
+        private static void BuildFigurePreview(GameObject player, PlayerInventory inventory, PlayerCombat combat, WeaponViewmodel held, LevelMaterials m)
         {
-            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            Transform hand = player != null ? player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand") : null;
+            var stage = new GameObject("FigurePreview");
+            var stand = new GameObject("Figure");
+            PlayerFigure figure = BuildFigure(stand, m, true, held.transform.Find("WeaponPivot/Hand"));
+            stand.transform.SetParent(stage.transform, false);
+
+            var eye = new GameObject("Eye").AddComponent<Camera>();
+            eye.transform.SetParent(stage.transform, false);
+            eye.transform.localPosition = new Vector3(0f, 1.02f, -4.6f);
+            eye.fieldOfView = 26f;
+            eye.nearClipPlane = 0.5f;
+            eye.farClipPlane = 9f;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = new Color(0.045f, 0.04f, 0.043f);
+            eye.enabled = false;
+
+            var lamp = new GameObject("Lamp").AddComponent<Light>();
+            lamp.transform.SetParent(stage.transform, false);
+            lamp.transform.localPosition = new Vector3(-1.5f, 2.3f, -2.6f);
+            lamp.type = LightType.Point;
+            lamp.range = 8f;
+            lamp.intensity = 9f;
+            lamp.color = new Color(1f, 0.88f, 0.72f);
+            lamp.enabled = false;
+
+            stage.transform.SetParent(player.transform, false);
+            var preview = stage.AddComponent<FigurePreview>();
+            Assign(preview, "figure", figure);
+            Assign(preview, "eye", eye);
+            Assign(preview, "lamp", lamp);
+            Assign(preview, "inventory", inventory);
+            Assign(preview, "combat", combat);
+            Assign(player.GetComponentInChildren<InventoryScreen>(true), "preview", preview);
+        }
+
+        /// <summary>The weapons the player sees in their own hand, for the figure's: the same shapes and models.</summary>
+        private static GameObject[] CopyHeldWeapons(Transform grip, Transform hand)
+        {
+            if (hand == null)
+            {
+                var player = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                hand = player != null ? player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand") : null;
+            }
+
             var weapons = new GameObject[System.Enum.GetValues(typeof(WeaponVisual)).Length];
             foreach (WeaponVisual visual in System.Enum.GetValues(typeof(WeaponVisual)))
             {

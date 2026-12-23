@@ -1,3 +1,4 @@
+using Deepfall.Dungeon;
 using Deepfall.Items;
 using Deepfall.World;
 using UnityEditor;
@@ -18,6 +19,7 @@ namespace Deepfall.EditorTools
             LootTable sack = Loot("Sack", 1, 3,
                 Entry(i.Cloth, 4f, 1, 3), Entry(i.Bandage, 3f, 1, 2), Entry(i.Copper, 3f, 5, 30), Entry(i.Powder, 1.5f, 1, 3),
                 Entry(i.Hide, 1f));
+            EnsureEntries(sack, At(DungeonPlace.Cathedral, Entry(i.Bitterroot, 3f, 1, 3)));
             LootTable oil = Loot("OilBarrel", 1, 2,
                 Entry(i.Firebomb, 3f, 1, 2), Entry(i.Powder, 3f, 2, 4), Entry(i.Scrap, 2f, 1, 3));
             LootTable strongbox = Loot("Strongbox", 2, 3,
@@ -72,10 +74,10 @@ namespace Deepfall.EditorTools
 
             var flames = new GameObject("Flames");
             flames.transform.SetParent(root.transform, false);
-            for (int n = 0; n < 3; n++)
+            // Embers between the logs; the flames themselves are drawn as it burns.
+            for (int n = 0; n < 5; n++)
             {
-                GameObject flame = Box($"Flame_{n}", flames.transform, new Vector3((n - 1) * 0.15f, 0.5f, 0f), new Vector3(0.12f, 0.45f - 0.1f * Mathf.Abs(n - 1), 0.12f), Quaternion.Euler(0f, 45f, 0f), m.Flame);
-                Object.DestroyImmediate(flame.GetComponent<Collider>());
+                NoCollider(Box("Ember", flames.transform, new Vector3((n - 2) * 0.09f, 0.2f, ((n * 3) % 5 - 2) * 0.12f), new Vector3(0.12f, 0.06f, 0.14f), Quaternion.Euler(0f, n * 41f, 0f), m.VentFire));
             }
 
             Light glow = CreatePointLight("Glow", root.transform, new Vector3(0f, 0.9f, 0f), 6f, 1.6f);

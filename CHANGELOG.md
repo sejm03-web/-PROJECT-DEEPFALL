@@ -6,6 +6,333 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-23
+
+The hideout, part three: the room. Everyone in a group needs this version.
+
+### Added
+- **Two new bays** open off the ends of the hall: the smithy to the east, for the blacksmith and the armourer, and the still-room to the west, for the medical and alchemy stations.
+- **Stations change with every level.** The forge gains a hood, chimney and bellows, then a weapon rack and a hotter fire. The armourer gains a stand of armour each time. The medical station gains a cot, then a stocked shelf. The alchemy station gains a shelf, then a great cauldron.
+- **A proper anvil** in place of the blacksmith's table.
+- **In a group, everyone sees the host's hideout.** Each player still uses their own levels, stash and unlocks, and the station menus say so.
+
+### Changed
+- The merchant is now by the east wall, north of the smithy. The stash is in the south-west corner.
+
+## [0.10.2] - 2026-12-23
+
+The hideout, part two: the medical and alchemy stations. Everyone in a group needs this version.
+
+### Added
+- **The medical and alchemy stations** stand between the stash and the trainer. Both are broken at first: repair them with a little coin, Blackwood and everyday finds, then upgrade them to level 3.
+- **Medical station:** bandages, then Health Potions, then the new Strong Potion.
+- **Alchemy station:** firebombs, then holy water and smoke bombs, then powder grenades.
+- **The Strong Potion** heals 110 and stops bleeding. It can only be made, never found or bought.
+
+## [0.10.1] - 2026-12-23
+
+The hideout, part one: stations you can upgrade. Everyone in a group needs this version.
+
+### Added
+- **The forge and the armour bench have three levels.** Each upgrade costs coin and materials, and the bench shows what you still need. Both start at level 1, with everything they did before.
+- **New recipes.** Forge: throwing knives and whetstones at level 2, a War Hammer at level 3. Armour bench: armour patches at level 2, a Mail Shirt at level 3. Gear made this way starts in perfect condition.
+- **Four materials.** Blackwood from chests, for building; Bitterroot, mostly in the Sunken Cathedral; Saltpetre, mostly in the Forgotten Fortress and on Brigands; Grave Dust from Hollows, Wraiths and elites. All but Blackwood are mainly for the medical and alchemy stations, which come next.
+- Some quests now pay in materials as well as coin.
+
+### Changed
+- Cloth is worth 13 copper instead of 8, so that making bandages to sell no longer earns money.
+- At the benches, repairs come first and recipes below them.
+
+## [0.9.2] - 2026-12-23
+
+The Wraith. Everyone in a group needs this version.
+
+### Added
+- **The Wraith** haunts the Sunken Cathedral from danger 2, usually alone. It drifts through walls, and blows and shots pass straight through it.
+- It takes shape for about a second as it strikes, and that is when to hit it. A perfect block keeps it solid for longer. Fire and holy water harm it at any time.
+- It wails when it notices you and glows brighter before it strikes. It never strikes from inside a wall, and gives up if you go far from its haunt.
+
+
+## [0.9.1] - 2026-12-23
+
+The Mimic. Everyone in a group needs this version.
+
+### Added
+- **The Mimic.** Below the first floor, one chest may not be a chest. Open it and it bites for a third of your health (less in good armour) and holds you for up to two seconds. Pull free by pressing Interact or Jump again and again, or have a friend strike it. Then it fights. Look closely: its lid breathes, and one tooth shows. Strike a chest you don't trust, and a Mimic wakes without its bite.
+- It holds what the chest would have, and more. There is never more than one on a floor, and always a real chest as well.
+- In a group, the host decides who opened it first, and everyone sees who it caught.
+
+## [0.8.14] - 2026-12-22
+
+The Forgotten Fortress, part two. Everyone in a group needs this version, as Fortress floors are different.
+
+### Added
+- **Loose masonry.** Stones hang over some spots in the Fortress. Walk beneath, or fire a gun nearby, and they creak and pour dust for a second before they fall. They hurt whoever is under them, enemies too, so they can be used. Everyone in the group sees the same fall.
+- **Six more Fortress rooms:** the Broken Battlements, the Collapsed Bridge, the Flooded Undercroft, the Fallen Tower, the Barracks and the Sally Passage.
+
+### Changed
+- **Brigands hold the Fortress more often:** about half of its floors, from danger 2, instead of a third.
+
+## [0.8.13] - 2026-12-22
+
+A pistol in each hand. Everyone in a group needs this version.
+
+### Added
+- **Two pistols at once.** Put a flintlock pistol in each weapon slot and you hold both. Left click fires the left one (slot 1), right click the right one (slot 2). With both out you can't aim or block.
+- **Q** goes between both and one, so you can still take aim. **1** or **2** takes up that pistol alone.
+- **One long reload for the pair.** Hold R: one is put away while you load the other, then they change over. It takes about two and a half times as long as loading one. Being hit stops it, but a pistol already loaded stays loaded.
+- Friends see both pistols, which one fires, and which is being loaded.
+
+### Changed
+- A gun put away part way through a reload remembers the steps it had finished, and the powder and shot already used.
+
+## [0.8.12] - 2026-12-22
+
+Floors that mix tight rooms with great halls. Everyone in a group needs this version, as the same seed now gives a different floor.
+
+### Added
+- **Six small fighting rooms,** two for each place: the Guardroom and the Ossuary, the Side Chapel and the Baptistery, the Broken Guardhouse and the Kennels.
+
+### Changed
+- **Each floor is made from its own set of designs,** drawn from the seed, instead of any of them. Two floors of the same place now differ in what they're made of, not only in the order.
+- **Large rooms are spaced out.** After a great hall comes something smaller, wherever it fits.
+
+## [0.8.11] - 2026-12-22
+
+A map that fills in as the group explores.
+
+### Added
+- **A small map in the corner,** which turns with you. It shows only rooms somebody in your group has been in, with gold marks on the doorways nobody has gone through.
+- **The whole floor on M.** You can keep walking while it's open, so take care.
+- Once found, the way out, the stairs and the boss's chamber are marked. Friends and pings show in their colours. Enemies are never shown, and a secret room gives nothing away until someone is inside it.
+- Settings, Gameplay: hide the corner map, or make it small, medium or large.
+
+### Changed
+- Score awards appear beside the corner map.
+
+## [0.8.10] - 2026-12-22
+
+Three saves, a stash with room for weapons, and traders whose goods change.
+
+### Added
+- **Three save slots.** Choose one after the welcome, each showing its money, deepest floor, expeditions and when it was last played. Each has its own stash, gear, upgrades, quests, reputation, capes and records; settings are shared. Your save so far is slot 1. The hub's pause menu has Change save slot (not while in a co-op group). Deleting asks first.
+- **A weapons tab in the stash,** as large as the items tab, and grown by the same Storage training. Weapons already in your stash move there by themselves; any that don't fit stay among the items. Shift + right-click, Stash all and dropping something on the wrong tab all send it to the right one.
+- **Traders' goods change after every expedition.** Everyday supplies are always there. The rest is drawn by chance, and stays the same if you restart the game.
+- **Reputation improves the goods:** each level adds one more kind, makes fine ones likelier, and lets new things appear, with at least one you have earned always in.
+- Traders can now offer things they never did: throwing axes, hunting spears, war hammers, named weapons, a whetstone, a cleaning kit, armour patches, a Bone Charm and a Cat's-eye Stone.
+
+### Changed
+- What a trader has sold you no longer reappears when the game is restarted.
+- Trader counters are larger, to hold more.
+
+### Fixed
+- An empty save no longer picks up a copy of a save from before 0.2.8.
+
+## [0.8.9] - 2026-12-22
+
+Fixes from the 0.8.7 playtest. Everyone in a group needs this version.
+
+### Fixed
+- **Groups can take the stairs down.** The game was counting players at the corner of the room instead of at the stairs, so it always said nobody was there.
+- **Danger is the same on every screen.** A joined player's timer never followed the host's; now it counts with it, and the level is put right every few seconds if a message is missed. Danger also keeps rising if the host has fallen and the others play on.
+- **Log fires are shared.** Lit by one player, a fire burns for everyone, heals whoever stands by it, and is used up together.
+- **Brigands give both warnings in every player's game.** The second was only heard by the host.
+- **Pushed through walls:** an enemy pressed into a player now gives way, and a player forced past a wall or floor is put back where they last stood. (The original fault never appeared in testing, so please say if it happens again.)
+- **Flickering floors** on balconies and round sunken floors.
+
+### Changed
+- Log fires have proper flames, and crackle.
+- A Brigand about to fire makes a new, sharper sound: two hard clicks and a ring of steel. Drawing the hammer back as he takes aim sounds as before.
+- Fire vents are about half as loud, and heard from less far away.
+
+## [0.8.8] - 2026-12-22
+
+
+The Forgotten Fortress, part one: a second place to go down into.
+
+### Added
+- **The Forgotten Fortress:** a stronghold fallen to ruin at the bottom of a great cavern, with mud, moss, standing water, leaning timbers and heaps of fallen stone. Its yards have no ceiling; the cavern and the broken towers of the rest of the fortress show above the walls.
+- **Six rooms:** the start, the exit, a forgotten cell, a storeroom, the Fallen Passage, and the Ruined Courtyard with a wall-walk above it.
+- **Two routes:** after the dungeon, an expedition goes on to either the Sunken Cathedral or the Fortress, chosen by the first floor's seed. Everyone in a group goes the same way. An endless descent visits one, then the other.
+- Rubble, roots, rags and seeping walls take the place of most furniture in the Fortress, and differ from run to run.
+- Water drips from the roof into puddles.
+
+## [0.8.7] - 2026-12-22
+
+A build to playtest, covering everything since 0.7.0.
+
+### Added
+- **One playtest sheet** for 0.7.1 to 0.8.7 (`Tests/Playtest_0.8.7.md`): 18 checks, alone and then together, in place of ten separate checklists.
+
+### Checked
+- The two-player check showed one enemy with less health on the joining player's screen for a moment. It is their own hit, shown at once and counted by the host a moment later, as intended. The check now allows for exactly that and nothing else.
+
+## [0.8.6] - 2026-12-22
+
+Weapons held properly by every armed enemy, and more corridors and treasure rooms.
+
+### Added
+- **Four corridor designs:** the Rotunda and Long Passage in the dungeon, and the Mourners' Crossing and Flooded Passage in the Sunken Cathedral.
+- **Four treasure rooms:** the Strongroom and Counting Room in the dungeon, and the Reliquary and Drowned Treasury in the Sunken Cathedral. Each place now has three of each kind instead of one.
+
+### Changed
+- **Armed enemies stand ready:** blade angled up at you and hand held low in front of them, after the guards in old fencing books. Before a cut from the side, the blade goes up by the shoulder first.
+- The Grave Warden holds its greatsword in both hands, letting go with one when a wide swing carries the hilt out of reach. The Carrion Abbot carries his staff upright.
+- The Grave Warden carries a proper greatsword, and the Carrion Abbot's crozier has a curled crook with the censer burning inside it. Where and when their blows land is unchanged.
+
+### Fixed
+- Enemies' hands now turn with their weapon and close round it, fingers and thumb, through every swing. Before, the hand kept its own angle and the weapon hung off the wrist, pointing at the floor.
+- Brigands hold their pistol by its grip instead of by the end.
+- The Grave Warden's crossguard was set across the flat of the blade instead of in line with its edges.
+- Furniture: things on a bench sit on its seat instead of floating level with its back, and the kitchen has a real cauldron instead of an empty stand.
+
+## [0.8.5] - 2026-12-22
+
+Variety: floors that differ more from one another, all from the seed.
+
+### Added
+- **Turned rooms.** Any room can be turned a quarter, a half or three quarters round, so the same design is entered from a different side.
+- **Furniture** in 12 arrangements and six themes (library, armoury, kitchen, stores, crypt and camp). Each room rolls a theme and what stands where.
+- **Fire vents** that hiss and glow, then burn, and **spike plates**, in ordinary rooms and corridors. More likely as danger rises.
+- **Four sorts of enemy**, which count for the same quests as the usual kind:
+  - Ravenous Hollow: frail and fast.
+  - Hulking Hollow: big, slow, hard to stagger and hits hard. From danger 2.
+  - Drowned Hollow: tough, poor sight, but senses you close by. Sunken Cathedral only.
+  - Brigand Cutthroat: a long knife that can cause bleeding, and no pistol.
+- A floor can have a second trap room, of a different design.
+
+### Changed
+- A room design already on the floor is far less likely to be picked again. Treasure rooms and corridors still repeat, as each place has one design of each.
+
+### Fixed
+- A body lying on a cracked slab or a grate now falls with it, instead of hanging in the air with its loot.
+- A craft that doesn't fit in your stash or backpack no longer leaves part of the result behind for free.
+
+## [0.8.4] - 2026-12-22
+
+New dangers, and one shared world in co-op.
+
+### Added
+- **Cracked floors** that groan and shake, then fall away for good. Enemies and items on them fall too.
+- **Floor grates** that drop open, **blades** across a walkway and a **dart wall** over a drop.
+- **A caged chest**, opened by a lever on a guarded balcony. Once raised, the gate stays up.
+- Three rooms: the blade walk, the cracked hall and the gate house.
+
+### Changed
+- Larger floors: 5 to 8 rooms on the main route (was 4 to 6), 2 to 4 side branches (was 1 to 3), and more loops between rooms. Trap rooms are more common.
+- The Cathedral's statues and great bell are easier to see.
+
+### Fixed
+- **Co-op: traps now happen for everyone at once.** Each player's game used to run its own plates and blades, so they could differ. A plate, falling floor, grate or gate is now shared, and blades swing to one clock.
+- **Co-op: you see your friends and enemies being hit.** A struck friend shows blood, or clangs if blocking, and leaves a trail while bleeding. Enemies struck by someone else react from the right side.
+
+## [0.8.3] - 2026-12-22
+
+The Sunken Cathedral.
+
+### Added
+- **A new place below the dungeon**, in teal light and mist, with statues, pointed arches, tall windows and banners. It is floors 2 and 3 of an expedition, and floors 3 to 5 of an endless descent, which then alternates between the two.
+- **Eight new rooms:** the statue nave, flooded crypt, bridge crossing, bell tower, cloister, choir balcony, drowned chapel and treasure vault, plus its own start, exit and hidden reliquary.
+
+### Changed
+- Each floor is built from the rooms of one place. The boss, elite, trap and ambush rooms appear in both, lit to match.
+
+## [0.8.2] - 2026-12-22
+
+Fighting with height.
+
+### Added
+- **Knock enemies over edges:** stagger one beside an open drop and it goes over, is badly hurt by the fall and lies stunned. Elites and bosses keep their footing.
+- **They can do it to you:** heavy blows, such as the Barrow Knight's bash and the Grave Warden's slam, push you back. A guard halves the push and a perfect block stops it.
+- **Drop attacks:** strike an enemy as you drop onto it from a balcony for much more damage and a hard stagger.
+- **Gunmen on balconies:** Brigands take posts up there, shoot down at you and stay put while they can see you.
+
+### Changed
+- Railings stop anyone going over, but can be seen and shot through.
+
+## [0.8.1] - 2026-12-22
+
+Rooms with height: the first step towards the Sunken Cathedral.
+
+### Added
+- **The gallery hall:** a tall hall with balconies round three sides and two flights of stairs, with threats above and below.
+- **The broken bridge:** a walk round a flooded pit, with a bridge to a stack of stone in the middle. Its far half is broken: jump it, go back, or drop in.
+- **Stairs, railings, balconies, bridges and lower levels.** Whatever you can fall into has stairs out of it.
+- **Shallow water** slows you and enemies, splashes as you wade, and takes most of the harm out of a fall.
+
+### Changed
+- Enemies follow you up and down stairs, and only strike at what is on their own level. A Brigand shoots at someone above or below him instead of drawing his knife.
+
+### Fixed
+- Enemies can no longer climb onto barrels and tables.
+- You can no longer revive a friend from the floor above or below them.
+
+## [0.7.4] - 2026-12-22
+
+A second elite, so you no longer know who waits in the chamber.
+
+### Added
+- **The Barrow Knight:** a skeleton warrior with a sword and shield, who guards the elite chamber half the time in the Grave Warden's place.
+  - **His shield** stops most of a blow from the front. Get behind him, strike as he swings his sword, or block him perfectly. Shots, grenades and holy water go through it.
+  - **Three heavy blows** on the shield break his guard and leave him helpless for 3 seconds, taking extra damage.
+  - **He attacks** with two cuts in a row, a shield bash that eats your guard, and a charge across the room.
+  - **Below 40% health** he throws the shield aside: faster and wilder, but open.
+- He carries his own loot, with the same chance of an Ancient Relic, and counts under "Elites felled". The Warden's cape and quest still count Wardens only.
+- A lever in the test level's arena summons him.
+
+## [0.7.3] - 2026-12-22
+
+A gun for close quarters, and three new things to throw.
+
+### Added
+- **Blunderbuss:** 12 pellets that can hit several enemies at once. Deadly within a few steps, feeble across a room, loud, and about 9.5 seconds to load. In chests, on the Grave Warden, and at the blacksmith once he knows you.
+- **Smoke bomb:** 8 seconds of smoke that enemies can't see through. They still hear you, and notice you in arm's reach.
+- **Powder grenade:** bounces, then bursts after 2.5 seconds. Breaks doors and weak walls, rings the Abbot's bell, and hurts you and your friends too.
+- **Holy water:** sears and stuns the undead, and does nothing to the living. Elites and the Abbot are hurt but not stunned.
+- All three are found in the dungeon. The merchant sells smoke bombs and holy water; the blacksmith sells grenades once he knows you.
+
+### Changed
+- **The musket has a model of its own**, long-barrelled with brass fittings. It used to borrow the blunderbuss's.
+
+## [0.7.2] - 2026-12-22
+
+The last placeholder shapes, and throws everyone can see.
+
+### Added
+- **The Bloated Crawler has a body:** a swollen corpse on four bent, clawed limbs that scuttle as it moves, with glowing boils.
+- **The Brigand holds a real flintlock**, with a blade under the barrel.
+- **Fallen friends lie there as themselves**, in what they wore, instead of a capsule.
+- **Co-op: everyone sees throws:** firebombs, knives, axes, javelins, rocks and bottles.
+
+### Fixed
+- **Co-op: a joined player's fire did nothing to enemies**, from firebombs or from Ashfall. It burns them now.
+- **Co-op: a joined player's rocks and bottles didn't distract enemies**, and their shots at the Abbot's bell didn't stun him.
+- **Co-op: the fire left by the Abbot's slam** was only seen by the host.
+
+## [0.7.1] - 2026-12-22
+
+Tom's notes on 0.7.0, and a full settings page.
+
+### Added
+- **Settings page** in the pause menu: separate volumes for everything, effects, enemies and atmosphere; resolution, window, vertical sync, frame limit, graphics detail and field of view; and changeable keys for the main controls, with a warning when two share a key. Prompts show the key you chose.
+- **Reload bar** in the middle of the screen, step by step, with the time left, and a flashing RELOAD when the gun in hand is empty.
+- **Bleeding enemies** say so once and carry a drop of blood above them until it stops. Backstabs with a dagger are named too.
+- **Your character on the inventory screen**, in what you are wearing. Drag to turn.
+- **Healing slot:** drag a healing item onto it to choose what 3 uses.
+- **Repair all equipped** at the blacksmith and armourer, and making things one, five or all at once.
+- **Iron ingots from scrap** at the blacksmith: 6 for 1.
+- Descriptions for the Bone Charm and twelve pieces of armour.
+
+### Changed
+- **Throwing costs stamina:** 12 a throw.
+- **Torches and candles are about half as loud.**
+- **Boots:** Iron-shod Boots are twice as likely in chests, and the Grave Warden can carry them.
+- Switching to another window pauses the game.
+
+### Fixed
+- **Tunnel Hounds were hard to hit:** only the middle of the body counted. The whole length does now, and a melee blow also strikes what the crosshair is on, if it is within reach.
+- The number on the healing slot counted every healing item, not just the one shown.
+
 ## [0.7.0] - 2026-12-22
 
 Gathers versions 0.6.6 to 0.6.16 into one release, with no further changes to play: fixes from the fourth playtest, weightier movement, capes, animated enemies and players, first-person hands and reloads, recorded sounds, a softer screen, and one model for each item.

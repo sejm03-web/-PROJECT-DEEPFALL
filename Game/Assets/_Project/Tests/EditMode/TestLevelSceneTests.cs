@@ -41,14 +41,14 @@ namespace Deepfall.Tests
             }
         }
 
-        [TestCase("WorldItem", 18)]
+        [TestCase("WorldItem", 22)]
         [TestCase("LootContainer", 6)]
         [TestCase("TrainingDummy", 5)]
         [TestCase("SparringPost", 1)]
         [TestCase("Door", 2)]
         [TestCase("EnemyController", 1)]
-        [TestCase("EnemySpawner", 3)]
-        [TestCase("EnemySpawnLever", 3)]
+        [TestCase("EnemySpawner", 4)]
+        [TestCase("EnemySpawnLever", 4)]
         public void ContainsExpectedTestObjects(string typeName, int expected)
         {
             int count = 0;

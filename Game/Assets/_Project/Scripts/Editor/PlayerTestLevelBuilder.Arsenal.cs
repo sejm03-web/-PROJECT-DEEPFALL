@@ -196,6 +196,46 @@ namespace Deepfall.EditorTools
             };
         }
 
+        /// <summary>A flared short gun: a cone of shot that ruins anything close and barely stings at range (0.7.3).</summary>
+        private static void ConfigureBlunderbuss(WeaponDefinition w)
+        {
+            w.displayName = "Blunderbuss";
+            w.visual = WeaponVisual.Blunderbuss;
+            w.twoHanded = true;
+            w.isFirearm = true;
+            w.pivotOffset = new Vector3(0.12f, -0.25f, 0f);
+            w.idlePose = new WeaponPose(-4f, 8f, 0f, 0.28f, new Vector3(0.02f, 0f, 0f), 0.32f);
+            w.guardPose = new WeaponPose(0f, 0f, 0f, 0.32f, new Vector3(-0.11f, 0.12f, 0f), 0.34f);
+            w.traitDescription = "Scatters 12 pellets. Deadly within a few steps, and can hit several enemies at once.";
+            w.firearm = new FirearmSettings
+            {
+                damage = 14f,
+                pellets = 12,
+                pelletCone = 7f,
+                falloffStart = 3f,
+                falloffEnd = 12f,
+                minDamageFraction = 0.15f,
+                range = 30f,
+                impact = 3f,
+                fireDelay = 0.15f,
+                hipSpread = 2f,
+                aimSpread = 0.5f,
+                aimTime = 0.25f,
+                aimMoveSpeedMultiplier = 0.6f,
+                recoil = 14f,
+                noiseRadius = 55f,
+                reloadMoveSpeedMultiplier = 0.35f,
+                reloadStages = new[]
+                {
+                    new ReloadStage { name = "Half-cocking", duration = 1f },
+                    new ReloadStage { name = "Priming the pan", duration = 1.5f },
+                    new ReloadStage { name = "Pouring powder", duration = 2f },
+                    new ReloadStage { name = "Ramming the shot", duration = 3.2f },
+                    new ReloadStage { name = "Returning the rod", duration = 1.8f },
+                },
+            };
+        }
+
         // ---------------------------------------------------------------- Items
 
         private static void CreateArsenal(ItemSet set, WeaponDefinition club, WeaponDefinition pistol)
@@ -205,16 +245,20 @@ namespace Deepfall.EditorTools
             WeaponDefinition hammer = LoadOrCreateWeapon("WarHammer", ConfigureHammer);
             WeaponDefinition musket = LoadOrCreateWeapon("Musket", ConfigureMusket);
             LinkAmmunition(musket, set.Powder);
+            WeaponDefinition blunderbuss = LoadOrCreateWeapon("Blunderbuss", ConfigureBlunderbuss);
+            LinkAmmunition(blunderbuss, set.Powder);
 
             set.Dagger = WeaponItem("Dagger", "Short, quiet and cruel.", 1, 2, dagger, new Color(0.55f, 0.55f, 0.58f));
             set.Cutlass = WeaponItem("Cutlass", "A sailor's blade, notched from use.", 1, 3, cutlass, new Color(0.6f, 0.6f, 0.62f));
             set.Hammer = WeaponItem("War Hammer", "An iron head on an oak haft. Armour means nothing to it.", 2, 4, hammer, new Color(0.35f, 0.35f, 0.38f));
             set.Musket = WeaponItem("Musket", "Long, heavy and accurate.", 5, 1, musket, new Color(0.38f, 0.26f, 0.16f));
+            set.Blunderbuss = WeaponItem("Blunderbuss", "A flared barrel packed with shot, nails and spite. Best used close enough to smell them.", 4, 1, blunderbuss, new Color(0.42f, 0.3f, 0.18f));
 
             Price(set.Dagger, ItemRarity.Common, 45);
             Price(set.Cutlass, ItemRarity.Uncommon, 220);
             Price(set.Hammer, ItemRarity.Rare, 900);
             Price(set.Musket, ItemRarity.Rare, 1400);
+            Price(set.Blunderbuss, ItemRarity.Rare, 1200);
 
             // Named weapons with a trait: the same weapon with one rule changed.
             var traited = new List<ItemDefinition>
@@ -282,7 +326,7 @@ namespace Deepfall.EditorTools
         private static void AddArsenalLoot(LootTables tables, ItemSet i)
         {
             EnsureEntries(tables.Chest,
-                Entry(i.Dagger, 1f), Entry(i.Cutlass, 0.6f), Entry(i.Hammer, 0.4f), Entry(i.Musket, 0.35f));
+                Entry(i.Dagger, 1f), Entry(i.Cutlass, 0.6f), Entry(i.Hammer, 0.4f), Entry(i.Musket, 0.35f), Entry(i.Blunderbuss, 0.35f));
             EnsureEntries(tables.Brigand, Entry(i.Dagger, 0.6f), Entry(i.Cutlass, 0.35f));
             EnsureEntries(tables.Crate, Entry(i.Dagger, 0.4f));
 
@@ -298,7 +342,7 @@ namespace Deepfall.EditorTools
 
         private static void AddWardenArsenalLoot(LootTable warden, ItemSet i)
         {
-            EnsureEntries(warden, Entry(i.Hammer, 2f), Entry(i.Musket, 1f));
+            EnsureEntries(warden, Entry(i.Hammer, 2f), Entry(i.Musket, 1f), Entry(i.Blunderbuss, 1f));
         }
 
         /// <summary>Who is undead and who bleeds. Facts about each enemy rather than tuning, so they are always set.</summary>
@@ -349,20 +393,32 @@ namespace Deepfall.EditorTools
             ViewPart("Haft", hammer, new Vector3(0f, 0f, 0.45f), new Vector3(0.035f, 0.035f, 1f), m.Wood);
             ViewPart("Head", hammer, new Vector3(0f, 0f, 0.92f), new Vector3(0.24f, 0.1f, 0.12f), m.Metal);
 
-            Transform musket = new GameObject("Musket").transform;
-            musket.SetParent(hand, false);
-            ViewPart("Stock", musket, new Vector3(0f, -0.04f, -0.12f), new Vector3(0.045f, 0.1f, 0.3f), m.Wood);
-            ViewPart("Lock", musket, new Vector3(0.025f, 0.02f, 0.05f), new Vector3(0.02f, 0.04f, 0.08f), m.Metal);
-            ViewPart("Forestock", musket, new Vector3(0f, 0f, 0.4f), new Vector3(0.04f, 0.045f, 0.7f), m.Wood);
-            ViewPart("Barrel", musket, new Vector3(0f, 0.03f, 0.55f), new Vector3(0.025f, 0.025f, 1.05f), m.Metal);
-            Transform muzzle = new GameObject("Muzzle").transform;
-            muzzle.SetParent(musket, false);
-            muzzle.localPosition = new Vector3(0f, 0.03f, 1.08f);
+            Dictionary<string, Mesh> guns = GunShapes.Make();
+            Transform musket = LongGun(hand, "Musket", guns, m);
+            Transform blunderbuss = LongGun(hand, "Blunderbuss", guns, m);
 
             Assign(viewmodel, "daggerVisual", dagger.gameObject);
             Assign(viewmodel, "cutlassVisual", cutlass.gameObject);
             Assign(viewmodel, "hammerVisual", hammer.gameObject);
             Assign(viewmodel, "musketVisual", musket.gameObject);
+            Assign(viewmodel, "blunderbussVisual", blunderbuss.gameObject);
+        }
+
+        /// <summary>A long gun in the hand, with a marker where its shot leaves.</summary>
+        private static Transform LongGun(Transform hand, string name, Dictionary<string, Mesh> guns, LevelMaterials m)
+        {
+            Transform gun = new GameObject(name).transform;
+            gun.SetParent(hand, false);
+            foreach ((string part, Material material) in new[] { ("Stock", m.Wood), ("Barrel", m.Metal), ("Fittings", m.Brass) })
+            {
+                GameObject piece = ViewPart(part, gun, Vector3.zero, Vector3.one, material);
+                piece.GetComponent<MeshFilter>().sharedMesh = guns[name + part];
+            }
+
+            Transform muzzle = new GameObject("Muzzle").transform;
+            muzzle.SetParent(gun, false);
+            muzzle.localPosition = new Vector3(0f, GunShapes.BarrelHeight, (name == "Musket" ? WeaponVisual.Musket : WeaponVisual.Blunderbuss).BarrelEnd());
+            return gun;
         }
 
         // ---------------------------------------------------------------- Test level
@@ -373,7 +429,7 @@ namespace Deepfall.EditorTools
             Transform level = GameObject.Find("Level").transform;
             Block("WeaponRack", level, new Vector3(-4.9f, 0f, -4.5f), new Vector3(-4.3f, 0.5f, 4.5f), m.Wood);
 
-            var weapons = new List<ItemDefinition> { items.Dagger, items.Cutlass, items.Hammer, items.Musket };
+            var weapons = new List<ItemDefinition> { items.Dagger, items.Cutlass, items.Hammer, items.Musket, items.Blunderbuss };
             weapons.AddRange(items.Traited);
             float z = -4f;
             float step = 8f / Mathf.Max(1, weapons.Count - 1);

@@ -33,11 +33,19 @@ namespace Deepfall.UI
                 }
 
                 UpdateGhost(pointer);
+                TurnTab(pointer);
                 if (mouse.leftButton.wasReleasedThisFrame)
                 {
                     EndDrag(pointer);
                 }
 
+                return;
+            }
+
+            if (_turning)
+            {
+                _turning = mouse.leftButton.isPressed;
+                preview.Turn(-mouse.delta.ReadValue().x * 0.6f);
                 return;
             }
 
@@ -52,13 +60,25 @@ namespace Deepfall.UI
                     return;
                 }
 
+                if (Pressed(_itemsTab, pointer) || Pressed(_weaponsTab, pointer))
+                {
+                    TurnTab(pointer);
+                    return;
+                }
+
                 if (Pressed(_stashAllButton, pointer) || Pressed(_stackButton, pointer))
                 {
-                    InventoryGrid stash = _containerView.Grid;
-                    int moved = Pressed(_stashAllButton, pointer) ? inventory.StashAll(stash) : inventory.StackInto(stash);
+                    Stash stash = OpenStash;
+                    int moved = Pressed(_stashAllButton, pointer) ? inventory.StashAll(stash) : inventory.StackInto(stash.Items);
                     GameAudio.Play2D(moved > 0 ? Sound.Pickup : Sound.UiClick, 0.7f);
                     _containerView.MarkDirty();
                     _backpackView.MarkDirty();
+                    return;
+                }
+
+                if (Pressed(_figurePanel, pointer))
+                {
+                    _turning = true;
                     return;
                 }
 
@@ -67,6 +87,20 @@ namespace Deepfall.UI
             else if (mouse.rightButton.wasPressedThisFrame)
             {
                 QuickAction(pointer);
+            }
+        }
+
+        /// <summary>The stash being looked in, or null.</summary>
+        private Stash OpenStash => inventory.OpenContainerTarget != null ? inventory.OpenContainerTarget.Stash : null;
+
+        /// <summary>Turns the stash to the tab under the mouse: on a click, or while carrying something over it.</summary>
+        private void TurnTab(Vector2 pointer)
+        {
+            bool weapons = Pressed(_weaponsTab, pointer);
+            if ((weapons || Pressed(_itemsTab, pointer)) && inventory.OpenContainerTarget != null && inventory.OpenContainerTarget.ShowsWeapons != weapons)
+            {
+                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                ShowStashTab(weapons);
             }
         }
 
@@ -143,6 +177,22 @@ namespace Deepfall.UI
                     return;
                 }
 
+                // Into the stash, on the wrong tab for it: it goes to its own, and the tab turns to show where.
+                Stash store = OpenStash;
+                if (store != null && view == _containerView && !store.Keeps(drag.Stack.Definition, view.Grid))
+                {
+                    if (!store.TryAdd(drag.Stack))
+                    {
+                        GameAudio.Play2D(Sound.UiDenied, 0.6f);
+                        Return(drag);
+                        return;
+                    }
+
+                    GameAudio.Play2D(sound, 0.7f);
+                    ShowStashTab(Stash.IsWeapon(drag.Stack.Definition));
+                    return;
+                }
+
                 GridItem under = view.Grid.GetItemAt(x, y);
                 if (under != null && under.Stack.CanStackWith(drag.Stack))
                 {
@@ -158,7 +208,9 @@ namespace Deepfall.UI
                 }
 
                 // Onto a different item: swap the two, if each fits where the other was.
-                if (under != null && drag.SourceGrid != null &&
+                bool mayTrade = store == null || (drag.SourceGrid != store.Items && drag.SourceGrid != store.Weapons)
+                    || (under != null && store.Keeps(under.Stack.Definition, drag.SourceGrid));
+                if (under != null && drag.SourceGrid != null && mayTrade &&
                     InventoryGrid.TrySwap(view.Grid, under, drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated,
                         drag.SourceGrid, drag.SourceX, drag.SourceY, drag.SourceRotated))
                 {
@@ -217,6 +269,22 @@ namespace Deepfall.UI
                 return;
             }
 
+            // Onto the healing slot: that is what 3 uses from now on. The item itself stays where it was.
+            if (_healSlot.Contains(pointer))
+            {
+                ItemDefinition wanted = drag.Stack.Definition;
+                bool heals = wanted.IsUsable && (wanted.healAmount > 0f || wanted.stopsBleeding);
+                Return(drag);
+                if (heals)
+                {
+                    GameSettings.QuickHeal = wanted.name;
+                    GameSettings.Save();
+                }
+
+                GameAudio.Play2D(heals ? sound : Sound.UiDenied, 0.7f);
+                return;
+            }
+
             // Onto a panel but nowhere valid: put it back. Outside every panel: drop it on the floor.
             if (OverAnyPanel(pointer) || !inventory.CanDrop)
             {
@@ -270,6 +338,20 @@ namespace Deepfall.UI
             InventoryGrid container = _containerView.Grid;
             if (container == null)
             {
+                return;
+            }
+
+            if (OpenStash != null)
+            {
+                if (OpenStash.TryAdd(item.Stack))
+                {
+                    from.Remove(item);
+                }
+                else
+                {
+                    from.NotifyChanged();
+                }
+
                 return;
             }
 
@@ -370,6 +452,14 @@ namespace Deepfall.UI
                 return;
             }
 
+            // The healing slot: go back to choosing for you.
+            if (_healSlot.Contains(pointer))
+            {
+                GameSettings.QuickHeal = string.Empty;
+                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                return;
+            }
+
             foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
             {
                 if (pair.Value.Contains(pointer))
@@ -410,6 +500,11 @@ namespace Deepfall.UI
 
         private bool OverAnyPanel(Vector2 pointer)
         {
+            if (_healSlot.Contains(pointer) || Pressed(_figurePanel, pointer) || Pressed(_itemsTab, pointer) || Pressed(_weaponsTab, pointer))
+            {
+                return true;
+            }
+
             foreach (GridView view in GridViews())
             {
                 if (RectTransformUtility.RectangleContainsScreenPoint(view.Panel, pointer))

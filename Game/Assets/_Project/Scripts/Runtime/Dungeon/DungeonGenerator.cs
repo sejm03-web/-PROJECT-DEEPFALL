@@ -9,17 +9,19 @@ namespace Deepfall.Dungeon
     public sealed class DungeonSettings
     {
         [Tooltip("Rooms between the start and the exit, along the main route.")]
-        [Min(1)] public int minMainRooms = 4;
-        [Min(1)] public int maxMainRooms = 6;
+        [Min(1)] public int minMainRooms = 5;
+        [Min(1)] public int maxMainRooms = 8;
         [Tooltip("Side branches off the main route. Each ends in a treasure room where there is space.")]
-        [Min(0)] public int minBranches = 1;
-        [Min(0)] public int maxBranches = 3;
+        [Min(0)] public int minBranches = 2;
+        [Min(0)] public int maxBranches = 4;
         [Tooltip("Rooms in each side branch, including the treasure room at its end.")]
         [Min(1)] public int maxBranchLength = 2;
         [Tooltip("Chance of opening a doorway between neighbouring rooms that aren't joined yet, making loops.")]
-        [Range(0f, 1f)] public float loopChance = 0.35f;
+        [Range(0f, 1f)] public float loopChance = 0.5f;
         [Tooltip("Chance of a trap room on the main route.")]
-        [Range(0f, 1f)] public float trapRoomChance = 0.5f;
+        [Range(0f, 1f)] public float trapRoomChance = 0.75f;
+        [Tooltip("Chance of a second trap room, of a different design where there is one.")]
+        [Range(0f, 1f)] public float secondTrapRoomChance = 0.3f;
         [Tooltip("Chance of an ambush room on the main route.")]
         [Range(0f, 1f)] public float ambushRoomChance = 0.5f;
         [Tooltip("Chance of a secret room hidden off a side room.")]
@@ -28,6 +30,12 @@ namespace Deepfall.Dungeon
         [Range(0f, 1f)] public float eliteRoomChance;
         [Tooltip("A boss floor: the boss chamber takes the exit chamber's place. The dungeon sets this from the floor.")]
         public bool bossFloor;
+        [Tooltip("Rooms may be turned a quarter, a half or three quarters round.")]
+        public bool turnRooms = true;
+        [Tooltip("Designs already on this floor are picked far less often.")]
+        public bool avoidRepeats = true;
+        [Tooltip("Each floor draws a set of designs, always with small rooms, and large rooms don't follow one another.")]
+        public bool mixSizes = true;
     }
 
     /// <summary>
@@ -66,7 +74,8 @@ namespace Deepfall.Dungeon
             {
                 exits = bosses;
             }
-            List<RoomBlueprint> middles = Of(blueprints, RoomCategory.Combat, RoomCategory.Corridor);
+            List<RoomBlueprint> every = Of(blueprints, RoomCategory.Combat, RoomCategory.Corridor);
+            List<RoomBlueprint> middles = settings.mixSizes ? DrawSet(every, random) : every;
             List<RoomBlueprint> treasures = Of(blueprints, RoomCategory.Treasure);
             List<RoomBlueprint> traps = Of(blueprints, RoomCategory.Trap);
             List<RoomBlueprint> ambushes = Of(blueprints, RoomCategory.Ambush);
@@ -78,10 +87,10 @@ namespace Deepfall.Dungeon
             }
 
             // Main route.
-            PlacedRoom current = layout.Place(WeightedOrder(starts, random)[0], Vector2Int.zero);
+            PlacedRoom current = layout.Place(WeightedOrder(starts, random, null)[0], Vector2Int.zero);
             layout.AddToMainPath(current);
             int mainRooms = random.Next(settings.minMainRooms, Mathf.Max(settings.minMainRooms, settings.maxMainRooms) + 1);
-            // At most one trap room and one ambush room, each in its own place along the route.
+            // A trap room and an ambush room, each in its own place along the route.
             int trapAt = traps.Count > 0 && random.NextDouble() < settings.trapRoomChance ? random.Next(mainRooms) : -1;
             int ambushAt = ambushes.Count > 0 && random.NextDouble() < settings.ambushRoomChance ? random.Next(mainRooms) : -1;
             if (ambushAt == trapAt && ambushAt >= 0)
@@ -89,11 +98,19 @@ namespace Deepfall.Dungeon
                 ambushAt = mainRooms > 1 ? (ambushAt + 1) % mainRooms : -1;
             }
 
+            // A second one, never next to the first or in the ambush's place. Always rolled, so nothing after it shifts.
+            bool again = random.NextDouble() < settings.secondTrapRoomChance;
+            int secondTrapAt = random.Next(mainRooms);
+            if (!again || trapAt < 0 || secondTrapAt == ambushAt || Math.Abs(secondTrapAt - trapAt) < 2)
+            {
+                secondTrapAt = -1;
+            }
+
             for (int i = 0; i < mainRooms; i++)
             {
-                List<RoomBlueprint> special = i == trapAt ? traps : i == ambushAt ? ambushes : null;
-                PlacedRoom next = special != null ? Attach(layout, current, special, random) : null;
-                current = next ?? Attach(layout, current, middles, random);
+                List<RoomBlueprint> special = i == trapAt || i == secondTrapAt ? traps : i == ambushAt ? ambushes : null;
+                PlacedRoom next = special != null ? Attach(layout, current, special, settings, random) : null;
+                current = next ?? AttachMiddle(layout, current, middles, every, settings, random);
                 if (current == null)
                 {
                     return null;
@@ -102,7 +119,7 @@ namespace Deepfall.Dungeon
                 layout.AddToMainPath(current);
             }
 
-            PlacedRoom exit = Attach(layout, current, exits, random);
+            PlacedRoom exit = Attach(layout, current, exits, settings, random);
             if (exit == null)
             {
                 return null;
@@ -125,7 +142,7 @@ namespace Deepfall.Dungeon
                 int length = random.Next(1, settings.maxBranchLength + 1);
                 foreach (PlacedRoom from in candidates)
                 {
-                    if (BuildBranch(layout, from, length, middles, treasures, random))
+                    if (BuildBranch(layout, from, length, middles, every, treasures, settings, random))
                     {
                         break;
                     }
@@ -136,27 +153,65 @@ namespace Deepfall.Dungeon
 
             if (elites.Count > 0 && random.NextDouble() < settings.eliteRoomChance)
             {
-                PlaceDeadEnd(layout, elites, random);
+                PlaceDeadEnd(layout, elites, settings, random);
             }
 
             if (secrets.Count > 0 && random.NextDouble() < settings.secretRoomChance)
             {
-                PlaceDeadEnd(layout, secrets, random);
+                PlaceDeadEnd(layout, secrets, settings, random);
             }
 
             return layout;
         }
 
-        private static bool BuildBranch(DungeonLayout layout, PlacedRoom from, int length, List<RoomBlueprint> middles,
-            List<RoomBlueprint> treasures, System.Random random)
+        /// <summary>
+        /// The designs one floor is made from (0.8.12): two or three large halls, one or two long rooms, and up to four
+        /// small ones, at least one of them a fight. Two floors of the same place are made of different things.
+        /// </summary>
+        private static List<RoomBlueprint> DrawSet(List<RoomBlueprint> every, System.Random random)
+        {
+            int large = 2 + random.Next(2), medium = 1 + random.Next(2);
+            var set = new List<RoomBlueprint>();
+            void Draw(Predicate<RoomBlueprint> kind, int count)
+            {
+                List<RoomBlueprint> order = WeightedOrder(every.FindAll(kind), random, null);
+                set.AddRange(order.GetRange(0, Math.Min(count, order.Count)));
+            }
+
+            Draw(b => b.IsLarge, large);
+            Draw(b => !b.IsLarge && b.Cells > 1, medium);
+            Draw(b => b.Cells == 1 && b.Category == RoomCategory.Combat, 2);
+            Draw(b => b.Cells == 1 && b.Category != RoomCategory.Combat, 2);
+            return set;
+        }
+
+        /// <summary>
+        /// An ordinary room to go on with. After a large one, something smaller if it fits; if nothing this floor drew
+        /// fits at all, any design may be used, so a floor is never cut short by its set.
+        /// </summary>
+        private static PlacedRoom AttachMiddle(DungeonLayout layout, PlacedRoom room, List<RoomBlueprint> middles, List<RoomBlueprint> every,
+            DungeonSettings settings, System.Random random)
+        {
+            if (!settings.mixSizes)
+            {
+                return Attach(layout, room, middles, settings, random);
+            }
+
+            PlacedRoom next = room.Blueprint.IsLarge ? Attach(layout, room, middles.FindAll(b => !b.IsLarge), settings, random) : null;
+            next ??= Attach(layout, room, middles, settings, random);
+            return next ?? Attach(layout, room, every, settings, random);
+        }
+
+        private static bool BuildBranch(DungeonLayout layout, PlacedRoom from, int length, List<RoomBlueprint> middles, List<RoomBlueprint> every,
+            List<RoomBlueprint> treasures, DungeonSettings settings, System.Random random)
         {
             PlacedRoom current = from;
             bool placedAny = false;
             for (int i = 0; i < length; i++)
             {
                 bool last = i == length - 1;
-                PlacedRoom next = last && treasures.Count > 0 ? Attach(layout, current, treasures, random) : null;
-                next ??= Attach(layout, current, middles, random);
+                PlacedRoom next = last && treasures.Count > 0 ? Attach(layout, current, treasures, settings, random) : null;
+                next ??= AttachMiddle(layout, current, middles, every, settings, random);
                 if (next == null)
                 {
                     break;
@@ -173,7 +228,7 @@ namespace Deepfall.Dungeon
         /// Hangs an optional dead end (an elite chamber or a secret vault) off an ordinary room,
         /// preferring rooms off the main route. Placed after loops, so the route never depends on it.
         /// </summary>
-        private static void PlaceDeadEnd(DungeonLayout layout, List<RoomBlueprint> candidates, System.Random random)
+        private static void PlaceDeadEnd(DungeonLayout layout, List<RoomBlueprint> candidates, DungeonSettings settings, System.Random random)
         {
             var offRoute = new List<PlacedRoom>();
             var onRoute = new List<PlacedRoom>();
@@ -193,7 +248,7 @@ namespace Deepfall.Dungeon
             offRoute.AddRange(onRoute);
             foreach (PlacedRoom host in offRoute)
             {
-                if (Attach(layout, host, candidates, random) != null)
+                if (Attach(layout, host, candidates, settings, random) != null)
                 {
                     return;
                 }
@@ -201,7 +256,7 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Joins a new room to one of <paramref name="room"/>'s free doorways. Returns null if none fit anywhere.</summary>
-        private static PlacedRoom Attach(DungeonLayout layout, PlacedRoom room, List<RoomBlueprint> candidates, System.Random random)
+        private static PlacedRoom Attach(DungeonLayout layout, PlacedRoom room, List<RoomBlueprint> candidates, DungeonSettings settings, System.Random random)
         {
             if (!room.HasCapacity)
             {
@@ -223,29 +278,34 @@ namespace Deepfall.Dungeon
                 Direction side = room.Blueprint.Sockets[socket].side;
                 Vector2Int target = room.SocketTarget(socket);
 
-                foreach (RoomBlueprint blueprint in WeightedOrder(candidates, random))
+                foreach (RoomBlueprint design in WeightedOrder(candidates, random, settings.avoidRepeats ? layout : null))
                 {
-                    var matching = new List<int>();
-                    for (int t = 0; t < blueprint.Sockets.Count; t++)
+                    int firstTurn = random.Next(4);
+                    for (int turn = 0; turn < (settings.turnRooms ? 4 : 1); turn++)
                     {
-                        if (blueprint.Sockets[t].side == side.Opposite())
+                        RoomBlueprint blueprint = settings.turnRooms ? design.Turned(firstTurn + turn) : design;
+                        var matching = new List<int>();
+                        for (int t = 0; t < blueprint.Sockets.Count; t++)
                         {
-                            matching.Add(t);
-                        }
-                    }
-
-                    Shuffle(matching, random);
-                    foreach (int theirs in matching)
-                    {
-                        Vector2Int origin = target - blueprint.Sockets[theirs].cell;
-                        if (!layout.Fits(blueprint, origin))
-                        {
-                            continue;
+                            if (blueprint.Sockets[t].side == side.Opposite())
+                            {
+                                matching.Add(t);
+                            }
                         }
 
-                        PlacedRoom placed = layout.Place(blueprint, origin);
-                        layout.Connect(room, socket, placed, theirs);
-                        return placed;
+                        Shuffle(matching, random);
+                        foreach (int theirs in matching)
+                        {
+                            Vector2Int origin = target - blueprint.Sockets[theirs].cell;
+                            if (!layout.Fits(blueprint, origin))
+                            {
+                                continue;
+                            }
+
+                            PlacedRoom placed = layout.Place(blueprint, origin);
+                            layout.Connect(room, socket, placed, theirs);
+                            return placed;
+                        }
                     }
                 }
             }
@@ -322,14 +382,23 @@ namespace Deepfall.Dungeon
             return result;
         }
 
-        /// <summary>A random order where heavier blueprints tend to come first.</summary>
-        private static List<RoomBlueprint> WeightedOrder(List<RoomBlueprint> blueprints, System.Random random)
+        /// <summary>
+        /// A random order where heavier blueprints tend to come first. Given a layout, each time a design is already in it
+        /// makes that design an eighth as likely.
+        /// </summary>
+        private static List<RoomBlueprint> WeightedOrder(List<RoomBlueprint> blueprints, System.Random random, DungeonLayout layout)
         {
             var keyed = new List<KeyValuePair<double, RoomBlueprint>>();
             foreach (RoomBlueprint blueprint in blueprints)
             {
                 double u = Math.Max(1e-9, random.NextDouble());
-                keyed.Add(new KeyValuePair<double, RoomBlueprint>(Math.Pow(u, 1.0 / blueprint.Weight), blueprint));
+                double weight = blueprint.Weight;
+                foreach (PlacedRoom placed in layout != null ? layout.Rooms : Array.Empty<PlacedRoom>())
+                {
+                    weight *= placed.Blueprint.Name == blueprint.Name ? 0.125 : 1.0;
+                }
+
+                keyed.Add(new KeyValuePair<double, RoomBlueprint>(Math.Log(u) / weight, blueprint));
             }
 
             keyed.Sort((a, b) => b.Key.CompareTo(a.Key));

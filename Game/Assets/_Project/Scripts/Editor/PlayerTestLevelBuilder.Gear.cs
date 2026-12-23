@@ -18,6 +18,7 @@ namespace Deepfall.EditorTools
             set.Hide = Item("Tanned Hide", "Supple leather, for mending and reinforcing light armour.", ItemCategory.CraftingMaterial, 1, 1, 5, 20, new Color(0.55f, 0.38f, 0.22f));
             Price(set.Ingot, ItemRarity.Uncommon, 60);
             Price(set.Hide, ItemRarity.Common, 20);
+            CreateMaterials(set);
 
             Color mail = new Color(0.5f, 0.52f, 0.55f);
             Color plate = new Color(0.62f, 0.63f, 0.66f);
@@ -44,6 +45,20 @@ namespace Deepfall.EditorTools
                 }
             }
 
+            Describe(
+                (set.Charm, "Knuckle bones on a cord, scratched with a prayer. It turns aside a little of every blow."),
+                (set.Cap, "Boiled leather, shaped to somebody else's head."),
+                (set.Jerkin, "Quilted cloth and hide. Warm, light, and better than nothing."),
+                (set.Gloves, "Supple enough to load a pistol in."),
+                (set.Trousers, "Thick at the knees, where it matters."),
+                (set.Boots, "They have walked a long way without you."),
+                (set.MailCoif, "A hood of riveted rings. It turns a cut, if not a club."),
+                (set.MailShirt, "Riveted links to the hip. The weight settles after a while."),
+                (set.IronHelm, "Plain iron with a narrow view, and room for a dent or two."),
+                (set.Cuirass, "Good steel, front and back. Somebody was buried without it."),
+                (set.Gauntlets, "Jointed plates over leather. Clumsy, but your fingers stay on."),
+                (set.Greaves, "Plate from hip to ankle. You will be heard coming."),
+                (set.IronBoots, "Iron over the toes and nails in the soles."));
             AssignWorkMaterials(set);
         }
 
@@ -97,7 +112,7 @@ namespace Deepfall.EditorTools
             EnsureEntries(tables.Chest,
                 Entry(i.Ingot, 1f, 1, 2), Entry(i.Hide, 1f, 1, 2),
                 Entry(i.MailCoif, 0.8f), Entry(i.MailShirt, 0.6f),
-                Entry(i.IronHelm, 0.4f), Entry(i.Cuirass, 0.3f), Entry(i.Gauntlets, 0.4f), Entry(i.Greaves, 0.35f), Entry(i.IronBoots, 0.4f),
+                Entry(i.IronHelm, 0.4f), Entry(i.Cuirass, 0.3f), Entry(i.Gauntlets, 0.4f), Entry(i.Greaves, 0.35f), Entry(i.IronBoots, 0.8f),
                 Entry(i.GraveSalt, 0.5f), Entry(i.PowderHorn, 0.5f), Entry(i.WolfTooth, 0.5f), Entry(i.CatsEye, 0.3f));
             EnsureEntries(tables.Brigand, Entry(i.Ingot, 0.6f), Entry(i.MailCoif, 0.25f), Entry(i.PowderHorn, 0.2f));
             EnsureEntries(tables.Hollow, Entry(i.Hide, 0.4f));
@@ -105,40 +120,64 @@ namespace Deepfall.EditorTools
 
         private static void AddWardenGearLoot(LootTable warden, ItemSet i)
         {
-            EnsureEntries(warden, Entry(i.IronHelm, 1.5f), Entry(i.Cuirass, 1f), Entry(i.Greaves, 1f), Entry(i.Ingot, 2f, 1, 3));
+            EnsureEntries(warden, Entry(i.IronHelm, 1.5f), Entry(i.Cuirass, 1f), Entry(i.Greaves, 1f), Entry(i.IronBoots, 1.5f), Entry(i.Ingot, 2f, 1, 3));
         }
 
         // ---------------------------------------------------------------- Hub
 
-        /// <summary>The blacksmith (east wall, north) and the armourer (west wall, north): a counter to trade at and a bench to work at.</summary>
-        private static void BuildTraders(Transform hub, HubController controller, ItemSet i, LevelMaterials m)
+        /// <summary>The blacksmith (north) and the armourer (south) share the smithy, the east bay: a counter to trade at and a bench to work at.</summary>
+        private static void BuildTraders(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet i, LevelMaterials m)
         {
-            Merchant blacksmith = TraderCounter(hub, controller, "Blacksmith", new Vector3(6.7f, 0f, 2.4f), new Vector3(7.9f, 0.95f, 4.4f), m.Metal);
+            Merchant blacksmith = TraderCounter(hub, controller, "Blacksmith", new Vector3(13.2f, 0f, 1f), new Vector3(14.4f, 0.95f, 3f), m.Metal);
             ConfigureWares(blacksmith, new (ItemDefinition item, int stock)[]
             {
-                (i.Powder, 0), (i.Club, 1), (i.Dagger, 1), (i.Cutlass, 1), (i.Pistol, 1), (i.Ingot, 3), (i.Scrap, 5), (i.ThrowingKnife, 6), (i.Javelin, 2),
+                (i.Powder, 0), (i.Club, 1), (i.Ingot, 3), (i.Scrap, 5),
             });
-            AddWares(blacksmith, (i.Musket, 1, 1), (i.DoubleBarrel, 1, 4));
+            ItemDefinition Fine(string name) => System.Array.Find(i.Traited, item => item.name == name);
+            AddWares(blacksmith, false, (i.Dagger, 1, 0), (i.Cutlass, 1, 0), (i.Pistol, 1, 0), (i.ThrowingKnife, 6, 0), (i.ThrowingAxe, 3, 0), (i.Javelin, 2, 0),
+                (Fine("WeightedClub"), 1, 0), (Fine("SerratedDagger"), 1, 0), (Fine("BalancedCutlass"), 1, 0),
+                (i.Musket, 1, 1), (i.Blunderbuss, 1, 1), (i.Grenade, 2, 1),
+                (i.HuntingSpear, 1, 2), (i.Hammer, 1, 2), (i.Whetstone, 1, 2), (Fine("Quick-loadingPistol"), 1, 3), (Fine("WardedCutlass"), 1, 3), (i.CleaningKit, 1, 3),
+                (i.DoubleBarrel, 1, 4), (Fine("HallowedWarHammer"), 1, 5));
             SetTrader(blacksmith, Trader.Blacksmith);
-            Workbench anvil = TraderBench(hub, controller, "Anvil", Trade.Blacksmith, new Vector3(4.6f, 0f, 3f), new Vector3(5.6f, 0.8f, 3.8f), m.Metal);
-            Assign(anvil, "craftInput", i.Scrap);
-            Assign(anvil, "craftOutput", i.Powder);
+            Workbench anvil = TraderBench(hub, controller, "Anvil", Trade.Blacksmith, new Vector3(10.9f, 0f, 1.5f), new Vector3(11.7f, 0.8f, 2.1f), m.Metal);
+            SetRecipes(anvil,
+                Make(1, i.Powder, 3, 0, (i.Scrap, 5)),
+                Make(1, i.Ingot, 1, 0, (i.Scrap, 6)),
+                Make(2, i.ThrowingKnife, 3, 0, (i.Ingot, 2)),
+                Make(2, i.Whetstone, 1, 0, (i.Ingot, 4), (i.Blackwood, 1)),
+                Make(3, i.Hammer, 1, 5 * Money.CopperPerSilver, (i.Ingot, 8), (i.Blackwood, 2)));
 
-            Merchant armourer = TraderCounter(hub, controller, "Armourer", new Vector3(-7.9f, 0f, 2.4f), new Vector3(-6.7f, 0.95f, 4.4f), m.Wood);
+            FurnishForge(hub, hideout, anvil.gameObject, m);
+
+            Merchant armourer = TraderCounter(hub, controller, "Armourer", new Vector3(13.2f, 0f, -3f), new Vector3(14.4f, 0.95f, -1f), m.Wood);
             ConfigureWares(armourer, new (ItemDefinition item, int stock)[]
             {
-                (i.Cap, 1), (i.Jerkin, 1), (i.Gloves, 1), (i.Trousers, 1), (i.Boots, 1), (i.Hide, 4), (i.Cloth, 5),
+                (i.Hide, 4), (i.Cloth, 5),
             });
-            AddWares(armourer, (i.MailCoif, 1, 1), (i.MailShirt, 1, 1),
+            AddWares(armourer, false, (i.Cap, 1, 0), (i.Jerkin, 1, 0), (i.Gloves, 1, 0), (i.Trousers, 1, 0), (i.Boots, 1, 0),
+                (i.MailCoif, 1, 1), (i.MailShirt, 1, 1), (i.ArmourPatch, 1, 2),
                 (i.IronHelm, 1, 4), (i.Cuirass, 1, 4), (i.Gauntlets, 1, 4), (i.Greaves, 1, 4), (i.IronBoots, 1, 4));
             SetTrader(armourer, Trader.Armourer);
-            Workbench bench = TraderBench(hub, controller, "ArmourerBench", Trade.Armourer, new Vector3(-5.6f, 0f, 3f), new Vector3(-4.6f, 0.9f, 3.8f), m.Wood);
-            Assign(bench, "craftInput", i.Cloth);
-            Assign(bench, "craftOutput", i.Bandage);
-            var recipe = new SerializedObject(bench);
-            recipe.FindProperty("craftInputCount").intValue = 2;
-            recipe.FindProperty("craftOutputCount").intValue = 1;
-            recipe.ApplyModifiedPropertiesWithoutUndo();
+            Workbench bench = TraderBench(hub, controller, "ArmourerBench", Trade.Armourer, new Vector3(10.7f, 0f, -2.3f), new Vector3(11.7f, 0.9f, -1.5f), m.Wood);
+            SetRecipes(bench,
+                Make(1, i.Bandage, 1, 0, (i.Cloth, 2)),
+                Make(2, i.ArmourPatch, 1, 0, (i.Ingot, 5), (i.Hide, 4)),
+                Make(3, i.MailShirt, 1, 3 * Money.CopperPerSilver, (i.Ingot, 6), (i.Hide, 4)));
+            FurnishArmoury(hub, hideout, bench.gameObject, m);
+        }
+
+        /// <summary>A line about each piece of armour, for those without one (0.7.1).</summary>
+        private static void Describe(params (ItemDefinition item, string words)[] lines)
+        {
+            foreach ((ItemDefinition item, string words) in lines)
+            {
+                if (string.IsNullOrEmpty(item.description))
+                {
+                    item.description = words;
+                    EditorUtility.SetDirty(item);
+                }
+            }
         }
 
         private static Merchant TraderCounter(Transform hub, HubController controller, string name, Vector3 min, Vector3 max, Material material)
@@ -146,7 +185,7 @@ namespace Deepfall.EditorTools
             GameObject counter = Block($"{name}Counter", hub, min, max, material);
             DressCounter(counter);
             LootContainer wares = counter.AddComponent<LootContainer>();
-            ConfigureContainer(wares, name, null, 8, 6, "Trade with");
+            ConfigureContainer(wares, name, null, 10, 8, "Trade with");
             var merchant = counter.AddComponent<Merchant>();
             Assign(merchant, "hub", controller);
             Assign(merchant, "counter", wares);
@@ -156,7 +195,11 @@ namespace Deepfall.EditorTools
         private static Workbench TraderBench(Transform hub, HubController controller, string name, Trade trade, Vector3 min, Vector3 max, Material material)
         {
             GameObject bench = Block(name, hub, min, max, material);
-            DressBlock(bench, "Furniture/Table_Small", new Vector3(2.86f, 0.86f, 1.43f), 0f);
+            if (trade == Trade.Armourer)
+            {
+                DressBlock(bench, "Furniture/Table_Small", new Vector3(2.86f, 0.86f, 1.43f), 0f);
+            }
+
             var workbench = bench.AddComponent<Workbench>();
             Assign(workbench, "hub", controller);
             var serialized = new SerializedObject(workbench);

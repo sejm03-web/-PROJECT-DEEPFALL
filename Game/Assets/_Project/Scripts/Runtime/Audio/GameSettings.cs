@@ -12,8 +12,57 @@ namespace Deepfall.Audio
         public const float MaxSensitivity = 3f;
 
         private const string VolumeKey = "deepfall.volume";
+        private const string EffectsKey = "deepfall.volume.effects";
+        private const string VoiceKey = "deepfall.volume.voices";
+        private const string AmbienceKey = "deepfall.volume.ambience";
+        private const string QuickHealKey = "deepfall.quickHeal";
+        private const string FieldOfViewKey = "deepfall.fieldOfView";
+        private const string FrameLimitKey = "deepfall.frameLimit";
+        private const string VSyncKey = "deepfall.vSync";
+        private const string DetailKey = "deepfall.detail";
+        private const string BindingsKey = "deepfall.bindings";
+
+        public const float MinFieldOfView = 65f;
+        public const float MaxFieldOfView = 95f;
+        public const float UsualFieldOfView = 75f;
+
+        /// <summary>Frame limits offered; 0 is none.</summary>
+        public static readonly int[] FrameLimits = { 0, 60, 90, 120, 144, 165, 240 };
+
+        /// <summary>Weapons, footsteps, items and menus, 0 to 1, on top of the master volume (0.7.1).</summary>
+        public static float EffectsVolume { get => Share(EffectsKey); set => PlayerPrefs.SetFloat(EffectsKey, Mathf.Clamp01(value)); }
+
+        /// <summary>Enemies' cries, 0 to 1.</summary>
+        public static float VoiceVolume { get => Share(VoiceKey); set => PlayerPrefs.SetFloat(VoiceKey, Mathf.Clamp01(value)); }
+
+        /// <summary>Torches, candles, draughts and dripping water, 0 to 1.</summary>
+        public static float AmbienceVolume { get => Share(AmbienceKey); set => PlayerPrefs.SetFloat(AmbienceKey, Mathf.Clamp01(value)); }
+
+        private static float Share(string key) => Mathf.Clamp01(PlayerPrefs.GetFloat(key, 1f));
+
+        /// <summary>The healing item kept ready on the hotbar, by its asset name; empty to choose for you.</summary>
+        public static string QuickHeal { get => PlayerPrefs.GetString(QuickHealKey, string.Empty); set => PlayerPrefs.SetString(QuickHealKey, value ?? string.Empty); }
+
+        public static float FieldOfView
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat(FieldOfViewKey, UsualFieldOfView), MinFieldOfView, MaxFieldOfView);
+            set => PlayerPrefs.SetFloat(FieldOfViewKey, Mathf.Clamp(value, MinFieldOfView, MaxFieldOfView));
+        }
+
+        /// <summary>Frames per second allowed; 0 for no limit.</summary>
+        public static int FrameLimit { get => Mathf.Max(0, PlayerPrefs.GetInt(FrameLimitKey, 0)); set => PlayerPrefs.SetInt(FrameLimitKey, Mathf.Max(0, value)); }
+
+        public static bool VSync { get => PlayerPrefs.GetInt(VSyncKey, 0) != 0; set => PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0); }
+
+        /// <summary>Graphics detail: 0 low, 1 medium, 2 high (the usual).</summary>
+        public static int Detail { get => Mathf.Clamp(PlayerPrefs.GetInt(DetailKey, 2), 0, 2); set => PlayerPrefs.SetInt(DetailKey, Mathf.Clamp(value, 0, 2)); }
+
+        /// <summary>Keys the player has changed, as the Input System saves them; empty for the usual ones.</summary>
+        public static string Bindings { get => PlayerPrefs.GetString(BindingsKey, string.Empty); set => PlayerPrefs.SetString(BindingsKey, value ?? string.Empty); }
+
         private const string SensitivityKey = "deepfall.sensitivity";
         private const string DamageNumbersKey = "deepfall.damageNumbers";
+        private const string MapSizeKey = "deepfall.mapSize";
         private const string BloodKey = "deepfall.blood";
         private const string ViewMotionKey = "deepfall.viewMotion";
         private const string ToggleSprintKey = "deepfall.toggleSprint";
@@ -39,6 +88,8 @@ namespace Deepfall.Audio
         }
 
         /// <summary>Whether damage numbers float up from hits. On unless the player turns them off.</summary>
+        public static int MapSize { get => Mathf.Clamp(PlayerPrefs.GetInt(MapSizeKey, 2), 0, 3); set => PlayerPrefs.SetInt(MapSizeKey, Mathf.Clamp(value, 0, 3)); }
+
         public static bool DamageNumbers
         {
             get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;

@@ -7,8 +7,8 @@ using UnityEngine.InputSystem;
 namespace Deepfall.UI
 {
     /// <summary>
-    /// Escape pauses the game: time stops, sound pauses and the mouse is freed. Offers mouse
-    /// sensitivity and volume (kept between sessions), abandoning the expedition (in the dungeon
+    /// Escape pauses the game: time stops, sound pauses and the mouse is freed. Offers the
+    /// settings page, abandoning the expedition (in the dungeon
     /// only; counts as a death) and quitting. A placeholder drawn with Unity's immediate-mode GUI;
     /// the look comes later. Runs before the inventory screen so that Escape closes an open
     /// inventory rather than pausing.
@@ -20,7 +20,12 @@ namespace Deepfall.UI
         [SerializeField] private PlayerLook look;
 
         private DungeonRunner _runner;
+        private Deepfall.Hub.HubController _hub;
         private bool _confirmingAbandon;
+        private SettingsPanel _settings;
+        private bool _inSettings;
+        private bool _awaitedKey;
+        private bool _testing;
         private GUIStyle _title;
         private float _styledFor;
         private GUIStyle _label;
@@ -31,12 +36,26 @@ namespace Deepfall.UI
         private void Start()
         {
             _runner = FindAnyObjectByType<DungeonRunner>();
+            _hub = FindAnyObjectByType<Deepfall.Hub.HubController>();
             if (look != null)
             {
                 look.SensitivityMultiplier = GameSettings.Sensitivity;
             }
 
             AudioListener.volume = GameSettings.Volume;
+            Camera eye = Camera.main;
+            DisplaySettings.Look(eye);
+            _settings = new SettingsPanel(look, eye);
+            _testing = System.Array.Exists(System.Environment.GetCommandLineArgs(), arg => arg.StartsWith("-deepfall"));
+        }
+
+        /// <summary>Switching to another window pauses (0.7.1), so the click or key that brings you back doesn't fire or dodge.</summary>
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused && !IsPaused && !_testing && !Application.isEditor && !input.MenuOpen && input.ControlsEnabled)
+            {
+                Pause();
+            }
         }
 
         private void OnDisable()
@@ -49,8 +68,11 @@ namespace Deepfall.UI
 
         private void Update()
         {
+            // The Escape that stops waiting for a new key shouldn't also close the page.
+            bool awaited = _awaitedKey;
+            _awaitedKey = ControlKeys.Waiting >= 0;
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
+            if (awaited || keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
             {
                 return;
             }
@@ -60,6 +82,10 @@ namespace Deepfall.UI
                 if (_confirmingAbandon)
                 {
                     _confirmingAbandon = false;
+                }
+                else if (_inSettings)
+                {
+                    CloseSettings();
                 }
                 else
                 {
@@ -88,8 +114,26 @@ namespace Deepfall.UI
             GameAudio.Play2D(Sound.PauseOpen, 0.6f, ignorePause: true);
         }
 
+        /// <summary>Opens the settings page.</summary>
+        public void ShowSettings(SettingsPanel.Tab tab)
+        {
+            _settings.Page = tab;
+            _inSettings = true;
+        }
+
+        private void CloseSettings()
+        {
+            _settings.Leave();
+            _inSettings = false;
+        }
+
         public void Resume()
         {
+            if (_inSettings)
+            {
+                CloseSettings();
+            }
+
             IsPaused = false;
             _confirmingAbandon = false;
             Deepfall.Core.GameClock.SetPaused(false);
@@ -117,8 +161,18 @@ namespace Deepfall.UI
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
+            if (_inSettings)
+            {
+                if (!_settings.Draw())
+                {
+                    _inSettings = false;
+                }
+
+                return;
+            }
+
             float width = UiTheme.U(420f);
-            float height = UiTheme.U(_confirmingAbandon ? 520f : Deepfall.Net.CoopSession.Active ? 900f : 720f);
+            float height = UiTheme.U(_confirmingAbandon ? 520f : Deepfall.Net.CoopSession.Active ? 640f : _runner != null ? 430f : _hub != null ? 440f : 385f);
             var area = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
             UiTheme.BeginBoard(area);
 
@@ -146,62 +200,10 @@ namespace Deepfall.UI
                 return;
             }
 
-            GUILayout.Space(UiTheme.U(20f));
-            float sensitivity = GameSettings.Sensitivity;
-            GUILayout.Label($"Mouse sensitivity: {sensitivity:0.00}x", _label);
-            float newSensitivity = GUILayout.HorizontalSlider(sensitivity, GameSettings.MinSensitivity, GameSettings.MaxSensitivity);
-            if (!Mathf.Approximately(newSensitivity, sensitivity))
+            if (Button("Settings"))
             {
-                GameSettings.Sensitivity = newSensitivity;
-                if (look != null)
-                {
-                    look.SensitivityMultiplier = GameSettings.Sensitivity;
-                }
-            }
-
-            GUILayout.Space(UiTheme.U(14f));
-            float volume = GameSettings.Volume;
-            GUILayout.Label($"Volume: {Mathf.RoundToInt(volume * 100f)}%", _label);
-            float newVolume = GUILayout.HorizontalSlider(volume, 0f, 1f);
-            if (!Mathf.Approximately(newVolume, volume))
-            {
-                GameSettings.Volume = newVolume;
-            }
-
-            GUILayout.Space(UiTheme.U(14f));
-            float motion = GameSettings.ViewMotion;
-            GUILayout.Label(motion <= 0.005f ? "View motion: off" : $"View motion: {Mathf.RoundToInt(motion * 100f)}%", _label);
-            float newMotion = GUILayout.HorizontalSlider(motion, 0f, 1f);
-            if (!Mathf.Approximately(newMotion, motion))
-            {
-                GameSettings.ViewMotion = newMotion;
-            }
-
-            GUILayout.Space(UiTheme.U(14f));
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(GameSettings.ToggleSprint ? "Sprint: toggle" : "Sprint: hold", _button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                GameSettings.ToggleSprint = !GameSettings.ToggleSprint;
-            }
-
-            if (GUILayout.Button(GameSettings.ToggleCrouch ? "Crouch: toggle" : "Crouch: hold", _button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                GameSettings.ToggleCrouch = !GameSettings.ToggleCrouch;
-            }
-
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(UiTheme.U(14f));
-            bool numbers = GameSettings.DamageNumbers;
-            bool newNumbers = GUILayout.Button(numbers ? "Damage numbers: shown" : "Damage numbers: hidden", _button, GUILayout.Height(UiTheme.U(40f))) ? !numbers : numbers;
-            if (newNumbers != numbers)
-            {
-                GameSettings.DamageNumbers = newNumbers;
-            }
-
-            if (GUILayout.Button(GameSettings.Blood ? "Blood: shown" : "Blood: hidden", _button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                GameSettings.Blood = !GameSettings.Blood;
+                ShowSettings(SettingsPanel.Tab.Sound);
+                return;
             }
 
             if (Deepfall.Net.CoopSession.Active)
@@ -225,6 +227,13 @@ namespace Deepfall.UI
             if (_runner != null && Button("Abandon expedition"))
             {
                 _confirmingAbandon = true;
+            }
+
+            if (_hub != null && Deepfall.Hub.HubController.CanChangeSlot && Button("Change save slot"))
+            {
+                Resume();
+                _hub.OpenSlots();
+                return;
             }
 
             if (Button("Open save folder"))

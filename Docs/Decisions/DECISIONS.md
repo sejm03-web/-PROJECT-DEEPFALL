@@ -15,6 +15,124 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: The hideout's room (0.10.3)
+- The bays are at the hall's two ends, not along its long sides as first proposed: the gates and boards already fill those walls.
+- After the broken look, each level adds to the one before, so an upgrade never takes anything away.
+- The host sends its stations' levels twice a second while at home. That is four bytes, and it means anyone who joins or comes home late needs nothing special.
+- The north-west corner of the hall is left free for trophies and later additions.
+
+### 2026-12-23: The medical and alchemy stations (0.10.2)
+- All four stations share one menu (StationMenu). The smiths add repairs to it; the two new stations only make things.
+- Neither has a trader, so neither has reputation: their level is all that matters.
+- A station's look follows its level through a list of stages. There are two so far, broken and working; 0.10.3 adds the rest.
+- A Powder Grenade takes 5 Saltpetre rather than the proposed 4, so that it isn't worth more than its materials.
+
+### 2026-12-23: The hideout's stations (0.10.1)
+- Station levels decide only what can be made. Reputation still decides reinforcing, prices and stock, so the two never overlap.
+- Levels are kept in each player's own save. In a group everyone uses their own.
+- Nothing made may be worth more than its materials, and a test checks every recipe. Some recipes and coin costs in the proposal were changed for this, or because buying the item would have been far cheaper.
+- Loot can belong to a place. Elsewhere it is a quarter as likely, rather than absent, so an unlucky route never blocks an upgrade.
+
+### 2026-12-23: The Wraith (0.9.2)
+- Whether it is solid is worked out from what it is doing and how far through its strike it is. Every player's game already has both, so all agree without another message.
+- A joined player's blow counts if the Wraith was solid on their own screen, so lag never robs them of a well-timed hit.
+- It has dice of its own and is added to a room with no other enemies, so the rest of the floor is unchanged.
+- Players are neither blocked nor shoved by it. A body that comes through walls could otherwise push them into one.
+- Powder grenades and poison pass through it. Only fire and holy water don't, to give them a clear use.
+
+### 2026-12-23: The Mimic (0.9.1)
+- It replaces one of a floor's ordinary chests, on 4 floors in 10 below the first. Secret, elite and boss chests are never Mimics, and another chest is always left, so a quest's item always has a place.
+- The seed decides, with dice of its own, so everyone in a group agrees and nothing else on the floor changes.
+- The bite takes a third of full health, so it never kills from full. It can't be blocked, because the warning is the chest itself, but armour softens it.
+- Only a friend's blow makes it let go. Your own doesn't, or the hold would mean nothing.
+
+### 2026-12-22: The Forgotten Fortress, part two (0.8.14)
+- Loose stones always give a second's warning, and fallen rubble can be walked over, so they never trap anyone or close a route.
+- An enemy on its rounds doesn't set them off; one chasing you does. That makes them a weapon you can lead enemies under, without the Fortress emptying itself before you arrive.
+- They hang only in Fortress rooms, and never just inside a doorway.
+
+### 2026-12-22: Two pistols (0.8.13)
+- Two pistols are always taken up together; Q or a number key goes back to one. Slot 1 is the left hand, so its button and its box on the hotbar are on the same side.
+- The pair is loaded one after the other, not both at once. That way a blow never costs more than the step in hand, and one shot is ready sooner.
+- Any flintlock pistol counts, including the Double-barrel and Quick-loading ones. Other weapons can't be paired.
+
+### 2026-12-22: Room mix (0.8.12)
+- A floor draws two or three large designs, one or two long ones and up to four small ones, at least one a fight. If none of them fits a spot, any design may be used, so a floor is never cut short.
+- Boss, elite, trap, ambush, treasure and secret rooms keep their own rules and chances.
+
+### 2026-12-22: The map (0.8.11)
+- The group shares one map. Each game says which rooms its own player has found, and the host passes on the whole list. Working it out from where friends stand was tried first, and went wrong for a moment after the stairs.
+- Only shapes and doorways are drawn. Enemies, loot, traps and unfound secret rooms are left out, so the map helps you find your way but doesn't scout for you.
+
+### 2026-12-22: Save slots, the weapons stash and trader stock (0.8.10)
+- Slot 1 keeps the old save's file name, so nobody's save has to be moved. Deleting a slot keeps one copy beside it, ending in `.deleted`.
+- The stash is two grids of the same size, grown together by Storage training. Weapons that don't fit stay among the items rather than being lost.
+- Traders' goods are drawn from a number kept in the save, not stored as a list. What was bought is stored, so restarting the game neither changes nor refills a counter.
+- Everyday supplies, a Club and the Merchant's Ancient Relic (reputation 4) are always in; everything else is drawn. One thing earned by reputation is always among them, so the quest board's promises hold.
+
+### 2026-12-22: Order of work after the 0.8.7 playtest
+- Decision: playtest fixes first, then save slots with a weapons stash and changing trader stock, a minimap, the room mix, two pistols, the rest of the Fortress, the Mimic and the Wraith, and then the hideout. The hideout starts with stations you can upgrade. In co-op everyone sees the host's hideout but uses their own levels, stash and unlocks.
+- Reason: the owner's choices, from the playtest notes.
+- Note: the minimap's, pistols' and stash upgrade's finer points are proposals the owner may still change.
+
+### 2026-12-22: A log fire's healing is shared
+- Decision: a log fire has the same 30 health to give as before, between everyone who stands by it. Each game warms its own player and reports it; the host says when the fire is spent.
+- Reason: the owner asked for fires to heal everyone near and run down as normal.
+- Alternatives considered: 30 health for each player, which would make fires worth far more in a group.
+
+### 2026-12-22: The seed picks the route
+- Decision: after the dungeon, an expedition goes on to the Sunken Cathedral or the Forgotten Fortress, worked out from the first floor's seed and kept in the save. An endless descent visits one, then the other. The Fortress is a rundown, filthy ruin under a vast cavern, not under open sky.
+- Reason: the owner chose both. Runs differ more, and everyone in a group already has the seed, so nothing extra is sent.
+- Note: expeditions saved before 0.8.8 carry on to the Cathedral.
+- Alternatives considered: one place to each floor in a fixed order, and the Fortress only in an endless descent.
+
+### 2026-12-22: Variety comes from the seed
+- Decision: room turns, furniture, loose dangers and sorts of enemy are all rolled from the floor's seed. Furniture and dangers have rolls of their own, separate from enemies and loot. Sorts of enemy share the usual bodies and count for the same quests.
+- Reason: the owner asked for plenty of variety. Using the seed keeps co-op games identical with nothing extra to send.
+- Note: rooms are turned but not mirrored, because Unity handles mirrored collision badly. New enemies from the concept art are still to come.
+- Alternatives considered: many more hand-made rooms, which is slower and still repeats.
+
+### 2026-12-22: Everyone in co-op sees the same thing
+- Decision: whatever happens in the world is decided once and shown to everyone. Each player's game speaks for that player, the host's for the enemies. Traps and moving floors are passed on, and anything rhythmic follows the session's clock.
+- Reason: the owner asked for it. Differing screens are confusing and frustrating.
+- Note: new traps and effects must follow this, and the two-player check compares both screens.
+- Alternatives considered: the host deciding everything, which would make a joined player's own dodges feel late.
+
+### 2026-12-22: One place to a floor
+- Decision: a floor uses rooms from one place only, worked out from its number: the dungeon first, then the Sunken Cathedral. Boss, elite, trap and ambush rooms belong to any place and take on its light.
+- Reason: the owner wants places to change as you go down. Working it out from the floor keeps co-op games matching without a message.
+- Alternatives considered: choosing a place at the hub; mixing rooms from every place on one floor.
+
+### 2026-12-22: Who goes over an edge
+- Decision: any stagger beside an unrailed drop sends an ordinary enemy over; elites and bosses never fall. Only heavy blows push players, everywhere and not just at edges, and never shots. The host decides an enemy's fall; each player's own game decides theirs.
+- Reason: one rule for each side is easy to learn, railings become useful cover, and co-op needs no new messages.
+- Alternatives considered: a separate kick or shove move (another key to learn); letting elites fall (it would skip their fights).
+
+### 2026-12-22: Height stays inside rooms
+- Decision: every doorway is at the same level. Rooms rise or sink by one storey (3.6 m) inside their own walls, with stairs wherever someone can fall. An automatic test walks from every spot of every room to a doorway. The Sunken Cathedral comes before the Forgotten Fortress, and places change as you go down.
+- Reason: the generator can keep joining any room to any other, so floors stay reliable, while rooms still get balconies, bridges and pits.
+- Alternatives considered: doorways at different levels (needs layouts in three dimensions and far more rooms before they fit together); bottomless pits (the owner chose falls that hurt but aren't the end); swimming.
+
+### 2026-12-22: A shield is worked out from what its bearer is doing
+- Decision: the Barrow Knight's shield covers 60 degrees to each side of the way he faces, and lets 15% of a blow's damage through. It is down while he swings his sword, staggers, or has just been perfectly blocked. Only the host counts how worn his guard is. Which elite guards a chamber is always rolled from the floor's seed.
+- Reason: every game already knows which way he faces and what he is doing, so all players see the same shield with no extra messages. Rolling every time keeps the rest of the floor the same for everyone.
+- Alternatives considered: a solid shield that blows must physically hit (unreliable with a moving arm, and unfair with co-op delay); sending the shield's state in each update.
+
+### 2026-12-22: Pellets land as one blow, and flasks burst where the thrower's game says
+- Decision: a shot's pellets are added up for each target and land as one blow, staggering in full once half of them hit. Smoke bombs, grenades and holy water burst where the thrower's game says; the other games only show the flight. That game counts harm to enemies, doors and walls, and each player's own game counts harm to them. Stuns are applied by the host.
+- Reason: one damage number, one flinch and one message for each shot. A bouncing grenade can roll differently in each game, and smoke must be in the same place for everyone, since the host decides what enemies see.
+- Alternatives considered: a blow for each pellet (a dozen numbers and messages a shot); each game working out its own burst, as firebombs do (smoke and blasts could differ between players).
+
+### 2026-12-22: Who a throw hurts in co-op (0.7.2)
+- Decision: every game flies its own copy of a throw. A blow from it is counted only by the thrower's game. Fire is counted once for each victim: enemies by the host, each player by their own game, doors and walls by whoever lit it.
+- Reason: fire has no owner, so a joined player's firebomb was ignored by the host and hurt nothing.
+- Alternatives considered: the thrower's game counting everything (many small messages a second for each fire, and no kill until the host agreed).
+
+### 2026-12-22: A melee blow also strikes what the crosshair is on (0.7.1)
+- Decision: if a swing has met nothing by halfway, whatever the crosshair is on is struck, provided the weapon reaches it and no wall is between. Hounds can be hit along their whole length.
+- Reason: blades follow the visible weapon, which passed over low, long enemies even at touching distance.
+- Alternatives considered: larger blades for every weapon (would hit things beside you that you didn't aim at).
+
 ### 2026-12-22: Item pictures are taken from the game's own models
 - Decision: every item's picture is rendered by the level builder (or DEEPFALL > Render Item Pictures) from what the player sees: worn armour pieces, held weapons with their tint, and world models. Items with no model use small shapes built in code (`ItemShapes`). The same source is baked into one model per item (`Model/Name` in the catalogue), used in the hand, in flight and on the ground. The Fantasy Inventory Icons pack is no longer used. Item names leave the grid tiles and stay in the tooltip.
 - Reason: the pack's cartoon icons did not match the gear (the plain jerkin showed as a royal tunic), and names printed over them were hard to read.

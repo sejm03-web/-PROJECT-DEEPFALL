@@ -79,6 +79,7 @@ namespace Deepfall.Combat
         private WeaponPose _recoveryFrom;
         private float _switchTimer;
         private bool _swapQueued;
+        private Func<bool> _swapHow;
         private SwingPath _swing;
         private int _combo;
         private float _comboUntil = -1f;
@@ -335,8 +336,10 @@ namespace Deepfall.Combat
         {
             bool free = _state == State.Idle || (CurrentWeapon.isFirearm && _state != State.Switching);
             bool pressed = input.SwapWeaponPressed || _swapQueued;
+            Func<bool> swap = _swapQueued && _swapHow != null ? _swapHow : SwapRequested;
             _swapQueued = false;
-            if (!free || !pressed || SwapRequested == null || !SwapRequested.Invoke())
+            _swapHow = null;
+            if (!free || !pressed || swap == null || !swap.Invoke())
             {
                 return;
             }
@@ -348,7 +351,12 @@ namespace Deepfall.Combat
         }
 
         /// <summary>Asks for the other weapon to be brought up next frame, as if the swap key were pressed (used by the hotbar).</summary>
-        public void RequestSwap() => _swapQueued = true;
+        /// <param name="how">What to bring up, instead of the swap key's choice. Returns true if something was.</param>
+        public void RequestSwap(Func<bool> how = null)
+        {
+            _swapQueued = true;
+            _swapHow = how;
+        }
 
         /// <summary>
         /// Lowers the weapon for a moment to do something else, such as binding a wound. Refused unless idle.
@@ -461,8 +469,18 @@ namespace Deepfall.Combat
             if (_tracer.SweepTo(CurrentWeapon.Shape, pose))
             {
                 StrikeEnvironment();
+                return;
+            }
+
+            // Nothing met yet, halfway through: count what the crosshair is on, if the weapon reaches it (0.7.1).
+            if (progress >= 0.5f && !_tracer.HasStruckTarget)
+            {
+                _tracer.StrikeAhead(SwingTracer.Reach(CurrentWeapon.Shape, _swing.startPose, _swing.endPose), AimRadius);
             }
         }
+
+        /// <summary>How near the crosshair a target must be to count as aimed at, in metres.</summary>
+        private const float AimRadius = 0.1f;
 
         private void Strike(IDamageable target, Collider collider, Vector3 point)
         {
@@ -482,21 +500,37 @@ namespace Deepfall.Combat
                 damage = WeaponRules.DamageAgainst(weapon, damage, _isHeavy, backstab, enemy.Definition.undead);
             }
 
-            var info = new DamageInfo(damage, gameObject, direction, point, attack.impact * weapon.impactMultiplier)
+            // Dropped onto from above: it lands with all your weight behind it.
+            bool drop = enemy != null && EdgeRules.IsDropAttack(motor.Dropped);
+            if (drop)
+            {
+                damage *= EdgeRules.DropAttackDamage;
+                Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.DropAttack, "Drop attack");
+            }
+
+            float impact = attack.impact * weapon.impactMultiplier * (drop ? EdgeRules.DropAttackImpact : 1f);
+            var info = new DamageInfo(damage, gameObject, direction, point, impact)
             {
                 ArmourPiercing = weapon.armourPiercing,
                 BleedChance = weapon.bleedChance,
             };
+            bool onShield = enemy != null && enemy.ShieldStops(info);
             target.ApplyDamage(info);
             HitLanded?.Invoke();
             if (_isHeavy && weapon.heavyFire != null)
             {
                 Vector3 feet = ((Component)target).transform.position;
                 FirePatch.Create(weapon.heavyFire, feet, fireMaterial);
+                Deepfall.Net.CoopHooks.FireLit?.Invoke(weapon.heavyFire, feet);
             }
 
             bool bony = enemy != null && enemy.Definition != null && enemy.Definition.bony;
-            GameAudio.PlayAt(SoundChoice.Hit(weapon.visual, backstab || _isHeavy, bony), point);
+            if (!onShield)
+            {
+                // A shield rings for itself.
+                GameAudio.PlayAt(SoundChoice.Hit(weapon.visual, backstab || _isHeavy, bony), point);
+            }
+
             if (backstab)
             {
                 Backstabbed?.Invoke();
@@ -598,8 +632,24 @@ namespace Deepfall.Combat
             }
         }
 
+        /// <summary>Heavy blows push you back, over an edge if there is no railing. Shots don't.</summary>
+        private void Shove(DamageInfo info)
+        {
+            if (info.Unblockable || !info.IsDirectional || motor.Downed)
+            {
+                return;
+            }
+
+            float metres = EdgeRules.ShoveDistance(info.Impact, info.Blocked ? BlockOutcome.Blocked : BlockOutcome.NotBlocked);
+            if (metres > 0f)
+            {
+                motor.Push(info.Direction * (metres / EdgeRules.ShoveTime), EdgeRules.ShoveTime);
+            }
+        }
+
         private void OnDamageTaken(DamageInfo info)
         {
+            Shove(info);
             if (info.Blocked || info.Amount <= 0f)
             {
                 return;

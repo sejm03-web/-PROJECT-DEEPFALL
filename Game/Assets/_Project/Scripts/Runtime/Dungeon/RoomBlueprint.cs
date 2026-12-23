@@ -89,12 +89,49 @@ namespace Deepfall.Dungeon
         public int Width { get; }
         /// <summary>Cells along Z.</summary>
         public int Depth { get; }
+        /// <summary>How many cells it covers.</summary>
+        public int Cells => Width * Depth;
+        /// <summary>A hall, rather than a room or a passage (0.8.12).</summary>
+        public bool IsLarge => Cells >= 3;
         public IReadOnlyList<SocketInfo> Sockets { get; }
         public float Weight { get; }
         /// <summary>Most doorways this room can have in use. 1 makes a dead end.</summary>
         public int MaxConnections { get; }
         /// <summary>What to build for this room (its template). Not used by the generator.</summary>
         public object Source { get; }
+
+        /// <summary>Quarter turns clockwise (seen from above) from how the room was made (0.8.5).</summary>
+        public int Turns { get; private set; }
+
+        private RoomBlueprint[] _turned;
+
+        /// <summary>This room turned clockwise by some quarter turns. Its doorways keep their numbers.</summary>
+        public RoomBlueprint Turned(int turns)
+        {
+            _turned ??= new RoomBlueprint[4];
+            turns = (turns % 4 + 4) % 4;
+            if (turns == 0)
+            {
+                return this;
+            }
+
+            if (_turned[turns] == null)
+            {
+                RoomBlueprint before = Turned(turns - 1);
+                var sockets = new List<SocketInfo>(before.Sockets.Count);
+                foreach (SocketInfo socket in before.Sockets)
+                {
+                    sockets.Add(new SocketInfo(new Vector2Int(socket.cell.y, before.Width - 1 - socket.cell.x), (Direction)(((int)socket.side + 1) % 4)));
+                }
+
+                _turned[turns] = new RoomBlueprint(Name, Category, before.Depth, before.Width, sockets, Weight, MaxConnections, Source) { Turns = turns };
+            }
+
+            return _turned[turns];
+        }
+
+        /// <summary>Where the room's own corner ends up, in cells from the south-west corner of the space it takes.</summary>
+        public Vector2Int TurnedCorner => Turns == 1 ? new Vector2Int(0, Depth) : Turns == 2 ? new Vector2Int(Width, Depth) : Turns == 3 ? new Vector2Int(Width, 0) : Vector2Int.zero;
 
         /// <summary>A socket must sit on the outside edge of the room, facing out.</summary>
         public bool IsValidSocket(SocketInfo socket)

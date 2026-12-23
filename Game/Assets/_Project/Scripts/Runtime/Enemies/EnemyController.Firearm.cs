@@ -17,7 +17,8 @@ namespace Deepfall.Enemies
         /// <summary>Ranged choices while chasing. Returns true if it decided what to do this frame.</summary>
         private bool RangedChase(float distance)
         {
-            bool close = distance <= definition.MaxAttackRange + 1.2f;
+            // Someone on another level can't be knifed, however near: they are shot at instead.
+            bool close = OnMyLevel(_target.position) && distance <= definition.MaxAttackRange + 1.2f;
             if (!_loaded)
             {
                 // Out of reach of its knife, it stops to reload; close up, it fights.
@@ -30,7 +31,7 @@ namespace Deepfall.Enemies
                 return false;
             }
 
-            if (CanSeeTarget && _cooldown <= 0f && distance <= definition.shootRange && distance >= definition.minShootDistance)
+            if (CanSeeTarget && _cooldown <= 0f && distance <= definition.shootRange && (distance >= definition.minShootDistance || !OnMyLevel(_target.position)))
             {
                 _aimLostTimer = 0f;
                 Enter(EnemyState.Aiming);
@@ -51,16 +52,6 @@ namespace Deepfall.Enemies
 
         private void UpdateAiming(float dt, bool targetValid)
         {
-            if (AimSteadied && !_steadyWarned)
-            {
-                _steadyWarned = true;
-                GameAudio.PlayAt(Sound.Chime, eyes.position, 1f, 30f);
-            }
-            else if (!AimSteadied)
-            {
-                _steadyWarned = false;
-            }
-
             Halt();
             if (!targetValid)
             {
@@ -101,7 +92,7 @@ namespace Deepfall.Enemies
             }
 
             // Rushed while reloading: it drops the reload (keeping its progress) and draws the knife.
-            if (targetValid && FlatDistance(_target.position) <= definition.MaxAttackRange + 1.2f)
+            if (targetValid && StrikingDistance(_target.position) <= definition.MaxAttackRange + 1.2f)
             {
                 Enter(EnemyState.Chasing);
                 return;
@@ -125,7 +116,7 @@ namespace Deepfall.Enemies
         /// </summary>
         private bool BackAway()
         {
-            float distance = FlatDistance(_target.position);
+            float distance = StrikingDistance(_target.position);
             if (definition.retreatDistance <= 0f || distance >= definition.retreatDistance)
             {
                 return false;
@@ -222,6 +213,30 @@ namespace Deepfall.Enemies
             }
         }
 
+        /// <summary>Stays exactly where it was put until it wakes, off the walkable floor (a Mimic among the chests).</summary>
+        public bool HoldsPlace => definition.voice == EnemyVoice.Mimic && (_startDormant || State == EnemyState.Dormant);
+
+        /// <summary>Wakes it with something in its grasp, so that it doesn't attack for a while.</summary>
+        public void AwakenHolding(float seconds)
+        {
+            if (!_puppet)
+            {
+                Awaken();
+                _cooldown = seconds;
+            }
+        }
+
+        private void StepOntoFloor()
+        {
+            agent.enabled = true;
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2.5f, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+            }
+
+            _home = transform.position;
+        }
+
         public void Awaken()
         {
             if (_puppet)
@@ -236,6 +251,11 @@ namespace Deepfall.Enemies
             }
 
             LyingDormant = false;
+            if (!agent.enabled)
+            {
+                StepOntoFloor();
+            }
+
             FindTarget();
             if (TargetIsValid)
             {

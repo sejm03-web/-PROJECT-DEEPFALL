@@ -17,6 +17,21 @@ namespace Deepfall.Net
         /// <summary>A door was opened, closed, battered or broken here.</summary>
         public static Action<Door> DoorChanged;
 
+        /// <summary>Someone this game speaks for stepped on a plate (0.8.4).</summary>
+        public static Action<Deepfall.Traps.PressurePlate> PlatePressed;
+
+        /// <summary>A floor gave way, a grate opened or a portcullis was raised here (0.8.4).</summary>
+        public static Action<Deepfall.Traps.Contraption> ContraptionSprung;
+
+        /// <summary>The local player lit a log pile (0.8.9).</summary>
+        public static Action<Deepfall.World.LogPile> PileLit;
+
+        /// <summary>A log fire restored this much health to the local player.</summary>
+        public static Action<Deepfall.World.LogPile, float> PileWarmed;
+
+        /// <summary>A log fire burned out here.</summary>
+        public static Action<Deepfall.World.LogPile> PileSpent;
+
         /// <summary>A cracked wall was broken through here.</summary>
         public static Action<BreakableWall> WallBroken;
 
@@ -38,9 +53,34 @@ namespace Deepfall.Net
         /// <summary>The local player made a sound teammates should hear where they stand (0.5.7): sound, position, volume.</summary>
         public static Action<Deepfall.Audio.Sound, UnityEngine.Vector3, float> PlayerSound;
 
+        /// <summary>The local player threw something (0.7.2): what, from where, and how fast.</summary>
+        public static Action<Deepfall.Combat.ThrowableDefinition, Vector3, Vector3> Thrown;
+
+        /// <summary>The local player's smoke bomb, grenade or holy water burst here (0.7.3).</summary>
+        public static Action<Deepfall.Combat.ThrowableDefinition, Vector3> FlaskBurst;
+
+        /// <summary>The local player's weapon, or the host's Abbot, set the floor alight here (0.7.2).</summary>
+        public static Action<Deepfall.Combat.ThrowableDefinition, Vector3> FireLit;
+
+        /// <summary>The local player's shot rang the bell here (0.7.2).</summary>
+        public static Action<Vector3> BellRung;
+
+        /// <summary>The local player tried to open a Mimic (0.9.1): the host decides whom it bites.</summary>
+        public static Action<Mimic> MimicTouched;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
         {
+            PlatePressed = null;
+            MimicTouched = null;
+            ContraptionSprung = null;
+            PileLit = null;
+            PileWarmed = null;
+            PileSpent = null;
+            Thrown = null;
+            FlaskBurst = null;
+            FireLit = null;
+            BellRung = null;
             DoorChanged = null;
             WallBroken = null;
             EnemyShot = null;

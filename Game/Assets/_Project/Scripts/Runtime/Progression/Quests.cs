@@ -24,6 +24,9 @@ namespace Deepfall.Progression
         public int SatchelStep;
         /// <summary>Optional: an item, by asset name, given on completion. Such quests can be done once.</summary>
         public string RewardItem;
+        /// <summary>Optional: materials for the hideout, by asset name, given every time (0.10.1).</summary>
+        public string RewardMaterial;
+        public int RewardMaterialCount;
     }
 
     /// <summary>
@@ -47,24 +50,24 @@ namespace Deepfall.Progression
         {
             // The merchant: valuables, lost things and depth.
             new QuestTemplate { Id = "candlesticks", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "Light for the chapel", Description = "Bring me two brass candlesticks.", Target = "BrassCandlestick", Count = 2, RewardCopper = 1500, RewardReputation = 5 },
-            new QuestTemplate { Id = "chalice", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "A silver chalice", Description = "A buyer wants a silver chalice. Bring one back.", Target = "SilverChalice", RewardCopper = 4000, RewardReputation = 7 },
+            new QuestTemplate { Id = "chalice", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "A silver chalice", Description = "A buyer wants a silver chalice. Bring one back.", Target = "SilverChalice", RewardCopper = 4000, RewardReputation = 7, RewardMaterial = "Bitterroot", RewardMaterialCount = 4 },
             new QuestTemplate { Id = "ring", Trader = Trader.Merchant, Kind = QuestKind.Recover, Title = "A gold ring", Description = "Find me a gold ring, no questions asked.", Target = "GoldRing", MinLevel = 1, RewardCopper = 7000, RewardReputation = 10 },
             new QuestTemplate { Id = "ledger", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Drowned Ledger", Description = "My old partner's ledger is somewhere on the second floor of a Deep expedition. Look in the chests.", Target = "DrownedLedger", Expedition = DeepExpedition, Floor = 2, MinLevel = 1, RewardCopper = 8000, RewardReputation = 15 },
-            new QuestTemplate { Id = "endless4", Trader = Trader.Merchant, Kind = QuestKind.Delve, Title = "Map the depths", Description = "Reach floor 4 of an Endless descent and come back to tell me about it.", Count = 4, Expedition = EndlessExpedition, RewardCopper = 5000, RewardReputation = 10 },
+            new QuestTemplate { Id = "endless4", Trader = Trader.Merchant, Kind = QuestKind.Delve, Title = "Map the depths", Description = "Reach floor 4 of an Endless descent and come back to tell me about it.", Count = 4, Expedition = EndlessExpedition, RewardCopper = 5000, RewardReputation = 10, RewardMaterial = "Blackwood", RewardMaterialCount = 4 },
 
             // The blacksmith: metal and the undead.
             new QuestTemplate { Id = "scrap", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Scrap for the forge", Description = "Bring me six scrap metal.", Target = "ScrapMetal", Count = 6, RewardCopper = 800, RewardReputation = 5 },
             new QuestTemplate { Id = "ingots", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Good iron", Description = "Bring me three iron ingots.", Target = "IronIngot", Count = 3, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
-            new QuestTemplate { Id = "hollows", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "Thin the Hollows", Description = "Put down eight Hollows.", Target = "Hollow", Count = 8, RewardCopper = 1500, RewardReputation = 6 },
-            new QuestTemplate { Id = "warden", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "The Grave Warden", Description = "Kill a Grave Warden. I want to know its armour can be beaten.", Target = "GraveWarden", MinLevel = 1, RewardCopper = 6000, RewardReputation = 12 },
-            new QuestTemplate { Id = "deep", Trader = Trader.Blacksmith, Kind = QuestKind.Delve, Title = "All the way down", Description = "Finish a Deep expedition: escape from its last floor.", Expedition = DeepExpedition, Count = 0, MinLevel = 2, RewardCopper = 7000, RewardReputation = 12 },
+            new QuestTemplate { Id = "hollows", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "Thin the Hollows", Description = "Put down eight Hollows.", Target = "Hollow", Count = 8, RewardCopper = 1500, RewardReputation = 6, RewardMaterial = "GraveDust", RewardMaterialCount = 4 },
+            new QuestTemplate { Id = "warden", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "The Grave Warden", Description = "Kill a Grave Warden. I want to know its armour can be beaten.", Target = "GraveWarden", MinLevel = 1, RewardCopper = 6000, RewardReputation = 12, RewardMaterial = "GraveDust", RewardMaterialCount = 5 },
+            new QuestTemplate { Id = "deep", Trader = Trader.Blacksmith, Kind = QuestKind.Delve, Title = "All the way down", Description = "Finish a Deep expedition: escape from its last floor.", Expedition = DeepExpedition, Count = 0, MinLevel = 2, RewardCopper = 7000, RewardReputation = 12, RewardMaterial = "Blackwood", RewardMaterialCount = 5 },
 
             // The armourer: leather, cloth and beasts.
             new QuestTemplate { Id = "hides", Trader = Trader.Armourer, Kind = QuestKind.Deliver, Title = "Hides for leather", Description = "Bring me three tanned hides.", Target = "TannedHide", Count = 3, RewardCopper = 1200, RewardReputation = 6 },
             new QuestTemplate { Id = "cloth", Trader = Trader.Armourer, Kind = QuestKind.Deliver, Title = "Cloth for padding", Description = "Bring me six cloth.", Target = "Cloth", Count = 6, RewardCopper = 700, RewardReputation = 5 },
-            new QuestTemplate { Id = "hounds", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The hounds", Description = "Kill five Tunnel Hounds.", Target = "TunnelHound", Count = 5, RewardCopper = 1800, RewardReputation = 7 },
-            new QuestTemplate { Id = "brigands", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "Brigands", Description = "Kill four Brigands.", Target = "Brigand", Count = 4, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
-            new QuestTemplate { Id = "shallow", Trader = Trader.Armourer, Kind = QuestKind.Delve, Title = "A first expedition", Description = "Finish a Shallow expedition: escape from its last floor.", Expedition = ShallowExpedition, Count = 0, RewardCopper = 1500, RewardReputation = 5 },
+            new QuestTemplate { Id = "hounds", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The hounds", Description = "Kill five Tunnel Hounds.", Target = "TunnelHound", Count = 5, RewardCopper = 1800, RewardReputation = 7, RewardMaterial = "Blackwood", RewardMaterialCount = 2 },
+            new QuestTemplate { Id = "brigands", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "Brigands", Description = "Kill four Brigands.", Target = "Brigand", Count = 4, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8, RewardMaterial = "Saltpetre", RewardMaterialCount = 4 },
+            new QuestTemplate { Id = "shallow", Trader = Trader.Armourer, Kind = QuestKind.Delve, Title = "A first expedition", Description = "Finish a Shallow expedition: escape from its last floor.", Expedition = ShallowExpedition, Count = 0, RewardCopper = 1500, RewardReputation = 5, RewardMaterial = "Blackwood", RewardMaterialCount = 2 },
             new QuestTemplate { Id = "abbot", Trader = Trader.Armourer, Kind = QuestKind.Hunt, Title = "The Carrion Abbot", Description = "Kill the Carrion Abbot.", Target = "CarrionAbbot", MinLevel = 2, RewardCopper = 15000, RewardReputation = 15 },
         };
 
@@ -108,6 +111,8 @@ namespace Deepfall.Progression
             rewardReputation = t.RewardReputation,
             satchelStep = t.SatchelStep,
             rewardItem = t.RewardItem,
+            rewardMaterial = t.RewardMaterial,
+            rewardMaterialCount = t.RewardMaterialCount,
         };
 
         /// <summary>

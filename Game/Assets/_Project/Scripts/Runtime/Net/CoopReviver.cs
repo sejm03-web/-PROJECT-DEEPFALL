@@ -42,8 +42,9 @@ namespace Deepfall.Net
             }
 
             Vector3 offset = _target.transform.position - transform.position;
+            bool level = Mathf.Abs(offset.y) < 1.4f;
             offset.y = 0f;
-            if (!_target.IsDowned || offset.magnitude > Reach || _self == null || !_self.IsAlive)
+            if (!level || !_target.IsDowned || offset.magnitude > Reach || _self == null || !_self.IsAlive)
             {
                 PlayerDowned.SendReviving(_target.OwnerClientId, false);
                 _target = null;

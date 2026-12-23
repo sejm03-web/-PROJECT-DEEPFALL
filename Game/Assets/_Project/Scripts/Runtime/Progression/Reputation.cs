@@ -81,10 +81,10 @@ namespace Deepfall.Progression
         {
             switch (level)
             {
-                case 1: return trader == Trader.Merchant ? "more stock" : trader == Trader.Blacksmith ? "sells the musket" : "sells mail";
+                case 1: return trader == Trader.Merchant ? "twice the stock" : trader == Trader.Blacksmith ? "may sell muskets" : "may sell mail";
                 case 2: return trader == Trader.Merchant ? "10% better prices" : "10% cheaper repairs";
                 case 3: return trader == Trader.Merchant ? "the Smuggler's Satchel quest" : "Masterwork reinforcing";
-                case 4: return trader == Trader.Merchant ? "sells an Ancient Relic each visit" : trader == Trader.Blacksmith ? "sells the double-barrel pistol" : "sells heavy armour";
+                case 4: return trader == Trader.Merchant ? "sells an Ancient Relic each visit" : trader == Trader.Blacksmith ? "may sell the double-barrel pistol" : "may sell heavy armour";
                 case 5: return trader == Trader.Merchant ? "the Prospector's Lodestone quest" : trader == Trader.Blacksmith ? "the Ashfall quest" : "the Penitent's Mail quest";
                 default: return string.Empty;
             }

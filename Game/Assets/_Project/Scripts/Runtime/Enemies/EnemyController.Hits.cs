@@ -62,6 +62,12 @@ namespace Deepfall.Enemies
                 Enter(EnemyState.Chasing);
             }
 
+            if (_guardBroken)
+            {
+                BreakGuard(info);
+                return;
+            }
+
             if (Poise.ApplyImpact(info.Impact))
             {
                 Stagger(info);

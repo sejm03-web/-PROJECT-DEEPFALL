@@ -216,12 +216,14 @@ namespace Deepfall.UI
             private readonly Text _label;
             private readonly Text _count;
             private readonly string _slotName;
+            private readonly string _key;
             private ItemStack _shown;
 
-            public SlotView(RectTransform parent, EquipSlot slot, Vector2 topLeft, Font font)
+            public SlotView(RectTransform parent, string id, string slotName, Vector2 topLeft, Font font, string key = null)
             {
-                _slotName = slot == EquipSlot.Weapon ? "Primary" : slot == EquipSlot.Sidearm ? "Secondary" : slot.ToString();
-                Panel = NewRect($"Slot_{slot}", parent);
+                _key = key;
+                _slotName = slotName;
+                Panel = NewRect($"Slot_{id}", parent);
                 Panel.anchorMin = Panel.anchorMax = new Vector2(0.5f, 0.5f);
                 Panel.pivot = new Vector2(0f, 1f);
                 Panel.anchoredPosition = topLeft;
@@ -284,7 +286,7 @@ namespace Deepfall.UI
 
             public bool Contains(Vector2 pointer) => RectTransformUtility.RectangleContainsScreenPoint(Panel, pointer);
 
-            public void Refresh(ItemStack stack)
+            public void Refresh(ItemStack stack, int count = 0)
             {
                 if (!Dirty && stack == _shown)
                 {
@@ -301,8 +303,14 @@ namespace Deepfall.UI
                 _border.color = stack != null ? ItemArt.Edge(stack.Definition.rarity) : Color.clear;
                 ItemArt.Fit(_icon, icon, new Vector2(SlotSize - 16f, SlotSize - NameHeight - 14f), false, true);
                 _label.text = stack != null ? stack.Definition.displayName : _slotName;
+                if (stack != null && _key != null)
+                {
+                    _label.text = $"<color=#d9b45a>{_key}</color>  {_label.text}";
+                }
+
                 _label.color = stack == null ? UiTheme.Grey : UiTheme.Parchment;
-                _count.text = stack != null && stack.Count > 1 ? stack.Count.ToString() : string.Empty;
+                count = Mathf.Max(count, stack != null ? stack.Count : 0);
+                _count.text = count > 1 ? count.ToString() : string.Empty;
             }
         }
     }

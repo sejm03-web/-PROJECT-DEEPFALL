@@ -656,8 +656,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 993495384908497102}
-  - {fileID: 8851415070754437626}
+  - {fileID: 5428705491357122024}
   - {fileID: 9162516646638989152}
   - {fileID: 7110788350225818576}
   - {fileID: 8970849900711476331}
@@ -1050,8 +1049,8 @@ Transform:
   m_GameObject: {fileID: 3957317250288863198}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.03, z: 0.42}
-  m_LocalScale: {x: 0.015, y: 0.04, z: 0.3}
+  m_LocalPosition: {x: 0, y: -0.022, z: 0.2}
+  m_LocalScale: {x: 0.014, y: 0.042, z: 0.38}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5995748168236144360}
@@ -1063,7 +1062,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3957317250288863198}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: -663970001689725281, guid: 859d74e7e54e97a4fab6be2464709c29, type: 2}
 --- !u!23 &687327872474227056
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1098,7 +1097,7 @@ MeshRenderer:
   m_LightProbeVolumeOverride: {fileID: 0}
   m_ScaleInLightmap: 1
   m_ReceiveGI: 1
-  m_PreserveUVs: 1
+  m_PreserveUVs: 0
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
@@ -1297,7 +1296,7 @@ Transform:
   m_LocalScale: {x: 0.035, y: 0.035, z: 0.32}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5995748168236144360}
+  m_Father: {fileID: 5428705491357122024}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3709485129957884866
 MeshFilter:
@@ -1499,6 +1498,66 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7073944302462640838
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5428705491357122024}
+  - component: {fileID: 9047523010899240539}
+  m_Layer: 0
+  m_Name: Pistol
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5428705491357122024
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7073944302462640838}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 993495384908497102}
+  - {fileID: 8851415070754437626}
+  m_Father: {fileID: 5995748168236144360}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9047523010899240539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7073944302462640838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a847e5017e372d488291a6f53cbced9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.World.Dressing
+  anchor: {fileID: 0}
+  placements:
+  - key: Pirate/Flintlock
+    position: {x: 0, y: -0.024, z: -0.012}
+    yaw: 0
+    scale: {x: 1, y: 1, z: 1}
+    solid: 0
+    lit: 0
+    pitch: 0
+    roll: 0
+    noShadows: 0
+  hideWhenDressed:
+  - {fileID: 3187242475061528861}
+  - {fileID: 2376540929619100206}
 --- !u!1 &8727661217951219104
 GameObject:
   m_ObjectHideFlags: 0
@@ -1530,7 +1589,7 @@ Transform:
   m_LocalScale: {x: 0.04, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5995748168236144360}
+  m_Father: {fileID: 5428705491357122024}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7019985315417136259
 MeshFilter:

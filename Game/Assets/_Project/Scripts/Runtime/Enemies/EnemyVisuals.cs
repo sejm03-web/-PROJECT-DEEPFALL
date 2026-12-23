@@ -98,6 +98,12 @@ namespace Deepfall.Enemies
 
         private void OnStruck(DamageInfo info)
         {
+            if (info.Blocked)
+            {
+                // Taken on a shield, which shows it.
+                return;
+            }
+
             _flash = 1f;
             if (info.IsDirectional)
             {

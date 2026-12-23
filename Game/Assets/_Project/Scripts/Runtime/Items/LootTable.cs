@@ -13,6 +13,8 @@ namespace Deepfall.Items
         [Min(0f)] public float weight = 1f;
         [Min(1)] public int minCount = 1;
         [Min(1)] public int maxCount = 1;
+        [Tooltip("Where it belongs: elsewhere it turns up far less often. Any: the same everywhere.")]
+        public Deepfall.Dungeon.DungeonPlace home;
     }
 
     /// <summary>
@@ -30,7 +32,7 @@ namespace Deepfall.Items
 
         /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).
         /// <paramref name="extraRolls"/> adds rolls on top, for deeper or more dangerous places.</summary>
-        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0)
+        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any)
         {
             var result = new List<ItemStack>();
             float total = 0f;
@@ -38,7 +40,7 @@ namespace Deepfall.Items
             {
                 if (entry.item != null)
                 {
-                    total += Weight(entry);
+                    total += Weight(entry, place);
                 }
             }
 
@@ -51,7 +53,7 @@ namespace Deepfall.Items
             rolls += Mathf.Max(0, extraRolls);
             for (int i = 0; i < rolls; i++)
             {
-                LootEntry entry = Pick(total, random());
+                LootEntry entry = Pick(total, random(), place);
                 if (entry != null)
                 {
                     int count = RandomRange(entry.minCount, Mathf.Max(entry.minCount, entry.maxCount), random);
@@ -68,21 +70,21 @@ namespace Deepfall.Items
             return result;
         }
 
-        public List<ItemStack> Roll(int extraRolls = 0) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls);
+        public List<ItemStack> Roll(int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls, place);
 
-        private LootEntry Pick(float total, float roll)
+        private LootEntry Pick(float total, float roll, Deepfall.Dungeon.DungeonPlace place)
         {
             float pick = Mathf.Clamp01(roll) * total;
             LootEntry last = null;
             foreach (LootEntry entry in entries)
             {
-                if (entry.item == null || Weight(entry) <= 0f)
+                if (entry.item == null || Weight(entry, place) <= 0f)
                 {
                     continue;
                 }
 
                 last = entry;
-                pick -= Weight(entry);
+                pick -= Weight(entry, place);
                 if (pick < 0f)
                 {
                     return entry;
@@ -94,6 +96,13 @@ namespace Deepfall.Items
 
         /// <summary>An entry's chance: its weight, made smaller for rarer items.</summary>
         public static float Weight(LootEntry entry) => entry.item == null ? 0f : entry.weight * Rarity.DropFactor(entry.item.rarity);
+
+        /// <summary>How often something turns up away from where it belongs, against at home.</summary>
+        public const float AwayFactor = 0.25f;
+
+        /// <summary>An entry's chance in one place. A place that isn't known counts as home.</summary>
+        public static float Weight(LootEntry entry, Deepfall.Dungeon.DungeonPlace place) =>
+            Weight(entry) * (entry.home == Deepfall.Dungeon.DungeonPlace.Any || place == Deepfall.Dungeon.DungeonPlace.Any || entry.home == place ? 1f : AwayFactor);
 
         /// <summary>A whole number from min to max inclusive.</summary>
         private static int RandomRange(int min, int max, Func<float> random) => Mathf.Min(max, min + Mathf.FloorToInt(random() * (max - min + 1)));

@@ -24,6 +24,13 @@ namespace Deepfall.UI
                 pair.Value.Refresh(inventory.Equipment.Get(pair.Key));
             }
 
+            // What 3 would use now, with how many are carried.
+            ItemStack ready = inventory.TryFindHealing(out GridItem healing, out _) ? healing.Stack : null;
+            int carried = ready != null ? inventory.CountCarried(ready.Definition) : 0;
+            _healSlot.Dirty |= carried != _healShown;
+            _healShown = carried;
+            _healSlot.Refresh(ready, carried);
+
             float protection = inventory.Equipment.TotalProtection;
             _valueText.text = $"At risk if you die: {Money.Rich(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
             if (_action != null)
@@ -103,6 +110,11 @@ namespace Deepfall.UI
                 {
                     stack = inventory.Equipment.Get(pair.Key);
                 }
+            }
+
+            if (_healSlot.Contains(pointer) && inventory.TryFindHealing(out GridItem ready, out _))
+            {
+                stack = ready.Stack;
             }
 
             // A faint tick as the pointer passes onto something else.

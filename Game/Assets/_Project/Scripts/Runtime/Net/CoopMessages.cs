@@ -98,11 +98,29 @@ namespace Deepfall.Net
         /// <summary>Host to all (0.6.6): the group began or stopped extracting, and why.</summary>
         public const string Extracting = "df.extracting";
 
+        /// <summary>To the host, which passes it on (0.7.2): a player threw something, lit a fire or rang the bell.</summary>
+        public const string Throw = "df.throw";
+
+        /// <summary>To the host, which passes it on (0.8.4): a plate went down, or a floor, grate or portcullis moved.</summary>
+        public const string Trap = "df.trap";
+
+        /// <summary>To the host, which passes it on (0.8.9): a log fire was lit, warmed someone, or is spent.</summary>
+        public const string Fire = "df.fire";
+
+        /// <summary>A player to the host, and the host to all (0.8.11): the rooms of this floor that have been found.</summary>
+        public const string Map = "df.map";
+
+        /// <summary>A player to the host (0.9.1): I opened this Mimic. Host to all: it bit this player.</summary>
+        public const string Mimic = "df.mimic";
+
+        /// <summary>Host to all (0.10.3): its stations' levels, which everyone sees.</summary>
+        public const string Hideout = "df.hideout";
+
         public static readonly string[] All =
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
-            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting,
+            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout,
         };
     }
 
@@ -171,6 +189,20 @@ namespace Deepfall.Net
             writer.Write(value.y);
             writer.Write(value.z);
         }
+
+        public static void WriteGear(this BinaryWriter writer, Deepfall.Player.FigureGear gear)
+        {
+            foreach (byte part in new[] { gear.Head, gear.Chest, gear.Hands, gear.Legs, gear.Boots, gear.Weapon, gear.Fine, gear.TintR, gear.TintG, gear.TintB })
+            {
+                writer.Write(part);
+            }
+        }
+
+        public static Deepfall.Player.FigureGear ReadGear(this BinaryReader reader) => new Deepfall.Player.FigureGear
+        {
+            Head = reader.ReadByte(), Chest = reader.ReadByte(), Hands = reader.ReadByte(), Legs = reader.ReadByte(), Boots = reader.ReadByte(),
+            Weapon = reader.ReadByte(), Fine = reader.ReadByte(), TintR = reader.ReadByte(), TintG = reader.ReadByte(), TintB = reader.ReadByte(),
+        };
 
         public static Vector3 ReadVector(this BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 

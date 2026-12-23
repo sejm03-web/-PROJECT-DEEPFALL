@@ -83,10 +83,10 @@ namespace Deepfall.Tests.EditMode
         }
 
         [Test]
-        public void HeldPistolCutlassAndMusketCarryModelsThatCastNoShadows()
+        public void HeldPistolCutlassAndBlunderbussCarryModelsThatCastNoShadows()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player.prefab");
-            foreach (string visual in new[] { "Pistol", "Cutlass", "Musket" })
+            foreach (string visual in new[] { "Pistol", "Cutlass", "Blunderbuss" })
             {
                 Dressing dressing = null;
                 foreach (Dressing candidate in player.GetComponentsInChildren<Dressing>(true))

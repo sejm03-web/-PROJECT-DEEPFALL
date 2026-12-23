@@ -131,7 +131,7 @@ namespace Deepfall.EditorTools
 
         private static void Reloads(Stage s)
         {
-            foreach (string name in new[] { "FlintlockPistol", "Musket" })
+            foreach (string name in new[] { "FlintlockPistol", "Musket", "Blunderbuss" })
             {
                 WeaponDefinition w = Weapon(name);
                 s.Shoot(w, w.idlePose);
@@ -199,7 +199,7 @@ namespace Deepfall.EditorTools
             player.GetComponentInChildren<Canvas>().gameObject.SetActive(false);
             OwnBody body = player.GetComponentInChildren<OwnBody>();
             body.Bind(catalogue);
-            int rows = name == "Hands_swings" ? 10 : name == "Hands_film" ? 12 : name == "Hands_body" ? 3 : 7;
+            int rows = name == "Hands_swings" ? 10 : name == "Hands_film" ? 12 : name == "Hands_body" ? 3 : 11;
             var stage = new Stage
             {
                 View = player.GetComponentInChildren<WeaponViewmodel>(),

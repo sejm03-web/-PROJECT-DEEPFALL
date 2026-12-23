@@ -30,6 +30,8 @@ namespace Deepfall.Net
             (FigureAct.HeavyStrike, 0.2f, 0, 0f, 0),
             (FigureAct.Block, 1f, 0, 0f, 0),
             (FigureAct.Search, 1f, 0, 0f, 0),
+            (FigureAct.FireLeft, 0.45f, 0, 0f, 0),
+            (FigureAct.ReloadLeft, 1f, 0, 0f, 0),
             (FigureAct.Wave, 2f, 0, 0f, 0),
             (FigureAct.None, 1f, 0, 0f, CoopAvatar.StateDown),
             (FigureAct.None, 1f, 0, 0f, CoopAvatar.StateDead),
@@ -64,6 +66,12 @@ namespace Deepfall.Net
                 Head = FigureGear.Look(1, 1), Chest = FigureGear.Look(2, 1), Hands = FigureGear.Look(1, 2), Legs = FigureGear.Look(4, 2),
                 Boots = FigureGear.Look(4, 1), Weapon = (byte)WeaponVisual.Cutlass, Tint = Color.white,
             };
+            if (now.act == FigureAct.FireLeft || now.act == FigureAct.ReloadLeft)
+            {
+                gear.Weapon = (byte)WeaponVisual.Pistol;
+                gear.Pair = 1;
+                gear.LeftTint = Color.white;
+            }
 
             // Round a small circle, facing the way it goes.
             _round += now.speed * Time.deltaTime / 1.5f;

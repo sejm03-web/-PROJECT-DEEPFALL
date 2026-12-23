@@ -34,6 +34,10 @@ namespace Deepfall.Enemies
             if (info.Unblockable && Deepfall.Player.Players.IsPlayer(info.Source))
             {
                 Strike();
+                if (Deepfall.Player.Players.IsLocalPlayer(info.Source))
+                {
+                    Deepfall.Net.CoopHooks.BellRung?.Invoke(transform.position);
+                }
             }
 
             return 0f;

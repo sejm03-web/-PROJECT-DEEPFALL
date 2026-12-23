@@ -166,7 +166,7 @@ namespace Deepfall.Audio
         {
             AudioSource source = NextSource();
             source.clip = clip;
-            source.volume = Mathf.Clamp01(volume);
+            source.volume = Mathf.Clamp01(volume) * GameSettings.VoiceVolume;
             source.pitch = pitch;
             source.ignoreListenerPause = false;
             source.loop = false;
@@ -178,7 +178,7 @@ namespace Deepfall.Audio
         private AudioClip ClipOf(Sound sound, out float volume)
         {
             volume = 1f;
-            if (TryRecording(sound.ToString(), out AudioClip clip))
+            if (TryRecording(sound.ToString(), out AudioClip clip) || (SoundChoice.Borrowed(sound, out Sound lender, out _) && TryRecording(lender.ToString(), out clip)))
             {
                 return clip;
             }
@@ -199,8 +199,13 @@ namespace Deepfall.Audio
         {
             AudioSource source = NextSource();
             source.clip = ClipOf(sound, out float level);
-            source.volume = Mathf.Clamp01(volume * level);
+            source.volume = Mathf.Clamp01(volume * level) * (sound == Sound.Drip ? 1f : GameSettings.EffectsVolume);
             source.pitch = 1f + (float)(_random.NextDouble() - 0.5) * 0.08f;
+            if (SoundChoice.Borrowed(sound, out Sound lender, out float deeper) && _recordings.ContainsKey(lender.ToString()) && !_recordings.ContainsKey(sound.ToString()))
+            {
+                source.pitch *= deeper;
+            }
+
             source.ignoreListenerPause = ignorePause;
             source.loop = false;
             if (spatial)

@@ -42,13 +42,22 @@ namespace Deepfall.Audio
         public static Sound Block(WeaponVisual visual) =>
             IsBlade(visual) || visual == WeaponVisual.Hammer ? Sound.BladeBlock : Sound.Block;
 
-        public static Sound Shot(WeaponVisual visual) => visual == WeaponVisual.Musket ? Sound.MusketShot : Sound.PistolShot;
+        public static Sound Shot(WeaponVisual visual) => 
+            visual == WeaponVisual.Blunderbuss ? Sound.BlunderbussShot : visual == WeaponVisual.Musket ? Sound.MusketShot : Sound.PistolShot;
 
-        public static bool IsGunshot(Sound sound) => sound == Sound.Gunshot || sound == Sound.PistolShot || sound == Sound.MusketShot;
+        public static bool IsGunshot(Sound sound) => sound == Sound.Gunshot || sound == Sound.PistolShot || sound == Sound.MusketShot || sound == Sound.BlunderbussShot;
+
+        /// <summary>Sounds without a recording of their own that play another's, slowed and so deepened (0.7.3).</summary>
+        public static bool Borrowed(Sound sound, out Sound lender, out float pitch)
+        {
+            lender = Sound.MusketShot;
+            pitch = sound == Sound.Explosion ? 0.52f : 0.78f;
+            return sound == Sound.Explosion || sound == Sound.BlunderbussShot;
+        }
 
         /// <summary>Bringing a weapon up.</summary>
         public static Sound Draw(WeaponVisual visual) =>
-            IsBlade(visual) ? Sound.DrawBlade : visual == WeaponVisual.Pistol || visual == WeaponVisual.Musket ? Sound.DrawGun : Sound.Equip;
+            IsBlade(visual) ? Sound.DrawBlade : visual.IsGun() ? Sound.DrawGun : Sound.Equip;
 
         private static readonly (float at, Sound sound)[] CockCues = { (0.5f, Sound.ReloadCock) };
         private static readonly (float at, Sound sound)[] PrimeCues = { (0.4f, Sound.ReloadPrime) };
@@ -118,7 +127,15 @@ namespace Deepfall.Audio
 
             if (item.throwable != null)
             {
-                return item.name == "Firebomb" || item.name == "EmptyBottle" ? Sound.ItemBottle : item.name == "Rock" ? Sound.ItemWood : Sound.ItemBlade;
+                switch (item.throwable.kind)
+                {
+                    case ThrowableKind.Weapon:
+                        return Sound.ItemBlade;
+                    case ThrowableKind.Grenade:
+                        return Sound.ItemMetal;
+                    default:
+                        return item.name == "Rock" ? Sound.ItemWood : Sound.ItemBottle;
+                }
             }
 
             if (item.repairKit != RepairKit.None || item.isAmmunition)

@@ -109,8 +109,11 @@ namespace Deepfall.Combat
                 yield return Reload(firearm, name, snap);
             }
 
+            yield return Pair(inventory, firearm, catalogues[0], snap);
+
             // Again, walking to the left the whole way through.
             motor.Teleport(new Vector3(12f, 400.05f, 0f), Quaternion.identity);
+            inventory.Equipment.Unequip(EquipSlot.Sidearm);
             inventory.Equipment.Unequip(EquipSlot.Weapon);
             inventory.Equipment.Equip(new ItemStack(catalogues[0].Find("Musket")), EquipSlot.Weapon);
             inventory.Backpack.TryAdd(new ItemStack(shot, 4));
@@ -360,6 +363,76 @@ namespace Deepfall.Combat
             InputSystem.QueueStateEvent(s_keys, new KeyboardState());
             Debug.Log($"DEEPFALL: hands: {name} loaded {firearm.IsLoaded} in {Time.time - began:0.0}s, {stage + 1} steps.");
             yield return new WaitForSeconds(0.8f);
+        }
+
+        /// <summary>A pistol in each hand (0.8.13): each button fires its own, one reload does both, and Q puts one away.</summary>
+        private static IEnumerator Pair(PlayerInventory inventory, PlayerFirearm firearm, ItemCatalogue catalogue, Func<string, IEnumerator> snap)
+        {
+            inventory.Equipment.Unequip(EquipSlot.Weapon);
+            inventory.Equipment.Equip(new ItemStack(catalogue.Find("FlintlockPistol")) { Loaded = true }, EquipSlot.Weapon);
+            inventory.Equipment.Equip(new ItemStack(catalogue.Find("FlintlockPistol")) { Loaded = true }, EquipSlot.Sidearm);
+            inventory.Backpack.TryAdd(new ItemStack(catalogue.Find("PowderandShot"), 6));
+            yield return new WaitForSeconds(1f);
+            yield return snap("hands_Pair_ready");
+            string told = $"held as a pair {firearm.Paired}, loaded {firearm.RoundsIn(true)} and {firearm.RoundsIn(false)}";
+            foreach (bool left in new[] { true, false })
+            {
+                InputSystem.QueueStateEvent(s_mouse, new MouseState().WithButton(left ? MouseButton.Left : MouseButton.Right));
+                yield return new WaitForSeconds(0.17f);
+                InputSystem.QueueStateEvent(s_mouse, new MouseState());
+                yield return snap(left ? "hands_Pair_fire_left" : "hands_Pair_fire_right");
+                told += $"; after the {(left ? "left" : "right")} button {firearm.RoundsIn(true)} and {firearm.RoundsIn(false)}";
+                yield return new WaitForSeconds(0.6f);
+            }
+
+            float began = Time.time;
+            int stage = -1;
+            bool second = false;
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            while (!firearm.IsLoaded && Time.time - began < 60f)
+            {
+                yield return null;
+                if (firearm.LoadingLeft != second)
+                {
+                    second = firearm.LoadingLeft;
+                    stage = -1;
+                    told += $"; first loaded in {Time.time - began:0.0}s";
+                }
+
+                if (firearm.IsReloading && firearm.Reload.Stage != stage && firearm.ReloadProgress > 0.45f)
+                {
+                    stage = firearm.Reload.Stage;
+                    yield return snap($"hands_Pair_reload_{(second ? "left" : "right")}_{stage + 1}");
+                }
+            }
+
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState());
+            told += $"; both loaded {firearm.IsLoaded} in {Time.time - began:0.0}s";
+
+            // A blow part way through the second leaves the first loaded.
+            foreach (EquipSlot slot in new[] { EquipSlot.Weapon, EquipSlot.Sidearm })
+            {
+                inventory.Equipment.Get(slot).Loaded = false;
+            }
+
+            inventory.Backpack.TryAdd(new ItemStack(catalogue.Find("PowderandShot"), 4));
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            began = Time.time;
+            while (!(firearm.LoadingLeft && firearm.Reload.Stage >= 1) && Time.time - began < 30f)
+            {
+                yield return null;
+            }
+
+            inventory.GetComponent<Health>().ApplyDamage(new DamageInfo(1f, null, Vector3.back, inventory.transform.position + Vector3.up, 0f));
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState());
+            yield return null;
+            yield return null;
+            told += $"; struck during the second: loaded {firearm.RoundsIn(true)} and {firearm.RoundsIn(false)}, reloading {firearm.IsReloading}, stage {firearm.Reload.Stage} kept";
+            yield return Hold(0.1f, Key.Q);
+            yield return Hold(1f);
+            told += $"; after Q a pair {firearm.Paired}";
+            yield return snap("hands_Pair_one");
+            Debug.Log("DEEPFALL: hands: two pistols: " + told + ".");
         }
 
         private static IEnumerator Hold(float seconds, params Key[] held)

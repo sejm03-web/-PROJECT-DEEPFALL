@@ -41,7 +41,7 @@ namespace Deepfall.Player
         private void Update()
         {
             _since += Time.deltaTime;
-            if (!input.DodgePressed || Busy || motor.ActionLocked || motor.IsSliding || !controller.isGrounded || stamina.Model.IsExhausted)
+            if (!input.DodgePressed || Busy || motor.ActionLocked || motor.Held || motor.IsSliding || !controller.isGrounded || stamina.Model.IsExhausted)
             {
                 return;
             }

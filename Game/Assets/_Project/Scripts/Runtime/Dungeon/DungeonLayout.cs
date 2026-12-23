@@ -244,9 +244,10 @@ namespace Deepfall.Dungeon
                 }
             }
 
-            if (traps > 1 || ambushes > 1 || secrets > 1 || elites > 1)
+            // A second trap room is allowed since 0.8.5.
+            if (traps > 2 || ambushes > 1 || secrets > 1 || elites > 1)
             {
-                return "more than one trap, ambush, secret or elite room";
+                return "more than two trap rooms, or one ambush, secret or elite room";
             }
 
             Dictionary<PlacedRoom, int> distances = DistancesFromStart();

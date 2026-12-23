@@ -26,6 +26,12 @@ namespace Deepfall.Enemies
         public bool leavesFire;
         [Tooltip("Chance (0 to 1) that a hit starts the player bleeding, if higher than their usual chance.")]
         [Range(0f, 1f)] public float bleedChance;
+        [Tooltip("Struck with its shield rather than its weapon: it stays behind the shield until the blow is spent.")]
+        public bool withShield;
+        [Tooltip("Guard this knocks out of a player who blocks it, on top of what its damage does.")]
+        [Min(0f)] public float guardDrain;
+        [Tooltip("The attack that follows straight on from this one while the target is still in reach. Empty for none.")]
+        public string followUp;
     }
 
     public enum EnemyFaction
@@ -50,8 +56,16 @@ namespace Deepfall.Enemies
     public sealed class EnemyDefinition : ScriptableObject
     {
         public string displayName = "Enemy";
+        [Tooltip("For a sort of another enemy: whose name its death counts under for quests. Empty means its own.")]
+        public string countsAs;
+
+        /// <summary>What quests know it as.</summary>
+        public string QuestName => string.IsNullOrEmpty(countsAs) ? name : countsAs;
+
         [Tooltip("Undead: Hallowed weapons do double damage to it.")]
         public bool undead;
+        [Tooltip("Has no body but as it strikes: drifts through walls, and most blows go through it (0.9.2).")]
+        public bool ghostly;
         [Tooltip("Can bleed from blade wounds. The undead don't.")]
         public bool bleeds;
         [Tooltip("Nothing but bones: struck, it sheds chips and dust instead of blood.")]
@@ -160,6 +174,10 @@ namespace Deepfall.Enemies
         /// <paramref name="roll"/> is a random number from 0 to 1. Returns null if none reach.
         /// </summary>
         public EnemyAttack ChooseAttack(float distance, float roll) => ChooseAttack(distance, roll, false);
+
+        /// <summary>The attack that follows straight on from another, or null.</summary>
+        public EnemyAttack FollowUp(EnemyAttack attack) =>
+            attack == null || string.IsNullOrEmpty(attack.followUp) ? null : System.Array.Find(attacks, next => next != null && next.name == attack.followUp);
 
         /// <summary>As above, for a two-phase enemy: <paramref name="secondPhase"/> picks which phase's attacks are allowed.</summary>
         public EnemyAttack ChooseAttack(float distance, float roll, bool secondPhase)

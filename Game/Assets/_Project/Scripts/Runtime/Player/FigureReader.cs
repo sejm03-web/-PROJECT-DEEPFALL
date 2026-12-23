@@ -23,6 +23,7 @@ namespace Deepfall.Player
         private readonly PlayerInventory _inventory;
         private readonly PlayerInputHandler _input;
         private readonly Health _health;
+        private readonly Bleeding _bleeding;
         private CoopReviver _reviver;
 
         private FigureSignal _signal;
@@ -44,6 +45,7 @@ namespace Deepfall.Player
             _inventory = player.GetComponent<PlayerInventory>();
             _input = player.GetComponent<PlayerInputHandler>();
             _health = player.GetComponent<Health>();
+            _bleeding = player.GetComponent<Bleeding>();
             if (_firearm != null)
             {
                 _firearm.Fired += OnFired;
@@ -79,7 +81,7 @@ namespace Deepfall.Player
             }
         }
 
-        private void OnFired() => Once(FigureAct.Fire, FireTime);
+        private void OnFired() => Once(_firearm.LastFiredLeft ? FigureAct.FireLeft : FigureAct.Fire, FireTime);
 
         private void OnUsed() => Once(FigureAct.UseItem, UseTime);
 
@@ -124,6 +126,7 @@ namespace Deepfall.Player
             }
 
             stance |= _dodge != null && _dodge.IsDashing ? FigureStance.Dashing : 0;
+            stance |= _bleeding != null && _bleeding.IsBleeding ? FigureStance.Bleeding : 0;
             _signal.Stance = stance;
 
             bool drawing = _throwing != null && _throwing.IsWindingUp;
@@ -171,7 +174,7 @@ namespace Deepfall.Player
                 return FigureAct.Block;
             }
 
-            if (_onceLeft > 0f && _once == FigureAct.Fire)
+            if (_onceLeft > 0f && (_once == FigureAct.Fire || _once == FigureAct.FireLeft))
             {
                 seconds = FireTime;
                 return _once;
@@ -179,7 +182,7 @@ namespace Deepfall.Player
 
             if (_firearm != null && _firearm.IsReloading)
             {
-                return FigureAct.Reload;
+                return _firearm.LoadingLeft ? FigureAct.ReloadLeft : FigureAct.Reload;
             }
 
             if (drawing)
@@ -250,6 +253,13 @@ namespace Deepfall.Player
             };
             gear.Fine = (byte)(weapon != null && weapon.fineModel ? 1 : 0);
             gear.Tint = weapon != null ? weapon.modelTint : Color.white;
+            ItemStack left = weapon != null && inventory != null ? inventory.Equipment.LeftHand : null;
+            if (left != null)
+            {
+                gear.Pair = 1;
+                gear.LeftTint = left.Definition.weapon.modelTint;
+            }
+
             return gear;
         }
 

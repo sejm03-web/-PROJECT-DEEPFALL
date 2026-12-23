@@ -32,6 +32,13 @@ namespace Deepfall.Net
         /// <summary>The port used to host on this PC or network, for testing without a join code.</summary>
         public const ushort DirectPort = 7777;
 
+        /// <summary>The direct port, or the one after -deepfallPort, so that two test sessions can run at once.</summary>
+        public static ushort PortFor(string[] args)
+        {
+            int at = args != null ? System.Array.IndexOf(args, "-deepfallPort") : -1;
+            return at >= 0 && at + 1 < args.Length && ushort.TryParse(args[at + 1], out ushort port) ? port : DirectPort;
+        }
+
         /// <summary>True if a session with this many players (the host included) can take one more.</summary>
         public static bool CanAccept(int playersNow) => playersNow < MaxPlayers;
 

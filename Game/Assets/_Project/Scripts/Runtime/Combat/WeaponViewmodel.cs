@@ -24,6 +24,11 @@ namespace Deepfall.Combat
         [SerializeField] private GameObject cutlassVisual;
         [SerializeField] private GameObject hammerVisual;
         [SerializeField] private GameObject musketVisual;
+        [SerializeField] private GameObject blunderbussVisual;
+        [Header("The second pistol of a pair (0.8.13)")]
+        [SerializeField] private Transform leftPivot;
+        [SerializeField] private Transform leftHand;
+        [SerializeField] private GameObject leftPistol;
         [Header("Reloading")]
         [Tooltip("Held at its middle, its nozzle along y.")]
         [SerializeField] private Transform flask;
@@ -65,6 +70,20 @@ namespace Deepfall.Combat
             SetActive(pivot.gameObject, !Empty);
             float dt = Time.deltaTime;
             bool reloading = firearm.Active && firearm.ReloadBlend > 0f;
+            _pair = firearm.Paired;
+            if (_pair)
+            {
+                _leftPose = firearm.LeftPose;
+                _leftTint = firearm.LeftWeapon.modelTint;
+            }
+
+            if (_work <= 0f)
+            {
+                _workOnLeft = firearm.LoadingLeft;
+            }
+
+            // Between the two pistols, the hands change over: one is put up before the other is brought down.
+            reloading &= _workOnLeft == firearm.LoadingLeft;
             Follow(combat.CurrentWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
             WorkHands(combat.CurrentWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
             Throw(dt);
@@ -81,6 +100,7 @@ namespace Deepfall.Combat
             SetActive(cutlassVisual, weapon.visual == WeaponVisual.Cutlass);
             SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
+            SetActive(blunderbussVisual, weapon.visual == WeaponVisual.Blunderbuss);
             if (weapon != _tinted)
             {
                 _tinted = weapon;
@@ -89,7 +109,7 @@ namespace Deepfall.Combat
 
             // The other fist keeps its guard while one strikes; both come up together to block.
             WeaponPose right = offHand ? weapon.idlePose : target;
-            WeaponPose left = offHand ? target : WeaponDefinition.Mirror(attacking ? weapon.idlePose : target, weapon.pivotOffset);
+            WeaponPose left = _pair ? _leftPose : offHand ? target : WeaponDefinition.Mirror(attacking ? weapon.idlePose : target, weapon.pivotOffset);
             if (!_initialised)
             {
                 _initialised = true;
@@ -104,9 +124,11 @@ namespace Deepfall.Combat
             // Loading on the move: the gun is carried, and leans, with the body.
             float loading = Mathf.SmoothStep(0f, 1f, _work);
             ReloadMotion.OnTheMove(Travel, LongGun, _upright, out Vector3 shift, out Vector3 lean);
-            pivot.localPosition = weapon.pivotOffset + _shown.offset + MotionOffset * (1f + loading) + shift * loading;
-            pivot.localRotation = Quaternion.Euler(lean * loading) * MotionTurn * Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
+            float carried = _workOnLeft ? 0f : loading;
+            pivot.localPosition = weapon.pivotOffset + _shown.offset + MotionOffset * (1f + carried) + shift * carried + PutUp(1f) * (_workOnLeft ? loading : 0f);
+            pivot.localRotation = Quaternion.Euler(lean * carried) * MotionTurn * Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
             hand.localPosition = new Vector3(0f, 0f, _shown.extension);
+            FollowLeft(weapon, loading, shift, lean, dt);
         }
 
         /// <summary>Picks and tints the art model laid over the shown weapon shape.</summary>

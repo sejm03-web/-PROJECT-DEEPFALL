@@ -9,6 +9,10 @@ namespace Deepfall.Dungeon
         Crate,
         Chest,
         LooseItem,
+        /// <summary>Against a wall, facing in: furniture may stand here (0.8.5).</summary>
+        Decor,
+        /// <summary>Open floor where a fire vent or a spike plate may lie (0.8.5).</summary>
+        Hazard,
     }
 
     /// <summary>

@@ -16,6 +16,7 @@ namespace Deepfall.Net
     /// colour, for a few seconds. Marking an item or an enemy names it. Each player has one mark at a time; the newest
     /// replaces the last. Marks show through walls, with how far away they are.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class CoopPings : MonoBehaviour
     {
         /// <summary>How long a mark stays, in seconds.</summary>
@@ -32,6 +33,11 @@ namespace Deepfall.Net
         private float _next;
         private GUIStyle _style;
 
+        private static readonly Dictionary<ulong, Vector3> Shown = new Dictionary<ulong, Vector3>();
+
+        /// <summary>Where each player's ping is now, for the map.</summary>
+        public static IReadOnlyDictionary<ulong, Vector3> Marks => Shown;
+
         private struct Mark
         {
             public Vector3 Position;
@@ -41,7 +47,11 @@ namespace Deepfall.Net
 
         private void OnEnable() => CoopLink.On(CoopMessage.Ping, OnPing);
 
-        private void OnDisable() => CoopLink.Off(CoopMessage.Ping, OnPing);
+        private void OnDisable()
+        {
+            CoopLink.Off(CoopMessage.Ping, OnPing);
+            Shown.Clear();
+        }
 
         private void Update()
         {
@@ -145,6 +155,7 @@ namespace Deepfall.Net
         private void Show(ulong owner, Vector3 point, string label)
         {
             _marks[owner] = new Mark { Position = point, Label = label, Born = Time.unscaledTime };
+            Shown[owner] = point;
             GameAudio.Play2D(Sound.UiClick, 0.5f);
         }
 
@@ -209,6 +220,7 @@ namespace Deepfall.Net
             foreach (ulong owner in _expired)
             {
                 _marks.Remove(owner);
+                Shown.Remove(owner);
             }
 
             GUI.color = Color.white;

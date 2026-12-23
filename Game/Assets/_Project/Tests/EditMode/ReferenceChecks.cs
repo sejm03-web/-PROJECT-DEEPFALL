@@ -33,12 +33,20 @@ namespace Deepfall.Tests
 
         private static bool IsOptional(MonoBehaviour component, SerializedProperty property)
         {
-            if (property.propertyPath.Contains("."))
+            // A list marked optional may have gaps; anything else nested must be filled in.
+            string name = property.propertyPath;
+            int nested = name.IndexOf('.');
+            if (nested >= 0)
             {
-                return false;
+                if (!name.Substring(nested).StartsWith(".Array.data[") || !name.EndsWith("]"))
+                {
+                    return false;
+                }
+
+                name = name.Substring(0, nested);
             }
 
-            FieldInfo field = component.GetType().GetField(property.name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            FieldInfo field = component.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             return field != null && field.GetCustomAttribute<OptionalAttribute>() != null;
         }
     }

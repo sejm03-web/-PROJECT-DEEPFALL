@@ -45,6 +45,9 @@ namespace Deepfall.Persistence
         public int satchelStep;
         /// <summary>Optional: an item given on completion, by asset name.</summary>
         public string rewardItem;
+        /// <summary>Optional: building and crafting materials given on completion, by asset name (0.10.1).</summary>
+        public string rewardMaterial;
+        public int rewardMaterialCount;
 
         public bool accepted;
     }

@@ -36,6 +36,9 @@ namespace Deepfall.Enemies
         /// <summary>The head bone, for things worn on it.</summary>
         public Transform Head => _head;
 
+        /// <summary>A shield for the left hand to carry, or null.</summary>
+        public Transform Shield { get; set; }
+
         /// <summary>How far the chest hangs forward at rest, in degrees: a shambling undead slump.</summary>
         public float Slump { get; set; } = 10f;
 
@@ -108,6 +111,7 @@ namespace Deepfall.Enemies
             rig._hips = thighL.parent;
             rig._head = DeepestSpine(rig._chest);
             rig.Remember(body);
+            rig.BindGrip();
             rig.BindProwl(body, model);
             return rig;
         }

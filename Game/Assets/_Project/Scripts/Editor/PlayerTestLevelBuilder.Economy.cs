@@ -20,7 +20,7 @@ namespace Deepfall.EditorTools
             Price(i.Coins, ItemRarity.Uncommon, Money.CopperPerSilver, coin: true, maxStack: 100);
             Price(i.Gold, ItemRarity.Epic, Money.CopperPerGold, coin: true, maxStack: 100);
 
-            Price(i.Cloth, ItemRarity.Common, 8);
+            Price(i.Cloth, ItemRarity.Common, 13);
             Price(i.Scrap, ItemRarity.Common, 12);
             Price(i.Powder, ItemRarity.Common, 15);
             Price(i.Bandage, ItemRarity.Common, 25);
@@ -110,28 +110,33 @@ namespace Deepfall.EditorTools
             return settings;
         }
 
-        /// <summary>The general merchant's stock: supplies that never run out, and one of each piece of basic gear per visit.</summary>
+        /// <summary>The general merchant: supplies that are always there, and a changing choice of the rest (0.8.10).</summary>
         private static void ConfigureMerchant(Merchant merchant, ItemSet i)
         {
-            ConfigureWares(merchant, new (ItemDefinition item, int stock)[]
-            {
-                (i.Bandage, 0), (i.HealthPotion, 2), (i.Firebomb, 0), (i.GraveSalt, 1), (i.PowderHorn, 1), (i.WolfTooth, 1),
-            });
-            AddWares(merchant, (i.Relic, 1, 4));
+            ConfigureWares(merchant, new (ItemDefinition item, int stock)[] { (i.Bandage, 0), (i.Firebomb, 0), (i.HealthPotion, 2) });
+            AddWares(merchant, true, (i.Relic, 1, 4));
+            AddWares(merchant, false, (i.GraveSalt, 1, 0), (i.PowderHorn, 1, 0), (i.WolfTooth, 1, 0), (i.SmokeBomb, 3, 0), (i.HolyWater, 3, 0),
+                (i.ThrowingKnife, 4, 0), (i.Cloth, 5, 0), (i.Grenade, 1, 1), (i.Charm, 1, 2), (i.CatsEye, 1, 3));
         }
 
-        /// <summary>Adds wares only stocked once reputation with the trader reaches a level.</summary>
-        private static void AddWares(Merchant merchant, params (ItemDefinition item, int stock, int minReputation)[] wares)
+        /// <summary>Adds wares, always there or drawn by chance, stocked once reputation with the trader reaches a level.</summary>
+        private static void AddWares(Merchant merchant, bool always, params (ItemDefinition item, int stock, int minReputation)[] wares)
         {
             var serialized = new SerializedObject(merchant);
             SerializedProperty list = serialized.FindProperty("wares");
             foreach ((ItemDefinition item, int stock, int minReputation) in wares)
             {
+                if (item == null)
+                {
+                    continue;
+                }
+
                 list.arraySize++;
                 SerializedProperty element = list.GetArrayElementAtIndex(list.arraySize - 1);
                 element.FindPropertyRelative("item").objectReferenceValue = item;
                 element.FindPropertyRelative("stock").intValue = stock;
                 element.FindPropertyRelative("minReputation").intValue = minReputation;
+                element.FindPropertyRelative("always").boolValue = always;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -148,6 +153,7 @@ namespace Deepfall.EditorTools
                 element.FindPropertyRelative("item").objectReferenceValue = wares[n].item;
                 element.FindPropertyRelative("stock").intValue = wares[n].stock;
                 element.FindPropertyRelative("minReputation").intValue = 0;
+                element.FindPropertyRelative("always").boolValue = true;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();

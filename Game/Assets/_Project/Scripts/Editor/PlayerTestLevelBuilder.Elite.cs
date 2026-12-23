@@ -49,7 +49,7 @@ namespace Deepfall.EditorTools
 
             // A long blade held in both hands from the right shoulder.
             d.weapon = new SwingShape(new Vector3(0.35f, -0.3f, 0f), 0.2f, 1.5f, 0.12f);
-            d.idlePose = new WeaponPose(10f, 50f, 0f, 0.5f);
+            d.idlePose = new WeaponPose(12f, -50f, 0f, 0.2f, new Vector3(-0.357f, -0.513f, 0.344f), -0.2f); // the middle guard: point up, the hilt before the chest where both arms reach it
             d.attackCooldown = 1f;
 
             d.attacks = new[]
@@ -115,6 +115,7 @@ namespace Deepfall.EditorTools
                 Entry(i.Jerkin, 1f), Entry(i.Firebomb, 1f, 1, 2));
             AddWardenArsenalLoot(table, i);
             AddWardenGearLoot(table, i);
+            EnsureEntries(table, Entry(i.GraveDust, 4f, 2, 4));
             return table;
         }
 
@@ -170,9 +171,9 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.13f, 0.13f, 0.6f), Quaternion.identity, m.Hollow));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            Part("Grip", hand, new Vector3(0f, 0f, 0.1f), new Vector3(0.05f, 0.05f, 0.3f), Quaternion.identity, m.Wood);
-            Part("Guard", hand, new Vector3(0f, 0f, 0.26f), new Vector3(0.3f, 0.05f, 0.05f), Quaternion.identity, m.Metal);
-            Part("Greatblade", hand, new Vector3(0f, 0f, 0.88f), new Vector3(0.03f, 0.12f, 1.2f), Quaternion.identity, m.Rust);
+            Dictionary<string, Mesh> shapes = KnightShapes.Make();
+            AddShape("Greatblade", hand, shapes["GreatBlade"], m.Metal);
+            AddShape("Hilt", hand, shapes["GreatHilt"], m.Rust);
 
             var controller = root.AddComponent<EnemyController>();
             Assign(controller, "definition", definition);

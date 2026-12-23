@@ -134,6 +134,45 @@ Started 2026-12-16 at the owner's request, to make the game feel more alive. The
 13. The left hand moves with the body, slower reloads, and sounds for doors, homecoming, death, fires and the dungeon's air (0.6.14). **Playtested: works well, but the left hand swung too fast; fixed in 0.6.15** (`Tests/M6-12_Left_Hand_And_Atmosphere_Checklist.md`).
 14. One model for each item, used for its picture, in hand and on the ground; a clearer inventory; Hollows with swords and axes (0.6.16). **Built; awaiting playtest** (`Tests/M6-13_Item_Pictures_Checklist.md`).
 
+## Milestone 7: Deeper combat
+
+New ways to fight, and something new to fight. Fixes from playtests go to the front.
+
+### Build order
+1. Tom's notes on 0.7.0 and the settings page (0.7.1). **Built; awaiting playtest** (`Tests/M7-01_Playtest5_And_Settings_Checklist.md`).
+2. The last placeholder shapes, and throws that friends can see in co-op (0.7.2). **Built; awaiting playtest** (`Tests/M7-02_Shapes_And_Throws_Checklist.md`).
+3. A blunderbuss, smoke bomb, powder grenade and holy water (0.7.3). **Built; awaiting playtest** (`Tests/M7-03_Blunderbuss_And_Flasks_Checklist.md`).
+4. The Barrow Knight, a second elite (0.7.4). **Built; awaiting playtest** (`Tests/M7-04_Barrow_Knight_Checklist.md`).
+
+## Milestone 8: Heights and depths (0.8.x)
+Goal: bigger, more varied rooms with height and danger in them, following the owner's concept art (`Docs/Art/Concept/Regions_Cathedral_Fortress.png`). Doorways stay at one level; the height is inside the rooms. There is always a way out.
+
+### Build order
+1. Height that works: stairs, balconies, bridges, lower levels and shallow water, in two rooms (0.8.1). **Built; awaiting playtest** (`Tests/M8-01_Heights_Checklist.md`).
+2. Fighting with height: shots from above, knocks over edges both ways, drop attacks (0.8.2). **Built; awaiting playtest** (`Tests/M8-02_Fighting_With_Height_Checklist.md`).
+3. The Sunken Cathedral: about eight rooms, on floors 2 and 3 of an expedition and floors 3 to 5 of an endless descent (0.8.3). **Built; awaiting playtest** (`Tests/M8-03_Sunken_Cathedral_Checklist.md`).
+4. New dangers: collapsing floors, blades over walkways, grates, portcullises, larger floors (0.8.4). **Built; awaiting playtest** (`Tests/M8-04_New_Dangers_Checklist.md`).
+5. Variety: turned rooms, fewer repeats, furniture themes, fire vents and spike plates, four sorts of enemy (0.8.5). **Built; awaiting playtest** (`Tests/M8-05_Variety_Checklist.md`).
+6. Weapons held properly by every armed enemy; four more corridors and four more treasure rooms (0.8.6). **Built; awaiting playtest** (`Tests/M8-06_Grip_and_Rooms_Checklist.md`).
+7. A build and one playtest sheet for everything since 0.7.0 (0.8.7). **Ready; awaiting playtest** (`Tests/Playtest_0.8.7.md`).
+8. The Forgotten Fortress, part one: the route, the look and six rooms (0.8.8). **Built; awaiting playtest** (`Tests/M8-08_Forgotten_Fortress_Checklist.md`).
+9. Playtest fixes (0.8.9): co-op stairs, danger and fires shared, Brigand warnings, quieter vents, wall and floor faults. **Built; awaiting playtest** (`Tests/M8-09_Playtest_Fixes_Checklist.md`).
+10. Save slots, a weapons stash and changing trader stock (0.8.10). **Built; awaiting playtest** (`Tests/M8-10_Saves_Stash_Traders_Checklist.md`).
+11. A minimap that fills in as you explore (0.8.11). **Built; awaiting playtest** (`Tests/M8-11_Minimap_Checklist.md`).
+12. A better mix of small and large rooms (0.8.12). **Built; awaiting playtest** (`Tests/M8-12_Room_Mix_Checklist.md`).
+13. Two pistols at once (0.8.13). **Built; awaiting playtest** (`Tests/M8-13_Two_Pistols_Checklist.md`).
+14. The Forgotten Fortress, part two (0.8.14). **Built; awaiting playtest** (`Tests/M8-14_Fortress_Part_Two_Checklist.md`).
+
+## Milestone 9: New enemies (0.9.x)
+1. The Mimic (0.9.1). **Built; awaiting playtest** (`Tests/M9-01_Mimic_Checklist.md`).
+2. The Wraith (0.9.2). **Built; awaiting playtest** (`Tests/M9-02_Wraith_Checklist.md`).
+
+## Milestone 10: The hideout (0.10.x)
+See [HIDEOUT_PLAN.md](../GameDesign/HIDEOUT_PLAN.md).
+1. Materials and station levels (0.10.1). **Built; awaiting playtest** (`Tests/M10-01_Stations_Checklist.md`).
+2. Medical and alchemy stations (0.10.2). **Built; awaiting playtest** (`Tests/M10-02_Medical_Alchemy_Checklist.md`).
+3. The room: a larger hub, stations that change as they are upgraded, and the host's hideout shown to the group (0.10.3). **Built; awaiting playtest** (`Tests/M10-03_Room_Checklist.md`).
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

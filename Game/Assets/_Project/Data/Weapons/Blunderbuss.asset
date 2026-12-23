@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebf92287c01cd4f469a4e1d158144994, type: 3}
+  m_Name: Blunderbuss
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Combat.WeaponDefinition
+  displayName: Blunderbuss
+  visual: 7
+  twoHanded: 1
+  modelTint: {r: 1, g: 1, b: 1, a: 1}
+  fineModel: 0
+  pivotOffset: {x: 0.12, y: -0.25, z: 0}
+  light:
+    damage: 10
+    staminaCost: 10
+    impact: 0.3
+    windup: 0.3
+    active: 0.15
+    recovery: 0.4
+    moveSpeedMultiplier: 0.6
+    hitStop: 0.05
+    lungeDistance: 0
+    startPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  lightCombo: []
+  heavy:
+    damage: 10
+    staminaCost: 10
+    impact: 0.3
+    windup: 0.3
+    active: 0.15
+    recovery: 0.4
+    moveSpeedMultiplier: 0.6
+    hitStop: 0.05
+    lungeDistance: 0
+    startPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  bladeStart: 0
+  bladeEnd: 0.1
+  traceRadius: 0.08
+  traitDescription: Scatters 12 pellets. Deadly within a few steps, and can hit several enemies at once.
+  bleedChance: 0
+  armourPiercing: 0
+  backstabMultiplier: 1
+  staminaCostMultiplier: 1
+  impactMultiplier: 1
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
+  isFirearm: 1
+  firearm:
+    damage: 14
+    falloffStart: 3
+    falloffEnd: 12
+    minDamageFraction: 0.15
+    range: 30
+    impact: 3
+    fireDelay: 0.15
+    hipSpread: 2
+    aimSpread: 0.5
+    aimTime: 0.25
+    aimMoveSpeedMultiplier: 0.6
+    recoil: 14
+    noiseRadius: 55
+    barrels: 1
+    pellets: 12
+    pelletCone: 7
+    ammunition: {fileID: 11400000, guid: 6070bb48d9cc4c243b38450abb3ad5fb, type: 2}
+    reloadStages:
+    - name: Half-cocking
+      duration: 1
+      action: 0
+    - name: Priming the pan
+      duration: 1.5
+      action: 1
+    - name: Pouring powder
+      duration: 2
+      action: 2
+    - name: Ramming the shot
+      duration: 3.2
+      action: 3
+    - name: Returning the rod
+      duration: 1.8
+      action: 4
+    reloadMoveSpeedMultiplier: 0.35
+  blockDamageReduction: 0.5
+  blockStaminaPerDamage: 1
+  blockMoveSpeedMultiplier: 0.5
+  guardRaiseTime: 0.12
+  perfectBlockWindow: 0.25
+  guardDuration: 2.5
+  guardRaiseCost: 0.1
+  guardRegenDelay: 0.5
+  guardRegenTime: 2
+  guardRecoveryThreshold: 0.4
+  idlePose:
+    yaw: -4
+    pitch: 8
+    roll: 0
+    extension: 0.28
+    offset: {x: 0.02, y: 0, z: 0}
+    supportHand: 0.32
+  guardPose:
+    yaw: 0
+    pitch: 0
+    roll: 0
+    extension: 0.32
+    offset: {x: -0.11, y: 0.12, z: 0}
+    supportHand: 0.34

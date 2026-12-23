@@ -7,6 +7,9 @@ namespace Deepfall.Combat
         Firebomb,
         Weapon,
         Junk,
+        Smoke,
+        Grenade,
+        HolyWater,
     }
 
     /// <summary>A throwable, such as a firebomb: how it flies and the fire it leaves where it breaks.</summary>
@@ -15,7 +18,7 @@ namespace Deepfall.Combat
     {
         public string displayName = "Firebomb";
 
-        [Tooltip("Firebomb: breaks into fire. Weapon: hits for damage and can be picked up again. Junk: a light blow, then it breaks with a noise that draws enemies.")]
+        [Tooltip("Firebomb: breaks into fire. Weapon: hits for damage and can be picked up again. Junk: a light blow, then it breaks with a noise that draws enemies. Smoke, Grenade and HolyWater burst: see Burst.")]
         public ThrowableKind kind = ThrowableKind.Firebomb;
 
         [Header("Weapon and junk")]
@@ -35,9 +38,25 @@ namespace Deepfall.Combat
         [Range(0f, 45f)] public float upwardAngle = 8f;
         [Tooltip("Seconds before the next throw.")]
         [Min(0f)] public float cooldown = 0.8f;
+        [Tooltip("Stamina a throw takes (0.7.1).")]
+        [Min(0f)] public float staminaCost = 12f;
         [Tooltip("Breaks after this long even if it hasn't hit anything.")]
         [Min(0.1f)] public float maxFlightTime = 4f;
         public Color colour = new Color(0.7f, 0.35f, 0.12f);
+
+        [Header("Burst (smoke, grenade and holy water)")]
+        [Min(0f)] public float burstRadius;
+        [Tooltip("Damage at the middle, falling to a quarter at the edge. Holy water only harms the undead.")]
+        [Min(0f)] public float burstDamage;
+        [Tooltip("Smoke: how long it hangs, in seconds.")]
+        [Min(0f)] public float burstDuration;
+        [Tooltip("Stuns what it harms for this long, except elites and the Abbot.")]
+        [Min(0f)] public float stunDuration;
+        [Tooltip("Bounces and rolls for this long before bursting. 0 bursts on the first thing it hits.")]
+        [Min(0f)] public float fuse;
+
+        /// <summary>Whether it bursts where it lands, rather than burning, striking or breaking.</summary>
+        public bool Bursts => kind == ThrowableKind.Smoke || kind == ThrowableKind.Grenade || kind == ThrowableKind.HolyWater;
 
         [Header("Fire")]
         [Min(0.1f)] public float fireRadius = 2.5f;

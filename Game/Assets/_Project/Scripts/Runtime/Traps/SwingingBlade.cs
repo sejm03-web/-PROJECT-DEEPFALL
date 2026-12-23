@@ -17,6 +17,8 @@ namespace Deepfall.Traps
         [Tooltip("Seconds for a full swing there and back.")]
         [SerializeField, Min(0.5f)] private float period = 3f;
         [SerializeField, Range(10f, 85f)] private float arc = 70f;
+        [Tooltip("Where in its swing it starts, from 0 to 1.")]
+        [SerializeField] private float startPhase;
         [Tooltip("The blade's hitting part (a child of this pivot).")]
         [SerializeField] private Transform blade;
         [SerializeField] private Vector3 bladeSize = new Vector3(0.15f, 0.6f, 1.6f);
@@ -30,15 +32,28 @@ namespace Deepfall.Traps
 
         public float Period => period;
 
+        /// <summary>How far it hangs from straight down, in degrees.</summary>
+        public float Angle => arc * Mathf.Sin(_phase * Mathf.PI * 2f);
+
         public void Configure(Transform blade, float phase)
         {
             this.blade = blade;
-            _phase = phase;
+            startPhase = phase;
+        }
+
+        public void Configure(Transform blade, float phase, float arc, float period, Vector3 size)
+        {
+            Configure(blade, phase);
+            this.arc = arc;
+            this.period = period;
+            bladeSize = size;
         }
 
         private void Update()
         {
-            _phase += Time.deltaTime / period;
+            // From the shared clock, so in co-op it is in the same place for everyone.
+            double turns = startPhase + Deepfall.Net.CoopClock.Now / period;
+            _phase = (float)(turns - System.Math.Floor(turns));
             float wave = Mathf.Sin(_phase * Mathf.PI * 2f);
             transform.localRotation = Quaternion.Euler(0f, 0f, arc * wave);
 
@@ -60,7 +75,7 @@ namespace Deepfall.Traps
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = _overlaps[i].GetComponentInParent<IDamageable>();
-                if (target == null || target.IsDead || target is IIgnoredByTraps)
+                if (target == null || target.IsDead || target is IIgnoredByTraps || !TrapSense.Speaks(target))
                 {
                     continue;
                 }

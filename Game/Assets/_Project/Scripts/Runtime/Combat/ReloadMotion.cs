@@ -50,8 +50,9 @@ namespace Deepfall.Combat
         public static float RodLength(Vector3 muzzle) => Mathf.Max(0.15f, muzzle.z * 0.88f);
 
         /// <summary>How the gun is held for a step: stood up to work at the muzzle, or level across the body for the lock.</summary>
-        public static WeaponPose GunPose(ReloadAction action, float t, bool longGun)
+        public static WeaponPose GunPose(ReloadAction action, float t, WeaponVisual gun)
         {
+            bool longGun = gun.IsLongGun();
             float knock = 0f;
             if (Upright(action))
             {
@@ -61,7 +62,7 @@ namespace Deepfall.Combat
                 }
 
                 return longGun
-                    ? new WeaponPose(-6f, -74f, 0f, 0.2f, new Vector3(-0.09f, -1.16f + knock, 0.25f), 0.88f)
+                    ? new WeaponPose(-6f, -74f, 0f, 0.2f, new Vector3(-0.09f, -1.16f + (WeaponVisual.Musket.BarrelEnd() - gun.BarrelEnd()) * 0.96f + knock, 0.25f), gun.BarrelEnd() * 0.81f)
                     : new WeaponPose(-14f, -60f, 0f, 0.2f, new Vector3(-0.08f, -0.32f + knock, 0.2f), 0f);
             }
 

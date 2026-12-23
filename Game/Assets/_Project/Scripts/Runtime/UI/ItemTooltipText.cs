@@ -44,7 +44,8 @@ namespace Deepfall.UI
 
             if (d.weapon != null && d.weapon.isFirearm)
             {
-                tip.Stats.Add(Row("Damage", $"{d.weapon.firearm.damage:0}"));
+                int pellets = d.weapon.firearm.pellets;
+                tip.Stats.Add(Row("Damage", pellets > 1 ? $"{pellets} × {d.weapon.firearm.damage:0}" : $"{d.weapon.firearm.damage:0}"));
                 tip.Stats.Add(Row("Full damage to", $"{d.weapon.firearm.falloffStart:0} m"));
                 if (d.weapon.firearm.barrels > 1)
                 {
@@ -55,6 +56,25 @@ namespace Deepfall.UI
             {
                 tip.Stats.Add(Row("Light attack", $"{d.weapon.light.damage:0}"));
                 tip.Stats.Add(Row("Heavy attack", $"{d.weapon.heavy.damage:0}"));
+            }
+
+            if (d.throwable != null && d.throwable.Bursts)
+            {
+                if (d.throwable.burstDamage > 0f)
+                {
+                    tip.Stats.Add(Row("Damage", $"{d.throwable.burstDamage:0}"));
+                }
+
+                tip.Stats.Add(Row("Reach", $"{d.throwable.burstRadius:0.#} m"));
+                if (d.throwable.fuse > 0f)
+                {
+                    tip.Stats.Add(Row("Fuse", $"{d.throwable.fuse:0.#} s"));
+                }
+
+                if (d.throwable.burstDuration > 0f)
+                {
+                    tip.Stats.Add(Row("Lasts", $"{d.throwable.burstDuration:0} s"));
+                }
             }
 
             if (d.weapon != null && !string.IsNullOrEmpty(d.weapon.traitDescription))

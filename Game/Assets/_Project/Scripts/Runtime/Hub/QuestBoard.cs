@@ -161,6 +161,12 @@ namespace Deepfall.Hub
             GUILayout.BeginHorizontal(UiTheme.Box);
             GUILayout.BeginVertical();
             string reward = quest.rewardCopper > 0 ? $"{Money.Rich(quest.rewardCopper)} and " : string.Empty;
+            ItemDefinition material = string.IsNullOrEmpty(quest.rewardMaterial) ? null : hub.FindItem(quest.rewardMaterial);
+            if (material != null)
+            {
+                reward += $"{quest.rewardMaterialCount} {material.displayName} and ";
+            }
+
             GUILayout.Label($"<b>{quest.title}</b>   <color=#a89f8c>for the {ReputationRules.Name((Trader)quest.trader)}</color>", _text);
             GUILayout.Label(quest.description, _text);
             GUILayout.Label($"<color=#f0d890>Reward: {reward}{quest.rewardReputation} reputation</color>{(progress != null ? $"     {progress}" : string.Empty)}", _text);

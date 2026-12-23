@@ -26,6 +26,8 @@ namespace Deepfall.UI
                 return;
             }
 
+            // Several copies can run side by side: only one has the focus, and the others mustn't stop.
+            Application.runInBackground = true;
             var shots = new GameObject("UiShots").AddComponent<UiShots>();
             DontDestroyOnLoad(shots.gameObject);
         }
@@ -47,6 +49,26 @@ namespace Deepfall.UI
             yield return new WaitForSecondsRealtime(3f);
 
             var hub = FindAnyObjectByType<HubController>();
+
+            // -deepfallRooms Fortress,Cell: only pictures of the rooms with these in their names.
+            string[] args = System.Environment.GetCommandLineArgs();
+            int rooms = System.Array.IndexOf(args, "-deepfallRooms");
+            if (hub != null && rooms >= 0 && rooms + 1 < args.Length)
+            {
+                hub.BeginExpedition("The Shallows", 1, 3);
+                yield return new WaitForSecondsRealtime(5f);
+                yield return Deepfall.Dungeon.HeightTrial.Cathedral(Snap, args[rooms + 1].Split(','));
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && !Wants("hub"))
+            {
+                hub.BeginExpedition("The Shallows", 1, 3);
+                yield return new WaitForSecondsRealtime(6f);
+                hub = null;
+            }
+
             if (hub != null)
             {
                 var offers = new System.Collections.Generic.List<Deepfall.Persistence.SavedQuest>(Deepfall.Progression.QuestRules.Offers(hub.Data));
@@ -85,11 +107,26 @@ namespace Deepfall.UI
                     board.Close();
                 }
 
+                // The three saves (0.8.10): this one, one well along, and an empty one.
+                Deepfall.Persistence.SaveSystem.Save(new Deepfall.Persistence.SaveData { copper = 52340, deepestFloor = 6, expeditions = 31 }, Deepfall.Persistence.SaveSystem.SlotPath(2));
+                Deepfall.Persistence.SaveSystem.Delete(Deepfall.Persistence.SaveSystem.SlotPath(3));
+                hub.OpenSlots();
+                yield return Shot("4_slots");
+                hub.Slots.Deleting = 2;
+                yield return Shot("4_slots_delete");
+                hub.ChooseSlot(Deepfall.Persistence.SaveSystem.Slot);
+
                 var pause = FindAnyObjectByType<PauseMenu>();
                 if (pause != null)
                 {
                     pause.Pause();
                     yield return Shot("4_pause");
+                    foreach (SettingsPanel.Tab tab in new[] { SettingsPanel.Tab.Sound, SettingsPanel.Tab.Display, SettingsPanel.Tab.Controls, SettingsPanel.Tab.Gameplay })
+                    {
+                        pause.ShowSettings(tab);
+                        yield return Shot($"4_settings_{tab}");
+                    }
+
                     pause.Resume();
                 }
 
@@ -101,7 +138,7 @@ namespace Deepfall.UI
                     var known = Resources.FindObjectsOfTypeAll<Deepfall.Items.ItemCatalogue>();
                     if (bag != null && known.Length > 0)
                     {
-                        foreach (string name in new[] { "Cutlass", "IronHelm", "PlatedGauntlets", "MailShirt", "Musket", "HealthPotion", "GoldRing", "SilverChalice", "GoldCoins", "WardedCutlass", "CleaningKit", "Whetstone" })
+                        foreach (string name in new[] { "Cutlass", "IronHelm", "PlatedGauntlets", "MailShirt", "Musket", "Blunderbuss", "SmokeBomb", "PowderGrenade", "HolyWater", "HealthPotion", "GoldRing", "SilverChalice", "GoldCoins", "WardedCutlass", "CleaningKit", "Whetstone" })
                         {
                             Deepfall.Items.ItemDefinition item = known[0].Find(name);
                             if (item == null || !bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(item)))
@@ -132,10 +169,82 @@ namespace Deepfall.UI
                         }
 
                         carried.OpenContainer(container);
-                        yield return Shot(merchant ? "5c_merchant" : "5b_stash");
+                        yield return Shot(merchant ? $"5c_{container.DisplayName}" : "5b_stash");
+                        if (container.IsStash)
+                        {
+                            foreach (string arm in new[] { "Musket", "Cutlass", "WarHammer", "FlintlockPistol", "Dagger" })
+                            {
+                                Deepfall.Items.ItemDefinition found = known.Length > 0 ? known[0].Find(arm) : null;
+                                if (found != null)
+                                {
+                                    container.Stash.TryAdd(new Deepfall.Items.ItemStack(found));
+                                }
+                            }
+
+                            inventory.ShowStashTab(true);
+                            yield return Shot("5b_stash_weapons");
+                        }
+
                         inventory.Close();
                     }
                 }
+
+                // A few materials to show at the benches (0.10.1): some enough, some too few.
+                foreach ((string id, int count) in new[] { ("IronIngot", 5), ("IronIngot", 4), ("Blackwood", 5), ("TannedHide", 5), ("Bitterroot", 3), ("GraveDust", 6), ("Saltpetre", 2), ("EmptyBottle", 3), ("Cloth", 6) })
+                {
+                    Deepfall.Items.ItemDefinition material = hub.FindItem(id);
+                    if (material != null)
+                    {
+                        interactor.GetComponent<Deepfall.Items.PlayerInventory>()?.Backpack.TryAdd(new Deepfall.Items.ItemStack(material, count));
+                    }
+                }
+
+                foreach (StationMenu bench in FindObjectsByType<StationMenu>())
+                {
+                    if (interactor != null)
+                    {
+                        // One of each kind: some look broken, some look used (0.10.2).
+                        hub.Data.stations[(int)bench.Station] = bench.Station == Deepfall.Progression.Station.Medical ? 0 : bench.Station == Deepfall.Progression.Station.Forge ? 1 : 2;
+                        // Moved as the game would, or the player is put back for having gone through a wall.
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(bench is Workbench
+                            ? new Vector3(bench.transform.position.x, interactor.transform.position.y, bench.transform.position.z - 1.5f * Mathf.Sign(bench.transform.position.z))
+                            : new Vector3(bench.transform.position.x + 1.7f, interactor.transform.position.y, bench.transform.position.z), interactor.transform.rotation);
+                        yield return null;
+                        bench.Interact(interactor);
+                        yield return Shot($"5g_bench_{bench.Station}");
+                        bench.Close();
+                    }
+                }
+
+                // The hall, then each bay at every level (0.10.3).
+                var eye = new GameObject("StationCamera").AddComponent<Camera>();
+                eye.CopyFrom(Camera.main);
+                eye.depth = Camera.main.depth + 1f;
+                interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(0f, interactor.transform.position.y, -5f), interactor.transform.rotation);
+                foreach ((string name, Vector3 at, Vector3 to) in new[] { ("east", new Vector3(-5f, 2.6f, 1f), new Vector3(8f, 1f, 0f)), ("west", new Vector3(5f, 2.6f, 1f), new Vector3(-8f, 1f, 0f)) })
+                {
+                    eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at));
+                    yield return null;
+                    yield return Shot($"5h_hall_{name}");
+                }
+
+                for (int level = 0; level <= Deepfall.Progression.StationRules.MaxLevel; level++)
+                {
+                    for (int i = 0; i < hub.Data.stations.Length; i++)
+                    {
+                        hub.Data.stations[i] = Mathf.Max(level, Deepfall.Progression.StationRules.StartLevel((Deepfall.Progression.Station)i));
+                    }
+
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        eye.transform.SetPositionAndRotation(new Vector3(side * 8.3f, 2.3f, 0f), Quaternion.LookRotation(new Vector3(side, -0.22f, 0f)));
+                        yield return null;
+                        yield return null;
+                        yield return Shot($"5i_{(side < 0 ? "stillroom" : "smithy")}_{level}");
+                    }
+                }
+
+                Destroy(eye.gameObject);
 
                 // Capes (0.6.8): earn some, wear one, and look at the board.
                 var records = FindAnyObjectByType<RecordsBoard>();
@@ -173,15 +282,96 @@ namespace Deepfall.UI
             {
                 yield return Shot("6_dungeon_hud");
                 Listen("dungeon");
-                yield return Deepfall.Enemies.EnemyMotionTrial.Run(Snap);
-                yield return Deepfall.Combat.HandsTrial.Run(Snap);
+                if (Wants("hub"))
+                {
+                    yield return MapShots();
+                }
+
+                if (Wants("crowd"))
+                {
+                    yield return Deepfall.Dungeon.CrowdTrial.Run(Snap);
+                }
+
+                if (Wants("height"))
+                {
+                    yield return Deepfall.Dungeon.HeightTrial.Run(Snap);
+                }
+
+                if (Wants("cathedral"))
+                {
+                    yield return Deepfall.Dungeon.HeightTrial.Cathedral(Snap);
+                }
+
+                if (Wants("variety"))
+                {
+                    yield return Deepfall.Dungeon.VarietyTrial.Run(Snap);
+                }
+
+                if (Wants("knight"))
+                {
+                    yield return Deepfall.Enemies.KnightTrial.Run(Snap);
+                }
+
+                if (Wants("mimic"))
+                {
+                    yield return Deepfall.Dungeon.MimicTrial.Run(Snap);
+                }
+
+                if (Wants("wraith"))
+                {
+                    yield return Deepfall.Dungeon.WraithTrial.Run(Snap);
+                }
+
+                if (Wants("motion"))
+                {
+                    yield return Deepfall.Enemies.EnemyMotionTrial.Run(Snap);
+                }
+
+                if (Wants("hands"))
+                {
+                    yield return Deepfall.Combat.HandsTrial.Run(Snap);
+                }
+
             }
 
             Debug.Log($"DEEPFALL: UI shots saved in {_folder}.");
             Application.Quit();
         }
 
-        /// <summary>A picture of this very moment.</summary>
+        /// <summary>The corner map as you set out, then both maps with half the floor found (0.8.11).</summary>
+        private IEnumerator MapShots()
+        {
+            var runner = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>();
+            var map = FindAnyObjectByType<Minimap>();
+            if (runner == null || map == null)
+            {
+                yield break;
+            }
+
+            System.Collections.Generic.IReadOnlyList<Deepfall.Dungeon.PlacedRoom> rooms = runner.Layout.Rooms;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                if (i < rooms.Count / 2 || rooms[i] == runner.Layout.Exit)
+                {
+                    runner.Map.Visit(rooms[i].Origin + new Vector2(0.5f, 0.5f));
+                }
+            }
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Shot("6_map_corner");
+            map.Open(true);
+            yield return Shot("6_map_whole");
+            map.Open(false);
+        }
+
+        /// <summary>-deepfallPart hub,height: only those parts, so two copies can share the work. Everything by default.</summary>
+        private static bool Wants(string part)
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(args, "-deepfallPart");
+            return at < 0 || at + 1 >= args.Length || System.Array.IndexOf(args[at + 1].Split(','), part) >= 0;
+        }
+
         /// <summary>Tells which looping sounds are in the scene, and which can be heard from here.</summary>
         private static void Listen(string where)
         {

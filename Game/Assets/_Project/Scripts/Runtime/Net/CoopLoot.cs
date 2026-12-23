@@ -783,7 +783,9 @@ namespace Deepfall.Net
             ulong owner = CoopLink.LocalId;
             Vector3 position = inventory.transform.position;
             float yaw = inventory.transform.eulerAngles.y;
-            MakeBody(owner, playerName, position, yaw, items);
+            FigureGear wore = FigureReader.GearOf(inventory, null);
+            byte cape = Deepfall.Progression.CapeRules.Number(inventory.Cape);
+            MakeBody(owner, playerName, position, yaw, items, wore, cape);
             CoopLink.Send(CoopMessage.Body, CoopCodec.Write(writer =>
             {
                 writer.Write(owner);
@@ -791,6 +793,8 @@ namespace Deepfall.Net
                 writer.WriteVector(position);
                 writer.Write(yaw);
                 writer.WriteItems(items);
+                writer.WriteGear(wore);
+                writer.Write(cape);
             }));
         }
 
@@ -814,10 +818,11 @@ namespace Deepfall.Net
             Vector3 position = reader.ReadVector();
             float yaw = reader.ReadSingle();
             List<SavedItem> items = reader.ReadItems();
-            MakeBody(owner, playerName, position, yaw, items);
+            FigureGear wore = reader.ReadGear();
+            MakeBody(owner, playerName, position, yaw, items, wore, reader.ReadByte());
         }
 
-        private void MakeBody(ulong owner, string playerName, Vector3 position, float yaw, List<SavedItem> items)
+        private void MakeBody(ulong owner, string playerName, Vector3 position, float yaw, List<SavedItem> items, in FigureGear wore, byte cape)
         {
             int id = BodyBase + (int)owner;
             if (FindContainer(id) != null)
@@ -825,19 +830,10 @@ namespace Deepfall.Net
                 return;
             }
 
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = $"FallenPlayer_{owner}";
-            body.transform.SetPositionAndRotation(position + Vector3.up * 0.3f, Quaternion.Euler(0f, yaw, 90f));
-            body.transform.localScale = new Vector3(0.6f, 0.9f, 0.6f);
-            var renderer = body.GetComponent<Renderer>();
-            if (_material != null)
-            {
-                renderer.sharedMaterial = _material;
-            }
-
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", Color.Lerp(CoopAvatar.ColourFor(owner), Color.black, 0.35f));
-            renderer.SetPropertyBlock(block);
+            CoopAvatar pattern = CoopSession.AvatarPattern;
+            GameObject body = pattern != null
+                ? FallenPlayer.Create(pattern.Figure, owner, position, yaw, wore, cape, CoopAvatar.ColourFor(owner), Deepfall.World.DressingCatalogue.Active).gameObject
+                : PlainBody(owner, position, yaw);
 
             LootContainer container = body.AddComponent<LootContainer>();
             string name = string.IsNullOrEmpty(playerName) ? "a fallen friend" : playerName;
@@ -845,6 +841,21 @@ namespace Deepfall.Net
             Register(id, container);
             Apply(container, items, markSearched: false);
             Debug.Log($"DEEPFALL: co-op player {owner} fell; their body holds {items.Count} items.");
+        }
+
+        /// <summary>A stand-in shape, if there is no figure to show.</summary>
+        private GameObject PlainBody(ulong owner, Vector3 position, float yaw)
+        {
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = $"FallenPlayer_{owner}";
+            body.transform.SetPositionAndRotation(position + Vector3.up * 0.3f, Quaternion.Euler(0f, yaw, 90f));
+            body.transform.localScale = new Vector3(0.6f, 0.9f, 0.6f);
+            if (_material != null)
+            {
+                body.GetComponent<Renderer>().sharedMaterial = _material;
+            }
+
+            return body;
         }
     }
 }

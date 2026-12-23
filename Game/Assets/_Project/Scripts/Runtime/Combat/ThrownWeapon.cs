@@ -19,8 +19,10 @@ namespace Deepfall.Combat
         private Material _material;
         private float _age;
         private bool _done;
+        private bool _copy;
 
-        public static ThrownWeapon Throw(ThrowableDefinition definition, GameObject thrower, Vector3 position, Vector3 velocity, Collider[] ignore, Material material)
+        /// <summary>Throws it. A copy shows another player's throw: it hurts nothing and leaves nothing to pick up.</summary>
+        public static ThrownWeapon Throw(ThrowableDefinition definition, GameObject thrower, Vector3 position, Vector3 velocity, Collider[] ignore, Material material, bool copy = false)
         {
             GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shape.name = definition.displayName;
@@ -62,6 +64,7 @@ namespace Deepfall.Combat
             thrown._definition = definition;
             thrown._thrower = thrower;
             thrown._material = material;
+            thrown._copy = copy;
             return thrown;
         }
 
@@ -104,7 +107,7 @@ namespace Deepfall.Combat
                 Vector3 direction = GetComponent<Rigidbody>().linearVelocity;
                 direction.y = 0f;
                 direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
-                if (!target.IsDead)
+                if (!_copy && !target.IsDead)
                 {
                     target.ApplyDamage(new DamageInfo(_definition.impactDamage, _thrower, direction, point, _definition.impact));
                 }
@@ -138,7 +141,7 @@ namespace Deepfall.Combat
                 return;
             }
 
-            if (_definition.recover != null)
+            if (_definition.recover != null && !_copy)
             {
                 // Dropped just short of what it hit, so it can be picked up again.
                 Vector3 drop = point - GetComponent<Rigidbody>().linearVelocity.normalized * 0.3f + Vector3.up * 0.2f;

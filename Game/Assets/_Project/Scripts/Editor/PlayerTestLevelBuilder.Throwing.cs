@@ -27,6 +27,24 @@ namespace Deepfall.EditorTools
                 new Color(0.42f, 0.4f, 0.38f), ThrowableKind.Junk, 6f, 0.4f, 17f, 0.6f, new Vector3(0.12f, 0.1f, 0.12f), noise: 12f);
             set.Bottle = Throwing(set, "Empty Bottle", "Smashes loudly where it lands, drawing enemies away to look.", 1, 1, 3, ItemRarity.Common, 5,
                 new Color(0.25f, 0.4f, 0.3f), ThrowableKind.Junk, 4f, 0.2f, 16f, 0.6f, new Vector3(0.08f, 0.08f, 0.2f), noise: 20f);
+
+            // Flasks that burst (0.7.3).
+            set.SmokeBomb = Flask(set, "Smoke Bomb", "Breaks into thick smoke. Enemies can't see through it, though they still hear, and notice anyone in arm's reach.", 3, ItemRarity.Uncommon, 60,
+                new Color(0.34f, 0.33f, 0.32f), ThrowableKind.Smoke, k => { k.burstRadius = 3.5f; k.burstDuration = 8f; });
+            set.Grenade = Flask(set, "Powder Grenade", "An iron ball packed with powder. It bounces, then bursts. Breaks doors and weak walls, and hurts you and your friends too.", 2, ItemRarity.Rare, 320,
+                new Color(0.2f, 0.2f, 0.22f), ThrowableKind.Grenade, k => { k.burstRadius = 4f; k.burstDamage = 110f; k.impact = 3f; k.fuse = 2.5f; k.noiseRadius = 50f; k.throwSpeed = 12f; });
+            set.HolyWater = Flask(set, "Holy Water", "Sears and stuns the undead. Harmless to the living, so throw it past a friend without fear.", 3, ItemRarity.Uncommon, 90,
+                new Color(0.7f, 0.85f, 1f), ThrowableKind.HolyWater, k => { k.burstRadius = 3f; k.burstDamage = 60f; k.impact = 1f; k.stunDuration = 1.5f; });
+        }
+
+        private static ItemDefinition Flask(ItemSet set, string name, string description, int maxStack, ItemRarity rarity, int value, Color colour, ThrowableKind kind, Action<ThrowableDefinition> burst)
+        {
+            ItemDefinition item = Throwing(set, name, description, 1, 1, maxStack, rarity, value, colour, kind, 0f, 0f, 13f, 0.8f, Vector3.one * 0.16f);
+            item.throwable.upwardAngle = 8f;
+            item.economyVersion = EconomyVersion;
+            burst(item.throwable);
+            EditorUtility.SetDirty(item.throwable);
+            return item;
         }
 
         private static ItemDefinition Throwing(ItemSet set, string name, string description, int width, int height, int maxStack, ItemRarity rarity, int value,

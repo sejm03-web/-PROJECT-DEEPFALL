@@ -134,6 +134,11 @@ namespace Deepfall.Enemies
 
             agent.enabled = false;
             body.enabled = false;
+            if (definition.ghostly)
+            {
+                SettleOnFloor();
+            }
+
             if (_burst)
             {
                 // Nothing is left of a crawler that burst: no body to stand on, so remove it.
@@ -156,7 +161,6 @@ namespace Deepfall.Enemies
         /// <summary>Seconds an emptied corpse stays before it is removed.</summary>
         public const float EmptyCorpseLifetime = 60f;
 
-        private bool _steadyWarned;
         private LootContainer _remains;
         private bool _remainsLooked;
         private float _emptyFor;

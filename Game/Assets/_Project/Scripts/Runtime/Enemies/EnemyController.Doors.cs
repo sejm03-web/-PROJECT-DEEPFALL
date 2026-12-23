@@ -43,7 +43,7 @@ namespace Deepfall.Enemies
 
         private bool BashDoor()
         {
-            if (definition.cloudRadius > 0f)
+            if (definition.cloudRadius > 0f || definition.ghostly)
             {
                 return false;
             }
@@ -164,7 +164,11 @@ namespace Deepfall.Enemies
                     TurnTowards(_target.position, definition.attackTurnSpeed);
                 }
 
-                if (_currentAttack.lungeDistance > 0f && agent.isOnNavMesh)
+                if (_currentAttack.lungeDistance > 0f && definition.ghostly)
+                {
+                    DriftForward(_currentAttack.lungeDistance * dt * SpeedFactor / Mathf.Max(0.05f, _currentAttack.attack.active));
+                }
+                else if (_currentAttack.lungeDistance > 0f && agent.isOnNavMesh)
                 {
                     float duration = Mathf.Max(0.05f, _currentAttack.attack.active);
                     agent.Move(transform.forward * (_currentAttack.lungeDistance * dt * SpeedFactor / duration));
@@ -175,6 +179,13 @@ namespace Deepfall.Enemies
 
             if (!_timeline.IsRunning)
             {
+                EnemyAttack next = _endedEarly || !targetValid ? null : definition.FollowUp(_currentAttack);
+                if (next != null && StrikingDistance(_target.position) <= next.range)
+                {
+                    StartAttack(next);
+                    return;
+                }
+
                 _cooldown = definition.attackCooldown * (1f + Random.value) / SpeedFactor;
                 Pack?.EndTurn(this, Time.time);
                 Enter(EnemyState.Chasing);
@@ -218,6 +229,9 @@ namespace Deepfall.Enemies
         /// <summary>How thick a long lunge's thrust is, at least, in metres.</summary>
         public const float LungeHitRadius = 0.3f;
 
+        /// <summary>How broad a blow with a shield is, from its middle, in metres.</summary>
+        public const float ShieldHitRadius = 0.34f;
+
         public static bool IsLongLunge(EnemyAttack attack) => attack != null && attack.lungeDistance >= LongLunge;
 
         /// <summary>
@@ -229,6 +243,12 @@ namespace Deepfall.Enemies
 
         public static SwingShape HitShapeFor(SwingShape weapon, EnemyAttack attack)
         {
+            if (attack != null && attack.withShield)
+            {
+                // The shield itself: a broad push down the middle.
+                return new SwingShape(new Vector3(0f, -0.45f, 0f), 0f, 0.25f, ShieldHitRadius);
+            }
+
             if (!IsLongLunge(attack))
             {
                 return weapon;
@@ -261,6 +281,7 @@ namespace Deepfall.Enemies
             target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact)
             {
                 BleedChance = _currentAttack != null ? _currentAttack.bleedChance : 0f,
+                GuardDrain = _currentAttack != null ? _currentAttack.guardDrain : 0f,
             });
         }
     }

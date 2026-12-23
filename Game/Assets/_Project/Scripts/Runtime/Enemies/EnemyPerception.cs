@@ -38,7 +38,7 @@ namespace Deepfall.Enemies
 
         /// <summary>
         /// True if nothing solid lies between the eye and the target point. Colliders belonging
-        /// to <paramref name="self"/> or <paramref name="target"/> don't block the view.
+        /// to <paramref name="self"/> or <paramref name="target"/> don't block the view. Smoke does.
         /// </summary>
         public static bool HasLineOfSight(Vector3 eye, Vector3 targetPoint, Transform self, Transform target)
         {
@@ -49,7 +49,12 @@ namespace Deepfall.Enemies
                 return true;
             }
 
-            int count = Physics.RaycastNonAlloc(eye, toTarget / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            if (Deepfall.Combat.SmokeCloud.Hides(eye, targetPoint))
+            {
+                return false;
+            }
+
+            int count = Physics.RaycastNonAlloc(eye, toTarget / distance, Hits, distance, ~(1 << 2), QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Transform hit = Hits[i].collider.transform;

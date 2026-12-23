@@ -28,6 +28,9 @@ namespace Deepfall.Player
         Point,
         Beckon,
         Cheer,
+        /// <summary>The left of a pair of pistols fired, or being loaded (0.8.13).</summary>
+        FireLeft,
+        ReloadLeft,
     }
 
     /// <summary>How a player is moving, beyond what their position shows.</summary>
@@ -40,6 +43,8 @@ namespace Deepfall.Player
         Sprinting = 4,
         Sliding = 8,
         Dashing = 16,
+        /// <summary>Losing blood, so the others see the trail (0.8.4).</summary>
+        Bleeding = 32,
     }
 
     /// <summary>
@@ -98,6 +103,23 @@ namespace Deepfall.Player
         public byte TintR;
         public byte TintG;
         public byte TintB;
+        /// <summary>1 with a second pistol in the left hand, and its tint (0.8.13).</summary>
+        public byte Pair;
+        public byte LeftR;
+        public byte LeftG;
+        public byte LeftB;
+
+        public Color LeftTint
+        {
+            get => new Color32(LeftR, LeftG, LeftB, 255);
+            set
+            {
+                Color32 colour = value;
+                LeftR = colour.r;
+                LeftG = colour.g;
+                LeftB = colour.b;
+            }
+        }
 
         public Color Tint
         {
@@ -120,10 +142,11 @@ namespace Deepfall.Player
 
         public bool Equals(FigureGear other) =>
             Head == other.Head && Chest == other.Chest && Hands == other.Hands && Legs == other.Legs && Boots == other.Boots &&
-            Weapon == other.Weapon && Fine == other.Fine && TintR == other.TintR && TintG == other.TintG && TintB == other.TintB;
+            Weapon == other.Weapon && Fine == other.Fine && TintR == other.TintR && TintG == other.TintG && TintB == other.TintB &&
+            Pair == other.Pair && LeftR == other.LeftR && LeftG == other.LeftG && LeftB == other.LeftB;
 
         public override bool Equals(object other) => other is FigureGear gear && Equals(gear);
 
-        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(TintR, TintG, TintB, Fine));
+        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(TintR, TintG, TintB, Fine, Pair, LeftR, LeftG, LeftB));
     }
 }

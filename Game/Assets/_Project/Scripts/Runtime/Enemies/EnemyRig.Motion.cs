@@ -582,15 +582,19 @@ namespace Deepfall.Enemies
             // The weapon arm reaches for the grip the blows are traced from.
             if (_grip != null)
             {
-                Solve(_armR, _grip.position, -up + right * 0.6f - forward * 0.4f);
-
-                // The arms are shorter than the reach blows are traced with: the weapon is carried in the hand, at the
-                // traced angle. Only the picture moves; hits are traced from the enemy's eyes, not from this.
-                _grip.position = _armR.End.position;
+                HoldWeapon(-up + right * 0.6f - forward * 0.4f);
             }
             else
             {
                 Solve(_armR, HandAt(_armR, 1f, pace, Mathf.PI), -up + right * 0.5f - forward * 0.5f);
+            }
+
+            // A shield is carried by the other arm, and goes where the arm can reach.
+            if (Shield != null)
+            {
+                Solve(_armL, Shield.position, -up - right * 0.7f - forward * 0.2f);
+                Shield.position = _armL.End.position + Shield.forward * 0.07f;
+                return;
             }
 
             // The other arm swings with the stride, rises for balance and trails behind the body's movement.
@@ -608,7 +612,15 @@ namespace Deepfall.Enemies
                 target = _freeHand.At;
             }
 
-            Solve(_armL, target, -up - right * 0.5f - forward * 0.5f);
+            Vector3 pole = -up - right * 0.5f - forward * 0.5f;
+            if (!SupportWeapon(target, pole))
+            {
+                Solve(_armL, target, pole);
+                if (SupportHand != 0f)
+                {
+                    _fistL.Open();
+                }
+            }
         }
 
         private Vector3 HandAt(Limb arm, float side, float pace, float phase)

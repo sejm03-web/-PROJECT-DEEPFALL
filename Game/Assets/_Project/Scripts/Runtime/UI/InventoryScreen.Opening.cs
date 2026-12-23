@@ -66,6 +66,7 @@ namespace Deepfall.UI
             _previewTooltip = false;
             AnyOpen = false;
             CancelDrag();
+            ShowFigure(false);
             IsOpen = false;
             _root.gameObject.SetActive(false);
             input.MenuOpen = false;
@@ -124,6 +125,7 @@ namespace Deepfall.UI
         {
             _containerView.SetGrid(container != null ? container.Contents : null);
             _containerTitle.text = container != null ? container.DisplayName : string.Empty;
+            ShowFigure(container == null);
 
             // An action button (such as Sell) sits under the container.
             _merchant = container != null ? container.GetComponent<IMerchant>() : null;
@@ -139,6 +141,8 @@ namespace Deepfall.UI
             bool isStash = container != null && container.IsStash;
             _stashAllButton.gameObject.SetActive(isStash);
             _stackButton.gameObject.SetActive(isStash);
+            _itemsTab.gameObject.SetActive(isStash);
+            _weaponsTab.gameObject.SetActive(isStash);
             var reputed = container != null ? container.GetComponent<IReputed>() : null;
             _standing.gameObject.SetActive(reputed != null);
             if (container != null)
@@ -148,11 +152,32 @@ namespace Deepfall.UI
                 float under = PanelTop - grid.Height * Cell - (_action != null ? 85f : 35f);
                 Place(_stashAllButton, new Vector2(middle - 115f, under), new Vector2(220f, 44f));
                 Place(_stackButton, new Vector2(middle + 115f, under), new Vector2(220f, 44f));
+                float right = ContainerLeft + grid.Width * Cell;
+                Place(_itemsTab, new Vector2(right - 217f, PanelTop + 36f), new Vector2(136f, 40f));
+                Place(_weaponsTab, new Vector2(right - 71f, PanelTop + 36f), new Vector2(142f, 40f));
+                Label(_itemsTab, !container.ShowsWeapons);
+                Label(_weaponsTab, container.ShowsWeapons);
                 Place(_standing.rectTransform, new Vector2(middle, under), new Vector2(520f, 50f));
                 _standing.text = reputed != null ? reputed.Standing : string.Empty;
             }
 
             FitToScreen();
+        }
+
+        private static void Label(RectTransform tab, bool chosen)
+        {
+            tab.GetComponentInChildren<Text>().color = chosen ? UiTheme.Gold : UiTheme.Grey;
+        }
+
+        /// <summary>Turns the open stash to its weapons, or back to its items.</summary>
+        public void ShowStashTab(bool weapons)
+        {
+            LootContainer container = inventory.OpenContainerTarget;
+            if (container != null && container.IsStash && container.ShowsWeapons != weapons)
+            {
+                container.ShowWeapons(weapons);
+                ShowContainer(container);
+            }
         }
 
         private void OnEquipmentChanged(EquipSlot slot)

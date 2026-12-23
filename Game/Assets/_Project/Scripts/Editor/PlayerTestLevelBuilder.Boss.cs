@@ -48,7 +48,7 @@ namespace Deepfall.EditorTools
             d.loseInterestTime = 60f;
 
             d.weapon = new SwingShape(new Vector3(0.35f, -0.3f, 0f), 0.2f, 1.6f, 0.14f);
-            d.idlePose = new WeaponPose(10f, 50f, 0f, 0.5f);
+            d.idlePose = new WeaponPose(0f, -82f, 0f, 0.2f, new Vector3(0.01f, -0.848f, 0.312f), 0f); // the crozier carried upright
             d.attackCooldown = 1.2f;
 
             var sweepStart = new WeaponPose(100f, 10f, -90f, 0.6f, new Vector3(0.05f, 0.05f, 0f), 0f);
@@ -179,9 +179,17 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.15f, 0.15f, 0.6f), Quaternion.identity, m.Rust));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            Part("Crozier", hand, new Vector3(0f, 0f, 0.7f), new Vector3(0.06f, 0.06f, 1.6f), Quaternion.identity, m.Wood);
-            Part("Crook", hand, new Vector3(0f, 0.12f, 1.5f), new Vector3(0.06f, 0.3f, 0.06f), Quaternion.identity, m.Metal);
-            Part("Censer", hand, new Vector3(0f, -0.15f, 1.45f), new Vector3(0.2f, 0.2f, 0.2f), Quaternion.identity, m.Danger);
+            Part("Crozier", hand, new Vector3(0f, 0f, 0.55f), new Vector3(0.05f, 0.05f, 1.9f), Quaternion.identity, m.Wood);
+            // The crook curls over and back on itself, with the censer burning inside it (0.8.6).
+            const float curl = 0.16f;
+            for (int i = 0; i < 7; i++)
+            {
+                float angle = -90f + (i + 0.5f) * 40f;
+                Vector3 at = new Vector3(0f, curl + Mathf.Sin(angle * Mathf.Deg2Rad) * curl, 1.48f + Mathf.Cos(angle * Mathf.Deg2Rad) * curl);
+                Part("Crook", hand, at, new Vector3(0.05f, 0.05f, 0.13f), Quaternion.Euler(-(angle + 90f), 0f, 0f), m.Metal);
+            }
+
+            Part("Censer", hand, new Vector3(0f, curl, 1.48f), new Vector3(0.12f, 0.12f, 0.12f), Quaternion.Euler(45f, 45f, 0f), m.Danger);
 
             var controller = root.AddComponent<EnemyController>();
             Assign(controller, "definition", definition);
@@ -286,7 +294,7 @@ namespace Deepfall.EditorTools
 
                 // Stairs down in the far west corner, for Endless descent.
                 Transform stairs = Group("Stairwell", room);
-                stairs.gameObject.AddComponent<Stairwell>();
+                stairs.gameObject.AddComponent<Stairwell>().Configure(new Vector3(2.45f, 0f, 33.5f));
                 Block("Kerb_S", stairs, new Vector3(1f, 0f, 31.6f), new Vector3(4.2f, 0.3f, 31.9f), m.Wall);
                 Block("Kerb_E", stairs, new Vector3(3.9f, 0f, 31.6f), new Vector3(4.2f, 0.3f, 35.2f), m.Wall);
                 Block("Descent", stairs, new Vector3(1f, 0f, 31.9f), new Vector3(3.9f, 0.05f, 35.2f), m.Effect);

@@ -152,6 +152,8 @@ namespace Deepfall.Net
             CoopLink.On(CoopMessage.Effect, OnEffect);
             CoopLink.On(CoopMessage.Danger, OnDanger);
             CoopLink.On(CoopMessage.Hurt, OnHurt);
+            CoopLink.On(CoopMessage.Mimic, OnMimic);
+            CoopHooks.MimicTouched += OnMimicTouched;
             DamageEvents.AnyHit += OnAnyHit;
         }
 
@@ -172,6 +174,8 @@ namespace Deepfall.Net
             CoopLink.Off(CoopMessage.Effect, OnEffect);
             CoopLink.Off(CoopMessage.Danger, OnDanger);
             CoopLink.Off(CoopMessage.Hurt, OnHurt);
+            CoopLink.Off(CoopMessage.Mimic, OnMimic);
+            CoopHooks.MimicTouched -= OnMimicTouched;
             DamageEvents.AnyHit -= OnAnyHit;
             if (_current == this)
             {
@@ -350,6 +354,7 @@ namespace Deepfall.Net
                 writer.WriteVector(hit.Point);
                 writer.Write(hit.BleedChance);
                 writer.Write(hit.Unblockable);
+                writer.Write(hit.GuardDrain);
             }));
         }
 
@@ -363,6 +368,7 @@ namespace Deepfall.Net
             Vector3 point = reader.ReadVector();
             float bleed = reader.ReadSingle();
             bool unblockable = reader.ReadBoolean();
+            float drain = reader.ReadSingle();
             PlayerPresence local = Players.Local;
             if (local == null || local.Health == null || local.Health.IsDead)
             {
@@ -375,7 +381,75 @@ namespace Deepfall.Net
             {
                 BleedChance = bleed,
                 Unblockable = unblockable,
+                GuardDrain = drain,
             });
+        }
+
+        // ------------------------------------------------------------ The Mimic (0.9.1)
+
+        private static byte[] PackBite(ushort id, ulong victim) => CoopCodec.Write(writer =>
+        {
+            writer.Write(id);
+            writer.Write(victim);
+        });
+
+        private void OnMimicTouched(Mimic mimic)
+        {
+            if (!TryGetId(mimic.Controller, out ushort id))
+            {
+                return;
+            }
+
+            if (_host)
+            {
+                DecideBite(id, CoopLink.LocalId);
+            }
+            else
+            {
+                CoopLink.Send(CoopMessage.Mimic, PackBite(id, CoopLink.LocalId));
+            }
+        }
+
+        private void OnMimic(ulong sender, byte[] data)
+        {
+            using BinaryReader reader = CoopCodec.Read(data);
+            ushort id = reader.ReadUInt16();
+            ulong victim = reader.ReadUInt64();
+            if (_host)
+            {
+                DecideBite(id, sender);
+            }
+            else
+            {
+                ShowBite(id, victim);
+            }
+        }
+
+        /// <summary>The first to open it is bitten. Anyone a moment later finds it awake.</summary>
+        private void DecideBite(ushort id, ulong victim)
+        {
+            EnemyController enemy = Enemy(id);
+            if (enemy == null || !enemy.TryGetComponent(out Mimic mimic) || !mimic.Disguised)
+            {
+                return;
+            }
+
+            mimic.Wake();
+            CoopLink.Send(CoopMessage.Mimic, PackBite(id, victim));
+            ShowBite(id, victim);
+        }
+
+        private void ShowBite(ushort id, ulong victim)
+        {
+            EnemyController enemy = Enemy(id);
+            if (enemy != null && enemy.TryGetComponent(out Mimic mimic))
+            {
+                mimic.Snap();
+                if (victim == CoopLink.LocalId)
+                {
+                    mimic.Seize(Players.Local);
+                }
+            }
         }
 
         // ------------------------------------------------------------ Damage numbers for everyone (0.5.7)
@@ -407,12 +481,18 @@ namespace Deepfall.Net
             Vector3 at = incoming.Point != Vector3.zero ? incoming.Point : target.transform.position + Vector3.up * 1.6f;
             float before = incoming.Amount;
             float after = applied.Amount;
+            Vector3 way = incoming.Direction;
+            float impact = incoming.Impact;
+            bool blocked = applied.Blocked;
             CoopLink.Send(CoopMessage.Hurt, CoopCodec.Write(writer =>
             {
                 writer.Write(id);
                 writer.WriteVector(at);
                 writer.Write(before);
                 writer.Write(after);
+                writer.WriteVector(way);
+                writer.Write(impact);
+                writer.Write(blocked);
             }), reliable: false, except: striker);
         }
 
@@ -423,8 +503,12 @@ namespace Deepfall.Net
             Vector3 at = reader.ReadVector();
             float before = reader.ReadSingle();
             float after = reader.ReadSingle();
+            Vector3 way = reader.ReadVector();
+            float impact = reader.ReadSingle();
+            bool blocked = reader.ReadBoolean();
             if (enemy != null)
             {
+                enemy.FeelShared(new DamageInfo(after, null, way, at, impact) { Blocked = blocked });
                 Deepfall.UI.HitFeedback.ShowCounted(at, before, after);
             }
         }
@@ -447,6 +531,7 @@ namespace Deepfall.Net
                 writer.WriteVector(info.Point);
                 writer.Write(info.ArmourPiercing);
                 writer.Write(info.BleedChance);
+                writer.Write(info.Unblockable);
                 writer.Write(heavy);
                 writer.Write(open);
             }));
@@ -468,6 +553,7 @@ namespace Deepfall.Net
             Vector3 point = reader.ReadVector();
             bool piercing = reader.ReadBoolean();
             float bleed = reader.ReadSingle();
+            bool unblockable = reader.ReadBoolean();
             bool heavy = reader.ReadBoolean();
             bool open = reader.ReadBoolean();
             CoopAvatar striker = CoopAvatar.Of(sender);
@@ -481,6 +567,7 @@ namespace Deepfall.Net
             {
                 ArmourPiercing = piercing,
                 BleedChance = bleed,
+                Unblockable = unblockable,
             }, heavy, open);
         }
 
@@ -587,11 +674,16 @@ namespace Deepfall.Net
         // ------------------------------------------------------------ Danger and what enemies do
 
         /// <summary>From the host: the danger rose.</summary>
-        public void SendDanger(int level)
+        public void SendDanger(int level, int clockStart, float clockElapsed)
         {
             if (_host)
             {
-                CoopLink.Send(CoopMessage.Danger, CoopCodec.Write(writer => writer.Write(level)));
+                CoopLink.Send(CoopMessage.Danger, CoopCodec.Write(writer =>
+                {
+                    writer.Write(level);
+                    writer.Write(clockStart);
+                    writer.Write(clockElapsed);
+                }));
             }
         }
 
@@ -603,7 +695,7 @@ namespace Deepfall.Net
             }
 
             using BinaryReader reader = CoopCodec.Read(data);
-            _runner.FollowDanger(reader.ReadInt32());
+            _runner.FollowDanger(reader.ReadInt32(), reader.ReadInt32(), reader.ReadSingle());
         }
 
         private void OnEnemyShot(EnemyController enemy, Vector3 origin, Vector3 end, bool struck, Vector3 point, Vector3 normal)

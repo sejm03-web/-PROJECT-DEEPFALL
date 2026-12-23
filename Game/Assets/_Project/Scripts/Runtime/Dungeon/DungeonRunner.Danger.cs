@@ -25,11 +25,52 @@ namespace Deepfall.Dungeon
         {
             dangerLevel = _clock.Level;
             ApplyDanger(spawn: true);
-            if (_world != null)
+            ShareClock();
+        }
+
+        /// <summary>How often the host sends its clock, so a joined player's shows the same (0.8.9).</summary>
+        private const float ShareClockEvery = 3f;
+
+        private float _shareClockIn;
+
+        /// <summary>
+        /// The time to the next rise. In co-op the host's clock rules; the others count along with it, and only rise when
+        /// it says so. It goes on while the host lies dead, as long as anyone is left below.
+        /// </summary>
+        private void TickDanger(float dt)
+        {
+            if (_clock.Tick(dt) && !Following)
             {
-                _world.SendDanger(dangerLevel);
+                RaiseDanger();
+            }
+
+            _shareClockIn -= dt;
+            if (_shareClockIn <= 0f)
+            {
+                ShareClock();
             }
         }
+
+        private void ShareClock()
+        {
+            _shareClockIn = ShareClockEvery;
+            if (Leading)
+            {
+                _world.SendDanger(dangerLevel, _clock.StartLevel, _clock.Elapsed);
+            }
+        }
+
+        /// <summary>For testing: jumps to the next rise in danger.</summary>
+        public void RaiseDangerNow()
+        {
+            if (!Following && _clock.SkipToNextLevel())
+            {
+                RaiseDanger();
+            }
+        }
+
+        /// <summary>Seconds to the next rise as this screen shows it.</summary>
+        public float DangerRisesIn => _clock != null ? _clock.UntilNextLevel : 0f;
 
         /// <summary>
         /// The danger has risen to <see cref="dangerLevel"/>. Only the game that runs the enemies brings reinforcements;
@@ -37,7 +78,11 @@ namespace Deepfall.Dungeon
         /// </summary>
         private void ApplyDanger(bool spawn)
         {
-            _save.expedition.run.NoteDanger(dangerLevel);
+            if (!_runOver)
+            {
+                _save.expedition.run.NoteDanger(dangerLevel);
+            }
+
             _reinforcementWave++;
             GameAudio.Play2D(Sound.DangerRise);
             int spawned = spawn ? SpawnReinforcements() : 0;

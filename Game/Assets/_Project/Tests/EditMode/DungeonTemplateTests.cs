@@ -51,7 +51,7 @@ namespace Deepfall.Tests
                 categories.Add(template.Category);
             }
 
-            Assert.That(Templates().Count, Is.EqualTo(11), "Run DEEPFALL > Build Player Test Level.");
+            Assert.That(Templates().Count, Is.EqualTo(53), "Run DEEPFALL > Build Player Test Level.");
             Assert.That(categories, Is.EquivalentTo(new[]
             {
                 RoomCategory.Start, RoomCategory.Exit, RoomCategory.Combat, RoomCategory.Corridor, RoomCategory.Treasure,
@@ -99,8 +99,8 @@ namespace Deepfall.Tests
                         Assert.That(template.Markers(MarkerKind.Enemy).Count, Is.GreaterThanOrEqualTo(3), template.name);
                         break;
                     case RoomCategory.Trap:
-                        Assert.That(template.GetComponentsInChildren<Deepfall.Traps.PressurePlate>().Length, Is.GreaterThanOrEqualTo(2), template.name);
-                        Assert.That(template.GetComponentInChildren<Deepfall.Traps.SwingingBlade>(), Is.Not.Null, template.name);
+                        int dangers = template.GetComponentsInChildren<Deepfall.Traps.TrapEffect>().Length + template.GetComponentsInChildren<Deepfall.Traps.SwingingBlade>().Length;
+                        Assert.That(dangers, Is.GreaterThanOrEqualTo(4), template.name);
                         foreach (Deepfall.Traps.PressurePlate plate in template.GetComponentsInChildren<Deepfall.Traps.PressurePlate>())
                         {
                             var effects = new SerializedObject(plate).FindProperty("effects");
@@ -248,14 +248,20 @@ namespace Deepfall.Tests
                         chests += container.name.StartsWith("Chest") ? 1 : 0;
                     }
 
-                    int treasureRooms = 0;
+                    // Every chest place is filled, and every room meant to hold treasure has one. (The gate house has its own.)
+                    int chestPlaces = 0;
                     foreach (PlacedRoom room in runner.Layout.Rooms)
                     {
                         RoomCategory category = room.Blueprint.Category;
-                        treasureRooms += category == RoomCategory.Treasure || category == RoomCategory.Ambush || category == RoomCategory.Secret || category == RoomCategory.Elite ? 1 : 0;
+                        int here = ((RoomTemplate)room.Blueprint.Source).Markers(MarkerKind.Chest).Count;
+                        chestPlaces += here;
+                        if (category == RoomCategory.Treasure || category == RoomCategory.Ambush || category == RoomCategory.Secret || category == RoomCategory.Elite)
+                        {
+                            Assert.That(here, Is.GreaterThan(0), $"seed {seed}: {room.Blueprint.Name} has nowhere for a chest");
+                        }
                     }
 
-                    Assert.That(chests, Is.EqualTo(treasureRooms), $"seed {seed}: every treasure, ambush and secret room has a chest");
+                    Assert.That(chests, Is.EqualTo(chestPlaces), $"seed {seed}: every chest place is filled");
 
                     serialized.Update();
                     serialized.FindProperty("dangerLevel").intValue = 5;
@@ -270,6 +276,21 @@ namespace Deepfall.Tests
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>
+        /// As if every lever had been pulled. Only the obstacle goes: the bars themselves stay down, so this also proves
+        /// they were left out when the floor worked out where people can walk, as they must be to open later.
+        /// </summary>
+        internal static void RaiseGates(GameObject root)
+        {
+            foreach (Deepfall.Traps.Portcullis gate in root.GetComponentsInChildren<Deepfall.Traps.Portcullis>())
+            {
+                foreach (NavMeshObstacle block in gate.GetComponentsInChildren<NavMeshObstacle>())
+                {
+                    block.enabled = false;
+                }
             }
         }
 
@@ -296,6 +317,7 @@ namespace Deepfall.Tests
             try
             {
                 List<RoomTemplate> rooms = DungeonRunner.BuildRooms(layout, root.transform);
+                RaiseGates(root);
                 var surface = root.AddComponent<NavMeshSurface>();
                 surface.collectObjects = CollectObjects.Children;
                 surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;

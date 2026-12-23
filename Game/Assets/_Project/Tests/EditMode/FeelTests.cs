@@ -45,7 +45,7 @@ namespace Deepfall.Tests
         {
             foreach (Sound sound in AllSounds)
             {
-                Assert.That(SoundSynth.Loops(sound), Is.EqualTo(sound == Sound.FireCrackle || sound == Sound.TorchBurn || sound == Sound.CandleBurn || sound == Sound.HearthBurn || sound == Sound.Draught), sound.ToString());
+                Assert.That(SoundSynth.Loops(sound), Is.EqualTo(sound == Sound.FireCrackle || sound == Sound.FuseHiss || sound == Sound.TorchBurn || sound == Sound.CandleBurn || sound == Sound.HearthBurn || sound == Sound.Draught), sound.ToString());
             }
         }
 

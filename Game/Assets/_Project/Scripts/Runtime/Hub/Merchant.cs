@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Deepfall.Audio;
 using Deepfall.Items;
+using Deepfall.Persistence;
 using UnityEngine;
 
 namespace Deepfall.Hub
@@ -9,8 +10,8 @@ namespace Deepfall.Hub
     /// <summary>
     /// The general merchant. Sells supplies and basic gear from its counter and buys anything with a
     /// value at that value. Buying costs more than selling earns (the markup). Wares marked as
-    /// unlimited never run out; the rest are restocked each time the hub loads (after every
-    /// expedition). Money comes from and goes to the hub's purse; change is automatic, since the
+    /// unlimited never run out; the others are drawn afresh after every expedition (see
+    /// <see cref="TraderStock"/>). Money comes from and goes to the hub's purse; change is automatic, since the
     /// purse holds one copper total.
     /// </summary>
     [RequireComponent(typeof(LootContainer))]
@@ -24,6 +25,8 @@ namespace Deepfall.Hub
             public int stock;
             [Tooltip("Only stocked once reputation with this trader reaches this level.")]
             [Range(0, 5)] public int minReputation;
+            [Tooltip("Always in. The rest is drawn afresh after each expedition.")]
+            public bool always;
         }
 
         [SerializeField] private HubController hub;
@@ -70,20 +73,18 @@ namespace Deepfall.Hub
 
             _unlimited.Clear();
             _buyback.Clear();
-            foreach (Ware ware in wares)
+            SaveData save = hub != null ? hub.Data : new SaveData();
+            TraderStock.Renew(save, new System.Random());
+            int seed = unchecked(save.stockSeed + (int)trader * 104729);
+            foreach (Ware ware in TraderStock.Draw(wares, seed, save.stockLevels[(int)trader], Level))
             {
-                if (ware.item == null || ware.minReputation > Level)
-                {
-                    continue;
-                }
-
                 bool unlimited = ware.stock <= 0;
                 if (unlimited)
                 {
                     _unlimited.Add(ware.item);
                 }
 
-                int count = unlimited ? ware.item.maxStack : ware.stock * Deepfall.Progression.ReputationRules.StockMultiplier(trader, Level);
+                int count = unlimited ? ware.item.maxStack : ware.stock * Deepfall.Progression.ReputationRules.StockMultiplier(trader, Level) - TraderStock.Sold(save, (int)trader, ware.item.name);
                 while (count > 0)
                 {
                     int amount = Mathf.Min(count, ware.item.maxStack);
@@ -135,6 +136,11 @@ namespace Deepfall.Hub
                 GameAudio.Play2D(Sound.UiDenied, 0.7f);
                 hub.ShowMessage("No room in your backpack.");
                 return false;
+            }
+
+            if (!buyback && !IsUnlimited(item))
+            {
+                TraderStock.NoteSale(hub.Data, (int)trader, item.name);
             }
 
             hub.TrySpend(price);

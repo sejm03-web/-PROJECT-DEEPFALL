@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// Builds the item catalogue and the greybox hub: a small room with the stash, the merchant and
+    /// Builds the item catalogue and the greybox hub: a hall between two bays (see BuildBay) with the stash, the merchant and
     /// two expedition gates (Shallow and Deep).
     /// </summary>
     public static partial class PlayerTestLevelBuilder
@@ -59,34 +59,37 @@ namespace Deepfall.EditorTools
             Block("Ceiling", structure, new Vector3(-8.5f, 5f, -6.5f), new Vector3(8.5f, 5.3f, 6.5f), m.Wall);
             GameObject wallS = Block("Wall_S", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(8.5f, 5f, -6f), m.Wall);
             GameObject wallN = Block("Wall_N", structure, new Vector3(-8.5f, 0f, 6f), new Vector3(8.5f, 5f, 6.5f), m.Wall);
-            GameObject wallW = Block("Wall_W", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(-8f, 5f, 6.5f), m.Wall);
-            GameObject wallE = Block("Wall_E", structure, new Vector3(8f, 0f, -6.5f), new Vector3(8.5f, 5f, 6.5f), m.Wall);
-            DressHubShell(dressing, floor, wallS, wallN, wallW, wallE);
+            DressHubShell(dressing, floor, wallS, wallN);
+            BuildBay(dressing, structure, "Smithy", 1f, m);
+            BuildBay(dressing, structure, "StillRoom", -1f, m);
             CreatePointLight("Light_S", structure, new Vector3(0f, 3.3f, -2.5f), 12f, 2.5f);
             CreatePointLight("Light_N", structure, new Vector3(0f, 3.3f, 3.5f), 12f, 2f);
 
             var controllerObject = new GameObject("HubController");
             controllerObject.transform.SetParent(hub, false);
             var controller = controllerObject.AddComponent<HubController>();
+            var hideout = controllerObject.AddComponent<Deepfall.Net.HideoutShare>();
+            Assign(hideout, "hub", controller);
 
             // Stash: a large chest against the west wall.
-            GameObject stashBox = Block("Stash", hub, new Vector3(-7.9f, 0f, -1.4f), new Vector3(-6.7f, 1f, 1.4f), m.Metal);
+            GameObject stashBox = Block("Stash", hub, new Vector3(-7.9f, 0f, -5.3f), new Vector3(-6.7f, 1f, -2.5f), m.Metal);
             DressStash(dressing, stashBox);
             LootContainer stash = stashBox.AddComponent<LootContainer>();
             ConfigureContainer(stash, "Stash", null, 10, 8, "Open");
 
             // The general merchant: a counter against the east wall. Buys anything of value, sells supplies and gear.
-            GameObject counter = Block("MerchantCounter", hub, new Vector3(6.7f, 0f, -1.2f), new Vector3(7.9f, 0.95f, 1.2f), m.Wood);
+            GameObject counter = Block("MerchantCounter", hub, new Vector3(6.7f, 0f, 2.2f), new Vector3(7.9f, 0.95f, 4.4f), m.Wood);
             DressCounter(counter);
             LootContainer wares = counter.AddComponent<LootContainer>();
-            ConfigureContainer(wares, "Merchant", null, 8, 6, "Trade with");
+            ConfigureContainer(wares, "Merchant", null, 10, 8, "Trade with");
             var merchant = counter.AddComponent<Merchant>();
             Assign(merchant, "hub", controller);
             Assign(merchant, "counter", wares);
             ConfigureMerchant(merchant, items);
-            BuildTraders(hub, controller, items, m);
+            BuildTraders(hub, controller, hideout, items, m);
             BuildQuestBoard(hub, controller, m);
             BuildHearth(hub, m);
+            BuildCraftStations(hub, controller, hideout, items, m);
 
             // The trainer: a post against the south wall, west of the start. Sells permanent upgrades.
             GameObject post = Block("TrainerPost", hub, new Vector3(-5f, 0f, -5.9f), new Vector3(-3.6f, 1.8f, -5.3f), m.Metal);

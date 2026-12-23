@@ -35,6 +35,15 @@ namespace Deepfall.Persistence
         public int reinforced;
     }
 
+    /// <summary>How many of something a trader has sold since its goods were last drawn (0.8.10).</summary>
+    [Serializable]
+    public sealed class SavedSale
+    {
+        public int trader;
+        public string id;
+        public int count;
+    }
+
     /// <summary>What the player is carrying: backpack, protected pouch and equipment.</summary>
     [Serializable]
     public sealed class SavedLoadout
@@ -51,8 +60,8 @@ namespace Deepfall.Persistence
     [Serializable]
     public sealed class SaveData
     {
-        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part. 5: capes, with Grave Wardens counted apart from bosses.</summary>
-        public const int CurrentVersion = 5;
+        /// <summary>2: money held as copper (100 copper = 1 silver, 100 silver = 1 gold) instead of silver. 4: the expedition in its own part. 5: capes, with Grave Wardens counted apart from bosses. 6: weapons in a stash grid of their own, and traders' stock.</summary>
+        public const int CurrentVersion = 6;
 
         /// <summary>Version 1 prices were roughly a fifth of a new silver each, so an old balance converts at this many copper per old silver.</summary>
         public const int CopperPerOldSilver = 20;
@@ -71,6 +80,8 @@ namespace Deepfall.Persistence
         /// <summary>Number of upgrade tracks (matches Progression.UpgradeSettings.TrackCount).</summary>
         public const int UpgradeCount = 6;
         public List<SavedItem> stash = new List<SavedItem>();
+        /// <summary>The stash's weapons, in their own grid (0.8.10). Weapons in an older save's stash move here on loading the hub.</summary>
+        public List<SavedItem> weaponStash = new List<SavedItem>();
         /// <summary>Version 1 only: anything left in the old sell box. Moved to the stash on loading the hub.</summary>
         public List<SavedItem> sellBox = new List<SavedItem>();
         public SavedLoadout loadout = new SavedLoadout();
@@ -96,6 +107,8 @@ namespace Deepfall.Persistence
         /// <summary>Reputation points with each trader, indexed by Progression.Trader.</summary>
         public int[] reputation = new int[TraderCount];
         public const int TraderCount = 3;
+        /// <summary>Levels of the hideout's stations, by <see cref="Deepfall.Progression.Station"/> (0.10.1).</summary>
+        public int[] stations = Deepfall.Progression.StationRules.StartLevels();
 
         /// <summary>Quests on the board and accepted.</summary>
         public List<SavedQuest> quests = new List<SavedQuest>();
@@ -105,6 +118,14 @@ namespace Deepfall.Persistence
         /// <summary>The expedition count when the board was last filled: it refreshes after each expedition.</summary>
         public int boardRefreshedAt = -1;
         public int questCounter;
+
+        // What the traders have in (0.8.10): the number it is drawn from, the expedition count and reputation levels at the
+        // time, and what has been bought since.
+        public int stockSeed;
+        public int stockDrawnAt = -1;
+        public int[] stockLevels = new int[TraderCount];
+        public List<SavedSale> stockSold = new List<SavedSale>();
+
         public int questsCompleted;
         /// <summary>Steps of the Smuggler's Satchel chain finished (0 to 2), and the extra backpack columns it gave.</summary>
         public int satchelStep;
@@ -179,6 +200,15 @@ namespace Deepfall.Persistence
                 reputation = resized;
             }
 
+            stations = Deepfall.Progression.StationRules.Mend(stations);
+            weaponStash ??= new List<SavedItem>();
+            stockSold ??= new List<SavedSale>();
+            if (stockLevels == null || stockLevels.Length < TraderCount)
+            {
+                stockLevels = new int[TraderCount];
+                stockSeed = 0;
+            }
+
             quests ??= new List<SavedQuest>();
             legendariesEarned ??= new List<string>();
             expedition ??= new ExpeditionState();
@@ -212,6 +242,9 @@ namespace Deepfall.Persistence
 
         /// <summary>The name of the expedition chosen at the hub gate.</summary>
         public string expeditionName = "Shallow";
+
+        /// <summary>Where it goes after the dungeon: 0 the Cathedral, 1 the Fortress. Chosen by the first floor's seed.</summary>
+        public int route;
 
         /// <summary>Health carried down the stairs, or below 0 to arrive at full health.</summary>
         public float carriedHealth = -1f;

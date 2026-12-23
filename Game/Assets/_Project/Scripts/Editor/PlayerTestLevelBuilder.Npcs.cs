@@ -18,9 +18,9 @@ namespace Deepfall.EditorTools
                 return counter != null ? counter.GetComponent<LootContainer>() : null;
             }
 
-            Npc(hub, "Odo the Merchant", "Buys your finds, sells supplies", merchantCounter, new Vector3(7.35f, 0f, -1.85f), -90f, m.MerchantGreen, null, m);
-            Npc(hub, "Hild the Blacksmith", "Weapons, powder and repairs", Counter("Blacksmith"), new Vector3(7.35f, 0f, 4.95f), -90f, m.Cloth, m.Leather, m);
-            Npc(hub, "Bram the Armourer", "Armour and mending", Counter("Armourer"), new Vector3(-7.35f, 0f, 4.95f), 90f, m.Cloth, m.Leather, m);
+            Npc(hub, "Odo the Merchant", "Buys your finds, sells supplies", merchantCounter, new Vector3(7.35f, 0f, 4.95f), -90f, m.MerchantGreen, null, m);
+            Npc(hub, "Hild the Blacksmith", "Weapons, powder and repairs", Counter("Blacksmith"), new Vector3(13.85f, 0f, 3.5f), -90f, m.Cloth, m.Leather, m);
+            Npc(hub, "Bram the Armourer", "Armour and mending", Counter("Armourer"), new Vector3(13.85f, 0f, -3.5f), -90f, m.Cloth, m.Leather, m);
             Npc(hub, "Captain Vey", "Training: permanent upgrades", trainer, new Vector3(-2.95f, 0f, -5.6f), 0f, m.TrainerBlue, m.Metal, m);
         }
 

@@ -119,7 +119,7 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>Lays a pirate model over a greybox weapon in hand. The skin-coloured grip (the hand) stays.</summary>
-        private static void DressHeldWeapon(Transform visual, string key, Vector3 position, float pitch, Vector3 scale)
+        private static void DressHeldWeapon(Transform visual, string key, Vector3 position, float pitch, Vector3 scale, bool shadows = false)
         {
             if (visual == null)
             {
@@ -127,22 +127,25 @@ namespace Deepfall.EditorTools
             }
 
             var dressing = visual.gameObject.AddComponent<Dressing>();
-            dressing.Add(new Dressing.Placement(key, position, 0f, scale) { pitch = pitch, noShadows = true });
+            dressing.Add(new Dressing.Placement(key, position, 0f, scale) { pitch = pitch, noShadows = !shadows });
             foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
                 dressing.Hide(renderer);
             }
         }
 
+        /// <summary>Flintlock: 0.5 m long, muzzle along +z, grip down; scaled so its muzzle meets the greybox muzzle.</summary>
+        private static void DressHeldPistol(Transform pistol) =>
+            DressHeldWeapon(pistol, "Pirate/Flintlock", new Vector3(0f, 0f, -0.01f), 0f, Vector3.one * 0.8f);
+
         /// <summary>The pistol, cutlass and musket in hand, fitted to their greybox shapes and muzzles.</summary>
         private static void DressHeldWeapons(Transform hand)
         {
-            // Flintlock: 0.5 m long, muzzle along +z, grip down; scaled so its muzzle meets the greybox muzzle.
-            DressHeldWeapon(hand.Find("Pistol"), "Pirate/Flintlock", new Vector3(0f, 0f, -0.01f), 0f, Vector3.one * 0.8f);
+            DressHeldPistol(hand.Find("Pistol"));
             // Cutlass: blade along +y, knuckle bow towards +z; tipped forward so the blade points ahead, bow below.
             DressHeldWeapon(hand.Find("Cutlass"), "Pirate/Culass2", new Vector3(0f, 0f, 0f), 90f, Vector3.one * 1.15f);
-            // Blunderbuss, stretched into a long gun to stand in for the musket, stock to muzzle as the greybox.
-            DressHeldWeapon(hand.Find("Musket"), "Pirate/Blunderbuss", new Vector3(0f, -0.02f, 0.14f), 0f, new Vector3(1.25f, 1.25f, 1.69f));
+            // Blunderbuss at its true shape. The musket has a model of its own (0.7.3).
+            DressHeldWeapon(hand.Find("Blunderbuss"), "Pirate/Blunderbuss", new Vector3(0f, -0.02f, 0.04f), 0f, Vector3.one * 1.15f);
             // Clubs, daggers and hammers: the shapes in their pictures, as long as the greybox.
             DressHeldShape(hand.Find("Club"), WeaponVisual.Club, 0.377f);
             DressHeldShape(hand.Find("Dagger"), WeaponVisual.Dagger, 0.045f);

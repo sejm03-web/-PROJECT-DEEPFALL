@@ -18,6 +18,7 @@ namespace Deepfall.EditorTools
             ["Pouring powder"] = ReloadAction.Powder,
             ["Pouring powder twice"] = ReloadAction.Powder,
             ["Ramming the ball"] = ReloadAction.Ram,
+            ["Ramming the shot"] = ReloadAction.Ram,
             ["Ramming both balls"] = ReloadAction.Ram,
             ["Returning the rod"] = ReloadAction.ReturnRod,
             ["Pouring and ramming"] = ReloadAction.PowderAndRam,

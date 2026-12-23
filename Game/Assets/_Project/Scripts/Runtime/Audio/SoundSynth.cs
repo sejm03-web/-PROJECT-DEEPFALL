@@ -120,6 +120,21 @@ namespace Deepfall.Audio
         Draught,
         /// <summary>Water, somewhere off in the dark.</summary>
         Drip,
+
+        // 0.7.3.
+        BlunderbussShot,
+        /// <summary>A powder grenade going off.</summary>
+        Explosion,
+        /// <summary>Loops: a burning fuse.</summary>
+        FuseHiss,
+        /// <summary>Smoke billowing out.</summary>
+        SmokePuff,
+        /// <summary>A step through shallow water (0.8.1).</summary>
+        Wade,
+        /// <summary>Landing in water.</summary>
+        Splash,
+        /// <summary>A gunman about to fire: two hard clicks and a ring of steel (0.8.9).</summary>
+        BrigandReady,
     }
 
     /// <summary>
@@ -155,6 +170,7 @@ namespace Deepfall.Audio
             {
                 case Sound.PistolShot:
                 case Sound.MusketShot:
+                case Sound.BlunderbussShot:
                     return Sound.Gunshot;
                 case Sound.ReloadCock:
                     return Sound.BrigandCock;
@@ -222,7 +238,7 @@ namespace Deepfall.Audio
         }
 
         /// <summary>Whether the sound is meant to repeat continuously (such as fire).</summary>
-        public static bool Loops(Sound sound) => StandIn(sound) == Sound.FireCrackle || sound == Sound.Draught;
+        public static bool Loops(Sound sound) => StandIn(sound) == Sound.FireCrackle || sound == Sound.Draught || sound == Sound.FuseHiss;
 
         /// <summary>The samples (-1 to 1, mono, <see cref="SampleRate"/>) for one variation of a sound.</summary>
         public static float[] Generate(Sound sound, int variation = 0)
@@ -238,6 +254,24 @@ namespace Deepfall.Audio
                     b = Buffer(0.14f);
                     Noise(b, random, 700f * vary, 0.035f, 0.5f);
                     Tone(b, 90f * vary, 70f, 0.03f, 0.4f);
+                    break;
+                case Sound.Wade:
+                    b = Buffer(0.34f);
+                    Noise(b, random, 1500f * vary, 0.09f, 0.32f);
+                    Noise(b, random, 420f * vary, 0.12f, 0.45f);
+                    break;
+                case Sound.BrigandReady:
+                    b = Buffer(0.38f);
+                    Noise(b, random, 8000f, 0.006f, 1f, highPass: 1800f);
+                    Noise(b, random, 8000f, 0.008f, 1f, highPass: 1800f, start: 0.06f);
+                    Tone(b, 3400f, 4300f, 0.11f, 0.5f, start: 0.06f);
+                    Tone(b, 5100f, 6300f, 0.07f, 0.25f, start: 0.06f);
+                    break;
+                case Sound.Splash:
+                    b = Buffer(0.9f);
+                    Noise(b, random, 2200f * vary, 0.22f, 0.5f);
+                    Noise(b, random, 380f, 0.16f, 0.8f);
+                    Tone(b, 70f, 45f, 0.1f, 0.4f);
                     break;
                 case Sound.Land:
                     b = Buffer(0.3f);
@@ -330,6 +364,22 @@ namespace Deepfall.Audio
                     Tone(b, 3700f, 3700f, 0.12f, 0.15f, start: 0.02f);
                     Tone(b, 4650f, 4650f, 0.1f, 0.12f, start: 0.04f);
                     Noise(b, random, 400f, 0.3f, 0.5f, start: 0.05f);
+                    break;
+                case Sound.Explosion:
+                    b = Buffer(1.8f);
+                    Noise(b, random, 5000f, 0.05f, 0.9f);
+                    Noise(b, random, 500f, 0.35f, 1f);
+                    Tone(b, 70f, 28f, 0.3f, 0.9f);
+                    Noise(b, random, 180f, 0.6f, 0.6f, start: 0.08f);
+                    break;
+                case Sound.FuseHiss:
+                    b = Buffer(1f);
+                    Noise(b, random, 7000f, -1f, 0.2f, highPass: 2500f);
+                    Crackles(b, random, 0.003f, 0.3f);
+                    break;
+                case Sound.SmokePuff:
+                    b = Buffer(1.4f);
+                    Noise(b, random, 1800f, 0.4f, 0.7f, highPass: 200f);
                     break;
                 case Sound.FireCrackle:
                     b = Buffer(2f);

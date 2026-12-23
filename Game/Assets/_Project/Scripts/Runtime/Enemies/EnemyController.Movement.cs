@@ -24,13 +24,19 @@ namespace Deepfall.Enemies
 
         private void MoveTo(Vector3 destination, float speed, float stoppingDistance)
         {
+            if (definition.ghostly)
+            {
+                DriftTo(destination, speed, stoppingDistance);
+                return;
+            }
+
             if (!agent.isOnNavMesh)
             {
                 return;
             }
 
             agent.isStopped = false;
-            agent.speed = speed;
+            agent.speed = Deepfall.World.ShallowWater.At(transform.position) ? speed * Deepfall.World.ShallowWater.EnemyPace : speed;
             agent.stoppingDistance = stoppingDistance;
             if (!agent.hasPath || (destination - _lastDestination).sqrMagnitude > 0.0625f)
             {
@@ -167,6 +173,7 @@ namespace Deepfall.Enemies
 
         private void Halt()
         {
+            _drift = Vector3.zero;
             if (agent.isOnNavMesh && !agent.isStopped)
             {
                 agent.isStopped = true;
@@ -176,7 +183,7 @@ namespace Deepfall.Enemies
 
         private void FaceMovement()
         {
-            Vector3 velocity = agent.velocity;
+            Vector3 velocity = definition.ghostly ? _drift : agent.velocity;
             velocity.y = 0f;
             if (velocity.sqrMagnitude > 0.01f)
             {
@@ -210,6 +217,17 @@ namespace Deepfall.Enemies
             delta.y = 0f;
             return delta.magnitude;
         }
+
+        /// <summary>The most a target's feet can be above or below its own and still be within reach of a blow, in metres.</summary>
+        public const float ReachUpOrDown = 1.4f;
+
+        /// <summary>Whether something is on the same level: not up on a balcony, or down in a pit.</summary>
+        public static bool SameLevel(Vector3 a, Vector3 b) => Mathf.Abs(a.y - b.y) <= ReachUpOrDown;
+
+        private bool OnMyLevel(Vector3 point) => SameLevel(transform.position, point);
+
+        /// <summary>How far off a target is for striking it: out of reach altogether on another level.</summary>
+        private float StrikingDistance(Vector3 point) => OnMyLevel(point) ? FlatDistance(point) : float.PositiveInfinity;
 
         private float FacingAngle(Vector3 point)
         {
@@ -247,7 +265,7 @@ namespace Deepfall.Enemies
                 return PuppetAttackPose(idle);
             }
 
-            if (State != EnemyState.Attacking || !_timeline.IsRunning)
+            if (State != EnemyState.Attacking || !_timeline.IsRunning || (_currentAttack != null && _currentAttack.withShield))
             {
                 return idle;
             }
@@ -257,7 +275,7 @@ namespace Deepfall.Enemies
             switch (_timeline.Phase)
             {
                 case AttackPhase.Windup:
-                    return WeaponPose.Lerp(idle, attack.startPose, t);
+                    return SwordStance.WindUp(idle, attack, _timeline.PhaseProgress);
                 case AttackPhase.Active:
                     return WeaponPose.Lerp(attack.startPose, attack.endPose, t);
                 case AttackPhase.Recovery:

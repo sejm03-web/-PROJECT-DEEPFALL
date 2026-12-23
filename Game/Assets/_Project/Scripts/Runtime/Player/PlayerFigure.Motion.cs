@@ -19,6 +19,8 @@ namespace Deepfall.Player
             public Vector3 Right;
             public Vector3 Point;
             public Vector3 Left;
+            /// <summary>How a second pistol points.</summary>
+            public Vector3 LeftPoint;
             /// <summary>The way the left thumb points.</summary>
             public Vector3 LeftThumb;
             /// <summary>0 to 1: the hand hangs and swings at the side instead.</summary>
@@ -46,6 +48,7 @@ namespace Deepfall.Player
                 Right = Vector3.Lerp(a.Right, b.Right, t),
                 Point = Vector3.Lerp(a.Point, b.Point, t),
                 Left = Vector3.Lerp(a.Left, b.Left, t),
+                LeftPoint = Vector3.Lerp(a.LeftPoint, b.LeftPoint, t),
                 LeftThumb = Vector3.Slerp(a.LeftThumb, b.LeftThumb, t),
                 RightHangs = Mathf.Lerp(a.RightHangs, b.RightHangs, t),
                 LeftHangs = Mathf.Lerp(a.LeftHangs, b.LeftHangs, t),
@@ -209,7 +212,7 @@ namespace Deepfall.Player
             _dip.Step(Vector3.zero, 13f, 0.55f, dt);
             _jolt.Step(Vector3.zero, 14f, 0.45f, dt);
 
-            Hold target = Target(_signal.Act, (WeaponVisual)_gear.Weapon, _actTime, _down, _signal.Swing);
+            Hold target = Paired && !_down && HoldsPair(_signal.Act) ? PairHold(_signal.Act, _actTime) : Target(_signal.Act, (WeaponVisual)_gear.Weapon, _actTime, _down, _signal.Swing);
             _hold = Hold.Lerp(_from, target, Blend(_signal.Act, _actTime, _signal.Seconds));
             Pose();
         }
@@ -235,6 +238,7 @@ namespace Deepfall.Player
                 case FigureAct.ThrowLoose:
                     return Mathf.Clamp01(time / 0.12f);
                 case FigureAct.Fire:
+                case FigureAct.FireLeft:
                     return Mathf.Clamp01(time / 0.05f);
                 default:
                     return Mathf.SmoothStep(0f, 1f, time / 0.22f);
@@ -441,8 +445,9 @@ namespace Deepfall.Player
             gripAt = Vector3.Lerp(gripAt, Hanging(_armR, 1f, swing, run), _hold.RightHangs);
             gripAt = Loose(gripAt, _armR, 1f);
             Quaternion point = frame * Quaternion.Euler(_hold.Point);
-            bool gun = _gear.Weapon == (byte)WeaponVisual.Pistol || _gear.Weapon == (byte)WeaponVisual.Musket;
-            bool armed = _gear.Weapon != (byte)WeaponVisual.Fists && !_stowed;
+            bool gun = ((WeaponVisual)_gear.Weapon).IsGun();
+            ArmLeft();
+            bool armed = _gear.Weapon != (byte)WeaponVisual.Fists && !_stowed && !RightPutUp;
 
             Vector3 thumb = armed ? (gun ? point * new Vector3(0f, 1f, 0.35f) : point * Vector3.forward) : frame * new Vector3(-0.35f, 0.3f, 1f);
             thumb = Vector3.Slerp(thumb.normalized, body.forward, _hold.RightHangs);
@@ -470,9 +475,23 @@ namespace Deepfall.Player
 
             Vector3 leftElbow = Vector3.Lerp(new Vector3(-0.55f, -1f, -0.35f), new Vector3(-0.35f, -0.2f, -1f), _hold.LeftHangs);
             Vector3 leftKnuckles = armed && !gun ? grip.rotation * Vector3.down * (0.6f * _hold.LeftGrips) : Vector3.zero;
-            Reach(_armL, -1f, left, leftThumb, body.rotation * leftElbow, armed && _hold.LeftGrips > 0.5f, leftKnuckles);
+            Quaternion second = frame * Quaternion.Euler(_hold.LeftPoint);
+            if (LeftArmed)
+            {
+                leftThumb = second * new Vector3(0f, 1f, 0.35f);
+                leftKnuckles = second * Vector3.forward;
+                leftElbow = Vector3.Lerp(leftElbow, new Vector3(-1f, -0.55f, -0.2f), _hold.Aims);
+            }
+
+            Reach(_armL, -1f, left, leftThumb, body.rotation * leftElbow, LeftArmed || (armed && _hold.LeftGrips > 0.5f), leftKnuckles);
+            if (LeftArmed)
+            {
+                Palm(_armL, -1f, out Vector3 palm);
+                gripLeft.SetPositionAndRotation(palm, second);
+            }
+
             Curl(_fingersR, armed ? 1f : Mathf.Lerp(_hold.RightFist, 0.25f, _hold.RightHangs), false);
-            Curl(_fingersL, Mathf.Max(_hold.LeftFist, _hold.LeftGrips), _signal.Act == FigureAct.Point);
+            Curl(_fingersL, LeftArmed ? 1f : Mathf.Max(_hold.LeftFist, _hold.LeftGrips), _signal.Act == FigureAct.Point);
         }
 
         /// <summary>A hand hanging at the side, swinging with the stride; elbows bend in a run.</summary>
@@ -525,6 +544,21 @@ namespace Deepfall.Player
 
         // ------------------------------------------------------------------ Death
 
+        private Vector3 _push;
+
+        /// <summary>Falls dead at once, pushed this way, and is left lying as it comes to rest (0.7.2).</summary>
+        public void LieDead(Vector3 push)
+        {
+            _push = push;
+            Signal(default, 0f, false, true);
+            for (float time = 0f; time < 5f && (_limp == null || !_limp.AtRest); time += 1f / 60f)
+            {
+                Step(1f / 60f);
+            }
+
+            _push = Vector3.zero;
+        }
+
         private void GoLimp()
         {
             var points = new Vector3[LimpFigure.Points];
@@ -540,7 +574,9 @@ namespace Deepfall.Player
             var velocities = new Vector3[LimpFigure.Points];
             for (int i = 0; i < velocities.Length; i++)
             {
-                velocities[i] = Vector3.ClampMagnitude(_velocity * 0.6f, 1.6f) + Random.insideUnitSphere * 0.2f;
+                // A push tells more the higher up it lands, so they go over rather than crumple.
+                velocities[i] = Vector3.ClampMagnitude(_velocity * 0.6f, 1.6f) + Random.insideUnitSphere * 0.2f
+                    + _push * Mathf.Clamp01((points[i].y - transform.position.y) / 1.5f);
             }
 
             _limp = new LimpFigure(points, velocities, transform.position.y, 1f);

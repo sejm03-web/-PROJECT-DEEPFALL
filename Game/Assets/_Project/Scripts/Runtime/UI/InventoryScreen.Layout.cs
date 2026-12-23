@@ -44,6 +44,8 @@ namespace Deepfall.UI
             _actionButton.gameObject.SetActive(false);
             _stashAllButton = MakeButton("StashAll", "Stash all");
             _stackButton = MakeButton("Stack", "Stack matching");
+            _itemsTab = MakeButton("ItemsTab", "Items");
+            _weaponsTab = MakeButton("WeaponsTab", "Weapons");
             _standing = MakeText(_root, "Standing", 18, TextAnchor.UpperCenter);
             _standing.gameObject.SetActive(false);
 
@@ -60,11 +62,14 @@ namespace Deepfall.UI
             for (int i = 0; i < Equipment.Slots.Length; i++)
             {
                 EquipSlot slot = Equipment.Slots[i];
-                // A slot left on its own sits in the middle.
-                bool alone = i == Equipment.Slots.Length - 1 && i % 2 == 0;
-                var position = new Vector2(-660f + (alone ? 0.5f : i % 2) * (SlotSize + 10f), PanelTop - (i / 2) * (SlotSize + 10f));
-                _slots[slot] = new SlotView(_root, slot, position, font);
+                var position = new Vector2(-660f + i % 2 * (SlotSize + 10f), PanelTop - (i / 2) * (SlotSize + 10f));
+                _slots[slot] = new SlotView(_root, slot.ToString(), SlotName(slot), position, font);
             }
+
+            // Beside the last: which healing item the 3 key uses (0.7.1).
+            _healSlot = new SlotView(_root, "QuickHeal", "Healing (3)",
+                new Vector2(-660f + Equipment.Slots.Length % 2 * (SlotSize + 10f), PanelTop - (Equipment.Slots.Length / 2) * (SlotSize + 10f)), font, "3");
+            BuildFigure();
 
             _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
             Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
@@ -72,7 +77,7 @@ namespace Deepfall.UI
             Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
             _hint = hint;
             hint.color = UiTheme.Hex(0xb8ae9f);
-            hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag outside to drop on the floor\n" +
+            hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag a healing item onto the healing slot to keep it on 3 · Drag outside to drop\n" +
                         "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
             Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
 
@@ -92,6 +97,40 @@ namespace Deepfall.UI
             _tooltip = new TooltipView(_root);
             _ghost.gameObject.SetActive(false);
             LayoutPlayerGrids();
+        }
+
+        private static string SlotName(EquipSlot slot) =>
+            slot == EquipSlot.Weapon ? "Primary" : slot == EquipSlot.Sidearm ? "Secondary" : slot.ToString();
+
+        /// <summary>You, in what you're wearing, where a container would be when none is open. Drag to turn round.</summary>
+        private void BuildFigure()
+        {
+            _figurePanel = NewRect("Figure", _root);
+            Place(_figurePanel, new Vector2(ContainerLeft + 160f, PanelTop - 270f), new Vector2(332f, 560f));
+            Image frame = _figurePanel.gameObject.AddComponent<Image>();
+            frame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+            frame.type = Image.Type.Sliced;
+            frame.raycastTarget = false;
+            RectTransform picture = NewRect("Picture", _figurePanel);
+            Stretch(picture, 10f);
+            picture.gameObject.AddComponent<RawImage>().raycastTarget = false;
+            Text note = MakeText(_figurePanel, "Note", 15, TextAnchor.LowerCenter);
+            note.color = UiTheme.Hex(0xb8ae9f);
+            note.text = "Drag to turn";
+            Stretch(note.rectTransform, 16f);
+            _figurePanel.gameObject.SetActive(false);
+        }
+
+        private void ShowFigure(bool shown)
+        {
+            shown &= preview != null;
+            _figurePanel.gameObject.SetActive(shown);
+            _turning = false;
+            if (preview != null)
+            {
+                preview.Show(shown);
+                _figurePanel.GetComponentInChildren<RawImage>().texture = preview.Picture;
+            }
         }
 
         /// <summary>Places the backpack, then the pouch and the value line below it, for their current sizes.</summary>
@@ -142,6 +181,7 @@ namespace Deepfall.UI
             Include(_backpackView.Panel, 50f);
             Include(_pouchView.Panel, 50f);
             Include(_containerView.Panel, 50f);
+            Include(_figurePanel, 0f);
             Include(_actionButton, 0f);
             Include(_stashAllButton, 0f);
             Include(_stackButton, 0f);

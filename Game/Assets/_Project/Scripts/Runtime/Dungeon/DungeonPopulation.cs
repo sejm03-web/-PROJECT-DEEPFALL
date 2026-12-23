@@ -97,6 +97,9 @@ namespace Deepfall.Dungeon
             return danger < 3 ? 0f : Math.Min(1f, 0.5f + 0.25f * (danger - 3));
         }
 
+        /// <summary>Which elite guards a chamber: the Barrow Knight or the Grave Warden, as likely as each other (0.7.4).</summary>
+        public static bool IsKnight(double roll) => roll < 0.5;
+
         /// <summary>Chance an elite carries an Ancient Relic: 50% at danger 3, rising to certain at danger 5; none below.</summary>
         public static float EliteRelicChance(int danger)
         {
@@ -176,10 +179,16 @@ namespace Deepfall.Dungeon
             ? new[] { Deepfall.Enemies.EnemyFaction.Undead, Deepfall.Enemies.EnemyFaction.Brigand, Deepfall.Enemies.EnemyFaction.Beast }
             : new[] { Deepfall.Enemies.EnemyFaction.Undead, Deepfall.Enemies.EnemyFaction.Beast };
 
-        /// <summary>Rolls a floor's dominant faction.</summary>
-        public static Deepfall.Enemies.EnemyFaction RollFaction(int danger, double roll)
+        /// <summary>Rolls a floor's dominant faction. The Fortress is the Brigands' own: they are twice as likely to hold it (0.8.14).</summary>
+        public static Deepfall.Enemies.EnemyFaction RollFaction(int danger, double roll, DungeonPlace place = DungeonPlace.Dungeon)
         {
             Deepfall.Enemies.EnemyFaction[] factions = Factions(danger);
+            if (place == DungeonPlace.Fortress && Array.IndexOf(factions, Deepfall.Enemies.EnemyFaction.Brigand) >= 0)
+            {
+                Array.Resize(ref factions, factions.Length + 1);
+                factions[factions.Length - 1] = Deepfall.Enemies.EnemyFaction.Brigand;
+            }
+
             return factions[Math.Min(factions.Length - 1, (int)(roll * factions.Length))];
         }
 
@@ -204,6 +213,10 @@ namespace Deepfall.Dungeon
                 default: return EnemyKind.Hollow;
             }
         }
+
+        /// <summary>A balcony suits a gunman: once Brigands are about, over half the dead posted on one are Brigands instead.</summary>
+        public static EnemyKind OnBalcony(EnemyKind kind, int danger, double roll) =>
+            kind == EnemyKind.Hollow && BrigandChance(danger) > 0f && roll < 0.6 ? EnemyKind.Brigand : kind;
 
         /// <summary>Hounds in a pack: usually two, sometimes three.</summary>
         public static int PackSize(double roll) => roll < 0.75 ? 2 : 3;

@@ -12,6 +12,7 @@ namespace Deepfall.Audio
 
         private AudioSource _source;
         private float _next;
+        private float _level;
 
         /// <summary>Gives a lit piece of art the sound of its flame. The fireplace has its own, from the hearth.</summary>
         public static void Light(GameObject piece, string key)
@@ -20,11 +21,11 @@ namespace Deepfall.Audio
             Vector3 at = flame != null ? flame.transform.position : piece.transform.position;
             if (key.Contains("Torch"))
             {
-                Burn(piece, at, Sound.TorchBurn, 0.42f, 8f);
+                Burn(piece, at, Sound.TorchBurn, 0.2f, 7f);
             }
             else if (key.Contains("Candle") || key.Contains("Chandelier"))
             {
-                Burn(piece, at, Sound.CandleBurn, 0.3f, 4.5f);
+                Burn(piece, at, Sound.CandleBurn, 0.16f, 4f);
             }
         }
 
@@ -44,7 +45,8 @@ namespace Deepfall.Audio
             source.playOnAwake = false;
             source.clip = clip;
             source.loop = true;
-            source.volume = volume;
+            source.volume = volume * GameSettings.AmbienceVolume;
+            fire._level = volume;
             source.pitch = Random.Range(0.92f, 1.08f);
             GameAudio.ConfigureSpatial(source, range);
             fire._source = source;
@@ -59,6 +61,7 @@ namespace Deepfall.Audio
             }
 
             _next = Time.time + CheckEvery;
+            _source.volume = _level * GameSettings.AmbienceVolume;
             Camera ear = Camera.main;
             float reach = _source.maxDistance + 2f;
             bool near = ear != null && (ear.transform.position - transform.position).sqrMagnitude < reach * reach;

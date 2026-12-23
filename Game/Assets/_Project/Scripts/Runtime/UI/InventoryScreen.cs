@@ -29,6 +29,7 @@ namespace Deepfall.UI
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerInputHandler input;
         [SerializeField] private Font font;
+        [SerializeField, Deepfall.Core.Optional] private FigurePreview preview;
 
         private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
         private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
@@ -64,6 +65,8 @@ namespace Deepfall.UI
         private RectTransform _actionButton;
         private RectTransform _stashAllButton;
         private RectTransform _stackButton;
+        private RectTransform _itemsTab;
+        private RectTransform _weaponsTab;
         private Text _standing;
         private bool _openedForContainer;
         private Text _actionLabel;
@@ -75,6 +78,10 @@ namespace Deepfall.UI
         private Text _pouchTitle;
         private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
         private Text _hint;
+        private RectTransform _figurePanel;
+        private bool _turning;
+        private SlotView _healSlot;
+        private int _healShown;
 
         private Drag _drag;
         private RectTransform _ghost;

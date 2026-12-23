@@ -31,12 +31,23 @@ namespace Deepfall.Dungeon
         [SerializeField, Min(1)] private int maxConnections = 4;
         [SerializeField] private Doorway[] doorways = new Doorway[0];
 
+        [Tooltip("Which place this room belongs to. Any fits in everywhere.")]
+        [SerializeField] private DungeonPlace place;
+
         public RoomCategory Category => category;
+
+        /// <summary>Whether a spot is over this room's floor, whichever way the room is turned.</summary>
+        public bool Contains(Vector3 position)
+        {
+            Vector3 local = transform.InverseTransformPoint(position);
+            return local.x >= 0f && local.z >= 0f && local.x <= Width * CellSize && local.z <= Depth * CellSize;
+        }
+        public DungeonPlace Place => place;
         public int Width => width;
         public int Depth => depth;
         public IReadOnlyList<Doorway> Doorways => doorways;
 
-        public void Configure(RoomCategory category, int width, int depth, float weight, int maxConnections, Doorway[] doorways)
+        public void Configure(RoomCategory category, int width, int depth, float weight, int maxConnections, Doorway[] doorways, DungeonPlace place = DungeonPlace.Any)
         {
             this.category = category;
             this.width = width;
@@ -44,6 +55,7 @@ namespace Deepfall.Dungeon
             this.weight = weight;
             this.maxConnections = maxConnections;
             this.doorways = doorways;
+            this.place = place;
         }
 
         /// <summary>The room as the layout generator sees it. Socket indices match <see cref="Doorways"/>.</summary>

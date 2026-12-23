@@ -54,6 +54,8 @@ namespace Deepfall.Dungeon
         [SerializeField] private EnemyController brigandPrefab;
         [Tooltip("The elite, guarding its chamber at higher danger.")]
         [SerializeField] private EnemyController elitePrefab;
+        [Tooltip("A second elite that may guard the chamber instead.")]
+        [SerializeField, Deepfall.Core.Optional] private EnemyController knightPrefab;
         [Tooltip("How close the player must come before a sleeping elite rises.")]
         [SerializeField, Min(1f)] private float eliteWakeRange = 9f;
         [SerializeField] private LootContainer cratePrefab;
@@ -82,6 +84,9 @@ namespace Deepfall.Dungeon
         [Tooltip("Beasts: a Tunnel Hound (placed in packs) and a Bloated Crawler.")]
         [SerializeField, Deepfall.Core.Optional] private EnemyController houndPrefab;
         [SerializeField, Deepfall.Core.Optional] private EnemyController crawlerPrefab;
+        [Tooltip("A chest that bites (0.9.1): at most one on a floor, below the first.")]
+        [SerializeField, Deepfall.Core.Optional] private EnemyController mimicPrefab;
+        [SerializeField, Deepfall.Core.Optional] private EnemyController wraithPrefab;
 
         private readonly List<RoomBlueprint> _blueprints = new List<RoomBlueprint>();
         private readonly List<RoomTemplate> _rooms = new List<RoomTemplate>();
@@ -103,6 +108,7 @@ namespace Deepfall.Dungeon
         private AbbotBoss _boss;
         private LootContainer _reliquary;
         private bool _forceBoss;
+        private DungeonPlace _forcePlace;
         private EnemyFaction _faction;
         private int _forceFaction = -1;
 
@@ -125,6 +131,16 @@ namespace Deepfall.Dungeon
         /// <summary>True if this floor has the boss chamber.</summary>
         public bool IsBossFloor => Layout != null && Layout.Exit != null && Layout.Exit.Blueprint.Category == RoomCategory.Boss;
         public DungeonLayout Layout { get; private set; }
+
+        /// <summary>What the group has found of this floor (0.8.11).</summary>
+        public FloorMap Map { get; private set; }
+
+        /// <summary>A place in the world on the floor's map, in cells.</summary>
+        public Vector2 ToMap(Vector3 position)
+        {
+            Vector3 local = _root != null ? _root.InverseTransformPoint(position) : position;
+            return new Vector2(local.x, local.z) / RoomTemplate.CellSize;
+        }
         public Vector3 StartPosition { get; private set; }
         public Vector3 ExitPosition { get; private set; }
         public Vector3 StairsPosition { get; private set; }
@@ -145,9 +161,24 @@ namespace Deepfall.Dungeon
             gameObject.AddComponent<Deepfall.Audio.DungeonAir>();
             BeginRun();
             int seed = ChooseSeed();
+            if (_floor == 1)
+            {
+                _save.expedition.route = Descent.RouteFor(seed);
+                SaveSystem.Save(_save);
+            }
+
+            _forcePlace = ForcedPlace();
             Generate(seed);
             CoopPlace.Here = CoopRun.InGroupRun && CoopSession.Active ? seed : CoopPlace.Alone;
             ShareFloor();
+        }
+
+        /// <summary>For testing: -deepfallPlace Fortress builds every floor there. Any when not asked for.</summary>
+        private static DungeonPlace ForcedPlace()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-deepfallPlace");
+            return at >= 0 && at + 1 < args.Length && Enum.TryParse(args[at + 1], out DungeonPlace place) ? place : DungeonPlace.Any;
         }
 
         private void OnDestroy()
@@ -166,6 +197,11 @@ namespace Deepfall.Dungeon
         {
             if (_runOver || _clock == null)
             {
+                if (_dead && !_goingHome && _clock != null && (Leading || Following))
+                {
+                    TickDanger(Time.deltaTime);
+                }
+
                 if (_dead && !_goingHome && Leading && _extraction != null && _extraction.IsRunning)
                 {
                     // A fallen host still counts the others out.
@@ -178,11 +214,7 @@ namespace Deepfall.Dungeon
             _save.expedition.run.seconds += Time.deltaTime;
             HandleTestingKeys();
 
-            // In co-op the host's clock rules: a joined player's danger rises when the host's does.
-            if (!Following && _clock.Tick(Time.deltaTime))
-            {
-                RaiseDanger();
-            }
+            TickDanger(Time.deltaTime);
 
             UpdateExtraction();
         }

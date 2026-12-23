@@ -4,6 +4,17 @@ using UnityEngine;
 
 namespace Deepfall.Persistence
 {
+    /// <summary>What a save slot holds, for choosing between them (0.8.10).</summary>
+    public struct SlotSummary
+    {
+        public bool Empty;
+        public bool Unreadable;
+        public int Copper;
+        public int DeepestFloor;
+        public int Expeditions;
+        public DateTime LastPlayed;
+    }
+
     /// <summary>Reads and writes the save file. A missing or unreadable save starts a fresh one; an unreadable one is kept aside.</summary>
     public static class SaveSystem
     {
@@ -13,7 +24,92 @@ namespace Deepfall.Persistence
         /// The save in use: <see cref="FileName"/>, or with -deepfallSave NAME on the command line, a save of its own
         /// (5.5), so two copies of the game on one PC can each keep their own in a co-op test.
         /// </summary>
-        public static string DefaultPath => Path.Combine(Application.persistentDataPath, SlotFileName(Environment.GetCommandLineArgs()));
+        public static string DefaultPath => SlotPath(Slot);
+
+        /// <summary>How many saves a player can keep (0.8.10).</summary>
+        public const int SlotCount = 3;
+
+        private const string SlotKey = "deepfall.saveSlot";
+        private const string OldSaveKey = "deepfall.oldSaveMoved";
+
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static int _slot;
+
+        /// <summary>True if this copy of the game was started for a test, with a save apart from the player's own.</summary>
+        public static bool UsesTestSave => SlotFileName(Environment.GetCommandLineArgs()) != FileName;
+
+        /// <summary>The save slot in use, 1 to 3: the one last played, until another is chosen.</summary>
+        public static int Slot
+        {
+            get
+            {
+                if (_slot == 0)
+                {
+                    _slot = UsesTestSave ? 1 : Mathf.Clamp(PlayerPrefs.GetInt(SlotKey, 1), 1, SlotCount);
+                }
+
+                return _slot;
+            }
+            set
+            {
+                _slot = Mathf.Clamp(value, 1, SlotCount);
+                if (!UsesTestSave)
+                {
+                    PlayerPrefs.SetInt(SlotKey, _slot);
+                    PlayerPrefs.Save();
+                }
+            }
+        }
+
+        /// <summary>A slot's file: slot 1 keeps the name the only save had before there were slots.</summary>
+        public static string SlotFile(string baseName, int slot) =>
+            slot <= 1 ? baseName : $"{Path.GetFileNameWithoutExtension(baseName)}_slot{slot}.json";
+
+        public static string SlotPath(int slot) =>
+            Path.Combine(Application.persistentDataPath, SlotFile(SlotFileName(Environment.GetCommandLineArgs()), slot));
+
+        public static SlotSummary Summarise(int slot) => Summarise(SlotPath(slot));
+
+        /// <summary>Looks at a save without changing anything.</summary>
+        public static SlotSummary Summarise(string path)
+        {
+            foreach (string file in new[] { path, path + ".tmp", path + ".bak" })
+            {
+                if (TryRead(file, out SaveData data))
+                {
+                    return new SlotSummary
+                    {
+                        Copper = data.copper,
+                        DeepestFloor = data.deepestFloor,
+                        Expeditions = data.expeditions,
+                        LastPlayed = File.GetLastWriteTime(file),
+                    };
+                }
+            }
+
+            return File.Exists(path)
+                ? new SlotSummary { Unreadable = true, LastPlayed = File.GetLastWriteTime(path) }
+                : new SlotSummary { Empty = true };
+        }
+
+        /// <summary>Empties a slot. One copy is kept beside it, ending in .deleted, in case it was a mistake.</summary>
+        public static void DeleteSlot(int slot)
+        {
+            string path = SlotPath(slot);
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Copy(path, path + ".deleted", true);
+                }
+
+                Delete(path);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"DEEPFALL: couldn't delete the save ({exception.Message}).");
+            }
+        }
 
         /// <summary>The save's file name for these command-line arguments.</summary>
         public static string SlotFileName(string[] args)
@@ -73,8 +169,15 @@ namespace Deepfall.Persistence
         /// </summary>
         private static void MoveOldSave()
         {
+            // Only ever into slot 1, and only once: a slot emptied on purpose, or a test's, must stay empty.
+            if (UsesTestSave || Slot != 1 || PlayerPrefs.GetInt(OldSaveKey, 0) != 0)
+            {
+                return;
+            }
+
             try
             {
+                PlayerPrefs.SetInt(OldSaveKey, 1);
                 if (File.Exists(DefaultPath))
                 {
                     return;

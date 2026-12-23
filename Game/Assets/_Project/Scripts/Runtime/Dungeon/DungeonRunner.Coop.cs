@@ -17,11 +17,17 @@ namespace Deepfall.Dungeon
         /// <summary>Kinds of enemy, as the host names them when one appears after the floor is built.</summary>
         private const byte KindHollow = 0;
         private const byte KindBrigand = 1;
+        private const byte KindKnight = 2;
+        private const byte KindMimic = 3;
+        private const byte KindWraith = 4;
 
         // Every enemy in the order it was made: the same on every player's game, so the order is its id.
         private readonly List<EnemyController> _enemyOrder = new List<EnemyController>();
         private CoopWorld _world;
         private CoopLoot _loot;
+        private CoopThrows _throws;
+        private CoopTraps _traps;
+        private CoopFires _fires;
         private bool _spawningForHost;
 
         // Dead in co-op (5.4): watching the group until going home.
@@ -192,6 +198,15 @@ namespace Deepfall.Dungeon
         /// <summary>Shows a short message on screen.</summary>
         public void Notice(string text) => ShowNotice(text);
 
+        /// <summary>Takes a message away early, if it is still the one showing.</summary>
+        public void EndNotice(string text)
+        {
+            if (_notice == text)
+            {
+                _noticeTime = 0f;
+            }
+        }
+
         /// <summary>This floor's enemies in the order they were made: in co-op, the order is each one's id.</summary>
         public IReadOnlyList<EnemyController> EnemyOrder => _enemyOrder;
 
@@ -220,6 +235,16 @@ namespace Deepfall.Dungeon
 
             _world = CoopWorld.Share(this, _root, _enemyOrder);
             _loot = CoopLoot.Share(this, _root, catalogue, itemMaterial);
+            _throws = CoopThrows.Share(this, catalogue, itemMaterial);
+            _traps = CoopTraps.Share(gameObject, _root);
+            _fires = CoopFires.Share(gameObject, _root);
+            StairsTrial.BeginIfWanted(this, _fires);
+            if (ThrowTrial.Wanted)
+            {
+                ThrowTrial.Begin(this, catalogue, itemMaterial);
+                SyncTrial.Begin(this);
+            }
+
             PlayerPresence local = Players.Local;
             if (local != null && !local.TryGetComponent(out PlayerDowned _))
             {
@@ -252,6 +277,23 @@ namespace Deepfall.Dungeon
         /// <summary>Makes an enemy the host's game made after the floor was built (co-op).</summary>
         public EnemyController SpawnAsHostDid(byte kind, Vector3 position, float yaw, bool roaming, string name)
         {
+            if (kind == KindMimic)
+            {
+                return MakeMimic(position, yaw);
+            }
+
+            if (kind == KindWraith)
+            {
+                return MakeWraith(position, yaw);
+            }
+
+            if (kind == KindKnight)
+            {
+                EnemyController knight = MakeKnight(position, yaw);
+                knight.name = name;
+                return knight;
+            }
+
             var spot = new GameObject("CoopSpawn").transform;
             spot.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _spawningForHost = true;
@@ -261,10 +303,69 @@ namespace Deepfall.Dungeon
             return enemy;
         }
 
-        /// <summary>The danger rose on the host's game: it rises here too (the host brings the reinforcements).</summary>
-        public void FollowDanger(int level)
+        private EnemyController MakeKnight(Vector3 position, float yaw)
         {
-            if (_runOver || level <= dangerLevel)
+            EnemyController knight = Instantiate(knightPrefab, position, Quaternion.Euler(0f, yaw, 0f), _root);
+            Track(knight);
+            return knight;
+        }
+
+        /// <summary>For testing: a room's design by name.</summary>
+        public RoomTemplate Template(string name) => System.Array.Find(templates, template => template.name == name);
+
+        /// <summary>For testing: a log pile at a spot.</summary>
+        public Deepfall.World.LogPile LayLogPile(Transform parent, Vector3 position) => Instantiate(logPilePrefab, position, Quaternion.identity, parent);
+
+        /// <summary>For testing: puts a Mimic here, for everyone in the group.</summary>
+        public EnemyController SpawnMimic(Vector3 position, float yaw)
+        {
+            EnemyController mimic = MakeMimic(position, yaw);
+            if (_world != null && _world.IsHost)
+            {
+                _world.Spawned(mimic, KindMimic, false);
+            }
+
+            return mimic;
+        }
+
+        /// <summary>For testing: puts a Wraith here, for everyone in the group.</summary>
+        public EnemyController SpawnWraith(Vector3 position, float yaw)
+        {
+            EnemyController wraith = MakeWraith(position, yaw);
+            if (_world != null && _world.IsHost)
+            {
+                _world.Spawned(wraith, KindWraith, false);
+            }
+
+            return wraith;
+        }
+
+        /// <summary>For testing: an ordinary chest at a spot.</summary>
+        public LootContainer LayChest(Transform parent, Vector3 position, Quaternion turn) => Instantiate(chestPrefab, position, turn, parent);
+
+        /// <summary>For testing: brings a Barrow Knight to the floor, for everyone in the group.</summary>
+        public EnemyController SpawnKnight(Vector3 position, float yaw)
+        {
+            EnemyController knight = MakeKnight(position, yaw);
+            knight.name = "TrialKnight";
+            if (_world != null && _world.IsHost)
+            {
+                _world.Spawned(knight, KindKnight, false);
+            }
+
+            return knight;
+        }
+
+        /// <summary>The danger rose on the host's game: it rises here too (the host brings the reinforcements).</summary>
+        public void FollowDanger(int level, int clockStart, float clockElapsed)
+        {
+            if (_clock == null || _goingHome || _runOver && !_dead)
+            {
+                return;
+            }
+
+            _clock.Follow(clockStart, clockElapsed);
+            if (level <= dangerLevel)
             {
                 return;
             }
@@ -393,6 +494,14 @@ namespace Deepfall.Dungeon
             {
                 _loot.Release();
                 _loot = null;
+            }
+
+            if (_throws != null)
+            {
+                _throws.Release();
+                _traps.Release();
+                _fires.Release();
+                _throws = null;
             }
         }
 

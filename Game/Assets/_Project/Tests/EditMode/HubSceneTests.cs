@@ -70,6 +70,35 @@ namespace Deepfall.Tests
             Assert.That(gates.FindAll(g => g.Floors == Deepfall.Dungeon.Descent.ExpeditionFloors).Count, Is.EqualTo(2), "two three-floor expeditions");
         }
 
+        /// <summary>A craft that doesn't fit must leave nothing behind: a pile with room for one of two used to keep it free.</summary>
+        [Test]
+        public void ACraftThatDoesNotFitGivesNothing()
+        {
+            Deepfall.Items.ItemDefinition Item(string name) => UnityEditor.AssetDatabase.LoadAssetAtPath<Deepfall.Items.ItemDefinition>($"Assets/_Project/Data/Items/{name}.asset");
+            Deepfall.Items.ItemDefinition bandage = Item("Bandage"), cloth = Item("Cloth");
+            HubController hub = Find<HubController>()[0];
+            Deepfall.Items.PlayerInventory inventory = Find<Deepfall.Items.PlayerInventory>()[0];
+            typeof(HubController).GetField("_inventory", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(hub, inventory);
+            LootContainer stash = Find<LootContainer>().Find(c => c.DisplayName == "Stash");
+            // The hub sorts the stash into its two tabs as it starts, which a test doesn't do.
+            typeof(HubController).GetField("_stash", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(hub, new Deepfall.Items.Stash(stash.Contents, new Deepfall.Items.InventoryGrid(stash.Width, stash.Height)));
+            stash.Contents.TryAdd(new Deepfall.Items.ItemStack(bandage, bandage.maxStack - 1));
+            foreach (Deepfall.Items.InventoryGrid grid in new[] { stash.Contents, inventory.Backpack })
+            {
+                while (grid.TryAdd(new Deepfall.Items.ItemStack(cloth, cloth.maxStack)))
+                {
+                }
+            }
+
+            int cloths = hub.CountOwned(cloth);
+            typeof(HubController).GetField("_save", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(hub, new Deepfall.Persistence.SaveData());
+            var recipe = new Recipe { ingredients = new[] { new Ingredient(cloth, 2) }, output = bandage, outputCount = 2, level = 1 };
+            Assert.That(hub.TryCraft(recipe, Deepfall.Progression.Station.ArmourBench), Is.False);
+            Assert.That(hub.CountOwned(bandage), Is.EqualTo(bandage.maxStack - 1), "nothing made for free");
+            Assert.That(hub.CountOwned(cloth), Is.EqualTo(cloths), "and nothing used");
+        }
+
         [Test]
         public void TheStashIsLarge()
         {

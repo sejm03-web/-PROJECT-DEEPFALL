@@ -78,6 +78,7 @@ namespace Deepfall.Player
         public bool AttackPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
         public bool AttackHeld => Playing && CursorLocked && _attack.IsPressed();
         public bool BlockHeld => Playing && CursorLocked && _block.IsPressed();
+        public bool BlockPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _block.WasPressedThisFrame();
         public bool ReloadHeld => Playing && CursorLocked && _reload.IsPressed();
         public bool SwapWeaponPressed => Playing && CursorLocked && _swapWeapon.WasPressedThisFrame();
         public bool ThrowPressed => Playing && CursorLocked && _throw.WasPressedThisFrame();
@@ -86,7 +87,7 @@ namespace Deepfall.Player
         public bool InteractPressedInMenu => Active && _menuOpen && _interact.WasPressedThisFrame();
 
         /// <summary>Human-readable key for the interact action, e.g. "E".</summary>
-        public string InteractBindingDisplay => _interact != null ? _interact.GetBindingDisplayString() : "E";
+        public string InteractBindingDisplay => ControlKeys.Name("Interact");
 
         private void Awake()
         {
@@ -103,6 +104,7 @@ namespace Deepfall.Player
             }
 
             _map = actions.FindActionMap(actionMapName, true);
+            ControlKeys.Use(_map);
             _move = _map.FindAction("Move", true);
             _look = _map.FindAction("Look", true);
             _sprint = _map.FindAction("Sprint", true);

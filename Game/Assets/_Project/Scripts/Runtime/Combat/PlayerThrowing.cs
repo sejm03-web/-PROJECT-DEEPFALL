@@ -14,6 +14,7 @@ namespace Deepfall.Combat
         [Tooltip("The camera: throws go where the player looks.")]
         [SerializeField] private Transform viewOrigin;
         [SerializeField] private CameraKick cameraKick;
+        [SerializeField, Deepfall.Core.Optional] private Deepfall.Core.Stamina stamina;
         [Tooltip("Placeholder material for flasks and flames.")]
         [SerializeField] private Material effectMaterial;
 
@@ -65,6 +66,12 @@ namespace Deepfall.Combat
                 return;
             }
 
+            if (stamina != null && !stamina.Model.TrySpend(equipped.Definition.throwable.staminaCost))
+            {
+                GameAudio.Play2D(Sound.UiDenied, 0.4f);
+                return;
+            }
+
             _windUp = WindUpTime;
             cameraKick.Kick(new Vector3(-0.8f, 0.8f, 1.5f));
         }
@@ -86,15 +93,27 @@ namespace Deepfall.Combat
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;
             Vector3 start = viewOrigin.position + viewOrigin.forward * 0.4f + viewOrigin.right * 0.15f - viewOrigin.up * 0.1f;
+            Launch(throwable, transform.root.gameObject, start, direction * throwable.throwSpeed, transform.root.GetComponentsInChildren<Collider>(), effectMaterial);
+            cameraKick.Kick(new Vector3(1.2f, -1f, 0f));
+        }
+
+        /// <summary>Sends a throw on its way, and tells the other players in co-op.</summary>
+        public static void Launch(ThrowableDefinition throwable, GameObject thrower, Vector3 start, Vector3 velocity, Collider[] ignore, Material material)
+        {
             if (throwable.kind == ThrowableKind.Firebomb)
             {
-                Firebomb.Throw(throwable, start, direction * throwable.throwSpeed, GetComponentsInChildren<Collider>(), effectMaterial);
+                Firebomb.Throw(throwable, start, velocity, ignore, material);
+            }
+            else if (throwable.Bursts)
+            {
+                ThrownFlask.Throw(throwable, thrower, start, velocity, ignore, material);
             }
             else
             {
-                ThrownWeapon.Throw(throwable, transform.root.gameObject, start, direction * throwable.throwSpeed, transform.root.GetComponentsInChildren<Collider>(), effectMaterial);
+                ThrownWeapon.Throw(throwable, thrower, start, velocity, ignore, material);
             }
-            cameraKick.Kick(new Vector3(1.2f, -1f, 0f));
+
+            Deepfall.Net.CoopHooks.Thrown?.Invoke(throwable, start, velocity);
         }
     }
 }

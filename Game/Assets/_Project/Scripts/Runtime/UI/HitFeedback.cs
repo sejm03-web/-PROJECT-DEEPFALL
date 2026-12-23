@@ -93,6 +93,9 @@ namespace Deepfall.UI
             _instance.AddNumber(at, Mathf.CeilToInt(applied).ToString(), colour, onScreen: false);
         }
 
+        /// <summary>A word that floats up like a damage number (0.7.1), whether or not numbers are shown.</summary>
+        public static void ShowWord(Vector3 at, string word, Color colour) => _instance?.Add(at, word, colour, false);
+
         private void OnEnable()
         {
             _instance = this;
@@ -178,6 +181,11 @@ namespace Deepfall.UI
                 return;
             }
 
+            Add(world, text, colour, onScreen);
+        }
+
+        private void Add(Vector3 world, string text, Color colour, bool onScreen)
+        {
             _numbers.Add(new Number
             {
                 World = world,
@@ -317,7 +325,7 @@ namespace Deepfall.UI
                 _style.fontSize = size;
                 Color colour = n.Colour;
                 colour.a = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
-                var rect = new Rect(point.x - 60f, point.y - size, 120f, size * 2f);
+                var rect = new Rect(point.x - size * 5f, point.y - size, size * 10f, size * 2f);
 
                 GUI.color = new Color(0f, 0f, 0f, colour.a * 0.8f);
                 GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), n.Text, _style);

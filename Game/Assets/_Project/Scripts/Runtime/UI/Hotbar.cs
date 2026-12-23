@@ -81,9 +81,9 @@ namespace Deepfall.UI
         private void BringUp(Equipment equipment, EquipSlot slot)
         {
             ItemStack weapon = equipment.Get(slot);
-            if (weapon != null && weapon != equipment.Held && _combat != null)
+            if (weapon != null && (weapon != equipment.Held || equipment.Paired) && _combat != null)
             {
-                _combat.RequestSwap();
+                _combat.RequestSwap(() => equipment.BringUp(slot));
             }
         }
 
@@ -94,15 +94,14 @@ namespace Deepfall.UI
                 return;
             }
 
-            if (_combat != null && (_combat.IsAttacking || _combat.IsBlocking || _combat.IsSwitching))
+            // One press, one item: nothing is used unless the hands are free to use it.
+            if (!_inventory.WouldHelp(item.Stack.Definition) || (_combat != null && !_combat.TryOccupy(HealTime)))
             {
                 return;
             }
 
-            if (_inventory.Use(item, grid) && _combat != null)
-            {
-                _combat.TryOccupy(HealTime);
-            }
+            _inventory.Use(item, grid);
+
         }
 
         private void OnGUI()
@@ -132,10 +131,10 @@ namespace Deepfall.UI
             float x = (Screen.width - (size * 4f + gap * 2f + apart)) / 2f;
             float y = Screen.height - size - UiTheme.U(30f);
 
-            DrawBox(new Rect(x, y, size, size), "1", primary, primary != null && primary == inHand, 0);
+            DrawBox(new Rect(x, y, size, size), "1", primary, primary != null && (primary == inHand || equipment.Paired), 0);
             DrawBox(new Rect(x + (size + gap), y, size, size), "2", secondary, secondary != null && secondary == inHand, 0);
-            DrawBox(new Rect(x + (size + gap) * 2f, y, size, size), "3", hasHealing ? healing.Stack : null, false, hasHealing ? _inventory.HealingCount() : 0);
-            DrawBox(new Rect(x + (size + gap) * 2f + size + apart, y, size, size), "G", throwable, false, throwable != null ? throwable.Count : 0);
+            DrawBox(new Rect(x + (size + gap) * 2f, y, size, size), "3", hasHealing ? healing.Stack : null, false, hasHealing ? _inventory.CountCarried(healing.Stack.Definition) : 0);
+            DrawBox(new Rect(x + (size + gap) * 2f + size + apart, y, size, size), ControlKeys.Name("Throw"), throwable, false, throwable != null ? throwable.Count : 0);
             GUI.color = Color.white;
         }
 

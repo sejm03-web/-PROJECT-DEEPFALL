@@ -129,7 +129,27 @@ namespace Deepfall.Items
         }
 
         /// <summary>The player's own stash: offers the stash buttons (0.6.6).</summary>
-        public bool IsStash { get; set; }
+        public bool IsStash => Stash != null;
+
+        /// <summary>The stash behind this container, if it is one (0.8.10): two grids, shown one at a time.</summary>
+        public Stash Stash { get; private set; }
+
+        public bool ShowsWeapons => Stash != null && _contents == Stash.Weapons;
+
+        public void UseStash(Stash stash)
+        {
+            Stash = stash;
+            UseGrid(stash.Items);
+        }
+
+        /// <summary>Turns to the stash's weapons, or back to its items.</summary>
+        public void ShowWeapons(bool weapons)
+        {
+            if (Stash != null)
+            {
+                UseGrid(weapons ? Stash.Weapons : Stash.Items);
+            }
+        }
 
         /// <summary>Uses an existing grid as the contents (such as the stash, loaded from the save) instead of rolling loot.</summary>
         public void UseGrid(InventoryGrid grid)
@@ -179,7 +199,7 @@ namespace Deepfall.Items
             }
 
             // Anything that doesn't fit is lost; tables and containers are sized so it always fits (tested).
-            _contents.TryAddAll(lootTable.Roll(ExtraRolls));
+            _contents.TryAddAll(lootTable.Roll(ExtraRolls, Deepfall.Dungeon.PlaceLook.Current));
             if (BonusItem != null && Random.value < BonusChance)
             {
                 _contents.TryAdd(new ItemStack(BonusItem));

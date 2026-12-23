@@ -9,7 +9,7 @@ namespace Deepfall.Enemies
     {
         // ------------------------------------------------------------ The weight of blows (0.6.9)
 
-        private static readonly RaycastHit[] StumbleHits = new RaycastHit[8];
+        private static readonly RaycastHit[] StumbleHits = new RaycastHit[32];
 
         // A death this long after a blow was that blow's doing.
         private const float BlowMemory = 0.6f;
@@ -58,6 +58,15 @@ namespace Deepfall.Enemies
             }
 
             Struck?.Invoke(info);
+        }
+
+        /// <summary>The host's word of a blow someone else landed (0.8.4): it shows here as it did there.</summary>
+        public void FeelShared(in DamageInfo info)
+        {
+            if (Time.time - _lastBlowTime > 0.15f && !health.IsDead)
+            {
+                Feel(info);
+            }
         }
 
         /// <summary>
@@ -122,6 +131,12 @@ namespace Deepfall.Enemies
                     HitWall?.Invoke();
                 }
 
+                return;
+            }
+
+            if (EdgeAhead(way, step))
+            {
+                GoOver(way);
                 return;
             }
 

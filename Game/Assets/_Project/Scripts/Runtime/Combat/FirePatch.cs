@@ -17,6 +17,7 @@ namespace Deepfall.Combat
         private float _duration;
         private float _damagePerSecond;
         private float _age;
+        private bool _copy;
         private AudioSource _crackle;
         private float _tick;
         private Light _light;
@@ -25,14 +26,12 @@ namespace Deepfall.Combat
         public float Radius => _radius;
         public bool Burning => _age < _duration;
 
-        public static FirePatch Create(ThrowableDefinition definition, Vector3 ground, Material material)
+        public static FirePatch Create(ThrowableDefinition definition, Vector3 ground, Material material, bool copy = false)
         {
             var root = new GameObject("Fire");
             root.transform.position = ground;
             var fire = root.AddComponent<FirePatch>();
-            fire._radius = definition.fireRadius;
-            fire._duration = definition.fireDuration;
-            fire._damagePerSecond = definition.damagePerSecond;
+            fire.SetUp(definition, copy);
 
             // Placeholder flames: a glowing disc and a few flickering blocks.
             GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -78,6 +77,15 @@ namespace Deepfall.Combat
             }
 
             return fire;
+        }
+
+        /// <summary>How big, how long and how hot; and whether another player lit it.</summary>
+        public void SetUp(ThrowableDefinition definition, bool copy)
+        {
+            _copy = copy;
+            _radius = definition.fireRadius;
+            _duration = definition.fireDuration;
+            _damagePerSecond = definition.damagePerSecond;
         }
 
         private static void Paint(GameObject target, Material material, Color colour, float glow)
@@ -134,7 +142,7 @@ namespace Deepfall.Combat
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = _overlaps[i].GetComponentInParent<IDamageable>();
-                if (target != null && _burnt.Add(target))
+                if (target != null && Burns(_copy, _overlaps[i]) && _burnt.Add(target))
                 {
                     DamageInfo burn = DamageInfo.Environmental(amount);
                     burn.Cause = "fire";
@@ -142,6 +150,13 @@ namespace Deepfall.Combat
                 }
             }
         }
+
+        /// <summary>
+        /// Another player's fire burns only enemies (the host counts those; elsewhere they shrug it off) and the
+        /// player here. Doors and walls are left to the game of whoever lit it, or they would burn twice as fast.
+        /// </summary>
+        private static bool Burns(bool copy, Collider thing) =>
+            !copy || thing.GetComponentInParent<Deepfall.Enemies.EnemyController>() != null || Deepfall.Player.Players.IsLocalPlayer(thing.gameObject);
 
         /// <summary>Makes a flame block sway and change height.</summary>
         private sealed class Flicker : MonoBehaviour

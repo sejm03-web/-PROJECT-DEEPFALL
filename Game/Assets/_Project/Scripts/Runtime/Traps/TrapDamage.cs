@@ -18,7 +18,7 @@ namespace Deepfall.Traps
             for (int i = 0; i < count; i++)
             {
                 IDamageable target = buffer[i].GetComponentInParent<IDamageable>();
-                if (target == null || target.IsDead || target is IIgnoredByTraps || !struck.Add(target))
+                if (target == null || target.IsDead || target is IIgnoredByTraps || !TrapSense.Speaks(target) || !struck.Add(target))
                 {
                     continue;
                 }

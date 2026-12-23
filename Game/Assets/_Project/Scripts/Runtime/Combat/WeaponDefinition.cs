@@ -12,6 +12,7 @@ namespace Deepfall.Combat
         Cutlass,
         Hammer,
         Musket,
+        Blunderbuss,
     }
 
     /// <summary>One step of a firearm's reload.</summary>
@@ -57,6 +58,11 @@ namespace Deepfall.Combat
 
         [Tooltip("Shots before it needs reloading. Each reload loads every barrel, one powder and shot each.")]
         [Range(1, 4)] public int barrels = 1;
+
+        [Tooltip("Balls in each shot. Damage is for each; those that hit the same thing are added into one blow (0.7.3).")]
+        [Range(1, 24)] public int pellets = 1;
+        [Tooltip("How far the pellets spread from the middle of the shot, in degrees.")]
+        [Min(0f)] public float pelletCone;
 
         [Header("Reloading (hold the reload key)")]
         [Tooltip("Used up at the start of each reload.")]

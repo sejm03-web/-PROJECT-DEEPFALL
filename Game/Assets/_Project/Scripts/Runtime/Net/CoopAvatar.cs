@@ -252,8 +252,9 @@ namespace Deepfall.Net
                 }
             }
 
-            // The dead stay where they fell.
-            figure.Shown = here;
+            // The dead lie where they fell: as a body to search, once it has been laid down (0.7.2).
+            figure.Shown = here && !(_state.Value == StateDead && FallenPlayer.Lies(OwnerClientId));
+            ShowWounds(_doing.Value, here);
             figure.Signal(_doing.Value, _pitch.Value, _state.Value == StateDown, _state.Value == StateDead);
 
             if (_body != null)
@@ -272,6 +273,44 @@ namespace Deepfall.Net
                 }
             }
 
+        }
+
+        private byte _struckSeen;
+        private bool _struckKnown;
+        private float _nextDrop;
+
+        /// <summary>Blows seen landing on other players on this screen, for testing.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static int BlowsSeen { get; private set; }
+
+        /// <summary>A friend who is hit is seen and heard to be hit: blood, or the clang of a block. Wounds leave a trail (0.8.4).</summary>
+        private void ShowWounds(in FigureSignal doing, bool here)
+        {
+            bool struck = _struckKnown && doing.Struck != _struckSeen;
+            _struckSeen = doing.Struck;
+            _struckKnown = true;
+            if (!here || _state.Value == StateDead)
+            {
+                return;
+            }
+
+            if (struck)
+            {
+                BlowsSeen++;
+                Vector3 chest = transform.position + Vector3.up * 1.25f + transform.forward * 0.2f;
+                bool blocking = doing.Act == FigureAct.Block;
+                GameAudio.PlayAt(blocking ? Sound.BladeBlock : Sound.HitFlesh, chest, 0.8f, 22f);
+                if (!blocking)
+                {
+                    Deepfall.Enemies.ImpactSpray.Burst(new DamageInfo(12f, null, -transform.forward, chest, 0.5f), false, false);
+                }
+            }
+
+            if (doing.Has(FigureStance.Bleeding) && Time.time >= _nextDrop)
+            {
+                _nextDrop = Time.time + BloodDrips.Interval;
+                BloodDrips.Drop(transform.position);
+            }
         }
 
         private void Follow()

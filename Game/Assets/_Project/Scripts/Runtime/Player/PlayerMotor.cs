@@ -63,8 +63,18 @@ namespace Deepfall.Player
         /// <summary>When true (mid-attack, blocking), the player cannot sprint or jump.</summary>
         public bool ActionLocked { get; set; }
 
+        /// <summary>Caught fast (a Mimic's jaws, 0.9.1): can look and fight, but not go anywhere.</summary>
+        public bool Held { get; set; }
+
         private Vector3 _pushVelocity;
         private float _pushTimer;
+
+        private float _airTop;
+        private float _dropped;
+        private float _droppedAt = -10f;
+
+        /// <summary>How far the player has dropped from the top of this fall, in metres; it still counts for a moment after landing.</summary>
+        public float Dropped => Time.time - _droppedAt < 0.3f ? _dropped : 0f;
 
         /// <summary>True while a dodge or lunge is moving the player.</summary>
         public bool IsPushed => _pushTimer > 0f;
@@ -87,8 +97,69 @@ namespace Deepfall.Player
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0f;
             _fallSpeed = 0f;
+            _airTop = position.y;
+            _dropped = 0f;
+            _insideKnown = false;
             _pace = 0f;
             _slideTime = -1f;
+        }
+
+        /// <summary>For testing: whether the player is put back if squeezed past a wall (0.8.9).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static bool StaysInside = true;
+
+        /// <summary>Times the player was put back.</summary>
+        public int PutBack { get; private set; }
+
+        private static readonly RaycastHit[] Crossed = new RaycastHit[16];
+        private Vector3 _inside;
+        private bool _insideKnown;
+
+        /// <summary>
+        /// The middle of the player can never pass through something solid by walking. If a crowd or a blow has forced it
+        /// through a wall or floor, the player goes back to where they last stood.
+        /// </summary>
+        private void StayInside()
+        {
+            Vector3 waist = Vector3.up * 0.6f;
+            Vector3 now = transform.position + waist;
+            if (!_insideKnown || !StaysInside || !SolidBetween(_inside, now))
+            {
+                _inside = now;
+                _insideKnown = true;
+                return;
+            }
+
+            PutBack++;
+            _controller.enabled = false;
+            transform.position = _inside - waist;
+            _controller.enabled = true;
+            _horizontalVelocity = Vector3.zero;
+            _pushTimer = 0f;
+        }
+
+        /// <summary>Walls, floors and shut doors; not creatures, or things lying loose.</summary>
+        private bool SolidBetween(Vector3 from, Vector3 to)
+        {
+            Vector3 way = to - from;
+            float length = way.magnitude;
+            if (length < 0.0005f)
+            {
+                return false;
+            }
+
+            int count = Physics.RaycastNonAlloc(from, way / length, Crossed, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider thing = Crossed[i].collider;
+                if (thing.attachedRigidbody == null && !(thing is CharacterController) && !thing.transform.IsChildOf(transform)
+                    && thing.GetComponentInParent<Deepfall.Enemies.EnemyController>() == null && thing.GetComponentInParent<PlayerPresence>() == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void Awake()
@@ -103,7 +174,13 @@ namespace Deepfall.Player
         {
             float dt = Time.deltaTime;
             bool grounded = _controller.isGrounded;
-            Vector2 moveInput = Vector2.ClampMagnitude(input.Move, 1f);
+            Vector2 moveInput = Held ? Vector2.zero : Vector2.ClampMagnitude(input.Move, 1f);
+            if (Held)
+            {
+                _horizontalVelocity = Vector3.zero;
+                _slideTime = -1f;
+                _pushTimer = 0f;
+            }
 
             UpdateLanding(grounded, dt);
             UpdateCrouch(dt);
@@ -122,6 +199,7 @@ namespace Deepfall.Player
 
             Vector3 motion = (horizontal + Vector3.up * _verticalVelocity) * dt;
             CollisionFlags flags = _controller.Move(motion);
+            StayInside();
 
             if ((flags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
             {
@@ -149,6 +227,17 @@ namespace Deepfall.Player
         private void UpdateLanding(bool grounded, float dt)
         {
             _slowed = Mathf.Max(0f, _slowed - dt);
+            if (grounded)
+            {
+                _airTop = transform.position.y;
+            }
+            else
+            {
+                _airTop = Mathf.Max(_airTop, transform.position.y);
+                _dropped = _airTop - transform.position.y;
+                _droppedAt = Time.time;
+            }
+
             if (!grounded)
             {
                 _fallSpeed = Mathf.Max(_fallSpeed, -_verticalVelocity);
@@ -165,6 +254,11 @@ namespace Deepfall.Player
 
             Landed?.Invoke(speed);
             float damage = MovementRules.FallDamage(speed, settings.safeLandingSpeed, settings.fallDamagePerSpeed) * FallDamageFactor;
+            if (Deepfall.World.ShallowWater.At(transform.position))
+            {
+                damage *= Deepfall.World.ShallowWater.FallShare;
+            }
+
             if (damage > 0f && _health != null)
             {
                 _slowed = settings.hardLandingTime;
@@ -193,7 +287,7 @@ namespace Deepfall.Player
         private void TrySlide()
         {
             Vector3 way = _horizontalVelocity;
-            if (!IsSprinting || !_controller.isGrounded || Downed || _slowed > 0f || way.magnitude < settings.walkSpeed * 1.2f * EquipmentSpeedMultiplier ||
+            if (!IsSprinting || !_controller.isGrounded || Downed || Held || _slowed > 0f || way.magnitude < settings.walkSpeed * 1.2f * EquipmentSpeedMultiplier ||
                 !stamina.Model.TrySpend(settings.slideStaminaCost))
             {
                 return;
@@ -227,7 +321,8 @@ namespace Deepfall.Player
             float speed = IsCrouching ? settings.crouchSpeed
                 : IsSprinting ? settings.sprintSpeed
                 : settings.walkSpeed;
-            float carried = SpeedMultiplier * EquipmentSpeedMultiplier * (_slowed > 0f ? settings.hardLandingSpeed : 1f);
+            float carried = SpeedMultiplier * EquipmentSpeedMultiplier * (_slowed > 0f ? settings.hardLandingSpeed : 1f) *
+                (Deepfall.World.ShallowWater.At(transform.position) ? Deepfall.World.ShallowWater.PlayerPace : 1f);
             if (IsSliding)
             {
                 float slide = MovementRules.SlideSpeed(_slideTime / settings.slideDuration, settings.slideSpeed, settings.crouchSpeed);
@@ -263,7 +358,7 @@ namespace Deepfall.Player
                     _verticalVelocity = -settings.groundedStickForce;
                 }
 
-                if (input.JumpPressed && !IsCrouching && !ActionLocked && _slowed <= 0f && stamina.Model.TrySpend(settings.jumpStaminaCost))
+                if (input.JumpPressed && !Held && !IsCrouching && !ActionLocked && _slowed <= 0f && stamina.Model.TrySpend(settings.jumpStaminaCost))
                 {
                     _verticalVelocity = Mathf.Sqrt(2f * settings.jumpHeight * settings.gravity);
                 }

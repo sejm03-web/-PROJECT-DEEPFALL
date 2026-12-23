@@ -27,13 +27,19 @@ namespace Deepfall.Dungeon
             ClearPrevious();
             _enemyOrder.Clear();
 
-            if (_blueprints.Count == 0)
+            // Every player works the place out from the floor and the route, so it needs no message in co-op.
+            DungeonPlace place = _forcePlace != DungeonPlace.Any ? _forcePlace : Descent.PlaceFor(_floor, _maxFloors, _save != null ? _save.expedition.route : 0);
+            _blueprints.Clear();
+            foreach (RoomTemplate template in templates)
             {
-                foreach (RoomTemplate template in templates)
+                if (PlaceLook.Belongs(template.Place, place))
                 {
                     _blueprints.Add(template.ToBlueprint());
                 }
             }
+
+            PlaceLook.Apply(place);
+            _place = place;
 
             Seed = seed;
             settings.eliteRoomChance = DungeonPopulation.EliteRoomChance(dangerLevel);
@@ -42,14 +48,24 @@ namespace Deepfall.Dungeon
             _reliquary = null;
             Layout = DungeonGenerator.Generate(_blueprints, settings, seed);
             var random = new Random(seed * 7919 + dangerLevel);
-            _faction = _forceFaction >= 0 ? (EnemyFaction)_forceFaction : DungeonPopulation.RollFaction(dangerLevel, random.NextDouble());
+            _faction = _forceFaction >= 0 ? (EnemyFaction)_forceFaction : DungeonPopulation.RollFaction(dangerLevel, random.NextDouble(), place);
 
             _root = new GameObject($"Dungeon_{seed}").transform;
             _root.SetParent(transform, false);
 
+            if (place == DungeonPlace.Fortress && cavernSky != null)
+            {
+                Instantiate(cavernSky, _root);
+            }
+
             List<RoomTemplate> rooms = BuildRooms(Layout, _root);
             _rooms.Clear();
             _rooms.AddRange(rooms);
+            foreach (RoomTemplate room in rooms)
+            {
+                PlaceLook.Tint(room, place);
+            }
+
             _secretChests.Clear();
             _chests.Clear();
             PlaceDoors(Layout, random);
@@ -58,8 +74,12 @@ namespace Deepfall.Dungeon
                 PlaceContainers(room, random);
             }
 
+            PlaceVariety(rooms);
+            LootContainer falseChest = TakeChestForMimic();
+
             // Work out where enemies can walk before placing them, loose items and the player.
             navigation.BuildNavMesh();
+            PlaceMimic(falseChest);
 
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -69,7 +89,7 @@ namespace Deepfall.Dungeon
                 }
                 else if (rooms[i].Category == RoomCategory.Elite)
                 {
-                    SetUpElite(rooms[i]);
+                    SetUpElite(rooms[i], random);
                 }
                 else if (rooms[i].Category == RoomCategory.Boss)
                 {
@@ -83,18 +103,22 @@ namespace Deepfall.Dungeon
                 PlaceLooseItems(rooms[i], random);
             }
 
+            PlaceWraiths(rooms);
             PlacePlayer(rooms[Layout.Start.Index]);
             ExitPosition = rooms[Layout.Exit.Index].GetComponentInChildren<ExitPoint>().transform.position;
             Stairwell stairs = rooms[Layout.Exit.Index].GetComponentInChildren<Stairwell>(true);
             if (stairs != null)
             {
                 stairs.gameObject.SetActive(HasStairs);
-                StairsPosition = stairs.transform.position;
+                StairsPosition = stairs.Centre;
             }
 
+            Map = new FloorMap(Layout);
+            Minimap.Attach(this);
             PlaceQuestItems(random);
-            Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms.");
-            ShowNotice(DungeonPopulation.FactionHint(_faction));
+            Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms, {PlaceLook.Name(place)}.");
+            string hint = DungeonPopulation.FactionHint(_faction);
+            ShowNotice(place != DungeonPlace.Dungeon ? $"{PlaceLook.Name(place)}. {hint}" : hint);
             Generated?.Invoke();
         }
 
@@ -108,8 +132,8 @@ namespace Deepfall.Dungeon
             foreach (PlacedRoom placed in layout.Rooms)
             {
                 var template = (RoomTemplate)placed.Blueprint.Source;
-                Vector3 position = parent.TransformPoint(new Vector3(placed.Origin.x, 0f, placed.Origin.y) * RoomTemplate.CellSize);
-                RoomTemplate room = Object.Instantiate(template, position, parent.rotation, parent);
+                Vector3 position = parent.TransformPoint(new Vector3(placed.Origin.x + placed.Blueprint.TurnedCorner.x, 0f, placed.Origin.y + placed.Blueprint.TurnedCorner.y) * RoomTemplate.CellSize);
+                RoomTemplate room = Object.Instantiate(template, position, parent.rotation * Quaternion.Euler(0f, 90f * placed.Blueprint.Turns, 0f), parent);
                 room.name = $"{placed.Index:00}_{template.name}";
                 for (int socket = 0; socket < room.Doorways.Count; socket++)
                 {
@@ -239,13 +263,118 @@ namespace Deepfall.Dungeon
                 EnemyKind kind = DungeonPopulation.PickKind(_faction, dangerLevel, random.NextDouble(), random.NextDouble());
                 bool roams = random.NextDouble() < roamChance;
                 double watchRoll = random.NextDouble(), guardRoll = random.NextDouble();
+                bool raised = room.transform.InverseTransformPoint(spots[i].transform.position).y > 1f;
+                if (raised)
+                {
+                    kind = DungeonPopulation.OnBalcony(kind, dangerLevel, watchRoll);
+                }
+
+                EnemyStrain strain = DungeonVariety.PickStrain(kind, dangerLevel, _place, random.NextDouble());
+                if (raised && kind == EnemyKind.Brigand)
+                {
+                    // A balcony is held by someone who can shoot from it.
+                    strain = EnemyStrain.Plain;
+                }
+
                 bool single = kind == EnemyKind.Hollow || kind == EnemyKind.Brigand;
-                EnemyController enemy = SpawnKind(spots[i].transform, $"Enemy_{room.name}_{i}", roams && !single, kind, random);
+                EnemyController enemy = SpawnKind(spots[i].transform, $"Enemy_{room.name}_{i}", roams && !single, kind, random, strain);
                 if (single && enemy != null)
                 {
-                    GiveWatch(enemy, room, DungeonPopulation.PickWatch(dangerLevel, watchRoll, guardRoll));
+                    bool post = raised && kind == EnemyKind.Brigand;
+                    if (post)
+                    {
+                        enemy.HoldPost();
+                    }
+
+                    GiveWatch(enemy, room, post ? DungeonPopulation.Watch.Guard : DungeonPopulation.PickWatch(dangerLevel, watchRoll, guardRoll));
                 }
             }
+        }
+
+        /// <summary>
+        /// Takes away the ordinary chest a Mimic is to stand in for, if this floor has one. Another chest is always left,
+        /// so a quest's item has somewhere to be.
+        /// </summary>
+        private LootContainer TakeChestForMimic()
+        {
+            List<LootContainer> ordinary = _chests.FindAll(chest => !chest.Sealed && !_secretChests.Contains(chest));
+            int chosen = MimicRules.Choose(Seed, _floor, ordinary.Count);
+            if (mimicPrefab == null || chosen < 0 || _chests.FindAll(chest => !chest.Sealed).Count < 2)
+            {
+                return null;
+            }
+
+            LootContainer taken = ordinary[chosen];
+            _chests.Remove(taken);
+            taken.transform.SetParent(null);
+            taken.gameObject.SetActive(false);
+            return taken;
+        }
+
+        /// <summary>It holds what the chest would have, and more.</summary>
+        private void PlaceMimic(LootContainer chest)
+        {
+            if (chest == null)
+            {
+                return;
+            }
+
+            EnemyController mimic = MakeMimic(chest.transform.position, chest.transform.eulerAngles.y);
+            LootContainer inside = mimic.GetComponentInChildren<LootContainer>(true);
+            inside.ExtraRolls = chest.ExtraRolls + MimicRules.ExtraRolls;
+            inside.BonusItem = chest.BonusItem;
+            inside.BonusChance = chest.BonusChance;
+            Destroy(chest.gameObject);
+        }
+
+        private EnemyController MakeMimic(Vector3 position, float yaw)
+        {
+            EnemyController mimic = Instantiate(mimicPrefab, position, Quaternion.Euler(0f, yaw, 0f), _root);
+            Track(mimic);
+            mimic.name = "Mimic";
+            mimic.MakeDormant(lying: false);
+            return mimic;
+        }
+
+        /// <summary>
+        /// The Cathedral's Wraiths (0.9.2), each alone in a room nothing else has claimed. They have dice of their own, so
+        /// the rest of the floor is as it would have been.
+        /// </summary>
+        private void PlaceWraiths(List<RoomTemplate> rooms)
+        {
+            if (_place != DungeonPlace.Cathedral || wraithPrefab == null)
+            {
+                return;
+            }
+
+            var dice = new Random(unchecked(Seed * 40503 + 9176));
+            dice.Next();
+            int count = WraithRules.Count(dangerLevel, dice.NextDouble());
+            var haunts = new List<RoomMarker>();
+            foreach (RoomTemplate room in rooms)
+            {
+                List<RoomMarker> spots = room.Category == RoomCategory.Combat || room.Category == RoomCategory.Corridor || room.Category == RoomCategory.Trap
+                    ? room.Markers(MarkerKind.Enemy) : null;
+                if (spots != null && spots.Count > 0 && !_enemyOrder.Exists(enemy => enemy != null && room.Contains(enemy.transform.position)))
+                {
+                    haunts.Add(spots[dice.Next(spots.Count)]);
+                }
+            }
+
+            for (int i = 0; i < count && haunts.Count > 0; i++)
+            {
+                int pick = dice.Next(haunts.Count);
+                MakeWraith(haunts[pick].transform.position, haunts[pick].transform.eulerAngles.y);
+                haunts.RemoveAt(pick);
+            }
+        }
+
+        private EnemyController MakeWraith(Vector3 position, float yaw)
+        {
+            EnemyController wraith = Instantiate(wraithPrefab, position, Quaternion.Euler(0f, yaw, 0f), _root);
+            Track(wraith);
+            wraith.name = "Wraith";
+            return wraith;
         }
 
         /// <summary>Retrieve quests: puts each wanted item in a chest on its floor of its expedition.</summary>
@@ -287,7 +416,7 @@ namespace Deepfall.Dungeon
 
             NoteBuilt(enemy);
 
-            string id = enemy.Definition != null ? enemy.Definition.name : null;
+            string id = enemy.Definition != null ? enemy.Definition.QuestName : null;
             string shown = enemy.Definition != null ? enemy.Definition.displayName : null;
             bool elite = enemy.Definition != null && enemy.Definition.isElite;
             int points = enemy.GetComponent<Deepfall.Enemies.AbbotBoss>() != null ? ScoreRules.Boss
@@ -302,7 +431,7 @@ namespace Deepfall.Dungeon
                     if (elite)
                     {
                         _save.elitesDefeated++;
-                        if (points != ScoreRules.Boss)
+                        if (id == "GraveWarden")
                         {
                             _save.wardensDefeated++;
                         }
@@ -347,8 +476,10 @@ namespace Deepfall.Dungeon
         /// An elite's chamber: the elite stands motionless on its throne until the player comes close.
         /// It carries its own loot and a good chance of an Ancient Relic.
         /// </summary>
-        private void SetUpElite(RoomTemplate room)
+        private void SetUpElite(RoomTemplate room, Random random)
         {
+            // Always rolled, whatever comes of it, so every player's dungeon goes on the same from here.
+            bool knight = DungeonPopulation.IsKnight(random.NextDouble()) && knightPrefab != null;
             List<RoomMarker> spots = room.Markers(MarkerKind.Enemy);
             if (elitePrefab == null || spots.Count == 0)
             {
@@ -356,7 +487,7 @@ namespace Deepfall.Dungeon
             }
 
             Transform spot = spots[0].transform;
-            EnemyController elite = Instantiate(elitePrefab, spot.position, spot.rotation, _root);
+            EnemyController elite = Instantiate(knight ? knightPrefab : elitePrefab, spot.position, spot.rotation, _root);
             Track(elite);
             elite.name = $"Elite_{room.name}";
             elite.MakeDormant(lying: false);
@@ -384,7 +515,7 @@ namespace Deepfall.Dungeon
             }
 
             Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
-            ambush.SetArea(new Bounds(room.transform.position + size * 0.5f + Vector3.up * 2f, size + Vector3.up * 4f));
+            ambush.SetArea(AreaOf(room));
             // The doors seal as soon as you are a couple of metres inside, so the fight can only happen locked in.
             ambush.Configure(new Vector3(size.x - 4f, 3f, size.z - 4f));
 
@@ -395,7 +526,8 @@ namespace Deepfall.Dungeon
             for (int i = 0; i < count; i++)
             {
                 bool brigand = random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel);
-                EnemyController enemy = SpawnEnemy(spots[i].transform, $"Ambusher_{room.name}_{i}", false, brigand);
+                EnemyStrain strain = DungeonVariety.PickStrain(brigand ? EnemyKind.Brigand : EnemyKind.Hollow, dangerLevel, _place, random.NextDouble());
+                EnemyController enemy = SpawnEnemy(spots[i].transform, $"Ambusher_{room.name}_{i}", false, brigand, strain);
                 enemy.MakeDormant(lying: !brigand);
                 ambush.AddAmbusher(enemy);
             }
@@ -451,8 +583,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
-            ambush.SetArea(new Bounds(room.transform.position + size * 0.5f + Vector3.up * 2f, size + Vector3.up * 4f));
+            ambush.SetArea(AreaOf(room));
 
             Transform spot = spots[0].transform;
             EnemyController boss = Instantiate(bossPrefab, spot.position, spot.rotation, _root);
@@ -523,12 +654,12 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Places one kind of enemy at a spot: a hound pack is two or three hounds around it, hunting together.</summary>
-        private EnemyController SpawnKind(Transform spot, string name, bool roaming, EnemyKind kind, Random random)
+        private EnemyController SpawnKind(Transform spot, string name, bool roaming, EnemyKind kind, Random random, EnemyStrain strain = EnemyStrain.Plain)
         {
             switch (kind)
             {
                 case EnemyKind.Brigand:
-                    return SpawnEnemy(spot, name, roaming, true);
+                    return SpawnEnemy(spot, name, roaming, true, strain);
                 case EnemyKind.Crawler:
                     return SpawnPrefab(crawlerPrefab, spot.position, spot.rotation, name, roaming);
                 case EnemyKind.HoundPack:
@@ -545,7 +676,7 @@ namespace Deepfall.Dungeon
 
                     return null;
                 default:
-                    return SpawnEnemy(spot, name, roaming);
+                    return SpawnEnemy(spot, name, roaming, false, strain);
             }
         }
 
@@ -617,9 +748,10 @@ namespace Deepfall.Dungeon
             return enemy;
         }
 
-        private EnemyController SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false)
+        private EnemyController SpawnEnemy(Transform spot, string name, bool roaming, bool brigand = false, EnemyStrain strain = EnemyStrain.Plain)
         {
-            EnemyController prefab = brigand && brigandPrefab != null ? brigandPrefab : enemyPrefab;
+            EnemyController sort = PrefabOf(strain);
+            EnemyController prefab = sort != null ? sort : brigand && brigandPrefab != null ? brigandPrefab : enemyPrefab;
             EnemyController enemy = Instantiate(prefab, spot.position, spot.rotation, _root);
             Track(enemy);
             enemy.name = name;

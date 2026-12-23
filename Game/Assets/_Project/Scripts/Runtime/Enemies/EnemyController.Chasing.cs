@@ -41,12 +41,17 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            if (StayAtPost())
+            {
+                return;
+            }
+
             if (definition.cloudRadius > 0f)
             {
                 // A crawler has no attack: it closes in, swells, and bursts.
                 MoveTo(_lastKnownPosition, definition.chaseSpeed, 0.5f);
                 FaceMovement();
-                if (CanSeeTarget && distance <= definition.burstTriggerRange)
+                if (CanSeeTarget && StrikingDistance(_target.position) <= definition.burstTriggerRange)
                 {
                     Halt();
                     Enter(EnemyState.Bursting);
@@ -78,12 +83,12 @@ namespace Deepfall.Enemies
                 FaceMovement();
             }
 
-            if (!CanSeeTarget || _cooldown > 0f || FacingAngle(_target.position) > AttackFacingAngle)
+            if (!CanSeeTarget || _cooldown > 0f || FacingAngle(_target.position) > AttackFacingAngle || (definition.ghostly && InsideWall))
             {
                 return;
             }
 
-            EnemyAttack attack = definition.ChooseAttack(distance, Random.value, _enraged);
+            EnemyAttack attack = definition.ChooseAttack(StrikingDistance(_target.position), Random.value, _enraged);
             if (attack != null)
             {
                 StartAttack(attack);

@@ -41,7 +41,7 @@ namespace Deepfall.Combat
                 return BlockOutcome.PerfectBlock;
             }
 
-            float cost = info.Amount * staminaPerDamage;
+            float cost = info.Amount * staminaPerDamage + info.GuardDrain;
             if (stamina.TrySpend(cost))
             {
                 info.Amount *= 1f - Mathf.Clamp01(damageReduction);

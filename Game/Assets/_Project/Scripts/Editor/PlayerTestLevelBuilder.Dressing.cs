@@ -349,7 +349,7 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- Hub
 
-        private static void DressHubShell(Dressing d, GameObject floor, GameObject south, GameObject north, GameObject west, GameObject east)
+        private static void DressHubShell(Dressing d, GameObject floor, GameObject south, GameObject north)
         {
             DressFloor(d, floor, 16f, 12f, new Vector3(-8f, 0f, -6f));
             for (float x = -8f; x < 8f; x += 4f)
@@ -358,13 +358,7 @@ namespace Deepfall.EditorTools
                 WallFace(d, new Vector3(x, 0f, 6f), new Vector3(x + 4f, 0f, 6f), Vector3.back);
             }
 
-            for (float z = -6f; z < 6f; z += 4f)
-            {
-                WallFace(d, new Vector3(-8f, 0f, z), new Vector3(-8f, 0f, z + 4f), Vector3.right);
-                WallFace(d, new Vector3(8f, 0f, z), new Vector3(8f, 0f, z + 4f), Vector3.left);
-            }
-
-            foreach (GameObject wall in new[] { south, north, west, east })
+            foreach (GameObject wall in new[] { south, north })
             {
                 HideBehindArt(d, wall);
             }
@@ -375,11 +369,12 @@ namespace Deepfall.EditorTools
             Piece(d, "Furniture/Fireplace", new Vector3(8f, 0f, -3.8f), -90f, Vector3.one, solid: true, lit: true);
             Piece(d, "Furniture/Carpet_Red", new Vector3(0f, 0.01f, -0.5f), 0f, Vector3.one);
             Piece(d, "Lamps/Chandelier", new Vector3(0f, 5f, 0f), 0f, Vector3.one);
-            // The north corners are where the blacksmith and armourer stand, so these barrels sit in the south corners.
+            // The stash fills the south-west corner; the north-west is free.
             Piece(d, "Furniture/Barrel_Closed", new Vector3(6.5f, 0f, -5.5f), 0f, Vector3.one, solid: true);
-            Piece(d, "Furniture/Barrel_Open", new Vector3(-6.4f, 0f, -5.5f), 0f, Vector3.one, solid: true);
             Piece(d, "Furniture/Barrel_Closed", new Vector3(7.4f, 0f, -5.4f), 0f, Vector3.one, solid: true);
-            Piece(d, "Furniture/Barrel_Closed", new Vector3(-7.3f, 0f, -5.4f), 0f, Vector3.one, solid: true);
+            Piece(d, "Furniture/Barrel_Closed", new Vector3(-7.4f, 0f, 5.4f), 0f, Vector3.one, solid: true);
+            Piece(d, "Furniture/Barrel_Closed", new Vector3(-7.4f, 0f, 4.5f), 40f, Vector3.one, solid: true);
+            Piece(d, "Furniture/Bench", new Vector3(-7.4f, 0f, 3f), 90f, Vector3.one, solid: true);
         }
 
         /// <summary>The stash: two chests side by side against the west wall.</summary>

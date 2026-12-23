@@ -26,6 +26,7 @@ namespace Deepfall.Audio
         private AttackPhase _phase;
         private AudioSource _mouth;
         private VoiceMoment _saying;
+        private bool _steadied;
 
         private EnemyVoice Voice => controller.Definition != null ? controller.Definition.voice : EnemyVoice.Hollow;
         private Vector3 Mouth => transform.position + Vector3.up * 1.5f;
@@ -38,7 +39,7 @@ namespace Deepfall.Audio
             }
 
             _groanTimer = Random.Range(1f, groanIntervalMax);
-            _pitch = Random.Range(0.93f, 1.07f);
+            _pitch = Random.Range(0.93f, 1.07f) * EnemyVoices.Pitch(Voice);
         }
 
         private void OnEnable()
@@ -66,6 +67,7 @@ namespace Deepfall.Audio
 
             ListenForBlows();
             ListenForSwings();
+            ListenForAim();
             if (controller.State == EnemyState.Dormant)
             {
                 return;
@@ -94,12 +96,27 @@ namespace Deepfall.Audio
             _health = now;
         }
 
+        /// <summary>
+        /// A gunman's two warnings: the lock drawn back as he takes aim, and this, sharper, as he holds still to fire
+        /// (0.8.9). Heard in every player's game, not only the host's.
+        /// </summary>
+        private void ListenForAim()
+        {
+            bool steadied = controller.AimSteadied;
+            if (steadied && !_steadied)
+            {
+                GameAudio.PlayAt(Sound.BrigandReady, Mouth, 1f, 30f);
+            }
+
+            _steadied = steadied;
+        }
+
         private void ListenForSwings()
         {
             AttackPhase phase = controller.ShownAttackPhase;
             if (phase == AttackPhase.Active && _phase != AttackPhase.Active)
             {
-                GameAudio.PlayAt(Voice == EnemyVoice.Warden ? Sound.SwingHeavy : Sound.Swing, Mouth, 0.7f, 18f);
+                GameAudio.PlayAt(Voice == EnemyVoice.Warden || (controller.ShownMove != null && controller.ShownMove.withShield) ? Sound.SwingHeavy : Sound.Swing, Mouth, 0.7f, 18f);
             }
 
             _phase = phase;

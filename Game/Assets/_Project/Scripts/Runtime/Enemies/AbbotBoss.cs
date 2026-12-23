@@ -310,6 +310,10 @@ namespace Deepfall.Enemies
                 }
 
                 FirePatch.Create(incense, point, fireMaterial);
+                if (Deepfall.Net.CoopRun.Leading)
+                {
+                    Deepfall.Net.CoopHooks.FireLit?.Invoke(incense, point);
+                }
             }
         }
 
@@ -346,7 +350,7 @@ namespace Deepfall.Enemies
                 return;
             }
 
-            Firebomb.Throw(incense, origin, velocity, GetComponentsInChildren<Collider>(), fireMaterial);
+            Firebomb.Throw(incense, origin, velocity, GetComponentsInChildren<Collider>(), fireMaterial, copy: true);
             GameAudio.PlayAt(Sound.Throw, origin, 1f, 30f);
         }
     }

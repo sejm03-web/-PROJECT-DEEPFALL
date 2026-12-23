@@ -39,6 +39,13 @@ namespace Deepfall.Dungeon
             Elapsed = 0f;
         }
 
+        /// <summary>Takes the time from the host's clock (co-op, 0.8.9).</summary>
+        public void Follow(int startLevel, float elapsed)
+        {
+            StartLevel = DungeonPopulation.ClampDanger(startLevel);
+            Elapsed = Math.Max(0f, elapsed);
+        }
+
         /// <summary>Jumps straight to the next rise (testing key).</summary>
         public bool SkipToNextLevel() => !AtMaximum && Tick(UntilNextLevel + 0.001f);
     }

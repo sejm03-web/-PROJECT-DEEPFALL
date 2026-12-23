@@ -62,6 +62,8 @@ namespace Deepfall.Enemies
 
             Model = body;
             rig.Slump = slump;
+            rig.HoldsPistol = controller.Definition.hasFirearm;
+            rig.SupportHand = controller.Definition.idlePose.supportHand;
             rig.Prowl = prowl;
             rig.ProwlShift = prowlShift;
             rig.Visuals = visuals;

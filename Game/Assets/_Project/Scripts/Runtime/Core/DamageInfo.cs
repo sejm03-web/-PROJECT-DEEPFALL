@@ -30,6 +30,9 @@ namespace Deepfall.Core
         /// <summary>Chance (0 to 1) that this hit starts the target bleeding, if it can bleed. The target's own chance applies if higher.</summary>
         public float BleedChance;
 
+        /// <summary>Guard this knocks out of a defender who blocks it, on top of what its damage does.</summary>
+        public float GuardDrain;
+
         /// <summary>What dealt the damage, in words ("fire", "a dart trap"), for death messages and the run log. Null to work it out from Source.</summary>
         public string Cause;
 
@@ -44,6 +47,7 @@ namespace Deepfall.Core
             Unblockable = false;
             ArmourPiercing = false;
             BleedChance = 0f;
+            GuardDrain = 0f;
             Cause = null;
         }
 

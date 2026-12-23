@@ -178,6 +178,9 @@ namespace Deepfall.Net
             _health.Model.ApplyDamage(_health.Model.Current);
         }
 
+        /// <summary>Runs out the time left to be helped (testing).</summary>
+        public void BleedOut() => _left = 0f;
+
         /// <summary>A friend helped this player up.</summary>
         public void Revive()
         {

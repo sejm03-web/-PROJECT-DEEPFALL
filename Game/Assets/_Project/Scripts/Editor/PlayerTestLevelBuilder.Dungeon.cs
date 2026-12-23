@@ -77,10 +77,18 @@ namespace Deepfall.EditorTools
             Assign(runner, "relic", items.Relic);
             Assign(runner, "breakableWallPrefab", breakable);
             Assign(runner, "elitePrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WardenPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "knightPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(KnightPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "bossPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(AbbotPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "bossTrophy", items.Handbell);
             Assign(runner, "houndPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "crawlerPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "mimicPrefab", BuildMimicPrefab(LoadOrCreateEnemy("Mimic", ConfigureMimic), loot.Chest, materials).GetComponent<EnemyController>());
+            Assign(runner, "wraithPrefab", BuildWraithPrefab(LoadOrCreateEnemy("Wraith", ConfigureWraith), WraithLoot(items), materials).GetComponent<EnemyController>());
+            Assign(runner, "setPieces", BuildSetPieces(materials));
+            Assign(runner, "ruinPieces", BuildRuinPieces(materials));
+            Assign(runner, "cavernSky", BuildCavernSky());
+            Assign(runner, "hazards", BuildHazards(materials));
+            Assign(runner, "strains", BuildStrains(materials));
             Assign(runner, "gateMaterial", materials.Metal);
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
@@ -99,6 +107,17 @@ namespace Deepfall.EditorTools
         // ---------------------------------------------------------------- Room templates
 
         private static RoomTemplate[] BuildRoomTemplates(LevelMaterials m)
+        {
+            var cathedral = new List<RoomTemplate>(BuildCathedralRooms(m));
+            cathedral.AddRange(BuildFortressRooms(m));
+            cathedral.AddRange(BuildMoreFortressRooms(m));
+            cathedral.AddRange(BuildDungeonRooms(m));
+            cathedral.AddRange(BuildSmallDungeonRooms(m));
+            cathedral.AddRange(BuildSmallFightRooms(m));
+            return cathedral.ToArray();
+        }
+
+        private static RoomTemplate[] BuildDungeonRooms(LevelMaterials m)
         {
             return new[]
             {
@@ -119,29 +138,13 @@ namespace Deepfall.EditorTools
 
                 BuildRoom("Room_Exit", RoomCategory.Exit, 1, 1, 1f, 1, m, room =>
                 {
-                    GameObject pad = Block("ExitPad", room, new Vector3(4.5f, 0f, 4.5f), new Vector3(7.5f, 0.12f, 7.5f), m.Healing);
-                    pad.AddComponent<ExitPoint>();
-                    Light glow = CreatePointLight("ExitGlow", room, new Vector3(6f, 1.2f, 6f), 7f, 3f);
-                    glow.color = new Color(0.45f, 1f, 0.55f);
+                    ExitFixtures(room, m);
                     Marker(room, MarkerKind.Enemy, new Vector3(2.5f, 0f, 2.5f), 45f);
                     Prop(room, "Furniture/Barrel_Closed", new Vector3(1.2f, 0f, 10.8f), 0f, solid: true);
                     Prop(room, "Clutter/Skull", new Vector3(10.6f, 0f, 1.4f), 160f);
                     Prop(room, "Furniture/Banner", new Vector3(10.58f, 4.6f, WallThickness), 0f);
                     Prop(room, "Clutter/Shield", new Vector3(0.45f, 2.3f, 9.5f), 90f);
                     Prop(room, "Clutter/Bucket", new Vector3(2.5f, 0f, 10.9f), 0f);
-
-                    // Stairs down in the far corner: a stone arch over a dark stairwell. The dungeon hides it on an expedition's last floor.
-                    Transform stairs = Group("Stairwell", room);
-                    stairs.gameObject.AddComponent<Stairwell>();
-                    Block("Kerb_S", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(11.6f, 0.3f, 8.7f), m.Wall);
-                    Block("Kerb_W", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(8.7f, 0.3f, 11.6f), m.Wall);
-                    Block("Descent", stairs, new Vector3(8.7f, 0f, 8.7f), new Vector3(11.6f, 0.05f, 11.6f), m.Effect);
-                    Block("Step_1", stairs, new Vector3(8.7f, 0f, 9.6f), new Vector3(11.6f, 0.2f, 10.2f), m.Wall);
-                    Block("Step_2", stairs, new Vector3(8.7f, 0f, 10.2f), new Vector3(11.6f, 0.1f, 10.8f), m.Wall);
-                    Block("Arch_L", stairs, new Vector3(8.4f, 0f, 11.2f), new Vector3(8.8f, 2.8f, 11.6f), m.Wall);
-                    Block("Arch_R", stairs, new Vector3(11.2f, 0f, 8.4f), new Vector3(11.6f, 2.8f, 8.8f), m.Wall);
-                    Light down = CreatePointLight("StairGlow", stairs, new Vector3(10.2f, 0.8f, 10.2f), 5f, 1.5f);
-                    down.color = new Color(0.55f, 0.6f, 1f);
                 }),
 
                 BuildRoom("Room_PillaredHall", RoomCategory.Combat, 2, 2, 2f, 4, m, room =>
@@ -180,6 +183,10 @@ namespace Deepfall.EditorTools
                     Marker(room, MarkerKind.LooseItem, new Vector3(12f, 0f, 20f), 90f);
                     Marker(room, MarkerKind.LooseItem, new Vector3(4f, 0f, 12f), 45f);
                 }),
+
+                BuildGalleryRoom(m),
+                BuildBrokenBridgeRoom(m),
+                BuildGateHouse(m),
 
                 BuildRoom("Room_Alcoves", RoomCategory.Combat, 2, 1, 2f, 4, m, room =>
                 {
@@ -233,6 +240,8 @@ namespace Deepfall.EditorTools
                 }),
 
                 BuildTrapRoom(m),
+                BuildBladeWalk(m),
+                BuildCrackedHall(m),
                 BuildAmbushRoom(m),
                 BuildSecretRoom(m),
                 BuildEliteRoom(m),
@@ -245,29 +254,54 @@ namespace Deepfall.EditorTools
         /// of every outside cell edge. <paramref name="decorate"/> adds the room's own features and markers.
         /// </summary>
         private static RoomTemplate BuildRoom(string name, RoomCategory category, int width, int depth, float weight, int maxConnections,
-            LevelMaterials m, Action<Transform> decorate, Func<SocketInfo, bool> doorwayAllowed = null, bool torches = true, float corridorHalfWidth = 0f)
+            LevelMaterials m, Action<Transform> decorate, Func<SocketInfo, bool> doorwayAllowed = null, bool torches = true, float corridorHalfWidth = 0f, RoomShape shape = null)
         {
             var root = new GameObject(name);
             var dressing = root.AddComponent<Dressing>();
             Transform structure = Group("Structure", root.transform);
             Transform interior = Group("Interior", root.transform);
 
-            GameObject floor = Block("Floor", structure, new Vector3(0f, -0.5f, 0f), new Vector3(width * Cell, 0f, depth * Cell), m.Floor);
-            DressFloor(dressing, floor, width * Cell, depth * Cell, Vector3.zero);
-            Block("Ceiling", structure, new Vector3(0f, RoomHeight, 0f), new Vector3(width * Cell, RoomHeight + 0.3f, depth * Cell), m.Wall);
+            shape ??= new RoomShape();
+            if (shape.HasPit)
+            {
+                BuildSunkenFloor(dressing, structure, width * Cell, depth * Cell, shape.pit, shape.pitDepth, m);
+            }
+            else
+            {
+                GameObject floor = Block("Floor", structure, new Vector3(0f, -0.5f, 0f), new Vector3(width * Cell, 0f, depth * Cell), m.Floor);
+                DressFloor(dressing, floor, width * Cell, depth * Cell, Vector3.zero);
+            }
+
+            GameObject ceiling = Block("Ceiling", structure, new Vector3(0f, shape.height, 0f), new Vector3(width * Cell, shape.height + 0.3f, depth * Cell), m.Wall);
+            if (shape.open)
+            {
+                // Nothing to be seen but the cavern, though what is thrown up still comes down inside. Shots go through.
+                Object.DestroyImmediate(ceiling.GetComponent<Renderer>());
+                Object.DestroyImmediate(ceiling.GetComponent<MeshFilter>());
+                ceiling.layer = 2;
+            }
 
             List<SocketInfo> sockets = RoomBlueprint.AllEdgeSockets(width, depth);
             var doorways = new RoomTemplate.Doorway[sockets.Count];
             for (int i = 0; i < sockets.Count; i++)
             {
                 doorways[i] = new RoomTemplate.Doorway { socket = sockets[i], plug = BuildWall(structure, sockets[i], m, dressing, root.transform, torches, width, depth, corridorHalfWidth) };
+                if (shape.height > RoomHeight)
+                {
+                    BuildUpperWall(structure, sockets[i], dressing, m, shape.height, width, depth);
+                }
             }
 
             for (int x = 0; x < width; x++)
             {
                 for (int z = 0; z < depth; z++)
                 {
-                    CreatePointLight($"Light_{x}_{z}", structure, new Vector3((x + 0.5f) * Cell, RoomHeight - 0.6f, (z + 0.5f) * Cell), 11f, 2f);
+                    Light above = CreatePointLight($"Light_{x}_{z}", structure, new Vector3((x + 0.5f) * Cell, RoomHeight - 0.6f, (z + 0.5f) * Cell), 11f, 2f);
+                    if (shape.place != DungeonPlace.Any)
+                    {
+                        above.color = PlaceLook.LightOf(shape.place);
+                        above.intensity = shape.place == DungeonPlace.Fortress ? 3f : above.intensity;
+                    }
                 }
             }
 
@@ -279,10 +313,35 @@ namespace Deepfall.EditorTools
                 doorways = Array.FindAll(doorways, d => doorwayAllowed(d.socket));
             }
 
-            root.AddComponent<RoomTemplate>().Configure(category, width, depth, weight, maxConnections, doorways);
+            MarkVariety(root, interior, dressing, category, width, depth, doorways);
+            bool anywhere = category == RoomCategory.Boss || category == RoomCategory.Elite || category == RoomCategory.Trap || category == RoomCategory.Ambush;
+            DungeonPlace place = shape.place != DungeonPlace.Any ? shape.place : anywhere ? DungeonPlace.Any : DungeonPlace.Dungeon;
+            root.AddComponent<RoomTemplate>().Configure(category, width, depth, weight, maxConnections, doorways, place);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{RoomsFolder}/{name}.prefab");
             Object.DestroyImmediate(root);
             return prefab.GetComponent<RoomTemplate>();
+        }
+
+        /// <summary>What every exit chamber has: the way out, and the stairs down.</summary>
+        private static void ExitFixtures(Transform room, LevelMaterials m)
+        {
+            GameObject pad = Block("ExitPad", room, new Vector3(4.5f, 0f, 4.5f), new Vector3(7.5f, 0.12f, 7.5f), m.Healing);
+            pad.AddComponent<ExitPoint>();
+            Light glow = CreatePointLight("ExitGlow", room, new Vector3(6f, 1.2f, 6f), 7f, 3f);
+            glow.color = new Color(0.45f, 1f, 0.55f);
+
+            // Stairs down in the far corner: a stone arch over a dark stairwell. The dungeon hides it on an expedition's last floor.
+            Transform stairs = Group("Stairwell", room);
+            stairs.gameObject.AddComponent<Stairwell>().Configure(new Vector3(10.15f, 0f, 10.15f));
+            Block("Kerb_S", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(11.6f, 0.3f, 8.7f), m.Wall);
+            Block("Kerb_W", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(8.7f, 0.3f, 11.6f), m.Wall);
+            Block("Descent", stairs, new Vector3(8.7f, 0f, 8.7f), new Vector3(11.6f, 0.05f, 11.6f), m.Effect);
+            Block("Step_1", stairs, new Vector3(8.7f, 0f, 9.6f), new Vector3(11.6f, 0.2f, 10.2f), m.Wall);
+            Block("Step_2", stairs, new Vector3(8.7f, 0f, 10.2f), new Vector3(11.6f, 0.1f, 10.8f), m.Wall);
+            Block("Arch_L", stairs, new Vector3(8.4f, 0f, 11.2f), new Vector3(8.8f, 2.8f, 11.6f), m.Wall);
+            Block("Arch_R", stairs, new Vector3(11.2f, 0f, 8.4f), new Vector3(11.6f, 2.8f, 8.8f), m.Wall);
+            Light down = CreatePointLight("StairGlow", stairs, new Vector3(10.2f, 0.8f, 10.2f), 5f, 1.5f);
+            down.color = new Color(0.55f, 0.6f, 1f);
         }
 
         /// <summary>One cell edge of wall with a doorway in its middle. Returns the plug that fills the doorway.</summary>

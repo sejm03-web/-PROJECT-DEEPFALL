@@ -125,6 +125,9 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- The Brigand
 
+        /// <summary>Puts the pack flintlock's muzzle at the Brigand's.</summary>
+        internal static readonly Vector3 BrigandPistolAt = new Vector3(0f, -0.024f, -0.012f);
+
         /// <summary>A human cutthroat with a flintlock pistol and a knife.</summary>
         private static void ConfigureBrigand(EnemyDefinition d)
         {
@@ -241,9 +244,18 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.28f), new Vector3(0.1f, 0.1f, 0.56f), Quaternion.identity, m.Brigand));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            Part("Pistol_Stock", hand, new Vector3(0f, -0.04f, 0.04f), new Vector3(0.04f, 0.1f, 0.1f), Quaternion.identity, m.Wood);
-            Part("Pistol_Barrel", hand, new Vector3(0f, 0.02f, 0.2f), new Vector3(0.035f, 0.035f, 0.32f), Quaternion.identity, m.Metal);
-            Part("Blade", hand, new Vector3(0f, -0.03f, 0.42f), new Vector3(0.015f, 0.04f, 0.3f), Quaternion.identity, m.Metal);
+            // A flintlock as the player's, its muzzle where the shot leaves, with a blade lashed under the barrel.
+            Transform pistol = new GameObject("Pistol").transform;
+            pistol.SetParent(hand, false);
+            Part("Pistol_Stock", pistol, new Vector3(0f, -0.04f, 0.04f), new Vector3(0.04f, 0.1f, 0.1f), Quaternion.identity, m.Wood);
+            Part("Pistol_Barrel", pistol, new Vector3(0f, 0.02f, 0.2f), new Vector3(0.035f, 0.035f, 0.32f), Quaternion.identity, m.Metal);
+            DressHeldWeapon(pistol, "Pirate/Flintlock", BrigandPistolAt, 0f, Vector3.one, shadows: true);
+            var blade = new GameObject("Blade", typeof(MeshFilter), typeof(MeshRenderer));
+            blade.transform.SetParent(hand, false);
+            blade.transform.localPosition = new Vector3(0f, -0.022f, 0.2f);
+            blade.transform.localScale = new Vector3(0.014f, 0.042f, 0.38f);
+            blade.GetComponent<MeshFilter>().sharedMesh = CreatureShapes.Make()["Spike"];
+            blade.GetComponent<MeshRenderer>().sharedMaterial = m.Metal;
             var warning = new List<Object>
             {
                 // The glint at the muzzle that brightens while it aims.

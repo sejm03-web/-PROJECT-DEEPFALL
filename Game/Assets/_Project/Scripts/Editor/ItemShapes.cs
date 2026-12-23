@@ -80,12 +80,20 @@ namespace Deepfall.EditorTools
                 case "Abbot'sHandbell": Bell(); return true;
                 case "Grave-saltPouch": Pouch(new Color(0.5f, 0.45f, 0.37f), Vector3.zero, 1f); return true;
                 case "Firebomb": Firebomb(); return true;
+                case "SmokeBomb": SmokeBomb(); return true;
+                case "PowderGrenade": Grenade(); return true;
+                case "HolyWater": HolyWater(); return true;
                 case "Bandage": Bandage(); return true;
                 case "Cloth": Folded(new Color(0.55f, 0.5f, 0.42f), new Color(0.46f, 0.41f, 0.34f), 3); return true;
                 case "TannedHide": Hide(); return true;
                 case "ArmourPatches": Patches(); return true;
                 case "CleaningKit": CleaningKit(); return true;
                 case "PowderandShot": PowderAndShot(); return true;
+                case "Bitterroot": Bitterroot(); return true;
+                case "StrongPotion": StrongPotion(); return true;
+                case "GraveDust": GraveDust(); return true;
+                case "Saltpetre": Saltpetre(); return true;
+                case "Blackwood": Blackwood(); return true;
                 default: return false;
             }
         }
@@ -280,6 +288,36 @@ namespace Deepfall.EditorTools
             Turned(new Color(1f, 0.82f, 0.3f), 6, flame + new Vector3(0f, -0.02f, -0.12f), Quaternion.Euler(0f, 0f, 4f), true, (0f, -0.04f), (0.09f, 0.08f), (0f, 0.32f));
         }
 
+        private void SmokeBomb()
+        {
+            // A clay pot bound in rag, its neck stopped with cloth.
+            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
+            Turned(new Color(0.36f, 0.34f, 0.31f), 9, Vector3.zero, tilt, (0f, -0.6f), (0.34f, -0.57f), (0.6f, -0.22f), (0.58f, 0.08f), (0.34f, 0.36f), (0.22f, 0.42f), (0f, 0.43f));
+            Turned(new Color(0.24f, 0.22f, 0.2f), 9, Vector3.zero, tilt, (0.6f, -0.24f), (0.65f, -0.2f), (0.64f, 0f), (0.58f, 0.04f));
+            Turned(Linen, 7, Vector3.zero, tilt, (0.2f, 0.4f), (0.24f, 0.5f), (0.3f, 0.66f), (0.12f, 0.6f), (0f, 0.62f));
+            Ring(Leather, tilt * new Vector3(0f, 0.44f, 0f), 0.22f, 0.05f, tilt * Quaternion.Euler(84f, 0f, 0f), 10);
+        }
+
+        private void Grenade()
+        {
+            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
+            Turned(DarkIron, 11, Vector3.zero, tilt, (0f, -0.6f), (0.33f, -0.52f), (0.55f, -0.28f), (0.62f, 0f), (0.55f, 0.28f), (0.33f, 0.5f), (0.18f, 0.55f), (0f, 0.56f));
+            Turned(Iron, 11, Vector3.zero, tilt, (0.6f, -0.07f), (0.66f, -0.06f), (0.66f, 0.06f), (0.6f, 0.07f));
+            Turned(Brass, 8, Vector3.zero, tilt, (0.2f, 0.5f), (0.2f, 0.66f), (0.13f, 0.7f), (0f, 0.7f));
+            Turned(Linen, 5, tilt * new Vector3(0f, 0.68f, 0f), tilt * Quaternion.Euler(0f, 0f, -24f), (0.05f, 0f), (0.045f, 0.3f), (0f, 0.31f));
+            Turned(new Color(1f, 0.6f, 0.2f), 6, tilt * new Vector3(0.12f, 0.99f, 0f), tilt, true, (0f, -0.08f), (0.09f, 0f), (0.05f, 0.1f), (0f, 0.2f));
+        }
+
+        private void HolyWater()
+        {
+            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
+            Turned(new Color(0.45f, 0.62f, 0.78f), 9, Vector3.zero, tilt, true, (0f, -0.72f), (0.36f, -0.7f), (0.42f, -0.6f), (0.42f, 0.02f), (0.3f, 0.22f), (0.14f, 0.34f), (0.13f, 0.56f), (0.18f, 0.6f), (0.17f, 0.66f), (0f, 0.67f));
+            Turned(new Color(0.5f, 0.36f, 0.22f), 7, Vector3.zero, tilt, (0.12f, 0.64f), (0.14f, 0.84f), (0f, 0.86f));
+            Turned(Gold, 9, Vector3.zero, tilt, (0.41f, -0.62f), (0.46f, -0.6f), (0.46f, -0.52f), (0.41f, -0.5f));
+            Brick(Gold, tilt * new Vector3(0f, -0.2f, -0.43f), new Vector3(0.09f, 0.46f, 0.06f), 1f, tilt);
+            Brick(Gold, tilt * new Vector3(0f, -0.12f, -0.43f), new Vector3(0.3f, 0.09f, 0.06f), 1f, tilt);
+        }
+
         private void Bandage()
         {
             // A roll seen from its end, with its tail trailing off to the right.
@@ -342,6 +380,76 @@ namespace Deepfall.EditorTools
             Turned(new Color(0.55f, 0.4f, 0.24f), 7, new Vector3(0.68f, 0.14f, -0.06f), (0.05f, -0.04f), (0.055f, 0.08f), (0f, 0.09f));
             Brick(Linen, new Vector3(-0.42f, -0.3f, -0.02f), new Vector3(0.9f, 0.2f, 0.12f), 0.92f, Quaternion.Euler(0f, 0f, 3f));
             Brick(DarkWood, new Vector3(0.24f, 0f, -0.08f), new Vector3(0.09f, 0.97f, 0.16f), 1f, Quaternion.identity);
+        }
+
+        /// <summary>A round flask of deep red in an iron cage, its cork sealed with wax (0.10.2).</summary>
+        private void StrongPotion()
+        {
+            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
+            Turned(new Color(0.62f, 0.04f, 0.1f), 10, Vector3.zero, tilt, true, (0f, -0.7f), (0.3f, -0.67f), (0.54f, -0.42f), (0.58f, -0.16f), (0.44f, 0.12f), (0.2f, 0.28f), (0.16f, 0.52f), (0.21f, 0.56f), (0.2f, 0.62f), (0f, 0.63f));
+            Turned(new Color(0.5f, 0.36f, 0.22f), 7, Vector3.zero, tilt, (0.14f, 0.6f), (0.16f, 0.78f), (0f, 0.8f));
+            Turned(new Color(0.3f, 0.05f, 0.07f), 8, Vector3.zero, tilt, (0.19f, 0.7f), (0.19f, 0.8f), (0.1f, 0.87f), (0f, 0.88f));
+            Ring(DarkIron, tilt * new Vector3(0f, -0.18f, 0f), 0.59f, 0.055f, tilt * Quaternion.Euler(90f, 0f, 0f), 14);
+            Ring(DarkIron, tilt * new Vector3(0f, 0.3f, 0f), 0.21f, 0.05f, tilt * Quaternion.Euler(90f, 0f, 0f), 10);
+            foreach (float turn in new[] { -50f, 0f, 50f })
+            {
+                Quaternion round = tilt * Quaternion.Euler(0f, turn, 0f);
+                Brick(DarkIron, round * new Vector3(0f, 0.06f, -0.47f), new Vector3(0.06f, 0.6f, 0.07f), 1f, round * Quaternion.Euler(36f, 0f, 0f));
+            }
+        }
+
+        /// <summary>A forked, knotted root with a few pale leaves (0.10.1).</summary>
+        private void Bitterroot()
+        {
+            var bark = new Color(0.45f, 0.27f, 0.2f);
+            var leaf = new Color(0.3f, 0.42f, 0.2f);
+            Turned(bark, 7, Vector3.zero, Quaternion.Euler(0f, 0f, 14f), (0f, -0.78f), (0.07f, -0.6f), (0.16f, -0.25f), (0.27f, 0.12f), (0.22f, 0.3f), (0.1f, 0.38f), (0f, 0.4f));
+            Turned(bark, 6, new Vector3(0.1f, -0.05f, -0.02f), Quaternion.Euler(0f, 0f, 48f), (0f, -0.66f), (0.05f, -0.5f), (0.12f, -0.16f), (0.14f, 0.05f), (0f, 0.1f));
+            Turned(bark, 6, new Vector3(-0.08f, 0f, -0.04f), Quaternion.Euler(0f, 0f, -36f), (0f, -0.6f), (0.05f, -0.42f), (0.11f, -0.1f), (0f, 0.06f));
+            foreach (float turn in new[] { -34f, -4f, 30f })
+            {
+                Blade(leaf, 0.04f, new Vector3(-0.08f, 0.3f, 0f), Quaternion.Euler(0f, 0f, turn), (0f, -0.03f, 0.03f), (0.2f, -0.12f, 0.12f), (0.38f, -0.08f, 0.08f), (0.52f, 0f, 0f));
+            }
+        }
+
+        /// <summary>Grey dust heaped in a small dish, with a splinter of bone.</summary>
+        private void GraveDust()
+        {
+            Quaternion tilt = Quaternion.Euler(-24f, 0f, 0f);
+            Turned(DarkIron, 11, Vector3.zero, tilt, (0f, -0.34f), (0.3f, -0.34f), (0.62f, -0.06f), (0.66f, 0.02f), (0.58f, 0.02f), (0f, -0.02f));
+            Turned(new Color(0.5f, 0.52f, 0.5f), 10, Vector3.zero, tilt, (0.57f, -0.01f), (0.4f, 0.12f), (0.18f, 0.3f), (0f, 0.36f));
+            Turned(BoneWhite, 6, tilt * new Vector3(0.2f, 0.2f, -0.2f), Quaternion.Euler(0f, 0f, -52f), (0f, -0.28f), (0.07f, -0.24f), (0.045f, 0f), (0.08f, 0.2f), (0f, 0.26f));
+        }
+
+        /// <summary>A cluster of pale crystals on dark stone.</summary>
+        private void Saltpetre()
+        {
+            var crystal = new Color(0.78f, 0.8f, 0.74f);
+            Rock(new Color(0.3f, 0.28f, 0.26f), new Vector3(0f, -0.42f, 0f), new Vector3(0.62f, 0.26f, 0.5f), 23);
+            foreach ((float x, float lean, float tall, float wide) in new[] { (0f, 4f, 0.95f, 0.17f), (-0.24f, 26f, 0.7f, 0.14f), (0.26f, -24f, 0.76f, 0.14f), (0.44f, -46f, 0.46f, 0.1f), (-0.42f, 48f, 0.42f, 0.1f) })
+            {
+                Turned(crystal, 6, new Vector3(x, -0.34f, -0.08f), Quaternion.Euler(0f, 0f, lean), (0f, 0f), (wide, 0.02f), (wide * 0.9f, tall * 0.74f), (0f, tall));
+            }
+        }
+
+        /// <summary>Four dark, sawn beams tied together.</summary>
+        private void Blackwood()
+        {
+            Quaternion view = Quaternion.Euler(-32f, 30f, 0f);
+            var dark = new Color(0.17f, 0.12f, 0.12f);
+            var cut = new Color(0.25f, 0.18f, 0.16f);
+            for (int i = 0; i < 4; i++)
+            {
+                float up = i < 2 ? -0.15f : 0.15f;
+                float back = i % 2 == 0 ? -0.18f : 0.18f;
+                Brick(i == 0 || i == 3 ? dark : cut, view * new Vector3(0.05f * (i - 1.5f), up, back), new Vector3(1.6f - 0.06f * i, 0.28f, 0.34f), 0.98f, view);
+            }
+
+            // Cord round the bundle, standing only just proud of it.
+            foreach (float x in new[] { -0.42f, 0.42f })
+            {
+                Brick(new Color(0.55f, 0.45f, 0.3f), view * new Vector3(x, 0f, 0f), new Vector3(0.09f, 0.62f, 0.74f), 1f, view);
+            }
         }
 
         private void PowderAndShot()

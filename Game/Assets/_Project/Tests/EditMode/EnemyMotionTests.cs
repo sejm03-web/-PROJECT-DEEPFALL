@@ -88,6 +88,24 @@ namespace Deepfall.Tests
             Assert.That(StumbleRules.Slams(new Vector3(1f, 0f, 0.3f), Vector3.back), Is.False, "a glancing touch slides");
         }
 
+        /// <summary>A body on a cracked slab or a grate goes down with it, instead of hanging in the air (0.8.5).</summary>
+        [Test]
+        public void ABodyFallsWhenItsFloorDoes()
+        {
+            Box(Place + new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f));
+            Box(Place + new Vector3(0f, -4.25f, 0f), new Vector3(20f, 0.5f, 20f));
+            LimpFigure body = Figure(Vector3.zero);
+            Settle(body);
+            Assert.That(body[LimpFigure.Hips].y, Is.InRange(0f, 0.5f), "lying on the slab");
+
+            _made[0].GetComponent<Collider>().enabled = false;
+            Physics.SyncTransforms();
+            body.Wake();
+            Settle(body);
+            Assert.That(body.AtRest, Is.True);
+            Assert.That(body[LimpFigure.Hips].y, Is.InRange(-4f, -3.5f), "lying on the floor below");
+        }
+
         [TestCase(0f, 0f)]
         [TestCase(0f, -3f)]
         [TestCase(0f, 3f)]

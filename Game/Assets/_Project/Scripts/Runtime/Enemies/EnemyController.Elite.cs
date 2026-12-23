@@ -46,11 +46,18 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            if (LetThrough(ref info))
+            {
+                return;
+            }
+
             // Struck by another co-op player (5.3): their perfect block may have left it open on their screen.
             if (_strikeOpen)
             {
                 _openUntil = Time.time + 0.1f;
             }
+
+            TakeOnShield(ref info, true);
 
             if (State == EnemyState.Staggered)
             {
@@ -187,6 +194,7 @@ namespace Deepfall.Enemies
             }
 
             _enraged = true;
+            GiveUpShield();
             GameAudio.PlayAt(Sound.HollowShriek, eyes.position, 1f, 40f);
         }
     }

@@ -90,6 +90,17 @@ namespace Deepfall.Combat
             return false;
         }
 
+        /// <summary>
+        /// Strikes whatever is straight ahead within reach (0.7.1): for a blow that would otherwise pass over or beside
+        /// something the crosshair is on. Scenery in the way stops it.
+        /// </summary>
+        public void StrikeAhead(float reach, float radius) =>
+            SweepSegment(_origin.position, _origin.position + _origin.forward * reach, radius);
+
+        /// <summary>How far ahead of the eyes a swing's tip gets at its furthest.</summary>
+        public static float Reach(in SwingShape shape, WeaponPose start, WeaponPose end) =>
+            shape.pivotOffset.z + Mathf.Max(start.extension + start.offset.z, end.extension + end.offset.z) + shape.bladeEnd;
+
         /// <summary>Points along the striking part of the weapon, from the hand end to the tip.</summary>
         public static void ComputeSamples(Transform origin, in SwingShape shape, WeaponPose pose, Vector3[] into)
         {

@@ -33,6 +33,7 @@ namespace Deepfall.Enemies
         // A blow passed on from another co-op player (5.3): was it heavy, and was the enemy open on their screen?
         private bool _strikeHeavy;
         private bool _strikeOpen;
+        private bool _strikeFromOther;
 
         // After this player's own blow, health shown here is not raised again by an older word from the host.
         private float _predictedUntil = -1f;
@@ -52,6 +53,7 @@ namespace Deepfall.Enemies
         public void BecomePuppet()
         {
             _puppet = true;
+            _falling = false;
             _puppetPosition = transform.position;
             _puppetYaw = transform.eulerAngles.y;
             _timeline.Cancel();
@@ -75,13 +77,13 @@ namespace Deepfall.Enemies
             }
 
             _puppet = false;
-            if (State == EnemyState.Dead)
+            if (State == EnemyState.Dead || HoldsPlace)
             {
                 return;
             }
 
-            agent.enabled = true;
-            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            agent.enabled = !definition.ghostly;
+            if (!definition.ghostly && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
             {
                 agent.Warp(hit.position);
             }
@@ -230,7 +232,7 @@ namespace Deepfall.Enemies
         /// <summary>The weapon's pose part-way through an attack, as the host says.</summary>
         private WeaponPose PuppetAttackPose(WeaponPose idle)
         {
-            if (_puppetAttack == null)
+            if (_puppetAttack == null || _puppetAttack.withShield)
             {
                 return idle;
             }
@@ -240,7 +242,7 @@ namespace Deepfall.Enemies
             switch (_puppetPhase)
             {
                 case AttackPhase.Windup:
-                    return WeaponPose.Lerp(idle, attack.startPose, t);
+                    return SwordStance.WindUp(idle, attack, _puppetProgress);
                 case AttackPhase.Active:
                     return WeaponPose.Lerp(attack.startPose, attack.endPose, t);
                 case AttackPhase.Recovery:
@@ -264,6 +266,12 @@ namespace Deepfall.Enemies
                 return;
             }
 
+            info.Amount = raw;
+            if (LetThrough(ref info))
+            {
+                return;
+            }
+
             PlayerCombat combat = info.Source.transform.root.GetComponentInChildren<PlayerCombat>();
             bool heavy = combat != null && combat.IsHeavyAttack;
             bool open = IsOpen;
@@ -274,7 +282,10 @@ namespace Deepfall.Enemies
             blow.Amount = raw;
             CoopHooks.PlayerStruck?.Invoke(this, blow, heavy, open);
 
-            float expected = raw;
+            // Stopped by its shield, as the host will find too.
+            info.Amount = raw;
+            TakeOnShield(ref info, false);
+            float expected = info.Amount;
             if (State == EnemyState.Staggered)
             {
                 expected *= definition.exposedDamageMultiplier;
@@ -304,7 +315,9 @@ namespace Deepfall.Enemies
 
             _strikeHeavy = heavy;
             _strikeOpen = open;
+            _strikeFromOther = true;
             float taken = health.ApplyDamage(info);
+            _strikeFromOther = false;
             _strikeHeavy = false;
             _strikeOpen = false;
             return taken;

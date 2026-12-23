@@ -11,9 +11,10 @@ namespace Deepfall.Combat
         private Material _material;
         private float _age;
         private bool _broken;
+        private bool _copy;
 
-        /// <summary>Creates a flask and throws it. The thrower's colliders are ignored.</summary>
-        public static Firebomb Throw(ThrowableDefinition definition, Vector3 position, Vector3 velocity, Collider[] ignore, Material material)
+        /// <summary>Creates a flask and throws it. The thrower's colliders are ignored. A copy shows another player's throw.</summary>
+        public static Firebomb Throw(ThrowableDefinition definition, Vector3 position, Vector3 velocity, Collider[] ignore, Material material, bool copy = false)
         {
             GameObject flask = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             flask.name = definition.displayName;
@@ -53,6 +54,7 @@ namespace Deepfall.Combat
             var bomb = flask.AddComponent<Firebomb>();
             bomb._definition = definition;
             bomb._material = material;
+            bomb._copy = copy;
             return bomb;
         }
 
@@ -93,7 +95,7 @@ namespace Deepfall.Combat
             }
 
             GameAudio.PlayAt(Sound.Smash, ground);
-            FirePatch.Create(_definition, ground, _material);
+            FirePatch.Create(_definition, ground, _material, _copy);
             Destroy(gameObject);
         }
     }

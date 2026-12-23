@@ -73,7 +73,7 @@ namespace Deepfall.Audio
             {
                 if (_fallSpeed >= landingSpeed)
                 {
-                    GameAudio.Play2D(Sound.Land, Mathf.Clamp01(_fallSpeed / 10f + 0.3f));
+                    GameAudio.Play2D(Deepfall.World.ShallowWater.At(transform.position) ? Sound.Splash : Sound.Land, Mathf.Clamp01(_fallSpeed / 10f + 0.3f));
                 }
 
                 _fallSpeed = 0f;
@@ -93,7 +93,7 @@ namespace Deepfall.Audio
             if (Mathf.FloorToInt(_steps) > Mathf.FloorToInt(before))
             {
                 float volume = motor.IsCrouching ? crouchVolume : motor.IsSprinting ? sprintVolume : walkVolume;
-                GameAudio.Play2D(Sound.Footstep, volume);
+                GameAudio.Play2D(Deepfall.World.ShallowWater.At(transform.position) ? Sound.Wade : Sound.Footstep, volume);
                 if (_inventory == null)
                 {
                     _inventory = GetComponent<Deepfall.Items.PlayerInventory>();

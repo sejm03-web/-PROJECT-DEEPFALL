@@ -55,8 +55,9 @@ namespace Deepfall.Tests
                 }
             }
 
-            // Each turns up in roughly half of all dungeons (allowing for times there is no space).
-            Assert.That(traps, Is.InRange(600, 1100), "trap rooms");
+            // Three in four dungeons have a trap room (0.8.4), and some of those a second (0.8.5); the others turn up in
+            // roughly half (allowing for times there is no space).
+            Assert.That(traps, Is.InRange(1400, 2100), "trap rooms");
             Assert.That(ambushes, Is.InRange(600, 1100), "ambush rooms");
             Assert.That(secrets, Is.InRange(500, 1100), "secret rooms");
         }
