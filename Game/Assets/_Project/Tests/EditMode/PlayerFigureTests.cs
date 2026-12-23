@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Deepfall.Tests
 {
-    /// <summary>How other players are seen (0.6.10). Uses the greybox body, so it passes without the character pack.</summary>
+    /// <summary>How other players are seen (0.6.10). Uses the greybox body, which is quick to make.</summary>
     public sealed class PlayerFigureTests
     {
         private GameObject _avatar;
@@ -38,10 +38,10 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void TheGreyboxBodyStandsInForTheMissingPack()
+        public void TheGreyboxBodyStandsInForAPerson()
         {
             Assert.IsTrue(_figure.IsBound);
-            Assert.IsFalse(_figure.UsesPack);
+            Assert.IsFalse(_figure.IsPerson);
         }
 
         [Test]
@@ -161,15 +161,6 @@ namespace Deepfall.Tests
         [Test]
         public void EveryPieceOfArmourHasALook()
         {
-            for (int type = 1; type <= 6; type++)
-            {
-                for (int colour = 1; colour <= 3; colour++)
-                {
-                    byte look = FigureGear.Look(type, colour);
-                    Assert.AreEqual((type, colour), (FigureGear.TypeOf(look), FigureGear.ColourOf(look)));
-                }
-            }
-
             foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
             {
                 var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
@@ -200,23 +191,125 @@ namespace Deepfall.Tests
             try
             {
                 var figure = avatar.GetComponent<PlayerFigure>();
-                figure.Bind(Deepfall.World.DressingCatalogue.Active);
-                if (!figure.UsesPack)
-                {
-                    Assert.Ignore("The character pack is not here.");
-                }
-
-                int Worn() => System.Linq.Enumerable.Count(avatar.GetComponentsInChildren<SkinnedMeshRenderer>(), s => s.name.Contains("Armor"));
+                figure.Bind(PlayerFigure.Person);
+                Assert.IsTrue(figure.IsPerson, "the game's own person is always there");
+                int Worn() => System.Linq.Enumerable.Count(avatar.GetComponentsInChildren<SkinnedMeshRenderer>(), s => s.name.EndsWith(" 4") || s.name.EndsWith("s 1") || s.name.StartsWith("Belt"));
                 figure.Marked = false;
                 figure.Wear(default);
                 Assert.AreEqual(0, Worn(), "nothing on, alone");
                 figure.Marked = true;
                 Assert.AreEqual(1, Worn(), "a sash, so friends can tell who it is");
-                byte look = FigureGear.Look(2, 1);
-                figure.Wear(new FigureGear { Head = look, Chest = look, Hands = look, Legs = look, Boots = look });
+                var plate = new FigureGear { Head = 4, Chest = 4, Hands = 1, Legs = 4, Boots = 1 };
+                plate.SetWornGrade(FigurePart.Chest, 3);
+                plate.SetWornGrade(FigurePart.Boots, 1);
+                figure.Wear(plate);
+                int GradeOf(string piece) => System.Linq.Enumerable.Single(avatar.GetComponentsInChildren<PaintedModel>(), s => s.name == piece).Grade;
+                Assert.AreEqual((0, 3, 1), (GradeOf("Head 4"), GradeOf("Chest 4"), GradeOf("Boots 1")), "each as well made as it is");
                 Assert.AreEqual(6, Worn(), "every piece, and the sash");
                 figure.Wear(default);
                 Assert.AreEqual(1, Worn(), "all taken off again");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(avatar);
+            }
+        }
+
+        [Test]
+        public void EveryPieceOfArmourIsModelledForBothBuilds()
+        {
+            GameObject avatar = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
+            try
+            {
+                avatar.GetComponent<PlayerFigure>().Bind(PlayerFigure.Person);
+                var meshes = new System.Collections.Generic.Dictionary<string, Mesh>();
+                foreach (SkinnedMeshRenderer piece in avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    meshes[piece.name] = piece.sharedMesh;
+                }
+
+                int seen = 0;
+                foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
+                {
+                    var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (item.figureLook == 0)
+                    {
+                        continue;
+                    }
+
+                    FigurePart part = item.equipSlot switch
+                    {
+                        EquipSlot.Head => FigurePart.Head,
+                        EquipSlot.Chest => FigurePart.Chest,
+                        EquipSlot.Hands => FigurePart.Hands,
+                        EquipSlot.Legs => FigurePart.Legs,
+                        _ => FigurePart.Boots,
+                    };
+                    string name = FigureGear.PieceOf(part, item.figureLook);
+                    Assert.IsTrue(meshes.ContainsKey(name), $"{item.displayName} has no model ({name})");
+                    Assert.IsTrue(meshes.ContainsKey(name + " F"), $"{item.displayName} is not cut for a woman");
+                    Assert.AreNotEqual(meshes[name].bounds.size, meshes[name + " F"].bounds.size, item.displayName);
+                    seen++;
+                }
+
+                Assert.AreEqual(17, seen);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(avatar);
+            }
+        }
+
+        [Test]
+        public void EverythingIsCutForWhoeverWearsIt()
+        {
+            GameObject avatar = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
+            try
+            {
+                PlayerFigure figure = avatar.GetComponent<PlayerFigure>();
+                figure.Bind(PlayerFigure.Person);
+                var skins = avatar.GetComponentInChildren<FigureSkins>();
+                Assert.AreEqual(PlayerFigure.People, skins.Count);
+                SkinnedMeshRenderer[] all = avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                var names = new System.Collections.Generic.HashSet<string>(Array.ConvertAll(all, s => s.name));
+                Transform arm = Array.Find(skins.GetComponentsInChildren<Transform>(true), t => t.name == "upperarm_r");
+                float broad = arm.localPosition.x;
+                int women = 0;
+                // Round twice, so that each is also put on after the others.
+                for (int turn = 0; turn < PlayerFigure.People * 2; turn++)
+                {
+                    int person = turn % PlayerFigure.People;
+                    bool woman = skins.IsWoman(person);
+                    women += woman ? 1 : 0;
+                    figure.Colour(Color.red, person);
+                    Assert.AreEqual(broad - skins.Narrower(person), arm.localPosition.x, 0.0001f, $"shoulders of {person + 1}");
+                    foreach (FigureGear gear in new[] { new FigureGear(), new FigureGear { Head = 4, Chest = 4, Hands = 1, Legs = 4, Boots = 1 } })
+                    {
+                        figure.Wear(gear);
+                        int shown = 0;
+                        foreach (SkinnedMeshRenderer piece in all)
+                        {
+                            if (!piece.gameObject.activeInHierarchy)
+                            {
+                                continue;
+                            }
+
+                            shown++;
+                            if (woman)
+                            {
+                                Assert.IsFalse(names.Contains(piece.name + " F"), $"{piece.name} is not cut for {person + 1}");
+                            }
+                            else
+                            {
+                                Assert.IsFalse(piece.name.EndsWith(" F"), $"{piece.name} is not cut for {person + 1}");
+                            }
+                        }
+
+                        Assert.Greater(shown, 5);
+                    }
+                }
+
+                Assert.Greater(women, 0);
             }
             finally
             {

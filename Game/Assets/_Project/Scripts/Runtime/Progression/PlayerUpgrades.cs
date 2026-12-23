@@ -34,12 +34,12 @@ namespace Deepfall.Progression
             if (!Applied)
             {
                 SaveData save = SaveSystem.Load();
-                Apply(save.upgrades, save.satchelColumns, save.capeWorn);
+                Apply(save.upgrades, save.satchelColumns, save.capeWorn, save.character);
             }
         }
 
-        /// <summary>Applies upgrade ranks, plus any backpack columns from the Smuggler's Satchel quest, and puts on a cape.</summary>
-        public void Apply(int[] ranks, int extraColumns = 0, string cape = null)
+        /// <summary>Applies upgrade ranks, plus any backpack columns from the Smuggler's Satchel quest, puts on a cape, and says who you play.</summary>
+        public void Apply(int[] ranks, int extraColumns = 0, string cape = null, int character = 0)
         {
             Cape worn = CapeRules.Find(cape);
             if (!_capturedBase)
@@ -53,6 +53,7 @@ namespace Deepfall.Progression
             stamina.Model.SetMax(UpgradeRules.MaxStamina(settings, ranks, _baseStamina) + (worn != null ? worn.Stamina : 0f), fillToMax: true);
             stamina.SetTrainedRegen(UpgradeRules.StaminaRecovery(settings, ranks, stamina.BaseRegen));
             inventory.WearCape(worn);
+            inventory.Character = character;
             firearm.ReloadSpeed = UpgradeRules.ReloadSpeed(settings, ranks);
             inventory.SetGridSizes(UpgradeRules.BackpackRows(settings, ranks, inventory.BaseBackpackSize.y), UpgradeRules.PouchSize(settings, ranks), extraColumns);
             Applied = true;

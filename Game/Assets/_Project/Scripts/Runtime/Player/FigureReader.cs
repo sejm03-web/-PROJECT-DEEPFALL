@@ -251,17 +251,31 @@ namespace Deepfall.Player
                 Boots = Worn(inventory, EquipSlot.Boots),
                 Weapon = weapon != null ? (byte)weapon.visual : (byte)WeaponVisual.Fists,
             };
-            gear.Fine = (byte)(weapon != null && weapon.fineModel ? 1 : 0);
-            gear.Tint = weapon != null ? weapon.modelTint : Color.white;
+            foreach ((FigurePart part, EquipSlot slot) in Armour)
+            {
+                ItemStack piece = inventory != null ? inventory.Equipment.Get(slot) : null;
+                gear.SetWornGrade(part, piece != null ? piece.Grade : 0);
+            }
+
+            gear.Model = (byte)(weapon != null ? weapon.look : 0);
+            ItemStack held = inventory != null ? inventory.Equipment.Held : null;
+            gear.Grade = (byte)(held != null && held.Definition.weapon == weapon ? held.Grade : 0);
             ItemStack left = weapon != null && inventory != null ? inventory.Equipment.LeftHand : null;
             if (left != null)
             {
                 gear.Pair = 1;
-                gear.LeftTint = left.Definition.weapon.modelTint;
+                gear.LeftModel = (byte)left.Definition.weapon.look;
+                gear.LeftGrade = (byte)left.Grade;
             }
 
             return gear;
         }
+
+        private static readonly (FigurePart part, EquipSlot slot)[] Armour =
+        {
+            (FigurePart.Head, EquipSlot.Head), (FigurePart.Chest, EquipSlot.Chest), (FigurePart.Hands, EquipSlot.Hands),
+            (FigurePart.Legs, EquipSlot.Legs), (FigurePart.Boots, EquipSlot.Boots),
+        };
 
         public FigureGear Gear() => GearOf(_inventory, _combat != null ? _combat.CurrentWeapon : null);
 

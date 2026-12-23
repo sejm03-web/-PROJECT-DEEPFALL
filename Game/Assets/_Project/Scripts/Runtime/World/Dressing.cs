@@ -87,7 +87,7 @@ namespace Deepfall.World
             var prefabs = new GameObject[placements.Count];
             for (int i = 0; i < placements.Count; i++)
             {
-                prefabs[i] = catalogue.Find(placements[i].key);
+                prefabs[i] = catalogue.Find(placements[i].key, Deepfall.Dungeon.PlaceLook.Style);
                 if (prefabs[i] == null)
                 {
                     return false;

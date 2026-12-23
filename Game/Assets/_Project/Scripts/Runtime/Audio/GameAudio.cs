@@ -114,6 +114,9 @@ namespace Deepfall.Audio
                 }
 
                 clips.Add(clip);
+
+                // Unpacked in the background now (0.12.0): left until first played, a gunshot held up the whole frame.
+                clip.LoadAudioData();
             }
 
             foreach (KeyValuePair<string, List<AudioClip>> pair in found)

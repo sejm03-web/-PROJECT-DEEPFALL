@@ -4,27 +4,23 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// Small faceted models built in code, for the pictures of items no art pack has a model for (0.6.16). Each is made
-    /// facing the camera: x to the right, y up, the viewer on the -z side. Sizes are only relative.
+    /// Small faceted models built in code: loot, supplies, materials and keepsakes (0.6.16), with painted surfaces since
+    /// 0.12.4. Each is made facing the camera: x to the right, y up, the viewer on the -z side. Sizes are only relative;
+    /// how long each really is comes from the builder's list, so worn edges are as wide on a ring as on a satchel.
     /// </summary>
-    public sealed class ItemShapes
+    public sealed partial class ItemShapes
     {
-        private static readonly Color Iron = new Color(0.46f, 0.47f, 0.5f);
-        private static readonly Color DarkIron = new Color(0.27f, 0.27f, 0.3f);
-        private static readonly Color Wood = new Color(0.36f, 0.22f, 0.12f);
-        private static readonly Color DarkWood = new Color(0.24f, 0.15f, 0.09f);
-        private static readonly Color Leather = new Color(0.38f, 0.23f, 0.13f);
-        private static readonly Color Linen = new Color(0.72f, 0.66f, 0.54f);
-        private static readonly Color Gold = new Color(0.64f, 0.47f, 0.13f);
-        private static readonly Color Brass = new Color(0.5f, 0.34f, 0.14f);
-        private static readonly Color Silver = new Color(0.5f, 0.53f, 0.58f);
-        private static readonly Color Copper = new Color(0.48f, 0.24f, 0.13f);
-        private static readonly Color BoneWhite = new Color(0.78f, 0.72f, 0.58f);
+        private struct Face
+        {
+            public Vector3 A, B, C, Outward, Along;
+            public Surface Surface;
+            public int Part;
+        }
 
         private readonly Transform _root;
-        private readonly Shader _shader = Shader.Find("Universal Render Pipeline/Lit");
-        private readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+        private readonly List<Face> _faces = new List<Face>();
         private readonly List<Vector3> _points = new List<Vector3>();
+        private int _part;
 
         private ItemShapes(Transform root) => _root = root;
 
@@ -32,8 +28,10 @@ namespace Deepfall.EditorTools
         public static GameObject Build(string item)
         {
             var root = new GameObject(item);
-            if (new ItemShapes(root.transform).Make(item))
+            var made = new ItemShapes(root.transform);
+            if (made.Make(item))
             {
+                made.Paint(PlayerTestLevelBuilder.ShapeLays.TryGetValue(item, out (float length, Quaternion lay) size) ? size.length : 0.25f);
                 return root;
             }
 
@@ -45,435 +43,167 @@ namespace Deepfall.EditorTools
         {
             switch (item)
             {
-                case "Club": Club(Wood, false); return true;
-                case "WeightedClub": Club(DarkWood, true); return true;
-                case "Dagger": Dagger(Iron, false); return true;
-                case "SerratedDagger": Dagger(new Color(0.38f, 0.37f, 0.38f), true); return true;
-                case "WarHammer": Hammer(DarkIron, Wood, Iron); return true;
-                case "HallowedWarHammer": Hammer(Silver, DarkWood, Gold); return true;
-                case "ThrowingKnife":
-                    Blade(Iron, 0.05f, (0f, 0.09f, 0.09f), (0.5f, 0.17f, 0.17f), (1.05f, 0f, 0f));
-                    Turned(DarkIron, 6, Vector3.zero, (0.06f, -0.6f), (0.07f, -0.55f), (0.055f, 0f), (0.1f, 0.02f), (0.1f, 0.08f), (0f, 0.09f));
-                    Ring(DarkIron, new Vector3(0f, -0.7f, 0f), 0.09f, 0.028f, Quaternion.identity);
+                case "ThrowingKnife": case "ThrowingAxe": case "Javelin": case "HuntingSpear": case "EmptyBottle":
+                    Painted(item, 1f, Quaternion.LookRotation(Vector3.up, Vector3.left));
                     return true;
-                case "ThrowingAxe": Axe(); return true;
-                case "BattleAxe": Axe(); return true;
-                case "Javelin": Spear(0.035f, 0.1f, 0.42f, 3.6f, false); return true;
-                case "HuntingSpear": Spear(0.05f, 0.17f, 0.62f, 4.2f, true); return true;
-                case "Rock": Rock(new Color(0.4f, 0.38f, 0.36f), Vector3.zero, new Vector3(1f, 0.78f, 0.9f), 11); return true;
-                case "Whetstone":
-                    Brick(new Color(0.42f, 0.44f, 0.45f), Vector3.zero, new Vector3(1.5f, 0.32f, 0.55f), 0.9f, Quaternion.Euler(-32f, 28f, 12f));
-                    Brick(Leather, new Vector3(-0.32f, -0.12f, 0f), new Vector3(0.36f, 0.4f, 0.63f), 1f, Quaternion.Euler(-32f, 28f, 12f));
-                    return true;
-                case "IronIngot":
-                    Brick(Iron, new Vector3(0f, 0f, 0f), new Vector3(1.5f, 0.42f, 0.75f), 0.76f, Quaternion.Euler(-30f, 32f, 0f));
-                    return true;
+                case "Rock": Painted(item, 0.07f, Quaternion.Euler(-14f, 20f, 8f)); return true;
+                case "SmokeBomb": Painted(item, 0.159f, Tilt * Standing); return true;
+                case "HolyWater": Painted(item, 0.152f, Tilt * Standing); return true;
+                case "Firebomb": Firebomb(); return true;
+                case "PowderGrenade": Grenade(); return true;
+                case "Whetstone": Whetstone(); return true;
+                case "IronIngot": Ingot(); return true;
                 case "ScrapMetal": Scrap(); return true;
-                case "CopperCoins": Coins(Copper, 5); return true;
-                case "SilverCoins": Coins(Silver, 5); return true;
-                case "GoldCoins": Coins(Gold, 7); return true;
-                case "GoldRing": JewelRing(Gold, new Color(0.62f, 0.07f, 0.07f)); return true;
-                case "Cat's-eyeStone": Pendant(DarkIron, new Color(0.72f, 0.62f, 0.12f), true); return true;
+                case "CopperCoins": Coins(Surface.Copper, 5); return true;
+                case "SilverCoins": Coins(Surface.Silver, 6); return true;
+                case "GoldCoins": Coins(Surface.Gold, 9); return true;
+                case "GoldRing": JewelRing(Surface.Gold, Surface.RedGem); return true;
+                case "Commander'sSignet": JewelRing(Surface.Silver, Surface.BlueGem); return true;
+                case "Cat's-eyeStone": Pendant(); return true;
+                case "Surveyor'sLantern": Lantern(); return true;
+                case "Halloran'sSeal": SealStamp(); return true;
                 case "Prospector'sLodestone": Lodestone(); return true;
                 case "Wolf's-toothCharm": Tooth(true); return true;
                 case "HoundFang": Tooth(false); return true;
                 case "Abbot'sHandbell": Bell(); return true;
-                case "Grave-saltPouch": Pouch(new Color(0.5f, 0.45f, 0.37f), Vector3.zero, 1f); return true;
-                case "Firebomb": Firebomb(); return true;
-                case "SmokeBomb": SmokeBomb(); return true;
-                case "PowderGrenade": Grenade(); return true;
-                case "HolyWater": HolyWater(); return true;
+                case "Grave-saltPouch": Pouch(Surface.Linen, Vector3.zero, 1f); return true;
                 case "Bandage": Bandage(); return true;
-                case "Cloth": Folded(new Color(0.55f, 0.5f, 0.42f), new Color(0.46f, 0.41f, 0.34f), 3); return true;
+                case "Cloth": Folded(); return true;
                 case "TannedHide": Hide(); return true;
                 case "ArmourPatches": Patches(); return true;
                 case "CleaningKit": CleaningKit(); return true;
                 case "PowderandShot": PowderAndShot(); return true;
                 case "Bitterroot": Bitterroot(); return true;
+                case "HealthPotion": HealthPotion(); return true;
                 case "StrongPotion": StrongPotion(); return true;
                 case "GraveDust": GraveDust(); return true;
                 case "Saltpetre": Saltpetre(); return true;
                 case "Blackwood": Blackwood(); return true;
+                case "AncientRelic": Relic(); return true;
+                case "BoneCharm": BoneCharm(); return true;
+                case "BrassCandlestick": Candlestick(); return true;
+                case "ExpeditionJournal": Book(Surface.Leather, Surface.Brass, 0); return true;
+                case "WaterloggedHymnal": Book(Surface.RedWool, Surface.Silver, 1); return true;
+                case "DrownedLedger": Book(Surface.Wool, Surface.DarkIron, 2); return true;
+                case "GarrisonRoll": Scroll(false); return true;
+                case "SmugglersChart": Scroll(true); return true;
+                case "PowderHorn": Horn(); return true;
+                case "SilverChalice": Chalice(); return true;
+                case "SmugglersSatchel": Satchel(); return true;
                 default: return false;
-            }
-        }
-
-        // ------------------------------------------------------------ Items
-
-        private void Club(Color wood, bool banded)
-        {
-            Turned(Leather, 7, Vector3.zero, (0f, -1.42f), (0.12f, -1.4f), (0.12f, -1.3f), (0.085f, -1.26f), (0.09f, -0.6f), (0f, -0.59f));
-            Turned(wood, 7, Vector3.zero, (0f, -0.61f), (0.085f, -0.6f), (0.11f, -0.1f), (0.2f, 0.5f), (0.25f, 1.05f), (0.21f, 1.36f), (0.1f, 1.46f), (0f, 1.47f));
-            if (!banded)
-            {
-                return;
-            }
-
-            Turned(DarkIron, 7, Vector3.zero, (0.19f, 0.42f), (0.235f, 0.43f), (0.25f, 0.55f), (0.2f, 0.56f));
-            Turned(DarkIron, 7, Vector3.zero, (0.23f, 0.98f), (0.29f, 0.99f), (0.28f, 1.14f), (0.22f, 1.15f));
-            for (int i = 0; i < 5; i++)
-            {
-                float a = (i * 60f - 120f) * Mathf.Deg2Rad;
-                Turned(Iron, 5, new Vector3(Mathf.Cos(a) * 0.23f, 0.78f, Mathf.Sin(a) * 0.23f), Quaternion.FromToRotation(Vector3.up, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))),
-                    (0.06f, 0f), (0f, 0.15f));
-            }
-        }
-
-        private void Dagger(Color steel, bool serrated)
-        {
-            if (serrated)
-            {
-                Blade(steel, 0.05f, (0f, 0.13f, 0.13f), (0.2f, 0.14f, 0.17f), (0.22f, 0.14f, 0.1f), (0.4f, 0.14f, 0.17f), (0.42f, 0.14f, 0.1f), (0.6f, 0.135f, 0.16f), (0.62f, 0.13f, 0.09f),
-                    (0.8f, 0.12f, 0.14f), (0.82f, 0.12f, 0.08f), (1.35f, 0f, 0f));
-            }
-            else
-            {
-                Blade(steel, 0.05f, (0f, 0.12f, 0.12f), (0.75f, 0.1f, 0.1f), (1.3f, 0f, 0f));
-            }
-
-            Brick(serrated ? DarkIron : Brass, new Vector3(0f, -0.02f, 0f), new Vector3(0.56f, 0.09f, 0.14f), 0.9f, Quaternion.identity);
-            Turned(Leather, 7, Vector3.zero, (0f, -0.62f), (0.075f, -0.6f), (0.09f, -0.35f), (0.075f, -0.05f), (0f, -0.04f));
-            Turned(serrated ? DarkIron : Brass, 7, Vector3.zero, (0f, -0.78f), (0.08f, -0.76f), (0.11f, -0.68f), (0.07f, -0.6f), (0f, -0.59f));
-        }
-
-        private void Hammer(Color head, Color haft, Color trim)
-        {
-            Turned(haft, 7, Vector3.zero, (0f, -1.1f), (0.075f, -1.09f), (0.075f, 1.12f), (0f, 1.13f));
-            Turned(Leather, 7, Vector3.zero, (0.09f, -0.95f), (0.095f, -0.94f), (0.095f, -0.35f), (0.09f, -0.34f));
-            Turned(trim, 7, Vector3.zero, (0f, -1.22f), (0.1f, -1.2f), (0.11f, -1.08f), (0.07f, -1.02f));
-            var across = Quaternion.Euler(0f, 0f, -90f);
-            Brick(head, new Vector3(0f, 1.3f, 0f), new Vector3(0.34f, 0.44f, 0.34f), 1f, across);
-            Brick(head, new Vector3(0.32f, 1.3f, 0f), new Vector3(0.36f, 0.24f, 0.36f), 1.25f, across);
-            Brick(head, new Vector3(-0.32f, 1.3f, 0f), new Vector3(0.36f, 0.24f, 0.36f), 1.25f, Quaternion.Euler(0f, 0f, 90f));
-            Brick(trim, new Vector3(0f, 1.3f, 0f), new Vector3(0.39f, 0.09f, 0.39f), 1f, across);
-            Turned(trim, 6, new Vector3(0f, 1.46f, 0f), (0.1f, 0f), (0.08f, 0.1f), (0f, 0.24f));
-        }
-
-        private void Axe()
-        {
-            Turned(Wood, 7, Vector3.zero, (0f, -1.05f), (0.09f, -1.03f), (0.065f, -0.8f), (0.06f, 0.75f), (0f, 0.77f));
-            Turned(Leather, 7, Vector3.zero, (0.075f, -0.85f), (0.082f, -0.84f), (0.078f, -0.4f), (0.07f, -0.39f));
-            // The blade grows away from the haft, so it is made upright and turned on its side.
-            Blade(Iron, 0.07f, new Vector3(0.02f, 0.5f, 0f), Quaternion.Euler(0f, 0f, -90f), (0f, 0.13f, 0.13f), (0.2f, 0.16f, 0.17f), (0.42f, 0.38f, 0.32f), (0.52f, 0.32f, 0.26f), (0.56f, 0.14f, 0.12f));
-            Brick(DarkIron, new Vector3(-0.08f, 0.5f, 0f), new Vector3(0.26f, 0.26f, 0.2f), 0.9f, Quaternion.identity);
-        }
-
-        private void Spear(float haft, float wide, float tip, float length, bool crossbar)
-        {
-            float half = length * 0.5f;
-            Turned(Wood, 6, Vector3.zero, (0f, -half), (haft, -half + 0.02f), (haft, half - tip), (0f, half - tip + 0.02f));
-            Turned(DarkIron, 6, Vector3.zero, (haft, half - tip - 0.22f), (haft * 1.35f, half - tip - 0.2f), (haft * 1.5f, half - tip), (0f, half - tip + 0.04f));
-            Turned(DarkIron, 6, Vector3.zero, (0f, -half - 0.12f), (haft * 1.2f, -half), (haft * 1.2f, -half + 0.12f), (haft, -half + 0.13f));
-            Blade(Iron, 0.04f, new Vector3(0f, half - tip, 0f), Quaternion.identity, (0f, haft, haft), (tip * 0.3f, wide, wide), (tip, 0f, 0f));
-            if (crossbar)
-            {
-                Brick(DarkIron, new Vector3(0f, half - tip - 0.1f, 0f), new Vector3(0.44f, 0.06f, 0.08f), 0.9f, Quaternion.identity);
-                Turned(Leather, 6, Vector3.zero, (haft * 1.25f, -0.35f), (haft * 1.3f, -0.34f), (haft * 1.3f, 0.35f), (haft * 1.2f, 0.36f));
-            }
-        }
-
-        private void Scrap()
-        {
-            Brick(DarkIron, new Vector3(-0.1f, -0.2f, 0.1f), new Vector3(1.1f, 0.08f, 0.7f), 0.85f, Quaternion.Euler(-38f, 20f, 8f));
-            Brick(new Color(0.4f, 0.24f, 0.15f), new Vector3(0.22f, 0f, -0.1f), new Vector3(0.7f, 0.07f, 0.4f), 0.9f, Quaternion.Euler(-50f, -25f, -18f));
-            for (int i = 0; i < 3; i++)
-            {
-                Quaternion turn = Quaternion.Euler(0f, 0f, 35f + i * 48f);
-                var at = new Vector3(-0.25f + i * 0.22f, 0.12f - i * 0.05f, -0.35f);
-                Turned(Iron, 5, at, turn, (0f, -0.45f), (0.035f, -0.34f), (0.04f, 0.3f), (0.1f, 0.31f), (0.1f, 0.37f), (0f, 0.39f));
-            }
-        }
-
-        private void Coins(Color metal, int count)
-        {
-            // A small heap, seen from above at a slant, with one coin leaning against it.
-            var places = new[]
-            {
-                new Vector3(-0.36f, 0f, 0f), new Vector3(0.34f, 0f, 0.06f), new Vector3(0f, 0f, -0.4f), new Vector3(-0.08f, 0.13f, -0.1f), new Vector3(0.12f, 0.26f, -0.06f),
-                new Vector3(0.44f, 0.13f, -0.14f), new Vector3(-0.02f, 0.39f, -0.1f),
-            };
-            Quaternion view = Quaternion.Euler(-42f, 0f, 0f);
-            for (int i = 0; i < count; i++)
-            {
-                Quaternion turn = view * Quaternion.Euler(i * 5f - 8f, i * 37f, 6f - i * 4f);
-                Vector3 at = view * places[i];
-                Turned(metal, 12, at, turn, (0f, -0.055f), (0.36f, -0.055f), (0.38f, -0.03f), (0.38f, 0.03f), (0.36f, 0.055f), (0.29f, 0.055f), (0.28f, 0.035f), (0f, 0.035f));
-                Turned(metal, 4, at, turn, (0.15f, 0.035f), (0.1f, 0.075f), (0f, 0.08f));
-            }
-        }
-
-        private void JewelRing(Color metal, Color stone)
-        {
-            Quaternion turn = Quaternion.Euler(12f, 38f, -14f);
-            Ring(metal, Vector3.zero, 0.55f, 0.1f, turn, 16);
-            Vector3 top = turn * new Vector3(0f, 0.68f, 0f);
-            Turned(metal, 8, top, turn, (0.1f, -0.1f), (0.24f, 0f), (0.24f, 0.08f), (0.18f, 0.09f));
-            Turned(stone, 8, top, turn, (0.2f, 0.04f), (0.2f, 0.1f), (0.12f, 0.22f), (0f, 0.23f));
-        }
-
-        private void Pendant(Color metal, Color stone, bool slit)
-        {
-            Cord(new Vector3(0f, 0.95f, 0.05f), 0.42f, 0.55f, Leather);
-            Ring(metal, new Vector3(0f, 0.42f, 0f), 0.09f, 0.035f, Quaternion.Euler(0f, 60f, 0f));
-            Ring(metal, new Vector3(0f, -0.12f, 0f), 0.42f, 0.075f, Quaternion.identity, 12);
-            Turned(stone, 10, new Vector3(0f, -0.12f, 0f), Quaternion.Euler(-90f, 0f, 0f), (0.4f, -0.02f), (0.38f, 0.08f), (0.22f, 0.2f), (0f, 0.24f));
-            if (slit)
-            {
-                Blade(new Color(0.05f, 0.04f, 0.03f), 0.05f, new Vector3(0f, -0.12f, -0.22f), Quaternion.identity, (-0.28f, 0f, 0f), (0f, 0.055f, 0.055f), (0.28f, 0f, 0f));
-            }
-        }
-
-        private void Lodestone()
-        {
-            Rock(new Color(0.2f, 0.21f, 0.27f), Vector3.zero, new Vector3(0.62f, 0.72f, 0.62f), 5);
-            for (int i = 0; i < 3; i++)
-            {
-                Ring(Brass, Vector3.zero, 0.74f, 0.045f, Quaternion.Euler(0f, i * 60f + 20f, 0f), 14);
-            }
-
-            Ring(Brass, Vector3.zero, 0.74f, 0.05f, Quaternion.Euler(78f, 0f, 0f), 14);
-            Turned(Brass, 8, new Vector3(0f, 0.72f, 0f), (0.14f, 0f), (0.12f, 0.1f), (0f, 0.13f));
-            Ring(Brass, new Vector3(0f, 0.95f, 0f), 0.12f, 0.035f, Quaternion.identity);
-        }
-
-        private void Tooth(bool strung)
-        {
-            if (strung)
-            {
-                Cord(new Vector3(0f, 0.72f, 0.05f), 0.5f, 0.6f, Leather);
-                Turned(Brass, 8, new Vector3(0f, 0.12f, 0f), (0.17f, -0.02f), (0.21f, 0f), (0.2f, 0.16f), (0.08f, 0.22f), (0f, 0.23f));
-            }
-            else
-            {
-                Turned(new Color(0.5f, 0.36f, 0.22f), 7, new Vector3(0f, 0.1f, 0f), (0.18f, 0f), (0.22f, 0.12f), (0.16f, 0.3f), (0f, 0.34f));
-            }
-
-            Vector3 at = new Vector3(0f, 0.12f, 0f);
-            float width = 0.18f;
-            for (int i = 0; i < 6; i++)
-            {
-                Quaternion turn = Quaternion.Euler(0f, 0f, 180f + i * 8f - 10f);
-                float next = Mathf.Max(0f, width - 0.018f - i * 0.006f);
-                Turned(BoneWhite, 7, at, turn, (width, -0.02f), (i == 5 ? 0f : next, 0.2f));
-                at += turn * new Vector3(0f, 0.18f, 0f);
-                width = next;
-            }
-        }
-
-        private void Bell()
-        {
-            Quaternion tilt = Quaternion.Euler(-8f, 0f, -16f);
-            Turned(Brass, 12, Vector3.zero, tilt, (0.4f, -0.72f), (0.58f, -0.78f), (0.6f, -0.68f), (0.46f, -0.5f), (0.36f, -0.1f), (0.26f, 0.08f), (0f, 0.14f));
-            Turned(Gold, 12, Vector3.zero, tilt, (0.46f, -0.47f), (0.49f, -0.46f), (0.47f, -0.38f), (0.42f, -0.37f));
-            Turned(DarkIron, 7, tilt * new Vector3(0f, -0.8f, 0f), tilt, (0f, -0.12f), (0.12f, -0.04f), (0.1f, 0.08f), (0f, 0.1f));
-            Turned(DarkWood, 8, Vector3.zero, tilt, (0.08f, 0.1f), (0.1f, 0.2f), (0.075f, 0.36f), (0.12f, 0.62f), (0.1f, 0.78f), (0f, 0.82f));
-        }
-
-        private void Pouch(Color cloth, Vector3 at, float size)
-        {
-            Turned(cloth, 9, at, (0f, -0.6f * size), (0.36f * size, -0.56f * size), (0.55f * size, -0.28f * size), (0.5f * size, 0.02f * size), (0.24f * size, 0.3f * size), (0.17f * size, 0.38f * size));
-            Turned(cloth, 9, at, (0.16f * size, 0.38f * size), (0.24f * size, 0.52f * size), (0.33f * size, 0.62f * size), (0.1f * size, 0.5f * size));
-            Ring(Leather, at + new Vector3(0f, 0.38f * size, 0f), 0.19f * size, 0.045f * size, Quaternion.Euler(80f, 0f, 0f), 10);
-            Turned(Leather, 5, at + new Vector3(0.12f, 0.36f, -0.2f) * size, Quaternion.Euler(0f, 0f, 160f), (0.03f * size, 0f), (0.03f * size, 0.34f * size), (0.05f * size, 0.42f * size), (0f, 0.43f * size));
-        }
-
-        private void Firebomb()
-        {
-            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
-            Turned(new Color(0.42f, 0.22f, 0.12f), 9, Vector3.zero, tilt, (0f, -0.62f), (0.32f, -0.6f), (0.55f, -0.3f), (0.55f, 0.02f), (0.32f, 0.3f), (0.17f, 0.4f), (0.16f, 0.58f), (0.21f, 0.62f), (0.2f, 0.68f), (0f, 0.69f));
-            Ring(new Color(0.55f, 0.44f, 0.28f), tilt * new Vector3(0f, 0.46f, 0f), 0.18f, 0.045f, tilt * Quaternion.Euler(84f, 0f, 0f), 10);
-            Turned(Linen, 6, tilt * new Vector3(0f, 0.62f, 0f), tilt * Quaternion.Euler(0f, 0f, -14f), (0.11f, 0f), (0.13f, 0.16f), (0.08f, 0.3f), (0f, 0.31f));
-            Vector3 flame = tilt * new Vector3(0.07f, 0.86f, 0f);
-            Turned(new Color(1f, 0.42f, 0.08f), 6, flame, Quaternion.Euler(0f, 0f, 8f), true, (0f, -0.1f), (0.17f, 0.08f), (0.11f, 0.3f), (0f, 0.58f));
-            Turned(new Color(1f, 0.82f, 0.3f), 6, flame + new Vector3(0f, -0.02f, -0.12f), Quaternion.Euler(0f, 0f, 4f), true, (0f, -0.04f), (0.09f, 0.08f), (0f, 0.32f));
-        }
-
-        private void SmokeBomb()
-        {
-            // A clay pot bound in rag, its neck stopped with cloth.
-            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
-            Turned(new Color(0.36f, 0.34f, 0.31f), 9, Vector3.zero, tilt, (0f, -0.6f), (0.34f, -0.57f), (0.6f, -0.22f), (0.58f, 0.08f), (0.34f, 0.36f), (0.22f, 0.42f), (0f, 0.43f));
-            Turned(new Color(0.24f, 0.22f, 0.2f), 9, Vector3.zero, tilt, (0.6f, -0.24f), (0.65f, -0.2f), (0.64f, 0f), (0.58f, 0.04f));
-            Turned(Linen, 7, Vector3.zero, tilt, (0.2f, 0.4f), (0.24f, 0.5f), (0.3f, 0.66f), (0.12f, 0.6f), (0f, 0.62f));
-            Ring(Leather, tilt * new Vector3(0f, 0.44f, 0f), 0.22f, 0.05f, tilt * Quaternion.Euler(84f, 0f, 0f), 10);
-        }
-
-        private void Grenade()
-        {
-            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
-            Turned(DarkIron, 11, Vector3.zero, tilt, (0f, -0.6f), (0.33f, -0.52f), (0.55f, -0.28f), (0.62f, 0f), (0.55f, 0.28f), (0.33f, 0.5f), (0.18f, 0.55f), (0f, 0.56f));
-            Turned(Iron, 11, Vector3.zero, tilt, (0.6f, -0.07f), (0.66f, -0.06f), (0.66f, 0.06f), (0.6f, 0.07f));
-            Turned(Brass, 8, Vector3.zero, tilt, (0.2f, 0.5f), (0.2f, 0.66f), (0.13f, 0.7f), (0f, 0.7f));
-            Turned(Linen, 5, tilt * new Vector3(0f, 0.68f, 0f), tilt * Quaternion.Euler(0f, 0f, -24f), (0.05f, 0f), (0.045f, 0.3f), (0f, 0.31f));
-            Turned(new Color(1f, 0.6f, 0.2f), 6, tilt * new Vector3(0.12f, 0.99f, 0f), tilt, true, (0f, -0.08f), (0.09f, 0f), (0.05f, 0.1f), (0f, 0.2f));
-        }
-
-        private void HolyWater()
-        {
-            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
-            Turned(new Color(0.45f, 0.62f, 0.78f), 9, Vector3.zero, tilt, true, (0f, -0.72f), (0.36f, -0.7f), (0.42f, -0.6f), (0.42f, 0.02f), (0.3f, 0.22f), (0.14f, 0.34f), (0.13f, 0.56f), (0.18f, 0.6f), (0.17f, 0.66f), (0f, 0.67f));
-            Turned(new Color(0.5f, 0.36f, 0.22f), 7, Vector3.zero, tilt, (0.12f, 0.64f), (0.14f, 0.84f), (0f, 0.86f));
-            Turned(Gold, 9, Vector3.zero, tilt, (0.41f, -0.62f), (0.46f, -0.6f), (0.46f, -0.52f), (0.41f, -0.5f));
-            Brick(Gold, tilt * new Vector3(0f, -0.2f, -0.43f), new Vector3(0.09f, 0.46f, 0.06f), 1f, tilt);
-            Brick(Gold, tilt * new Vector3(0f, -0.12f, -0.43f), new Vector3(0.3f, 0.09f, 0.06f), 1f, tilt);
-        }
-
-        private void Bandage()
-        {
-            // A roll seen from its end, with its tail trailing off to the right.
-            Quaternion lie = Quaternion.Euler(-62f, -28f, 0f);
-            Turned(Linen, 12, Vector3.zero, lie, (0.5f, -0.42f), (0.52f, -0.4f), (0.52f, 0.4f), (0.5f, 0.42f), (0.43f, 0.42f), (0.42f, 0.36f), (0.36f, 0.36f), (0.35f, 0.42f), (0.28f, 0.42f), (0.27f, 0.36f),
-                (0.21f, 0.36f), (0.2f, 0.42f), (0.11f, 0.42f), (0.1f, 0.2f), (0f, 0.2f));
-            Color tail = new Color(0.64f, 0.58f, 0.46f);
-            Brick(tail, new Vector3(0.5f, -0.5f, 0.05f), new Vector3(0.9f, 0.05f, 0.8f), 1f, Quaternion.Euler(-28f, -28f, -6f));
-        }
-
-        private void Folded(Color cloth, Color shade, int layers)
-        {
-            Quaternion view = Quaternion.Euler(-32f, 30f, 0f);
-            for (int i = 0; i < layers; i++)
-            {
-                Brick(i % 2 == 0 ? cloth : shade, view * new Vector3(0.02f * i, i * 0.17f - 0.15f, 0f), new Vector3(1.3f - i * 0.05f, 0.15f, 0.95f - i * 0.04f), 0.95f, view * Quaternion.Euler(0f, i * 4f - 4f, 0f));
-            }
-
-            Brick(shade, view * new Vector3(0.05f, layers * 0.17f - 0.2f, -0.12f), new Vector3(0.5f, 0.05f, 0.75f), 0.9f, view * Quaternion.Euler(0f, 14f, 3f));
-        }
-
-        private void Hide()
-        {
-            Quaternion view = Quaternion.Euler(-40f, 24f, -10f);
-            Turned(Leather, 10, Vector3.zero, view * Quaternion.Euler(0f, 0f, 90f), (0f, -0.75f), (0.27f, -0.74f), (0.3f, -0.7f), (0.3f, 0.7f), (0.27f, 0.74f), (0.2f, 0.74f), (0.19f, 0.68f), (0.12f, 0.68f), (0.11f, 0.74f), (0f, 0.74f));
-            foreach (float x in new[] { -0.34f, 0.34f })
-            {
-                Ring(new Color(0.62f, 0.5f, 0.32f), view * new Vector3(x, 0f, 0f), 0.3f, 0.04f, view * Quaternion.Euler(0f, 90f, 0f), 12);
-            }
-
-            Brick(new Color(0.46f, 0.3f, 0.18f), view * new Vector3(0f, -0.28f, -0.2f), new Vector3(1.3f, 0.05f, 0.5f), 0.94f, view);
-        }
-
-        private void Patches()
-        {
-            Brick(Leather, new Vector3(-0.2f, 0.1f, 0.2f), new Vector3(0.95f, 0.08f, 0.85f), 0.95f, Quaternion.Euler(-60f, 18f, 12f));
-            Brick(new Color(0.5f, 0.33f, 0.2f), new Vector3(0.18f, -0.18f, -0.05f), new Vector3(0.85f, 0.08f, 0.75f), 0.95f, Quaternion.Euler(-60f, -14f, -14f));
-            for (int i = 0; i < 4; i++)
-            {
-                var at = new Vector3(0.18f + (i % 2 == 0 ? -0.24f : 0.24f), -0.18f + (i < 2 ? 0.2f : -0.2f), -0.28f);
-                Turned(Brass, 7, at, Quaternion.Euler(-70f, 0f, 0f), (0.065f, 0f), (0.045f, 0.05f), (0f, 0.06f));
-            }
-
-            Quaternion awl = Quaternion.Euler(0f, 0f, -42f);
-            var hand = new Vector3(-0.35f, -0.35f, -0.5f);
-            Turned(Wood, 7, hand, awl, (0f, -0.34f), (0.1f, -0.3f), (0.12f, -0.12f), (0.06f, 0.08f), (0f, 0.09f));
-            Turned(Iron, 5, hand, awl, (0.03f, 0.07f), (0.025f, 0.4f), (0f, 0.72f));
-        }
-
-        private void CleaningKit()
-        {
-            // An open leather roll with a rod, a brush and a bottle of oil strapped on it: twice as wide as tall.
-            Brick(Leather, new Vector3(0f, 0f, 0.15f), new Vector3(2.3f, 0.95f, 0.08f), 0.97f, Quaternion.identity);
-            Turned(Leather, 8, new Vector3(1.2f, 0f, 0.05f), (0f, -0.5f), (0.15f, -0.49f), (0.15f, 0.49f), (0f, 0.5f));
-            Quaternion lie = Quaternion.Euler(0f, 0f, -90f);
-            Turned(Iron, 6, new Vector3(-0.15f, 0.27f, 0f), lie, (0f, -0.85f), (0.035f, -0.84f), (0.035f, 0.85f), (0.06f, 0.87f), (0.06f, 1f), (0f, 1.01f));
-            Turned(Wood, 7, new Vector3(-0.55f, 0f, 0f), lie, (0f, -0.42f), (0.065f, -0.4f), (0.05f, 0.35f), (0f, 0.36f));
-            Turned(new Color(0.62f, 0.55f, 0.4f), 8, new Vector3(-0.2f, 0f, 0f), lie, (0.04f, 0f), (0.11f, 0.03f), (0.11f, 0.42f), (0f, 0.44f));
-            Turned(new Color(0.35f, 0.38f, 0.16f), 8, new Vector3(0.68f, -0.16f, -0.06f), (0f, -0.24f), (0.17f, -0.23f), (0.18f, 0.05f), (0.07f, 0.16f), (0.065f, 0.28f), (0f, 0.29f));
-            Turned(new Color(0.55f, 0.4f, 0.24f), 7, new Vector3(0.68f, 0.14f, -0.06f), (0.05f, -0.04f), (0.055f, 0.08f), (0f, 0.09f));
-            Brick(Linen, new Vector3(-0.42f, -0.3f, -0.02f), new Vector3(0.9f, 0.2f, 0.12f), 0.92f, Quaternion.Euler(0f, 0f, 3f));
-            Brick(DarkWood, new Vector3(0.24f, 0f, -0.08f), new Vector3(0.09f, 0.97f, 0.16f), 1f, Quaternion.identity);
-        }
-
-        /// <summary>A round flask of deep red in an iron cage, its cork sealed with wax (0.10.2).</summary>
-        private void StrongPotion()
-        {
-            Quaternion tilt = Quaternion.Euler(-6f, 0f, -10f);
-            Turned(new Color(0.62f, 0.04f, 0.1f), 10, Vector3.zero, tilt, true, (0f, -0.7f), (0.3f, -0.67f), (0.54f, -0.42f), (0.58f, -0.16f), (0.44f, 0.12f), (0.2f, 0.28f), (0.16f, 0.52f), (0.21f, 0.56f), (0.2f, 0.62f), (0f, 0.63f));
-            Turned(new Color(0.5f, 0.36f, 0.22f), 7, Vector3.zero, tilt, (0.14f, 0.6f), (0.16f, 0.78f), (0f, 0.8f));
-            Turned(new Color(0.3f, 0.05f, 0.07f), 8, Vector3.zero, tilt, (0.19f, 0.7f), (0.19f, 0.8f), (0.1f, 0.87f), (0f, 0.88f));
-            Ring(DarkIron, tilt * new Vector3(0f, -0.18f, 0f), 0.59f, 0.055f, tilt * Quaternion.Euler(90f, 0f, 0f), 14);
-            Ring(DarkIron, tilt * new Vector3(0f, 0.3f, 0f), 0.21f, 0.05f, tilt * Quaternion.Euler(90f, 0f, 0f), 10);
-            foreach (float turn in new[] { -50f, 0f, 50f })
-            {
-                Quaternion round = tilt * Quaternion.Euler(0f, turn, 0f);
-                Brick(DarkIron, round * new Vector3(0f, 0.06f, -0.47f), new Vector3(0.06f, 0.6f, 0.07f), 1f, round * Quaternion.Euler(36f, 0f, 0f));
-            }
-        }
-
-        /// <summary>A forked, knotted root with a few pale leaves (0.10.1).</summary>
-        private void Bitterroot()
-        {
-            var bark = new Color(0.45f, 0.27f, 0.2f);
-            var leaf = new Color(0.3f, 0.42f, 0.2f);
-            Turned(bark, 7, Vector3.zero, Quaternion.Euler(0f, 0f, 14f), (0f, -0.78f), (0.07f, -0.6f), (0.16f, -0.25f), (0.27f, 0.12f), (0.22f, 0.3f), (0.1f, 0.38f), (0f, 0.4f));
-            Turned(bark, 6, new Vector3(0.1f, -0.05f, -0.02f), Quaternion.Euler(0f, 0f, 48f), (0f, -0.66f), (0.05f, -0.5f), (0.12f, -0.16f), (0.14f, 0.05f), (0f, 0.1f));
-            Turned(bark, 6, new Vector3(-0.08f, 0f, -0.04f), Quaternion.Euler(0f, 0f, -36f), (0f, -0.6f), (0.05f, -0.42f), (0.11f, -0.1f), (0f, 0.06f));
-            foreach (float turn in new[] { -34f, -4f, 30f })
-            {
-                Blade(leaf, 0.04f, new Vector3(-0.08f, 0.3f, 0f), Quaternion.Euler(0f, 0f, turn), (0f, -0.03f, 0.03f), (0.2f, -0.12f, 0.12f), (0.38f, -0.08f, 0.08f), (0.52f, 0f, 0f));
-            }
-        }
-
-        /// <summary>Grey dust heaped in a small dish, with a splinter of bone.</summary>
-        private void GraveDust()
-        {
-            Quaternion tilt = Quaternion.Euler(-24f, 0f, 0f);
-            Turned(DarkIron, 11, Vector3.zero, tilt, (0f, -0.34f), (0.3f, -0.34f), (0.62f, -0.06f), (0.66f, 0.02f), (0.58f, 0.02f), (0f, -0.02f));
-            Turned(new Color(0.5f, 0.52f, 0.5f), 10, Vector3.zero, tilt, (0.57f, -0.01f), (0.4f, 0.12f), (0.18f, 0.3f), (0f, 0.36f));
-            Turned(BoneWhite, 6, tilt * new Vector3(0.2f, 0.2f, -0.2f), Quaternion.Euler(0f, 0f, -52f), (0f, -0.28f), (0.07f, -0.24f), (0.045f, 0f), (0.08f, 0.2f), (0f, 0.26f));
-        }
-
-        /// <summary>A cluster of pale crystals on dark stone.</summary>
-        private void Saltpetre()
-        {
-            var crystal = new Color(0.78f, 0.8f, 0.74f);
-            Rock(new Color(0.3f, 0.28f, 0.26f), new Vector3(0f, -0.42f, 0f), new Vector3(0.62f, 0.26f, 0.5f), 23);
-            foreach ((float x, float lean, float tall, float wide) in new[] { (0f, 4f, 0.95f, 0.17f), (-0.24f, 26f, 0.7f, 0.14f), (0.26f, -24f, 0.76f, 0.14f), (0.44f, -46f, 0.46f, 0.1f), (-0.42f, 48f, 0.42f, 0.1f) })
-            {
-                Turned(crystal, 6, new Vector3(x, -0.34f, -0.08f), Quaternion.Euler(0f, 0f, lean), (0f, 0f), (wide, 0.02f), (wide * 0.9f, tall * 0.74f), (0f, tall));
-            }
-        }
-
-        /// <summary>Four dark, sawn beams tied together.</summary>
-        private void Blackwood()
-        {
-            Quaternion view = Quaternion.Euler(-32f, 30f, 0f);
-            var dark = new Color(0.17f, 0.12f, 0.12f);
-            var cut = new Color(0.25f, 0.18f, 0.16f);
-            for (int i = 0; i < 4; i++)
-            {
-                float up = i < 2 ? -0.15f : 0.15f;
-                float back = i % 2 == 0 ? -0.18f : 0.18f;
-                Brick(i == 0 || i == 3 ? dark : cut, view * new Vector3(0.05f * (i - 1.5f), up, back), new Vector3(1.6f - 0.06f * i, 0.28f, 0.34f), 0.98f, view);
-            }
-
-            // Cord round the bundle, standing only just proud of it.
-            foreach (float x in new[] { -0.42f, 0.42f })
-            {
-                Brick(new Color(0.55f, 0.45f, 0.3f), view * new Vector3(x, 0f, 0f), new Vector3(0.09f, 0.62f, 0.74f), 1f, view);
-            }
-        }
-
-        private void PowderAndShot()
-        {
-            // The powder flask poured from when loading, with three lead balls.
-            Quaternion tilt = Quaternion.Euler(0f, 0f, 14f);
-            var at = new Vector3(-0.1f, 0.1f, 0.1f);
-            Turned(new Color(0.42f, 0.26f, 0.14f), 9, at, tilt, (0f, -0.62f), (0.28f, -0.58f), (0.44f, -0.3f), (0.38f, 0.02f), (0.18f, 0.32f), (0.12f, 0.4f));
-            Turned(Brass, 8, at, tilt, (0.13f, 0.36f), (0.16f, 0.4f), (0.13f, 0.48f), (0.06f, 0.54f), (0.05f, 0.78f), (0f, 0.79f));
-            Ring(Brass, at + tilt * new Vector3(0f, -0.12f, 0f), 0.42f, 0.03f, tilt * Quaternion.Euler(86f, 0f, 0f), 12);
-            foreach (Vector3 ball in new[] { new Vector3(0.24f, -0.5f, -0.4f), new Vector3(0.54f, -0.46f, -0.3f), new Vector3(0.42f, -0.26f, -0.34f) })
-            {
-                Turned(new Color(0.36f, 0.37f, 0.41f), 9, ball, (0f, -0.16f), (0.1f, -0.13f), (0.16f, -0.03f), (0.16f, 0.04f), (0.1f, 0.13f), (0f, 0.16f));
             }
         }
 
         // ------------------------------------------------------------ Building blocks
 
+        private static Quaternion Tilt => Quaternion.Euler(-6f, 0f, -10f);
+
+        /// <summary>Turns a model made pointing ahead to stand up, its front to the viewer.</summary>
+        private static Quaternion Standing => Quaternion.LookRotation(Vector3.up, Vector3.forward);
+
+        /// <summary>Joins everything made so far into one painted mesh, painted at its real size.</summary>
+        private void Paint(float length)
+        {
+            if (_faces.Count == 0)
+            {
+                return;
+            }
+
+            var bounds = new Bounds(_faces[0].A, Vector3.zero);
+            foreach (Face face in _faces)
+            {
+                bounds.Encapsulate(face.A);
+                bounds.Encapsulate(face.B);
+                bounds.Encapsulate(face.C);
+            }
+
+            float unit = length / Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+            var shape = new PaintedShape();
+            int part = -1;
+            foreach (Face face in _faces)
+            {
+                if (face.Part != part)
+                {
+                    part = face.Part;
+                    shape.Part(face.Along);
+                }
+
+                shape.Triangle(face.Surface, face.A * unit, face.B * unit, face.C * unit, face.Outward);
+            }
+
+            Mesh mesh = shape.Finish("Painted");
+            mesh.hideFlags = HideFlags.DontSave;
+            var made = new GameObject("Painted", typeof(MeshFilter), typeof(MeshRenderer));
+            made.transform.SetParent(_root, false);
+            made.transform.SetAsFirstSibling();
+            made.transform.localScale = Vector3.one / unit;
+            made.GetComponent<MeshFilter>().sharedMesh = mesh;
+            made.GetComponent<MeshRenderer>().sharedMaterial = PaintedSurfaces.Materials()[0];
+            _faces.Clear();
+        }
+
+        /// <summary>A painted model (0.12.2), made in metres; <paramref name="unit"/> is how many metres one unit of these shapes is.</summary>
+        private void Painted(string name, float unit, Quaternion turn)
+        {
+            var part = new GameObject("Painted", typeof(MeshFilter), typeof(MeshRenderer));
+            part.transform.SetParent(_root, false);
+            part.transform.localRotation = turn;
+            part.transform.localScale = Vector3.one / unit;
+            part.GetComponent<MeshFilter>().sharedMesh = PaintedWeapons.Make()[name];
+            part.GetComponent<MeshRenderer>().sharedMaterial = PaintedSurfaces.Materials()[0];
+        }
+
         /// <summary>A shape turned on a lathe: (radius, height) from the bottom up.</summary>
-        private void Turned(Color colour, int sides, Vector3 at, params (float r, float y)[] profile) => Turned(colour, sides, at, Quaternion.identity, false, profile);
+        private void Turned(Surface surface, int sides, Vector3 at, params (float r, float y)[] profile) => Turned(surface, sides, at, Quaternion.identity, profile);
 
-        private void Turned(Color colour, int sides, Vector3 at, Quaternion turn, params (float r, float y)[] profile) => Turned(colour, sides, at, turn, false, profile);
+        private void Turned(Surface surface, int sides, Vector3 at, Quaternion turn, params (float r, float y)[] profile)
+        {
+            Lathe(sides, profile, (a, b, c, d, outward) => Quad(surface, at + turn * a, at + turn * b, at + turn * c, at + turn * d, turn * outward, turn * Vector3.up));
+            _part++;
+        }
 
-        private void Turned(Color colour, int sides, Vector3 at, Quaternion turn, bool glows, params (float r, float y)[] profile)
+        /// <summary>A flame, which gives its own light.</summary>
+        private void Flame(Color colour, Vector3 at, Quaternion turn, params (float r, float y)[] profile)
+        {
+            Lathe(6, profile, (a, b, c, d, outward) =>
+            {
+                Lit(a, b, c, outward);
+                Lit(a, c, d, outward);
+            });
+            var mesh = new Mesh { name = "Flame", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(_points);
+            var order = new int[_points.Count];
+            for (int i = 0; i < order.Length; i++)
+            {
+                order[i] = i;
+            }
+
+            mesh.SetTriangles(order, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            _points.Clear();
+            var part = new GameObject("Flame", typeof(MeshFilter), typeof(MeshRenderer));
+            part.transform.SetParent(_root, false);
+            part.transform.SetLocalPositionAndRotation(at, turn);
+            part.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { hideFlags = HideFlags.DontSave };
+            material.SetColor("_BaseColor", colour);
+            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private void Lit(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+        {
+            Vector3 normal = Vector3.Cross(b - a, c - a);
+            if (normal.sqrMagnitude > 1e-12f)
+            {
+                bool turned = Vector3.Dot(normal, outward) < 0f;
+                _points.Add(a);
+                _points.Add(turned ? c : b);
+                _points.Add(turned ? b : c);
+            }
+        }
+
+        private static void Lathe(int sides, (float r, float y)[] profile, System.Action<Vector3, Vector3, Vector3, Vector3, Vector3> quad)
         {
             for (int i = 0; i + 1 < profile.Length; i++)
             {
@@ -484,31 +214,28 @@ namespace Deepfall.EditorTools
                     var out1 = new Vector3(Mathf.Cos(from), 0f, Mathf.Sin(from));
                     var out2 = new Vector3(Mathf.Cos(to), 0f, Mathf.Sin(to));
                     Vector3 outward = new Vector3(Mathf.Cos(mid), 0f, Mathf.Sin(mid)) * (b.y - a.y) + Vector3.up * (a.r - b.r);
-                    Quad(out1 * a.r + Vector3.up * a.y, out2 * a.r + Vector3.up * a.y, out2 * b.r + Vector3.up * b.y, out1 * b.r + Vector3.up * b.y, outward);
+                    quad(out1 * a.r + Vector3.up * a.y, out2 * a.r + Vector3.up * a.y, out2 * b.r + Vector3.up * b.y, out1 * b.r + Vector3.up * b.y, outward);
                 }
             }
-
-            Finish(colour, at, turn, glows);
         }
 
         /// <summary>A block, its top narrower or wider than its foot by <paramref name="taper"/>.</summary>
-        private void Brick(Color colour, Vector3 at, Vector3 size, float taper, Quaternion turn)
+        private void Brick(Surface surface, Vector3 at, Vector3 size, float taper, Quaternion turn)
         {
             Vector3 h = size * 0.5f;
-            Vector3 P(int x, int y, int z) => new Vector3(x * h.x * (y > 0 ? taper : 1f), y * h.y, z * h.z * (y > 0 ? taper : 1f));
-            Quad(P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), Vector3.back);
-            Quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), Vector3.forward);
-            Quad(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), Vector3.left);
-            Quad(P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), Vector3.right);
-            Quad(P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), Vector3.up);
-            Quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), Vector3.down);
-            Finish(colour, at, turn);
+            Vector3 P(int x, int y, int z) => at + turn * new Vector3(x * h.x * (y > 0 ? taper : 1f), y * h.y, z * h.z * (y > 0 ? taper : 1f));
+            Vector3 along = turn * (size.x >= size.y && size.x >= size.z ? Vector3.right : size.y >= size.z ? Vector3.up : Vector3.forward);
+            Quad(surface, P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), turn * Vector3.back, along);
+            Quad(surface, P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), turn * Vector3.forward, along);
+            Quad(surface, P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), turn * Vector3.left, along);
+            Quad(surface, P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), turn * Vector3.right, along);
+            Quad(surface, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), turn * Vector3.up, along);
+            Quad(surface, P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), turn * Vector3.down, along);
+            _part++;
         }
 
-        private void Blade(Color colour, float thick, params (float y, float left, float right)[] stations) => Blade(colour, thick, Vector3.zero, Quaternion.identity, stations);
-
-        /// <summary>A blade with a ridge down its middle: how far it reaches left and right at each height.</summary>
-        private void Blade(Color colour, float thick, Vector3 at, Quaternion turn, params (float y, float left, float right)[] stations)
+        /// <summary>A flat piece with a ridge down its middle: how far it reaches left and right at each height.</summary>
+        private void Blade(Surface surface, float thick, Vector3 at, Quaternion turn, params (float y, float left, float right)[] stations)
         {
             for (int i = 0; i + 1 < stations.Length; i++)
             {
@@ -516,54 +243,131 @@ namespace Deepfall.EditorTools
                 foreach (int face in new[] { -1, 1 })
                 {
                     float za = a.left + a.right > 0f ? thick * face : 0f, zb = b.left + b.right > 0f ? thick * face : 0f;
-                    var ridgeA = new Vector3(0f, a.y, za);
-                    var ridgeB = new Vector3(0f, b.y, zb);
-                    Quad(new Vector3(-a.left, a.y, 0f), ridgeA, ridgeB, new Vector3(-b.left, b.y, 0f), new Vector3(-0.3f, 0f, face));
-                    Quad(new Vector3(a.right, a.y, 0f), ridgeA, ridgeB, new Vector3(b.right, b.y, 0f), new Vector3(0.3f, 0f, face));
+                    Vector3 P(float x, float y, float z) => at + turn * new Vector3(x, y, z);
+                    Quad(surface, P(-a.left, a.y, 0f), P(0f, a.y, za), P(0f, b.y, zb), P(-b.left, b.y, 0f), turn * new Vector3(-0.3f, 0f, face), turn * Vector3.up);
+                    Quad(surface, P(a.right, a.y, 0f), P(0f, a.y, za), P(0f, b.y, zb), P(b.right, b.y, 0f), turn * new Vector3(0.3f, 0f, face), turn * Vector3.up);
                 }
             }
 
-            Finish(colour, at, turn);
+            _part++;
         }
 
         /// <summary>A ring facing the viewer.</summary>
-        private void Ring(Color colour, Vector3 at, float radius, float thick, Quaternion turn, int segments = 10)
+        private void Ring(Surface surface, Vector3 at, float radius, float thick, Quaternion turn, int segments = 10) => Ring(surface, at, radius, radius, thick, turn, segments);
+
+        private void Ring(Surface surface, Vector3 at, float wide, float tall, float thick, Quaternion turn, int segments)
         {
             const int Around = 6;
             for (int s = 0; s < segments; s++)
             {
+                Vector3 Spoke(float segment)
+                {
+                    float a = segment * Mathf.PI * 2f / segments;
+                    return new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                }
+
+                Vector3 P(int segment, int step)
+                {
+                    float b = step * Mathf.PI * 2f / Around;
+                    Vector3 spoke = Spoke(segment);
+                    return at + turn * (new Vector3(spoke.x * wide, spoke.y * tall, 0f) + spoke * (Mathf.Cos(b) * thick) + Vector3.forward * (Mathf.Sin(b) * thick));
+                }
+
+                Vector3 way = turn * new Vector3(-Spoke(s + 0.5f).y, Spoke(s + 0.5f).x, 0f);
                 for (int k = 0; k < Around; k++)
                 {
-                    Vector3 P(int segment, int step)
-                    {
-                        float a = segment * Mathf.PI * 2f / segments, b = step * Mathf.PI * 2f / Around;
-                        var spoke = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                        return spoke * (radius + Mathf.Cos(b) * thick) + Vector3.forward * (Mathf.Sin(b) * thick);
-                    }
-
-                    float am = (s + 0.5f) * Mathf.PI * 2f / segments, bm = (k + 0.5f) * Mathf.PI * 2f / Around;
-                    Vector3 outward = new Vector3(Mathf.Cos(am), Mathf.Sin(am), 0f) * Mathf.Cos(bm) + Vector3.forward * Mathf.Sin(bm);
-                    Quad(P(s, k), P(s + 1, k), P(s + 1, k + 1), P(s, k + 1), outward);
+                    float bm = (k + 0.5f) * Mathf.PI * 2f / Around;
+                    Quad(surface, P(s, k), P(s + 1, k), P(s + 1, k + 1), P(s, k + 1), turn * (Spoke(s + 0.5f) * Mathf.Cos(bm) + Vector3.forward * Mathf.Sin(bm)), way);
                 }
             }
 
-            Finish(colour, at, turn);
+            _part++;
         }
 
         /// <summary>A loop of cord, taller than wide.</summary>
-        private void Cord(Vector3 at, float wide, float tall, Color colour)
+        private void Loop(Vector3 at, float wide, float tall, Surface surface = Surface.Cord) => Ring(surface, at, wide, tall, 0.045f, Quaternion.identity, 16);
+
+        /// <summary>A round length bending through a run of places, as thick as given at each.</summary>
+        private void Tube(Surface surface, int sides, params (Vector3 at, float r)[] run)
         {
-            Ring(colour, Vector3.zero, 1f, 0.07f, Quaternion.identity, 16);
-            Transform loop = _root.GetChild(_root.childCount - 1);
-            loop.localPosition = at;
-            loop.localScale = new Vector3(wide, tall, 0.5f);
+            var rings = new Vector3[run.Length][];
+            Vector3 across = Vector3.zero;
+            for (int i = 0; i < run.Length; i++)
+            {
+                Vector3 way = (run[Mathf.Min(i + 1, run.Length - 1)].at - run[Mathf.Max(i - 1, 0)].at).normalized;
+                across = across == Vector3.zero ? Vector3.Cross(way, Mathf.Abs(way.z) < 0.8f ? Vector3.forward : Vector3.up).normalized : Vector3.ProjectOnPlane(across, way).normalized;
+                Vector3 up = Vector3.Cross(way, across);
+                rings[i] = new Vector3[sides];
+                for (int s = 0; s < sides; s++)
+                {
+                    float a = (s + 0.5f) * Mathf.PI * 2f / sides;
+                    rings[i][s] = run[i].at + (across * Mathf.Cos(a) + up * Mathf.Sin(a)) * run[i].r;
+                }
+            }
+
+            for (int i = 0; i + 1 < run.Length; i++)
+            {
+                Vector3 middle = (run[i].at + run[i + 1].at) * 0.5f, along = run[i + 1].at - run[i].at;
+                for (int s = 0; s < sides; s++)
+                {
+                    int n = (s + 1) % sides;
+                    Quad(surface, rings[i][s], rings[i][n], rings[i + 1][n], rings[i + 1][s], (rings[i][s] + rings[i][n] + rings[i + 1][n] + rings[i + 1][s]) * 0.25f - middle, along);
+                }
+            }
+
+            for (int s = 1; s + 1 < sides; s++)
+            {
+                Triangle(surface, rings[0][0], rings[0][s], rings[0][s + 1], run[0].at - run[1].at, Vector3.up);
+                int last = run.Length - 1;
+                Triangle(surface, rings[last][0], rings[last][s], rings[last][s + 1], run[last].at - run[last - 1].at, Vector3.up);
+            }
+
+            _part++;
         }
 
-        private void Rock(Color colour, Vector3 at, Vector3 size, int seed)
+        /// <summary>A sheet as wide as given (along x), following a line of (y, z), its ends ragged by the amounts given.</summary>
+        private void Sheet(Surface surface, Vector3 at, Quaternion turn, float wide, float thick, params (float y, float z, float left, float right)[] line)
+        {
+            Vector3 Out(int i)
+            {
+                (float y, float z, float, float) a = line[Mathf.Max(i - 1, 0)], b = line[Mathf.Min(i + 1, line.Length - 1)];
+                return new Vector3(0f, b.z - a.z, a.y - b.y).normalized;
+            }
+
+            Vector3 P(int i, int side, int face)
+            {
+                (float y, float z, float left, float right) = line[i];
+                return at + turn * (new Vector3(side < 0 ? -wide * 0.5f + left : wide * 0.5f - right, y, z) + Out(i) * (thick * 0.5f * face));
+            }
+
+            for (int i = 0; i + 1 < line.Length; i++)
+            {
+                foreach (int face in new[] { -1, 1 })
+                {
+                    Quad(surface, P(i, -1, face), P(i, 1, face), P(i + 1, 1, face), P(i + 1, -1, face), turn * ((Out(i) + Out(i + 1)) * face), turn * Vector3.right);
+                }
+
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Quad(surface, P(i, side, -1), P(i, side, 1), P(i + 1, side, 1), P(i + 1, side, -1), turn * (Vector3.right * side), turn * Vector3.up);
+                }
+            }
+
+            foreach (int end in new[] { 0, line.Length - 1 })
+            {
+                var way = new Vector3(0f, line[end].y - line[end == 0 ? 1 : end - 1].y, line[end].z - line[end == 0 ? 1 : end - 1].z);
+                Quad(surface, P(end, -1, -1), P(end, 1, -1), P(end, 1, 1), P(end, -1, 1), turn * way, turn * Vector3.right);
+            }
+
+            _part++;
+        }
+
+        private void Rock(Surface surface, Vector3 at, Vector3 size, int seed)
         {
             const int Sides = 8;
             const int Rows = 5;
             var random = new System.Random(seed);
+            Quaternion turn = Quaternion.Euler(-14f, 20f, 8f);
             var grid = new Vector3[Rows + 1, Sides];
             for (int row = 0; row <= Rows; row++)
             {
@@ -582,61 +386,25 @@ namespace Deepfall.EditorTools
                 {
                     int n = (s + 1) % Sides;
                     Vector3 middle = (grid[row, s] + grid[row, n] + grid[row + 1, n] + grid[row + 1, s]) * 0.25f;
-                    Quad(grid[row, s], grid[row, n], grid[row + 1, n], grid[row + 1, s], middle);
+                    Quad(surface, at + turn * grid[row, s], at + turn * grid[row, n], at + turn * grid[row + 1, n], at + turn * grid[row + 1, s], turn * middle, Vector3.right);
                 }
             }
 
-            Finish(colour, at, Quaternion.Euler(-14f, 20f, 8f));
+            _part++;
         }
 
-        private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+        private void Quad(Surface surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, Vector3 along)
         {
-            Triangle(a, b, c, outward);
-            Triangle(a, c, d, outward);
+            Triangle(surface, a, b, c, outward, along);
+            Triangle(surface, a, c, d, outward, along);
         }
 
-        /// <summary>One flat face, turned so it is seen from outside.</summary>
-        private void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+        private void Triangle(Surface surface, Vector3 a, Vector3 b, Vector3 c, Vector3 outward, Vector3 along)
         {
-            Vector3 normal = Vector3.Cross(b - a, c - a);
-            if (normal.sqrMagnitude < 1e-12f)
+            if (Vector3.Cross(b - a, c - a).sqrMagnitude > 1e-12f)
             {
-                return;
+                _faces.Add(new Face { A = a, B = b, C = c, Outward = outward, Along = along, Surface = surface, Part = _part });
             }
-
-            bool turned = Vector3.Dot(normal, outward) < 0f;
-            _points.Add(a);
-            _points.Add(turned ? c : b);
-            _points.Add(turned ? b : c);
-        }
-
-        private void Finish(Color colour, Vector3 at, Quaternion turn, bool glows = false)
-        {
-            var mesh = new Mesh { name = "Shape", hideFlags = HideFlags.DontSave };
-            mesh.SetVertices(_points);
-            var order = new int[_points.Count];
-            for (int i = 0; i < order.Length; i++)
-            {
-                order[i] = i;
-            }
-
-            mesh.SetTriangles(order, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            _points.Clear();
-            var part = new GameObject("Part", typeof(MeshFilter), typeof(MeshRenderer));
-            part.transform.SetParent(_root, false);
-            part.transform.SetLocalPositionAndRotation(at, turn);
-            part.GetComponent<MeshFilter>().sharedMesh = mesh;
-            if (!_materials.TryGetValue(colour, out Material material))
-            {
-                material = new Material(glows ? Shader.Find("Universal Render Pipeline/Unlit") : _shader) { hideFlags = HideFlags.DontSave };
-                material.SetColor("_BaseColor", colour);
-                material.SetFloat("_Smoothness", 0.32f);
-                _materials[colour] = material;
-            }
-
-            part.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
     }
 }

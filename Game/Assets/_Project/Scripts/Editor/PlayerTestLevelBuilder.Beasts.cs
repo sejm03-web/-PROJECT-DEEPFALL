@@ -105,6 +105,10 @@ namespace Deepfall.EditorTools
         private static LootTable LoadOrCreateHoundLoot(ItemSet i) =>
             Loot("TunnelHound", 1, 2, Entry(i.Hide, 3f), Entry(i.Fang, 4f, 1, 2));
 
+        /// <summary>How tall the hound is with its back upright, as its bones are kept, and how far back it stands so that its jaws are where it bites.</summary>
+        public const float HoundHeight = 1.56448f;
+        public const float HoundShift = 0.28f;
+
         /// <summary>A low, lean four-legged beast in greybox.</summary>
         private static GameObject BuildHoundPrefab(EnemyDefinition definition, LootTable loot, LevelMaterials m)
         {
@@ -149,8 +153,8 @@ namespace Deepfall.EditorTools
             AddEnemyBleeding(root, health);
 
             FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, HoundPrefabPath, new Vector3(0f, 0.2f, 0f), new Vector3(0.5f, 0.4f, 1.1f),
-                // With the monster pack: a werewolf on all fours (0.6.2).
-                () => AddMonsterBody(root, body, hand, "Monster/Werewolf", new Color(0.8f, 0.78f, 0.76f), 1.6f, 0f, prowl: true, prowlShift: -0.15f));
+                // A war dog, long dead, still in its iron (0.12.7).
+                () => AddMonsterBody(root, body, hand, "Monster/TunnelHound", Color.white, HoundHeight, 0f, prowl: true, prowlShift: HoundShift));
             return AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath);
         }
 
@@ -161,6 +165,12 @@ namespace Deepfall.EditorTools
             (EnemyController controller, Health health, Transform body) = BeastBody(root, definition, 0.5f, 1.1f);
 
             Dictionary<string, Mesh> shapes = CreatureShapes.Make();
+            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Crawler"))
+            {
+                shapes[part.Key] = part.Value;
+            }
+
+            Material painted = PaintedSurfaces.Materials()[0];
             GameObject Shape(string name, string mesh, Vector3 at, Vector3 size, Quaternion turn, Material material)
             {
                 var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -175,14 +185,13 @@ namespace Deepfall.EditorTools
             // A swollen corpse dragging its belly on bent, clawed limbs. The head stays within what a blow can hit.
             var flesh = new List<Object>
             {
-                Shape("Sac", "Sac", new Vector3(0f, 0.6f, -0.12f), Vector3.one, Quaternion.identity, m.Hollow).GetComponent<Renderer>(),
-                Shape("Shoulders", "Shoulders", new Vector3(0f, 0.52f, 0.24f), Vector3.one, Quaternion.identity, m.Hollow).GetComponent<Renderer>(),
-                Shape("Head", "Head", new Vector3(0f, 0.53f, 0.5f), Vector3.one, Quaternion.Euler(12f, 0f, 7f), m.Hollow).GetComponent<Renderer>(),
+                Shape("Sac", "CrawlerBody", Vector3.zero, Vector3.one, Quaternion.identity, painted).GetComponent<Renderer>(),
+                Shape("Head", "CrawlerHead", new Vector3(0f, 0.53f, 0.53f), Vector3.one, Quaternion.Euler(10f, 0f, 0f), painted).GetComponent<Renderer>(),
             };
             var warning = new List<Object>
             {
-                Shape("Eye_1", "Boil", new Vector3(-0.045f, 0.555f, 0.615f), Vector3.one * 0.04f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
-                Shape("Eye_2", "Boil", new Vector3(0.05f, 0.56f, 0.612f), Vector3.one * 0.04f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Shape("Eye_1", "Boil", new Vector3(-0.036f, 0.538f, 0.597f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Shape("Eye_2", "Boil", new Vector3(0.036f, 0.538f, 0.597f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
             };
             foreach ((Vector3 at, float size) in new[]
                      {
@@ -190,7 +199,7 @@ namespace Deepfall.EditorTools
                          (new Vector3(0.36f, 0.72f, -0.24f), 0.19f), (new Vector3(-0.38f, 0.68f, 0.03f), 0.16f), (new Vector3(-0.08f, 0.93f, 0.05f), 0.11f),
                      })
             {
-                warning.Add(Shape("Boil", "Boil", at, new Vector3(size, size * 0.8f, size), Quaternion.Euler(at.z * 200f, at.x * 300f, 0f), m.Healing).GetComponent<Renderer>());
+                warning.Add(Shape("Boil", "Boil", at, new Vector3(size, size * 0.8f, size), Quaternion.Euler(at.z * 200f, at.x * 300f, 0f), BoilMaterial()).GetComponent<Renderer>());
             }
 
             var legs = new List<CrawlerLegs.Leg>();
@@ -200,8 +209,8 @@ namespace Deepfall.EditorTools
                          (new Vector3(-0.32f, 0.46f, -0.28f), new Vector3(-0.6f, 0.02f, -0.42f), 0.5f), (new Vector3(0.32f, 0.46f, -0.28f), new Vector3(0.6f, 0.02f, -0.48f), 0f),
                      })
             {
-                GameObject upper = Shape("Limb_Upper", "UpperLimb", joint, Vector3.one, Quaternion.identity, m.Hollow);
-                GameObject lower = Shape("Limb_Lower", "LowerLimb", joint, Vector3.one, Quaternion.identity, m.Hollow);
+                GameObject upper = Shape("Limb_Upper", "CrawlerUpper", joint, Vector3.one, Quaternion.identity, painted);
+                GameObject lower = Shape("Limb_Lower", "CrawlerLower", joint, Vector3.one, Quaternion.identity, painted);
                 flesh.Add(upper.GetComponent<Renderer>());
                 flesh.Add(lower.GetComponent<Renderer>());
                 legs.Add(new CrawlerLegs.Leg { upper = upper.transform, lower = lower.transform, joint = joint, foot = foot, phase = phase });
@@ -223,8 +232,34 @@ namespace Deepfall.EditorTools
             Assign(swell, "controller", controller);
             Assign(swell, "body", body);
 
-            FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, CrawlerPrefabPath, new Vector3(0f, 0.3f, 0f), new Vector3(1f, 0.6f, 1.1f));
+            FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, CrawlerPrefabPath, new Vector3(0f, 0.3f, 0f), new Vector3(1f, 0.6f, 1.1f), () =>
+            {
+                // Painted already: it only needs lightening when struck.
+                var look = new SerializedObject(root.GetComponent<EnemyVisuals>());
+                look.FindProperty("fleshColour").colorValue = Color.white;
+                look.ApplyModifiedPropertiesWithoutUndo();
+            });
             return AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath);
+        }
+
+        /// <summary>Stretched, sallow skin with something bad behind it.</summary>
+        private static Material BoilMaterial()
+        {
+            const string path = "Assets/_Project/Materials/Painted/Boil.mat";
+            var boil = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (boil == null)
+            {
+                boil = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(boil, path);
+            }
+
+            boil.SetColor("_BaseColor", new Color(0.46f, 0.44f, 0.17f));
+            boil.SetFloat("_Smoothness", 0.62f);
+            boil.EnableKeyword("_EMISSION");
+            boil.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            boil.SetColor("_EmissionColor", new Color(0.05f, 0.055f, 0.008f));
+            EditorUtility.SetDirty(boil);
+            return boil;
         }
 
         private static (EnemyController, Health, Transform) BeastBody(GameObject root, EnemyDefinition definition, float radius, float height)

@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+using System.Linq;
 using Deepfall.Items;
+using UnityEngine;
+using Deepfall.Persistence;
 using Deepfall.Progression;
 
 namespace Deepfall.Hub
@@ -8,7 +12,7 @@ namespace Deepfall.Hub
     {
         public static Station StationFor(Trade trade) => trade == Trade.Blacksmith ? Station.Forge : Station.ArmourBench;
 
-        public int StationLevel(Station station) => StationRules.Level(Data.stations, station);
+        public int StationLevel(Station station) => AreaLevel(StationRules.AreaOf(station));
 
         public ItemDefinition FindItem(string id) => catalogue.Find(id);
 
@@ -16,32 +20,6 @@ namespace Deepfall.Hub
         {
             ItemDefinition item = catalogue.Find(id);
             return item != null ? item.displayName : id;
-        }
-
-        /// <summary>Why a station can't be upgraded yet, or null if it can.</summary>
-        public string StationBlocker(Station station) =>
-            StationRules.Blocker(Data.stations, station, Purse, id => CountOwned(catalogue.Find(id)), NameOf);
-
-        /// <summary>Raises a station a level, for coin and materials. Returns false with a message if it can't.</summary>
-        public bool TryUpgradeStation(Station station)
-        {
-            string blocker = StationBlocker(station);
-            if (blocker != null)
-            {
-                ShowMessage(blocker + ".");
-                return false;
-            }
-
-            StationCost cost = StationRules.NextCost(Data.stations, station).Value;
-            _save.copper -= cost.Copper;
-            foreach ((string item, int count) in cost.Materials)
-            {
-                ConsumeOwned(catalogue.Find(item), count);
-            }
-
-            _save.stations[(int)station]++;
-            AfterGearWork($"{StationRules.Name(station)}: now level {_save.stations[(int)station]}.");
-            return true;
         }
 
         /// <summary>Makes a recipe a number of times. The result goes to the stash, or the backpack if that is full.</summary>
@@ -87,6 +65,125 @@ namespace Deepfall.Hub
 
             AfterGearWork($"Made {recipe.outputCount * done} {recipe.output.displayName}.{(done < times ? " No room for more." : string.Empty)}");
             return true;
+        }
+
+        /// <summary>Takes one thing from the chest of spoils (0.11.4). The others are gone with it.</summary>
+        public void TakeReward(int choice)
+        {
+            if (_save.rewards.Count == 0 || choice < 0 || choice >= _save.rewards[0].choices.Count)
+            {
+                return;
+            }
+
+            SavedItem picked = _save.rewards[0].choices[choice];
+            ItemStack stack = InventorySaver.Restore(picked, catalogue.Find(picked.id));
+            string name = stack?.ToString();
+            if (stack != null && !StoreWhole(stack))
+            {
+                ShowMessage($"No room for {name}: make space in your stash first.");
+                return;
+            }
+
+            _save.rewards.RemoveAt(0);
+            AfterGearWork($"You take {name}. It is in your stash, or your backpack if that was full.");
+        }
+
+        /// <summary>Ends the part of a story under way (0.11.8), taking what was asked for and paying what was promised.</summary>
+        public bool FinishStoryPart(Story story)
+        {
+            SavedQuest quest = StoryRules.Current(_save, story);
+            if (quest == null || !QuestRules.IsReady(quest, OwnedFor(quest)) || !GiveReward(quest.rewardItem, 1))
+            {
+                return false;
+            }
+
+            if (QuestRules.HandsInItems(quest))
+            {
+                ConsumeOwned(catalogue.Find(quest.target), quest.count);
+            }
+
+            StoryRules.Finish(_save, story);
+            AfterGearWork(string.IsNullOrEmpty(quest.rewardItem) ? $"{quest.title} done. Ansel pays you {Money.Rich(quest.rewardCopper)}." : $"{story.Title} is told. {catalogue.Find(quest.rewardItem).displayName} is yours.");
+            return true;
+        }
+
+        /// <summary>Weapons that could go on the rack: those in the stash and the backpack.</summary>
+        public List<(InventoryGrid grid, GridItem item)> SpareWeapons()
+        {
+            var spare = new List<(InventoryGrid, GridItem)>();
+            foreach (InventoryGrid grid in new[] { _stash.Weapons, _stash.Items, _inventory.Backpack })
+            {
+                foreach (GridItem item in grid.Items)
+                {
+                    if (item.Stack.Definition.weapon != null && item.Stack.Definition.HasCondition)
+                    {
+                        spare.Add((grid, item));
+                    }
+                }
+            }
+
+            return spare;
+        }
+
+        /// <summary>Puts a weapon on show, in the first free place the hall's level allows (0.11.6).</summary>
+        public bool HangOnRack(InventoryGrid grid, GridItem item)
+        {
+            for (int i = 0; i < Mathf.Min(AreaLevel(Area.TrophyHall), _save.weaponRack.Count); i++)
+            {
+                if (!TrophyRules.IsFree(_save.weaponRack[i]))
+                {
+                    continue;
+                }
+
+                if (!grid.Items.Contains(item))
+                {
+                    return false;
+                }
+
+                _save.weaponRack[i] = InventorySaver.Describe(item);
+                grid.Remove(item);
+                AfterGearWork($"{item.Stack.Name} is on show.");
+                return true;
+            }
+
+            ShowMessage("The rack is full: take one down, or improve the hall for another place.");
+            return false;
+        }
+
+        /// <summary>Takes a weapon off the rack. It stays there if there is no room for it.</summary>
+        public bool TakeFromRack(int place)
+        {
+            SavedItem shown = _save.weaponRack[place];
+            ItemStack stack = TrophyRules.IsFree(shown) ? null : InventorySaver.Restore(shown, catalogue.Find(shown.id));
+            if (stack == null)
+            {
+                return false;
+            }
+
+            if (!StoreWhole(stack))
+            {
+                ShowMessage($"No room for {stack.Name}: make space in your stash first.");
+                return false;
+            }
+
+            _save.weaponRack[place] = new SavedItem { id = string.Empty, count = 0 };
+            AfterGearWork($"You take down {stack.Name}. It is in your stash, or your backpack if that was full.");
+            return true;
+        }
+
+        /// <summary>Puts something that doesn't come apart in the stash, or the backpack. False if neither has room.</summary>
+        private bool StoreWhole(ItemStack stack)
+        {
+            InventoryGrid first = stack.Definition.weapon != null ? _stash.Weapons : _stash.Items;
+            foreach (InventoryGrid grid in new[] { first, _stash.Items, _inventory.Backpack })
+            {
+                if (grid.TryFindSpace(stack.Definition, out int x, out int y, out bool rotated) && grid.Place(stack, x, y, rotated) != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Puts a quest's reward in the stash, or the backpack if that is full. False, and nothing given, if neither has room.</summary>

@@ -65,6 +65,7 @@ namespace Deepfall.EditorTools
             // invalidate any asset loaded or created before it.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ConfigureLighting();
+            GradeScene();
 
             PlayerMovementSettings settings = LoadOrCreateSettings();
             var inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
@@ -105,6 +106,11 @@ namespace Deepfall.EditorTools
             BakeNavigation();
             PlaceLooseItems(materials, items);
 
+            foreach (GameObject each in scene.GetRootGameObjects())
+            {
+                PaintedPlaces.Carve(each, PaintedPlaces.Materials[0], 0);
+            }
+
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -3f), Quaternion.identity);
 
@@ -124,6 +130,7 @@ namespace Deepfall.EditorTools
 
             // Last, once every item and weapon exists: name their icons, models and tints.
             AssignItemArt();
+            PaintedPlaces.End();
         }
 
         // ---------------------------------------------------------------- Assets
@@ -342,9 +349,11 @@ namespace Deepfall.EditorTools
             public ItemDefinition SmokeBomb, Grenade, HolyWater;
             public ItemDefinition StrongPotion;
             public ItemDefinition Bitterroot, GraveDust, Saltpetre, Blackwood;
+            public ItemDefinition[] EpicArmour;
             public ItemDefinition Ingot, Hide, MailCoif, MailShirt, IronHelm, Cuirass, Gauntlets, Greaves, IronBoots;
             public ItemDefinition GraveSalt, PowderHorn, WolfTooth, CatsEye, Handbell, Fang;
             public ItemDefinition Ledger, Chart, Satchel, DoubleBarrel;
+            public ItemDefinition[] Story, StoryRewards;
             public ItemDefinition Lodestone, Ashfall, PenitentsMail;
             /// <summary>Named versions of weapons with a trait: found, never sold.</summary>
             public ItemDefinition[] Traited = new ItemDefinition[0];
@@ -413,8 +422,10 @@ namespace Deepfall.EditorTools
             CreateStationItems(set);
             CreateQuestItems(set);
             CreateLegendaries(set);
+            CreateStoryItems(set);
             CreateThrowing(set);
             MakeSoftPuff();
+            MakeGroundGlow();
             PriceItems(set);
             return set;
         }
@@ -662,7 +673,7 @@ namespace Deepfall.EditorTools
             ArmHollow(root, hand, visuals);
 
             // With the monster pack: a rigged skeleton in place of the boxes (0.6.0).
-            AddMonsterBody(root, body, hand, "Monster/Skeleton", new Color(0.78f, 0.8f, 0.72f), 1.8f, 10f);
+            AddMonsterBody(root, body, hand, "Monster/Hollow", Color.white, 1.8f, 4f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, HollowPrefabPath);
             Object.DestroyImmediate(root);
@@ -840,12 +851,14 @@ namespace Deepfall.EditorTools
             camera.nearClipPlane = 0.05f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.black;
+            Graded(camera);
             cameraObject.AddComponent<AudioListener>();
 
             // A dim, warm light carried by the player so dark areas are never pitch black.
             var lantern = new GameObject("Lantern").AddComponent<Light>();
             lantern.transform.SetParent(cameraObject.transform, false);
-            lantern.transform.localPosition = new Vector3(0.3f, -0.25f, 0.2f);
+            // Over the shoulder: beside the hands, it burnt out whatever they held (0.12.0).
+            lantern.transform.localPosition = new Vector3(0.25f, 0.4f, -0.3f);
             lantern.type = LightType.Point;
             lantern.range = 7f;
             lantern.intensity = 1.2f;
@@ -978,12 +991,9 @@ namespace Deepfall.EditorTools
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(pivot, false);
 
-            Transform club = new GameObject("Club").transform;
-            club.SetParent(hand, false);
-            ViewPart("Handle", club, new Vector3(0f, 0f, 0.2f), new Vector3(0.035f, 0.035f, 0.5f), m.Wood);
-            ViewPart("Head", club, new Vector3(0f, 0f, 0.62f), new Vector3(0.085f, 0.085f, 0.4f), m.Wood);
+            Transform club = PaintHeld(hand, "Club", WeaponVisual.Club);
 
-            Transform muzzle = BuildPistolViewmodel(hand, m, out GameObject pistol);
+            Transform muzzle = BuildPistolViewmodel(hand, out GameObject pistol);
 
             var viewmodel = cameraObject.AddComponent<WeaponViewmodel>();
             Assign(viewmodel, "combat", combat);
@@ -997,15 +1007,13 @@ namespace Deepfall.EditorTools
             leftPivot.SetParent(cameraObject.transform, false);
             Transform leftHand = new GameObject("Hand").transform;
             leftHand.SetParent(leftPivot, false);
-            BuildPistolViewmodel(leftHand, m, out GameObject leftPistol);
-            DressHeldPistol(leftPistol.transform);
+            BuildPistolViewmodel(leftHand, out GameObject leftPistol);
             leftPivot.gameObject.SetActive(false);
             Assign(viewmodel, "leftPivot", leftPivot);
             Assign(viewmodel, "leftHand", leftHand);
             Assign(viewmodel, "leftPistol", leftPistol);
-            BuildArsenalViewmodels(hand, m, viewmodel);
+            BuildArsenalViewmodels(hand, viewmodel);
             BuildLoadingTools(cameraObject.transform, viewmodel, m);
-            DressHeldWeapons(hand);
             return muzzle;
         }
 
@@ -1260,7 +1268,7 @@ namespace Deepfall.EditorTools
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.05f, 0.05f, 0.06f);
+            RenderSettings.ambientLight = new Color(0.18f, 0.19f, 0.235f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.025f);

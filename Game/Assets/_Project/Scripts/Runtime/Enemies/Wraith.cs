@@ -144,6 +144,8 @@ namespace Deepfall.Enemies
             float body = Mathf.Lerp(0.3f, 0.94f, _solid) * (1f - 0.5f * _ripple);
             Color pale = Color.Lerp(new Color(0.42f, 0.72f, 0.74f), new Color(0.2f, 0.27f, 0.3f), _solid);
             pale = Color.Lerp(pale, new Color(0.9f, 0.5f, 0.4f), _hurt * 0.7f);
+            // Its cloth is painted, and darker than plain colour.
+            pale *= 1.7f;
             pale.a = body;
             Color light = new Color(0.1f, 0.5f, 0.52f) * Mathf.Lerp(0.2f + 0.7f * _ripple, 0.05f, _solid) * (1f - _fall);
             _look.SetColor(BaseColour, pale);

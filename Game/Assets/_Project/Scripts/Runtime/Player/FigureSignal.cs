@@ -88,6 +88,16 @@ namespace Deepfall.Player
         public override int GetHashCode() => HashCode.Combine(Act, Stance, Serial, Length, Struck, Swing);
     }
 
+    /// <summary>Where a piece of armour goes on a figure.</summary>
+    public enum FigurePart : byte
+    {
+        Head,
+        Chest,
+        Hands,
+        Legs,
+        Boots,
+    }
+
     /// <summary>What a player has on and in hand, as the others see it.</summary>
     public struct FigureGear : INetworkSerializeByMemcpy, IEquatable<FigureGear>
     {
@@ -98,55 +108,38 @@ namespace Deepfall.Player
         public byte Boots;
         /// <summary>A <see cref="Deepfall.Combat.WeaponVisual"/>.</summary>
         public byte Weapon;
-        /// <summary>1 for the finer kind, with a model of its own (0.6.16).</summary>
-        public byte Fine;
-        public byte TintR;
-        public byte TintG;
-        public byte TintB;
-        /// <summary>1 with a second pistol in the left hand, and its tint (0.8.13).</summary>
+        /// <summary>Which weapon of that kind (see <see cref="Deepfall.Combat.WeaponDefinition.look"/>), and how well made it is (0.12.2).</summary>
+        public byte Model;
+        public byte Grade;
+        /// <summary>1 with a second pistol in the left hand (0.8.13), and which one.</summary>
         public byte Pair;
-        public byte LeftR;
-        public byte LeftG;
-        public byte LeftB;
+        public byte LeftModel;
+        public byte LeftGrade;
+        /// <summary>How well made each piece of armour is (0.12.3), two bits apiece: see <see cref="WornGrade"/>.</summary>
+        public ushort Grades;
 
-        public Color LeftTint
+        /// <summary>The figure's own name for a piece of armour, by the number its item has (0 is bare).</summary>
+        public static string PieceOf(FigurePart part, byte look) => $"{part} {look}";
+
+        /// <summary>Whether a helmet closes over the whole face: the iron helm and the Templar's.</summary>
+        public static bool HidesFace(byte head) => head == 4 || head == 5;
+
+        /// <summary>0 plain, 1 Fine, 2 Superior, 3 Exquisite.</summary>
+        public int WornGrade(FigurePart part) => Grades >> ((int)part * 2) & 3;
+
+        public void SetWornGrade(FigurePart part, int grade)
         {
-            get => new Color32(LeftR, LeftG, LeftB, 255);
-            set
-            {
-                Color32 colour = value;
-                LeftR = colour.r;
-                LeftG = colour.g;
-                LeftB = colour.b;
-            }
+            int at = (int)part * 2;
+            Grades = (ushort)(Grades & ~(3 << at) | Mathf.Clamp(grade, 0, 3) << at);
         }
-
-        public Color Tint
-        {
-            get => new Color32(TintR, TintG, TintB, 255);
-            set
-            {
-                Color32 colour = value;
-                TintR = colour.r;
-                TintG = colour.g;
-                TintB = colour.b;
-            }
-        }
-
-        /// <summary>One number for a piece of the character pack: its type (1 to 6) and colour (1 to 3). 0 is bare.</summary>
-        public static byte Look(int type, int colour) => (byte)((type - 1) * 3 + colour);
-
-        public static int TypeOf(byte look) => (look - 1) / 3 + 1;
-
-        public static int ColourOf(byte look) => (look - 1) % 3 + 1;
 
         public bool Equals(FigureGear other) =>
             Head == other.Head && Chest == other.Chest && Hands == other.Hands && Legs == other.Legs && Boots == other.Boots &&
-            Weapon == other.Weapon && Fine == other.Fine && TintR == other.TintR && TintG == other.TintG && TintB == other.TintB &&
-            Pair == other.Pair && LeftR == other.LeftR && LeftG == other.LeftG && LeftB == other.LeftB;
+            Weapon == other.Weapon && Model == other.Model && Grade == other.Grade &&
+            Pair == other.Pair && LeftModel == other.LeftModel && LeftGrade == other.LeftGrade && Grades == other.Grades;
 
         public override bool Equals(object other) => other is FigureGear gear && Equals(gear);
 
-        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(TintR, TintG, TintB, Fine, Pair, LeftR, LeftG, LeftB));
+        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(Model, Grade, Pair, LeftModel, LeftGrade, Grades));
     }
 }

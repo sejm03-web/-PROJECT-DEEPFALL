@@ -28,6 +28,10 @@ namespace Deepfall.UI
         private Color _cloth;
         private Deepfall.Progression.Cape _cape;
         private float _turn = 200f;
+        private int _face = -1;
+
+        /// <summary>Someone else to show for now, while choosing who to play: as CharacterRules counts them, or 0 for yourself.</summary>
+        public int Trying { get; set; }
 
         public Texture Picture => _picture;
 
@@ -60,7 +64,7 @@ namespace Deepfall.UI
                 return;
             }
 
-            figure.Bind(DressingCatalogue.Active);
+            figure.Bind(PlayerFigure.Person);
         }
 
         /// <summary>Turns the figure round, in degrees.</summary>
@@ -82,15 +86,17 @@ namespace Deepfall.UI
 
             FigureGear gear = FigureReader.GearOf(inventory, combat.CurrentWeapon);
             Color cloth = CoopSession.Active ? CoopAvatar.ColourFor(CoopLink.LocalId) : ownCloth;
-            if (!_dressed || !gear.Equals(_worn) || cloth != _cloth || inventory.Cape != _cape)
+            int face = CoopAvatar.OwnFace(Trying > 0 ? Trying : inventory.Character);
+            if (!_dressed || face != _face || !gear.Equals(_worn) || cloth != _cloth || inventory.Cape != _cape)
             {
                 _dressed = true;
+                _face = face;
                 _worn = gear;
                 _cloth = cloth;
                 _cape = inventory.Cape;
                 figure.Marked = CoopSession.Active;
                 figure.Wear(gear);
-                figure.Colour(cloth, 0);
+                figure.Colour(cloth, face);
                 figure.Cape.Show(_cape);
             }
 

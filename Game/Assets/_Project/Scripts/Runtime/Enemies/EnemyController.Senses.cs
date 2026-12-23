@@ -29,6 +29,9 @@ namespace Deepfall.Enemies
         private GameObject _lastAttacker;
 
         /// <summary>Chooses which player to go after; checked about once a second.</summary>
+        /// <summary>Sparring (0.11.7): only goes for those standing where this allows.</summary>
+        public System.Func<Vector3, bool> Arena { get; set; }
+
         private void FindTarget()
         {
             _findTargetTimer = 1f;
@@ -40,7 +43,7 @@ namespace Deepfall.Enemies
             for (int i = 0; i < players.Count; i++)
             {
                 _candidatePositions.Add(players[i].transform.position);
-                _candidateAlive.Add(players[i].IsAlive);
+                _candidateAlive.Add(players[i].IsAlive && (Arena == null || Arena(players[i].transform.position)));
                 if (_target == players[i].transform)
                 {
                     current = i;

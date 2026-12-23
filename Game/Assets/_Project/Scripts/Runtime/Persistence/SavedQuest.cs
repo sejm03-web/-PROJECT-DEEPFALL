@@ -49,6 +49,11 @@ namespace Deepfall.Persistence
         public string rewardMaterial;
         public int rewardMaterialCount;
 
+        /// <summary>The Library story it is part of (0.11.8), or null for one from the board.</summary>
+        public string story;
+        /// <summary>Retrieve: found in this place on any expedition, rather than on one floor of one.</summary>
+        public string place;
+
         public bool accepted;
     }
 }

@@ -19,6 +19,7 @@ namespace Deepfall.Tests
         {
             var save = new SaveData();
             save.Upgrade();
+            save.areas = AreaRules.FromStations(null);
             return save;
         }
 

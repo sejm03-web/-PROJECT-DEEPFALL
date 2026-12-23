@@ -63,14 +63,15 @@ namespace Deepfall.Net
             state = now.state;
             gear = new FigureGear
             {
-                Head = FigureGear.Look(1, 1), Chest = FigureGear.Look(2, 1), Hands = FigureGear.Look(1, 2), Legs = FigureGear.Look(4, 2),
-                Boots = FigureGear.Look(4, 1), Weapon = (byte)WeaponVisual.Cutlass, Tint = Color.white,
+                Head = 4, Chest = 4, Hands = 1, Legs = 4, Boots = 1, Grades = 0x1B1,
+                Weapon = (byte)WeaponVisual.Cutlass,
             };
             if (now.act == FigureAct.FireLeft || now.act == FigureAct.ReloadLeft)
             {
                 gear.Weapon = (byte)WeaponVisual.Pistol;
                 gear.Pair = 1;
-                gear.LeftTint = Color.white;
+                gear.LeftModel = 1;
+                gear.LeftGrade = 3;
             }
 
             // Round a small circle, facing the way it goes.
@@ -156,7 +157,7 @@ namespace Deepfall.Net
 
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"figure_{taken:00}.png"));
-                Debug.Log($"DEEPFALL: figure {taken}: {other.Doing.Act}, {other.Doing.Stance}, state {other.State}, hips {other.Figure.Hips.y - other.transform.position.y:0.00} m, pack body {other.Figure.UsesPack}, limp {other.Figure.IsLimp}.");
+                Debug.Log($"DEEPFALL: figure {taken}: {other.Doing.Act}, {other.Doing.Stance}, state {other.State}, hips {other.Figure.Hips.y - other.transform.position.y:0.00} m, a person {other.Figure.IsPerson}, limp {other.Figure.IsLimp}.");
                 taken++;
             }
 

@@ -81,6 +81,7 @@ namespace Deepfall.EditorTools
             eye.transform.localPosition = new Vector3(0.75f, 1.45f, -1.75f);
             eye.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.75f, -0.45f, 1.75f));
             var view = eye.AddComponent<Camera>();
+            Graded(view);
             view.fieldOfView = 58f;
             view.nearClipPlane = 0.1f;
             view.farClipPlane = 10f;

@@ -57,6 +57,8 @@ namespace Deepfall.Combat
         public Vector3 Travel { get; set; }
 
         /// <summary>Down or dead: nothing is held.</summary>
+        private int _shownGrade;
+
         public bool Empty { get; private set; }
 
         private void LateUpdate()
@@ -74,7 +76,7 @@ namespace Deepfall.Combat
             if (_pair)
             {
                 _leftPose = firearm.LeftPose;
-                _leftTint = firearm.LeftWeapon.modelTint;
+                ShowLeft(firearm.LeftWeapon, firearm.LeftGrade);
             }
 
             if (_work <= 0f)
@@ -101,9 +103,10 @@ namespace Deepfall.Combat
             SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
             SetActive(blunderbussVisual, weapon.visual == WeaponVisual.Blunderbuss);
-            if (weapon != _tinted)
+            if (weapon != _tinted || _shownGrade != combat.WeaponGrade)
             {
                 _tinted = weapon;
+                _shownGrade = combat.WeaponGrade;
                 ShowModels(weapon);
             }
 
@@ -131,15 +134,14 @@ namespace Deepfall.Combat
             FollowLeft(weapon, loading, shift, lean, dt);
         }
 
-        /// <summary>Picks and tints the art model laid over the shown weapon shape.</summary>
+        /// <summary>Picks the shown weapon's model, and how worn it looks.</summary>
         private void ShowModels(WeaponDefinition weapon)
         {
-            foreach (GameObject visual in new[] { clubVisual, pistolVisual, daggerVisual, cutlassVisual, hammerVisual, musketVisual })
+            foreach (GameObject visual in new[] { clubVisual, pistolVisual, daggerVisual, cutlassVisual, hammerVisual, musketVisual, blunderbussVisual })
             {
-                if (visual != null && visual.activeSelf && visual.TryGetComponent(out Deepfall.World.Dressing dressing))
+                if (visual != null && visual.activeSelf)
                 {
-                    HeldModel.Show(visual, weapon.visual, weapon.fineModel);
-                    dressing.Tint(weapon.modelTint);
+                    HeldModel.Show(visual, weapon.look, _shownGrade);
                 }
             }
         }

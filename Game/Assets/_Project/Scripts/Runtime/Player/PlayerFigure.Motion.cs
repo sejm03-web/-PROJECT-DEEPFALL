@@ -89,6 +89,9 @@ namespace Deepfall.Player
         private float _air;
         private float _lying;
         private Vector3 _dashWay = Vector3.forward;
+        private float _veer;
+        private float _pace;
+        private Vector3 _way = Vector3.forward;
         private EnemyRig.Spring _dip;
         private EnemyRig.Spring _jolt;
 
@@ -313,8 +316,10 @@ namespace Deepfall.Player
         {
             Vector3 flat = Quaternion.Inverse(body.rotation) * new Vector3(_velocity.x, 0f, _velocity.z);
             float speed = flat.magnitude;
-            Vector3 way = speed > 0.05f ? flat / speed : Vector3.forward;
-            float pace = Mathf.InverseLerp(0.15f, 0.9f, speed);
+            // Eased, so that a shove doesn't throw the legs into a stride, or turn it about, in a single frame.
+            float ease = 1f - Mathf.Exp(-13f * _stepTime);
+            Vector3 way = _way = Vector3.Lerp(_way, speed > 0.05f ? flat / speed : Vector3.forward, ease);
+            float pace = _pace = Mathf.Lerp(_pace, Mathf.InverseLerp(0.15f, 0.9f, speed), ease);
             float shuffle = (1f - pace) * Mathf.InverseLerp(50f, 140f, Mathf.Abs(_turning));
             float run = Mathf.InverseLerp(2.6f, 5.2f, speed);
             float upright = (1f - _lying) * (1f - _slide);
@@ -325,7 +330,9 @@ namespace Deepfall.Player
             float breath = Mathf.Sin(_breath * Mathf.PI * 2f);
 
             // Going sideways, the hips turn a little that way and the chest stays on what the player looks at.
-            float veer = Mathf.Atan2(way.x, Mathf.Abs(way.z) + 0.35f) * Mathf.Rad2Deg * 0.45f * Mathf.Sign(way.z + 0.1f) * stride;
+            // Eased: it turns the other way as sideways becomes backwards.
+            float veering = Mathf.Atan2(way.x, Mathf.Abs(way.z) + 0.35f) * Mathf.Rad2Deg * 0.45f * Mathf.Sign(way.z + 0.1f) * stride;
+            float veer = _veer = Mathf.Lerp(_veer, veering, 1f - Mathf.Exp(-12f * _stepTime));
             float sway = Mathf.Sin(ArmPhase * Mathf.PI * 2f + 0.6f) * stride;
             float bob = Mathf.Cos((_gait - ground * 0.5f) * Mathf.PI * 4f) * stride * Mathf.Lerp(0.018f, -0.035f, run);
 

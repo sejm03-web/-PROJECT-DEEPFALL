@@ -125,14 +125,13 @@ namespace Deepfall.Tests.EditMode
                 var room = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid)).GetComponent<RoomTemplate>();
                 var dressing = room.GetComponent<Dressing>();
                 Assert.That(dressing, Is.Not.Null, room.name);
-                Assert.That(dressing.Placements.Count, Is.GreaterThan(10), $"{room.name}: floors and walls");
 
                 foreach (RoomTemplate.Doorway doorway in room.Doorways)
                 {
-                    var bricked = doorway.plug.GetComponent<Dressing>();
-                    Assert.That(bricked, Is.Not.Null, $"{room.name}: {doorway.plug.name}");
-                    Assert.That(bricked.Anchor, Is.EqualTo(room.transform), "placed in the room, so the plug's scale does not stretch it");
-                    Assert.That(bricked.Hidden, Does.Contain(doorway.plug.GetComponent<Renderer>()));
+                    // Since 0.12.8 a walled-up doorway is carved stone itself, with nothing laid over it.
+                    Mesh stone = doorway.plug.GetComponent<MeshFilter>().sharedMesh;
+                    Assert.That(stone, Is.Not.Null, $"{room.name}: {doorway.plug.name}");
+                    Assert.That(stone.name, Is.Not.EqualTo("Cube"), $"{room.name}: {doorway.plug.name}");
                 }
             }
         }
@@ -140,7 +139,7 @@ namespace Deepfall.Tests.EditMode
         [Test]
         public void EveryDressingNamesARealPiece()
         {
-            var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_PackDressing/Resources/" + DressingCatalogue.ResourcePath + ".asset");
+            var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_Project/Made/Resources/" + DressingCatalogue.ResourcePath + ".asset");
             if (catalogue == null)
             {
                 Assert.Ignore("The art pack is not in this project, so everything stays greybox.");

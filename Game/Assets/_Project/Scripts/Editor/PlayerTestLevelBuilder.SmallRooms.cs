@@ -16,8 +16,7 @@ namespace Deepfall.EditorTools
             yield return BuildRoom("Room_Rotunda", RoomCategory.Corridor, 1, 1, 1f, 4, m, room =>
             {
                 DressCorners(room, 2.6f, 9.4f, m);
-                DressBlockFaces(Block("Core", room, new Vector3(4.9f, 0f, 4.9f), new Vector3(7.1f, RoomHeight, 7.1f), m.Wall),
-                    Vector3.left, Vector3.right, Vector3.forward, Vector3.back);
+                Block("Core", room, new Vector3(4.9f, 0f, 4.9f), new Vector3(7.1f, RoomHeight, 7.1f), m.Wall);
                 Marker(room, MarkerKind.Enemy, new Vector3(8.2f, 0f, 8.2f), 225f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(3.6f, 0f, 8.3f), 0f);
                 Prop(room, "Clutter/Skull", new Vector3(8.8f, 0f, 3.2f), 200f);
@@ -39,8 +38,8 @@ namespace Deepfall.EditorTools
                 {
                     var south = new List<Vector3>(sides) { Vector3.forward };
                     var north = new List<Vector3>(sides) { Vector3.back };
-                    DressBlockFaces(Block($"Side_S{name}", room, new Vector3(from, 0f, 0f), new Vector3(to, RoomHeight, inset), m.Wall), south.ToArray());
-                    DressBlockFaces(Block($"Side_N{name}", room, new Vector3(from, 0f, Cell - inset), new Vector3(to, RoomHeight, Cell), m.Wall), north.ToArray());
+                    Block($"Side_S{name}", room, new Vector3(from, 0f, 0f), new Vector3(to, RoomHeight, inset), m.Wall);
+                    Block($"Side_N{name}", room, new Vector3(from, 0f, Cell - inset), new Vector3(to, RoomHeight, Cell), m.Wall);
                 }
 
                 Prop(room, "Furniture/Barrel_Closed", new Vector3(8.6f, 0f, 3.5f), 0f, solid: true);
@@ -57,8 +56,8 @@ namespace Deepfall.EditorTools
             // The chest is in a stall of its own, its only opening facing the room.
             yield return BuildRoom("Room_Strongroom", RoomCategory.Treasure, 1, 1, 1f, 1, m, room =>
             {
-                DressBlockFaces(Block("Stall_W", room, new Vector3(7.4f, 0f, 7.4f), new Vector3(7.8f, RoomHeight, Cell), m.Wall), Vector3.left, Vector3.right, Vector3.back);
-                DressBlockFaces(Block("Stall_S", room, new Vector3(9.8f, 0f, 7.4f), new Vector3(Cell, RoomHeight, 7.8f), m.Wall), Vector3.back, Vector3.forward, Vector3.left);
+                Block("Stall_W", room, new Vector3(7.4f, 0f, 7.4f), new Vector3(7.8f, RoomHeight, Cell), m.Wall);
+                Block("Stall_S", room, new Vector3(9.8f, 0f, 7.4f), new Vector3(Cell, RoomHeight, 7.8f), m.Wall);
                 Marker(room, MarkerKind.Chest, new Vector3(10.5f, 0f, 10.5f), 225f);
                 Marker(room, MarkerKind.Enemy, new Vector3(8.8f, 0f, 6.2f), 200f);
                 Marker(room, MarkerKind.Enemy, new Vector3(3f, 0f, 9f), 135f);
@@ -98,7 +97,11 @@ namespace Deepfall.EditorTools
                 for (int i = 0; i < 4; i++)
                 {
                     Column(room, corners[i].x, corners[i].z, RoomHeight, m);
-                    PointedArch(room, corners[i], corners[(i + 2) % 4], 2.9f, 1.8f, m, 0.3f);
+                    if (i < 2)
+                    {
+                        PointedArch(room, corners[i], corners[(i + 2) % 4], 2.9f, 1.8f, m, 0.3f);
+                    }
+
                     Vector3 outward = (corners[i] - new Vector3(6f, 0f, 6f)).normalized;
                     Statue(room, new Vector3(6f, 0f, 6f) + outward * 6.2f, i * -90f + 45f, m);
                 }

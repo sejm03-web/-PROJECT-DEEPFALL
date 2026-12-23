@@ -206,7 +206,7 @@ namespace Deepfall.Net
 
         private static bool StillHere(ulong player) => player == CoopLink.LocalId || CoopAvatar.Of(player) != null;
 
-        private static string NameOf(ulong player)
+        public static string NameOf(ulong player)
         {
             CoopAvatar avatar = CoopAvatar.Of(player);
             string name = avatar != null ? avatar.PlayerName : null;
@@ -316,6 +316,7 @@ namespace Deepfall.Net
             _pendingOpen = null;
             _pendingInventory = null;
             Apply(container, items, markSearched: false);
+            container.BringOut();
             container.OpenFor(inventory);
             Watch(id, container, inventory);
         }
@@ -554,6 +555,7 @@ namespace Deepfall.Net
             extraRounds = stack.ExtraRounds,
             condition = stack.Condition,
             reinforced = stack.Reinforced,
+            grade = stack.Grade,
         };
 
         private ItemStack Make(SavedItem item)
@@ -570,6 +572,7 @@ namespace Deepfall.Net
                 ExtraRounds = item.extraRounds,
                 Condition = item.condition,
                 Reinforced = item.reinforced,
+                Grade = item.grade,
             };
         }
 
@@ -785,7 +788,8 @@ namespace Deepfall.Net
             float yaw = inventory.transform.eulerAngles.y;
             FigureGear wore = FigureReader.GearOf(inventory, null);
             byte cape = Deepfall.Progression.CapeRules.Number(inventory.Cape);
-            MakeBody(owner, playerName, position, yaw, items, wore, cape);
+            byte face = (byte)CoopAvatar.OwnFace(inventory.Character);
+            MakeBody(owner, playerName, position, yaw, items, wore, cape, face);
             CoopLink.Send(CoopMessage.Body, CoopCodec.Write(writer =>
             {
                 writer.Write(owner);
@@ -795,6 +799,7 @@ namespace Deepfall.Net
                 writer.WriteItems(items);
                 writer.WriteGear(wore);
                 writer.Write(cape);
+                writer.Write(face);
             }));
         }
 
@@ -819,10 +824,10 @@ namespace Deepfall.Net
             float yaw = reader.ReadSingle();
             List<SavedItem> items = reader.ReadItems();
             FigureGear wore = reader.ReadGear();
-            MakeBody(owner, playerName, position, yaw, items, wore, reader.ReadByte());
+            MakeBody(owner, playerName, position, yaw, items, wore, reader.ReadByte(), reader.ReadByte());
         }
 
-        private void MakeBody(ulong owner, string playerName, Vector3 position, float yaw, List<SavedItem> items, in FigureGear wore, byte cape)
+        private void MakeBody(ulong owner, string playerName, Vector3 position, float yaw, List<SavedItem> items, in FigureGear wore, byte cape, byte face)
         {
             int id = BodyBase + (int)owner;
             if (FindContainer(id) != null)
@@ -832,7 +837,7 @@ namespace Deepfall.Net
 
             CoopAvatar pattern = CoopSession.AvatarPattern;
             GameObject body = pattern != null
-                ? FallenPlayer.Create(pattern.Figure, owner, position, yaw, wore, cape, CoopAvatar.ColourFor(owner), Deepfall.World.DressingCatalogue.Active).gameObject
+                ? FallenPlayer.Create(pattern.Figure, owner, position, yaw, wore, cape, face, CoopAvatar.ColourFor(owner), Deepfall.Player.PlayerFigure.Person).gameObject
                 : PlainBody(owner, position, yaw);
 
             LootContainer container = body.AddComponent<LootContainer>();

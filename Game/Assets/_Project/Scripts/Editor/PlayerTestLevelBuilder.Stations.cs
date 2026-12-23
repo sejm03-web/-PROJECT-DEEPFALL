@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Deepfall.EditorTools
 {
-    /// <summary>The medical and alchemy stations (0.10.2), in the still-room, the west bay.</summary>
+    /// <summary>The medical and alchemy stations (0.10.2).</summary>
     public static partial class PlayerTestLevelBuilder
     {
         private const float StationTop = 0.86f;
@@ -21,8 +21,10 @@ namespace Deepfall.EditorTools
             Price(set.StrongPotion, ItemRarity.Uncommon, 260);
         }
 
-        private static void BuildCraftStations(Transform hub, HubController controller, HideoutShare hideout, ItemSet i, LevelMaterials m)
+        private static void BuildCraftStations(Transform plaza, HubController controller, HideoutShare hideout, ItemSet i, float craftBearing, float medicalBearing, LevelMaterials m)
         {
+            Transform hub = OpenArea(plaza, "Medical", Progression.Area.Medical, -1f, controller, hideout, m);
+            House(hub, -1f, m.Paper, m);
             CraftStation medical = CraftBench(hub, controller, "MedicalStation", Station.Medical, 2.2f, m);
             Transform[] care = Stages(hub, medical.gameObject, hideout, Station.Medical);
             Transform cot = Corner(care[0], 2.2f), clinic = Corner(care[1], 2.2f);
@@ -43,6 +45,15 @@ namespace Deepfall.EditorTools
             StationLight(clinic, new Vector3(-7f, 2.1f, 0.00f), new Color(1f, 0.86f, 0.68f));
             FurnishInfirmary(care[2], care[3], m);
             PutAway(care, Station.Medical);
+            Merchant medic = TraderCounter(hub, controller, "Medic", new Vector3(-14.4f, 0f, -2.9f), new Vector3(-13.2f, 0.95f, -0.9f), m.Wood);
+            ConfigureWares(medic, new (ItemDefinition item, int stock)[] { (i.Bandage, 0), (i.Cloth, 4) });
+            AddWares(medic, false, (i.HealthPotion, 2, 0), (i.Bitterroot, 3, 0), (i.GraveSalt, 1, 0), (i.WolfTooth, 1, 0), (i.Bottle, 3, 0), (i.Blackwood, 2, 1), (i.HolyWater, 2, 1), (i.Charm, 1, 4), (i.CatsEye, 1, 4));
+            SetTrader(medic, Trader.Medic);
+            Npc(hub, "Maud the Medic", "Bandages, potions and roots", medic.GetComponent<LootContainer>(), new Vector3(-13.85f, 0f, -3.45f), 90f, m.Paper, m.Rag, m);
+            SettleArea(hub.parent, -1f, medicalBearing);
+
+            hub = OpenArea(plaza, "Crafting", Progression.Area.Crafting, -1f, controller, hideout, m);
+            House(hub, -1f, m.TrainerBlue, m);
 
             CraftStation alchemy = CraftBench(hub, controller, "AlchemyStation", Station.Alchemy, -2.2f, m);
             Transform[] craft = Stages(hub, alchemy.gameObject, hideout, Station.Alchemy);
@@ -65,6 +76,12 @@ namespace Deepfall.EditorTools
             StationLight(still, new Vector3(-7f, 2.1f, 0.00f), new Color(0.55f, 1f, 0.6f));
             FurnishStill(craft[2], craft[3], m);
             PutAway(craft, Station.Alchemy);
+            Merchant alchemist = TraderCounter(hub, controller, "Alchemist", new Vector3(-14.4f, 0f, 0.9f), new Vector3(-13.2f, 0.95f, 2.9f), m.Wood);
+            ConfigureWares(alchemist, new (ItemDefinition item, int stock)[] { (i.Firebomb, 0), (i.Bottle, 5) });
+            AddWares(alchemist, false, (i.Saltpetre, 4, 0), (i.GraveDust, 4, 0), (i.SmokeBomb, 2, 0), (i.HolyWater, 2, 0), (i.PowderHorn, 1, 0), (i.HealthPotion, 1, 0), (i.Grenade, 1, 1), (i.Bitterroot, 3, 1), (i.Blackwood, 2, 2), (i.Grenade, 3, 4));
+            SetTrader(alchemist, Trader.Alchemist);
+            Npc(hub, AreaRules.Person(Progression.Area.Crafting), "Flasks, bombs and powders", alchemist.GetComponent<LootContainer>(), new Vector3(-13.85f, 0f, 3.45f), 90f, m.Moss, m.OldWood, m);
+            SettleArea(hub.parent, -1f, craftBearing);
         }
 
         /// <summary>Things on a bench are placed as if it stood at the hall's west wall; this is where it really is.</summary>

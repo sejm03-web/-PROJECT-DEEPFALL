@@ -34,7 +34,7 @@ namespace Deepfall.Net
         private Door[] _doors = new Door[0];
         private BreakableWall[] _walls = new BreakableWall[0];
         private AmbushRoom[] _ambushes = new AmbushRoom[0];
-        private DungeonRunner _runner;
+        private ISharedFloor _runner;
         private bool _host;
         private float _sendTimer;
         private bool _heardEnemies;
@@ -48,7 +48,7 @@ namespace Deepfall.Net
         /// Shares a floor that has just been built. <paramref name="enemies"/> are its enemies in the order they
         /// were made, the same on every player's game.
         /// </summary>
-        public static CoopWorld Share(DungeonRunner runner, Transform root, IReadOnlyList<EnemyController> enemies)
+        public static CoopWorld Share(ISharedFloor runner, Transform root, IReadOnlyList<EnemyController> enemies)
         {
             if (_current != null)
             {
@@ -60,7 +60,7 @@ namespace Deepfall.Net
             return world;
         }
 
-        private void Begin(DungeonRunner runner, Transform root, IReadOnlyList<EnemyController> enemies)
+        private void Begin(ISharedFloor runner, Transform root, IReadOnlyList<EnemyController> enemies)
         {
             _current = this;
             _runner = runner;
@@ -674,15 +674,15 @@ namespace Deepfall.Net
         // ------------------------------------------------------------ Danger and what enemies do
 
         /// <summary>From the host: the danger rose.</summary>
-        public void SendDanger(int level, int clockStart, float clockElapsed)
+        public void SendDanger(int level, bool shrine, string by)
         {
             if (_host)
             {
                 CoopLink.Send(CoopMessage.Danger, CoopCodec.Write(writer =>
                 {
                     writer.Write(level);
-                    writer.Write(clockStart);
-                    writer.Write(clockElapsed);
+                    writer.Write(shrine);
+                    writer.Write(by);
                 }));
             }
         }
@@ -695,7 +695,10 @@ namespace Deepfall.Net
             }
 
             using BinaryReader reader = CoopCodec.Read(data);
-            _runner.FollowDanger(reader.ReadInt32(), reader.ReadInt32(), reader.ReadSingle());
+            int level = reader.ReadInt32();
+            bool shrine = reader.ReadBoolean();
+            string by = reader.ReadString();
+            _runner.FollowDanger(level, shrine ? by : null);
         }
 
         private void OnEnemyShot(EnemyController enemy, Vector3 origin, Vector3 end, bool struck, Vector3 point, Vector3 normal)

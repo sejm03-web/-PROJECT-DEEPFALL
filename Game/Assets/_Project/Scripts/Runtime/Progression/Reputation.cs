@@ -2,12 +2,14 @@ using System;
 
 namespace Deepfall.Progression
 {
-    /// <summary>The three hub traders, each with their own reputation.</summary>
+    /// <summary>The hub's traders, each with their own reputation.</summary>
     public enum Trader
     {
         Merchant,
         Blacksmith,
         Armourer,
+        Medic,
+        Alchemist,
     }
 
     /// <summary>
@@ -16,7 +18,7 @@ namespace Deepfall.Progression
     /// </summary>
     public static class ReputationRules
     {
-        public const int TraderCount = 3;
+        public const int TraderCount = 5;
         public const int MaxLevel = 5;
 
         /// <summary>Points needed for levels 1 to 5.</summary>
@@ -48,13 +50,16 @@ namespace Deepfall.Progression
         /// <summary>The blacksmith and armourer at level 2 and up: 10% cheaper repairs.</summary>
         public static float RepairFactor(int level) => level >= 2 ? 0.9f : 1f;
 
+        /// <summary>The merchant, the medic and the alchemist, who sell what is used up rather than gear.</summary>
+        private static bool SellsSupplies(Trader trader) => trader != Trader.Blacksmith && trader != Trader.Armourer;
+
         /// <summary>The merchant at level 2 and up: 10% better prices, buying for less and selling for more.</summary>
-        public static float BuyFactor(Trader trader, int level) => trader == Trader.Merchant && level >= 2 ? 0.9f : 1f;
+        public static float BuyFactor(Trader trader, int level) => SellsSupplies(trader) && level >= 2 ? 0.9f : 1f;
 
         public static float SellFactor(Trader trader, int level) => trader == Trader.Merchant && level >= 2 ? 1.1f : 1f;
 
         /// <summary>The merchant at level 1 and up keeps twice the limited stock.</summary>
-        public static int StockMultiplier(Trader trader, int level) => trader == Trader.Merchant && level >= 1 ? 2 : 1;
+        public static int StockMultiplier(Trader trader, int level) => trader == Trader.Merchant && level >= 1 || SellsSupplies(trader) && level >= 3 ? 2 : 1;
 
         /// <summary>Level 3 and up: the blacksmith or armourer will do Masterwork.</summary>
         public static int MaxReinforcement(int level) => level >= 3 ? 2 : 1;
@@ -63,6 +68,8 @@ namespace Deepfall.Progression
         {
             Trader.Blacksmith => "Blacksmith",
             Trader.Armourer => "Armourer",
+            Trader.Medic => "Medic",
+            Trader.Alchemist => "Alchemist",
             _ => "Merchant",
         };
 
@@ -79,6 +86,19 @@ namespace Deepfall.Progression
         /// <summary>What a level unlocks with a trader, for the quest board.</summary>
         public static string Unlock(Trader trader, int level)
         {
+            if (trader == Trader.Medic || trader == Trader.Alchemist)
+            {
+                switch (level)
+                {
+                    case 1: return "one more kind of goods";
+                    case 2: return "10% better prices";
+                    case 3: return "twice the stock";
+                    case 4:
+                    case 5: return "one more kind of goods";
+                    default: return string.Empty;
+                }
+            }
+
             switch (level)
             {
                 case 1: return trader == Trader.Merchant ? "twice the stock" : trader == Trader.Blacksmith ? "may sell muskets" : "may sell mail";

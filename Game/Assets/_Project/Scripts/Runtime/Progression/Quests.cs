@@ -55,6 +55,16 @@ namespace Deepfall.Progression
             new QuestTemplate { Id = "ledger", Trader = Trader.Merchant, Kind = QuestKind.Retrieve, Title = "The Drowned Ledger", Description = "My old partner's ledger is somewhere on the second floor of a Deep expedition. Look in the chests.", Target = "DrownedLedger", Expedition = DeepExpedition, Floor = 2, MinLevel = 1, RewardCopper = 8000, RewardReputation = 15 },
             new QuestTemplate { Id = "endless4", Trader = Trader.Merchant, Kind = QuestKind.Delve, Title = "Map the depths", Description = "Reach floor 4 of an Endless descent and come back to tell me about it.", Count = 4, Expedition = EndlessExpedition, RewardCopper = 5000, RewardReputation = 10, RewardMaterial = "Blackwood", RewardMaterialCount = 4 },
 
+            // The medic: linen, roots and the walking sick.
+            new QuestTemplate { Id = "linen", Trader = Trader.Medic, Kind = QuestKind.Deliver, Title = "Clean linen", Description = "I am cutting up my own sheets. Bring me four cloth.", Target = "Cloth", Count = 4, RewardCopper = 600, RewardReputation = 5 },
+            new QuestTemplate { Id = "crawlers", Trader = Trader.Medic, Kind = QuestKind.Hunt, Title = "The bloated ones", Description = "They spread sickness. Put down two Bloated Crawlers.", Target = "BloatedCrawler", Count = 2, RewardCopper = 1500, RewardReputation = 7, RewardMaterial = "Bitterroot", RewardMaterialCount = 3 },
+            new QuestTemplate { Id = "bitterroot", Trader = Trader.Medic, Kind = QuestKind.Deliver, Title = "Roots for boiling", Description = "Bring me five bitterroot. It grows where the water stands.", Target = "Bitterroot", Count = 5, MinLevel = 1, RewardCopper = 1800, RewardReputation = 8, RewardMaterial = "Blackwood", RewardMaterialCount = 2 },
+
+            // The alchemist: bottles, dust and things that burn.
+            new QuestTemplate { Id = "bottles", Trader = Trader.Alchemist, Kind = QuestKind.Deliver, Title = "Glass", Description = "Mine keep breaking. Bring me four empty bottles.", Target = "EmptyBottle", Count = 4, RewardCopper = 700, RewardReputation = 5, RewardMaterial = "Saltpetre", RewardMaterialCount = 2 },
+            new QuestTemplate { Id = "gravedust", Trader = Trader.Alchemist, Kind = QuestKind.Deliver, Title = "What the dead leave", Description = "Bring me five grave dust, and don't breathe it in.", Target = "GraveDust", Count = 5, RewardCopper = 1500, RewardReputation = 7 },
+            new QuestTemplate { Id = "saltpetre", Trader = Trader.Alchemist, Kind = QuestKind.Deliver, Title = "White crystals", Description = "Bring me six saltpetre. Keep it away from candles.", Target = "Saltpetre", Count = 6, MinLevel = 1, RewardCopper = 2400, RewardReputation = 9, RewardMaterial = "Blackwood", RewardMaterialCount = 3 },
+
             // The blacksmith: metal and the undead.
             new QuestTemplate { Id = "scrap", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Scrap for the forge", Description = "Bring me six scrap metal.", Target = "ScrapMetal", Count = 6, RewardCopper = 800, RewardReputation = 5 },
             new QuestTemplate { Id = "ingots", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Good iron", Description = "Bring me three iron ingots.", Target = "IronIngot", Count = 3, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
@@ -93,6 +103,9 @@ namespace Deepfall.Progression
 
         public static IEnumerable<SavedQuest> Accepted(SaveData save) => save.quests.Where(q => q.accepted);
 
+        /// <summary>Those taken from the board, leaving out the Library's stories.</summary>
+        public static IEnumerable<SavedQuest> Requests(SaveData save) => Accepted(save).Where(q => string.IsNullOrEmpty(q.story));
+
         public static IEnumerable<SavedQuest> Offers(SaveData save) => save.quests.Where(q => !q.accepted);
 
         public static SavedQuest Create(QuestTemplate t, int number) => new SavedQuest
@@ -120,6 +133,8 @@ namespace Deepfall.Progression
         /// traders, none repeating an accepted quest. The next step of the satchel chain is always
         /// offered once it is unlocked.
         /// </summary>
+        private static bool Met(SaveData save, Trader trader) => AreaRules.Level(save.areas, AreaRules.Of(trader)) > 0;
+
         public static void Refresh(SaveData save, Random random)
         {
             save.quests.RemoveAll(q => !q.accepted);
@@ -134,7 +149,7 @@ namespace Deepfall.Progression
 
             foreach (QuestTemplate legend in Legendary)
             {
-                if (!taken.Contains(legend.Id) && !save.legendariesEarned.Contains(legend.Id) && ReputationRules.Level(save.reputation, legend.Trader) >= legend.MinLevel)
+                if (Met(save, legend.Trader) && !taken.Contains(legend.Id) && !save.legendariesEarned.Contains(legend.Id) && ReputationRules.Level(save.reputation, legend.Trader) >= legend.MinLevel)
                 {
                     save.quests.Add(Create(legend, ++save.questCounter));
                     taken.Add(legend.Id);
@@ -142,7 +157,7 @@ namespace Deepfall.Progression
             }
 
             List<QuestTemplate> pool = Templates
-                .Where(t => !taken.Contains(t.Id) && ReputationRules.Level(save.reputation, t.Trader) >= t.MinLevel)
+                .Where(t => Met(save, t.Trader) && !taken.Contains(t.Id) && ReputationRules.Level(save.reputation, t.Trader) >= t.MinLevel)
                 .ToList();
             while (Offers(save).Count() < OffersShown && pool.Count > 0)
             {
@@ -175,7 +190,7 @@ namespace Deepfall.Progression
                 return "Already accepted";
             }
 
-            return Accepted(save).Count() >= MaxAccepted ? $"You can take on {MaxAccepted} at once" : null;
+            return Requests(save).Count() >= MaxAccepted ? $"You can take on {MaxAccepted} at once" : null;
         }
 
         public static bool Accept(SaveData save, SavedQuest quest)
@@ -227,8 +242,8 @@ namespace Deepfall.Progression
         }
 
         /// <summary>Items that accepted Retrieve quests have placed in a chest on this floor of this expedition.</summary>
-        public static IEnumerable<string> RetrieveItems(SaveData save, string expedition, int floor) =>
-            Accepted(save).Where(q => q.kind == QuestKind.Retrieve && q.expedition == expedition && q.floor == floor).Select(q => q.target);
+        public static IEnumerable<string> RetrieveItems(SaveData save, string expedition, int floor, string place = null) =>
+            Accepted(save).Where(q => q.kind == QuestKind.Retrieve && (string.IsNullOrEmpty(q.place) ? q.expedition == expedition && q.floor == floor : q.place == place)).Select(q => q.target);
 
         public static bool HandsInItems(SavedQuest quest) =>
             quest.kind == QuestKind.Deliver || quest.kind == QuestKind.Recover || quest.kind == QuestKind.Retrieve;

@@ -179,17 +179,9 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.15f, 0.15f, 0.6f), Quaternion.identity, m.Rust));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            Part("Crozier", hand, new Vector3(0f, 0f, 0.55f), new Vector3(0.05f, 0.05f, 1.9f), Quaternion.identity, m.Wood);
-            // The crook curls over and back on itself, with the censer burning inside it (0.8.6).
-            const float curl = 0.16f;
-            for (int i = 0; i < 7; i++)
-            {
-                float angle = -90f + (i + 0.5f) * 40f;
-                Vector3 at = new Vector3(0f, curl + Mathf.Sin(angle * Mathf.Deg2Rad) * curl, 1.48f + Mathf.Cos(angle * Mathf.Deg2Rad) * curl);
-                Part("Crook", hand, at, new Vector3(0.05f, 0.05f, 0.13f), Quaternion.Euler(-(angle + 90f), 0f, 0f), m.Metal);
-            }
-
-            Part("Censer", hand, new Vector3(0f, curl, 1.48f), new Vector3(0.12f, 0.12f, 0.12f), Quaternion.Euler(45f, 45f, 0f), m.Danger);
+            AddPainted("Crozier", hand, "Crozier");
+            // The censer burns inside its crook (0.8.6).
+            Part("Censer", hand, new Vector3(0f, 0.16f, 1.48f), new Vector3(0.1f, 0.1f, 0.1f), Quaternion.Euler(45f, 45f, 0f), m.Danger);
 
             var controller = root.AddComponent<EnemyController>();
             Assign(controller, "definition", definition);
@@ -228,7 +220,7 @@ namespace Deepfall.EditorTools
             Assign(visuals, "fleshRenderers", flesh.ToArray());
 
             // With the monster pack: a skeleton mage, grown to the Abbot's height (0.6.1).
-            AddMonsterBody(root, body, hand, "Monster/SkeletonMage", new Color(0.8f, 0.78f, 0.74f), 2.5f, 12f);
+            AddMonsterBody(root, body, hand, "Monster/CarrionAbbot", Color.white, 2.62f, 6f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, AbbotPrefabPath);
             Object.DestroyImmediate(root);
@@ -246,7 +238,7 @@ namespace Deepfall.EditorTools
             {
                 foreach (Vector2 p in new[] { new Vector2(6f, 11f), new Vector2(18f, 11f), new Vector2(6f, 25f), new Vector2(18f, 25f) })
                 {
-                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall));
+                    Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall);
                 }
 
                 // The boss first: the dungeon takes the first enemy spot for him and the rest as coffins.
@@ -287,6 +279,7 @@ namespace Deepfall.EditorTools
 
                 GameObject pad = Block("ExitPad", room, new Vector3(10.5f, 0f, 32f), new Vector3(13.5f, 0.12f, 35f), m.Healing);
                 pad.AddComponent<ExitPoint>();
+                ExitRim(pad);
                 Light exitGlow = CreatePointLight("ExitGlow", room, new Vector3(12f, 1.2f, 33.5f), 7f, 3f);
                 exitGlow.color = new Color(0.45f, 1f, 0.55f);
 
@@ -296,7 +289,7 @@ namespace Deepfall.EditorTools
                 Transform stairs = Group("Stairwell", room);
                 stairs.gameObject.AddComponent<Stairwell>().Configure(new Vector3(2.45f, 0f, 33.5f));
                 Block("Kerb_S", stairs, new Vector3(1f, 0f, 31.6f), new Vector3(4.2f, 0.3f, 31.9f), m.Wall);
-                Block("Kerb_E", stairs, new Vector3(3.9f, 0f, 31.6f), new Vector3(4.2f, 0.3f, 35.2f), m.Wall);
+                Block("Kerb_E", stairs, new Vector3(3.9f, 0f, 31.9f), new Vector3(4.2f, 0.3f, 35.2f), m.Wall);
                 Block("Descent", stairs, new Vector3(1f, 0f, 31.9f), new Vector3(3.9f, 0.05f, 35.2f), m.Effect);
                 Block("Step_1", stairs, new Vector3(1f, 0f, 32.8f), new Vector3(3.9f, 0.2f, 33.4f), m.Wall);
                 Block("Step_2", stairs, new Vector3(1f, 0f, 33.4f), new Vector3(3.9f, 0.1f, 34f), m.Wall);

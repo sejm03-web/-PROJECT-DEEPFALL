@@ -115,6 +115,8 @@ namespace Deepfall.EditorTools
         {
             ConfigureWares(merchant, new (ItemDefinition item, int stock)[] { (i.Bandage, 0), (i.Firebomb, 0), (i.HealthPotion, 2) });
             AddWares(merchant, true, (i.Relic, 1, 4));
+            AddWares(merchant, true, (i.Powder, 0, 0), (i.Club, 1, 0), (i.Dagger, 1, 0), (i.Pistol, 1, 0), (i.Cap, 1, 0), (i.Jerkin, 1, 0), (i.Boots, 1, 0), (i.Whetstone, 1, 0), (i.ArmourPatch, 1, 0));
+            UntilSmithy(merchant, 9);
             AddWares(merchant, false, (i.GraveSalt, 1, 0), (i.PowderHorn, 1, 0), (i.WolfTooth, 1, 0), (i.SmokeBomb, 3, 0), (i.HolyWater, 3, 0),
                 (i.ThrowingKnife, 4, 0), (i.Cloth, 5, 0), (i.Grenade, 1, 1), (i.Charm, 1, 2), (i.CatsEye, 1, 3));
         }
@@ -137,6 +139,18 @@ namespace Deepfall.EditorTools
                 element.FindPropertyRelative("stock").intValue = stock;
                 element.FindPropertyRelative("minReputation").intValue = minReputation;
                 element.FindPropertyRelative("always").boolValue = always;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void UntilSmithy(Merchant merchant, int last)
+        {
+            var serialized = new SerializedObject(merchant);
+            SerializedProperty list = serialized.FindProperty("wares");
+            for (int i = list.arraySize - last; i < list.arraySize; i++)
+            {
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("untilSmithy").boolValue = true;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();

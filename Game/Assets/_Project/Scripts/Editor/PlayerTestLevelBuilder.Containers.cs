@@ -37,8 +37,8 @@ namespace Deepfall.EditorTools
                 SmallContainer(SackPrefabPath, "Sack", sack, 3, 3, new Vector3(0.7f, 0.6f, 0.7f), m.Cloth, "Clutter/Bag", tip: false),
                 SmallContainer(OilBarrelPrefabPath, "Oil Barrel", oil, 4, 3, new Vector3(1.1f, 1.1f, 1.1f), m.Wood, "Furniture/Barrel_Big", tip: true),
                 SmallContainer(StrongboxPrefabPath, "Strongbox", strongbox, 5, 4, new Vector3(0.8f, 0.55f, 0.55f), m.Metal, "Furniture/ChestSmall", tip: false),
-                SmallContainer(Root + "/Prefabs/Urn.prefab", "Burial Urn", urn, 2, 2, new Vector3(0.45f, 0.7f, 0.45f), m.Cracked, null, tip: true),
-                SmallContainer(Root + "/Prefabs/Coffin.prefab", "Coffin", coffin, 5, 3, new Vector3(0.6f, 0.5f, 1.4f), m.Wood, null, tip: false),
+                SmallContainer(Root + "/Prefabs/Urn.prefab", "Burial Urn", urn, 2, 2, new Vector3(0.45f, 0.7f, 0.45f), m.Cracked, "Clutter/Jar_Big", tip: true),
+                SmallContainer(Root + "/Prefabs/Coffin.prefab", "Coffin", coffin, 5, 3, new Vector3(0.6f, 0.5f, 1.4f), m.Wood, "Furniture/Coffin", tip: false),
             };
         }
 
@@ -56,7 +56,7 @@ namespace Deepfall.EditorTools
             // Searched: an oil barrel tips over; without the art pack a searched box darkens.
             root.AddComponent<SearchedLook>().Configure(null, null, box.GetComponent<Renderer>(), tip: tip);
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            GameObject prefab = SaveCarved(root, path);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<LootContainer>();
         }
@@ -87,7 +87,7 @@ namespace Deepfall.EditorTools
             Assign(pile, "glow", glow);
             Assign(pile, "logs", logs);
             Assign(pile, "ash", m.Ash);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, Root + "/Prefabs/LogPile.prefab");
+            GameObject prefab = SaveCarved(root, Root + "/Prefabs/LogPile.prefab");
             Object.DestroyImmediate(root);
             return prefab.GetComponent<Deepfall.World.LogPile>();
         }

@@ -50,6 +50,13 @@ namespace Deepfall.Hub
             {
                 _save.capeWorn = arguments[at + 1];
             }
+
+            // And for someone to play: -deepfallTestCharacter 5.
+            at = System.Array.IndexOf(arguments, "-deepfallTestCharacter");
+            if ((Application.isBatchMode || SaveSystem.UsesTestSave) && at >= 0 && at + 1 < arguments.Length && int.TryParse(arguments[at + 1], out int character))
+            {
+                _save.character = character;
+            }
         }
 
         /// <summary>Automated tests (which use test saves) can ask for stations at any level: -deepfallTestStations 3,2,1,0.</summary>
@@ -59,7 +66,14 @@ namespace Deepfall.Hub
             int at = System.Array.IndexOf(arguments, "-deepfallTestStations");
             if (SaveSystem.UsesTestSave && at >= 0 && at + 1 < arguments.Length)
             {
-                _save.stations = Deepfall.Progression.StationRules.Mend(System.Array.ConvertAll(arguments[at + 1].Split(','), int.Parse));
+                _save.areas = Deepfall.Progression.AreaRules.Mend(System.Array.ConvertAll(arguments[at + 1].Split(','), int.Parse));
+                _save.trophyKills[(int)Trophy.Warden] = 6;
+                _save.trophyKills[(int)Trophy.Mimic] = 1;
+                for (int i = 0; i < _save.decor.Length; i++)
+                {
+                    _save.decor[i] = i % 4;
+                }
+                _save.weaponRack[0] = new SavedItem { id = "Cutlass", count = 1, condition = 0.6f, grade = 2 };
             }
         }
 
@@ -78,7 +92,7 @@ namespace Deepfall.Hub
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
             _upgrades = player.GetComponent<PlayerUpgrades>();
-            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn, _save.character);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
 
             // Home as hurt as you left the dungeon: the hearth heals you.
@@ -129,6 +143,13 @@ namespace Deepfall.Hub
             {
                 message = string.IsNullOrEmpty(message) ? capes : message + " " + capes;
                 title ??= "Cape earned";
+            }
+
+            string trophies = TrophyRules.News(_save);
+            if (trophies != null)
+            {
+                message = string.IsNullOrEmpty(message) ? trophies : message + " " + trophies;
+                title ??= "Trophy earned";
             }
 
             if (QuestRules.NeedsRefresh(_save))
@@ -266,6 +287,16 @@ namespace Deepfall.Hub
         private float CurrentHealth =>
             _health == null || _health.Model.Current >= _health.Model.Max ? -1f : _health.Model.Current;
 
+        private SavedLoadout _putAside;
+        private float _healthAside;
+
+        /// <summary>While the player spars (0.11.7), this is what they really have, and what is saved. Null when they are done.</summary>
+        public void PutAside(SavedLoadout held, float health)
+        {
+            _putAside = held;
+            _healthAside = health;
+        }
+
         public void SaveNow()
         {
             // Nothing is written while the player is still choosing which save to play.
@@ -275,10 +306,10 @@ namespace Deepfall.Hub
             }
 
             _saveAt = -1f;
-            _save.loadout = InventorySaver.WriteLoadout(_inventory);
+            _save.loadout = _putAside ?? InventorySaver.WriteLoadout(_inventory);
             _save.stash = InventorySaver.Write(_stash.Items);
             _save.weaponStash = InventorySaver.Write(_stash.Weapons);
-            _save.homeHealth = CurrentHealth;
+            _save.homeHealth = _putAside != null ? _healthAside : CurrentHealth;
             SaveSystem.Save(_save);
         }
 
@@ -362,7 +393,7 @@ namespace Deepfall.Hub
                 ConsumeOwned(stack.Definition.reinforceMaterial, materials);
             }
             stack.Reinforced++;
-            AfterGearWork($"The {stack.Definition.displayName} is now {GearRules.ReinforcementName(stack.Definition, stack.Reinforced)}.");
+            AfterGearWork($"The {stack.Name} is now {GearRules.ReinforcementName(stack.Definition, stack.Reinforced)}.");
             return true;
         }
 
@@ -426,6 +457,7 @@ namespace Deepfall.Hub
         public int ReputationPoints(Trader trader) => ReputationRules.Points(Data.reputation, trader);
 
         /// <summary>The save, loaded on first use.</summary>
+        public ItemCatalogue Catalogue => catalogue;
         public SaveData Data => _save ??= SaveSystem.Load();
 
         /// <summary>What a repair costs in coin at a trade's bench, after any reputation discount.</summary>
@@ -455,6 +487,22 @@ namespace Deepfall.Hub
             Audio.GameAudio.Play2D(Audio.Sound.UiClick);
         }
 
+        /// <summary>Who you play, as CharacterRules counts them: 0 until you choose (0.12.3).</summary>
+        public int Character => Data.character;
+
+        public void Play(int character)
+        {
+            if (!CharacterRules.IsChoice(character))
+            {
+                return;
+            }
+
+            Data.character = character;
+            ApplyUpgradesKeepingHealth();
+            SaveNow();
+            Audio.GameAudio.Play2D(Audio.Sound.UiClick);
+        }
+
         /// <summary>Gives any capes just earned, with the news in a popup.</summary>
         public void CheckCapes()
         {
@@ -469,7 +517,7 @@ namespace Deepfall.Hub
         private void ApplyUpgradesKeepingHealth()
         {
             float before = CurrentHealth;
-            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
+            _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn, _save.character);
             if (_health != null && before > 0f)
             {
                 _health.Model.SetCurrent(Mathf.Min(before, _health.Model.Max));
@@ -655,6 +703,7 @@ namespace Deepfall.Hub
             // You set out as hurt as you are: rest by the hearth first.
             _save.expedition.carriedHealth = CurrentHealth;
             _save.expedition.carriedBleeding = false;
+            _save.expedition.freed = 0;
             _save.expeditions++;
             _save.expedition.run = RunStats.Begin(System.DateTime.Now);
             SaveSystem.Save(_save);

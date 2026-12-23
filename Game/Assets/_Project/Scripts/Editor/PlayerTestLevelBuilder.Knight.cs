@@ -140,7 +140,6 @@ namespace Deepfall.EditorTools
 
         private static GameObject BuildKnightPrefab(EnemyDefinition definition, LootTable loot, LevelMaterials m)
         {
-            Dictionary<string, Mesh> shapes = KnightShapes.Make();
             var root = new GameObject("BarrowKnight");
 
             var agent = root.AddComponent<NavMeshAgent>();
@@ -187,8 +186,8 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.12f, 0.12f, 0.6f), Quaternion.identity, m.Hollow));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            AddShape("Blade", hand, shapes["SwordBlade"], m.Metal);
-            AddShape("Hilt", hand, shapes["SwordHilt"], m.Brass);
+            AddPainted("Blade", hand, "SwordBlade");
+            AddPainted("Hilt", hand, "SwordHilt");
 
             var controller = root.AddComponent<EnemyController>();
             Assign(controller, "definition", definition);
@@ -220,10 +219,10 @@ namespace Deepfall.EditorTools
             Assign(visuals, "fleshRenderers", flesh.ToArray());
 
             // With the monster pack: its skeleton warrior.
-            AddMonsterBody(root, body, hand, "Monster/SkeletonWarrior", new Color(0.8f, 0.8f, 0.78f), 2.05f, 3f);
+            AddMonsterBody(root, body, hand, "Monster/BarrowKnight", Color.white, 2.05f, 3f);
 
             // After the body, so the shield stays when the pack's model takes the plain shapes' place.
-            Transform shield = MakeKnightShield(body, shapes, m.Metal, m.Wood, m.Brass);
+            Transform shield = MakeKnightShield(body);
             var guard = root.AddComponent<ShieldGuard>();
             Assign(guard, "controller", controller);
             Assign(guard, "shield", shield);
@@ -233,14 +232,12 @@ namespace Deepfall.EditorTools
             return prefab;
         }
 
-        internal static Transform MakeKnightShield(Transform body, Dictionary<string, Mesh> shapes, Material rim, Material face, Material bands)
+        internal static Transform MakeKnightShield(Transform body)
         {
             Transform shield = new GameObject("Shield").transform;
             shield.SetParent(body, false);
             shield.localPosition = new Vector3(-0.2f, 1.28f, 0.5f);
-            AddShape("Rim", shield, shapes["ShieldRim"], rim);
-            AddShape("Face", shield, shapes["ShieldFace"], face);
-            AddShape("Bands", shield, shapes["ShieldBands"], bands);
+            AddPainted("Face", shield, "Shield");
             return shield;
         }
 

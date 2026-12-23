@@ -30,7 +30,7 @@ namespace Deepfall.Hub
 
             _next = Time.unscaledTime + 0.5f;
             _block ??= new MaterialPropertyBlock();
-            var taken = QuestRules.Accepted(hub.Data).ToList();
+            var taken = QuestRules.Requests(hub.Data).ToList();
             int offers = QuestRules.Offers(hub.Data).Count();
             for (int i = 0; i < notes.Length; i++)
             {

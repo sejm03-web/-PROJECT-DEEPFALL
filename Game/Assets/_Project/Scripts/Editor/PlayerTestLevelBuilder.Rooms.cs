@@ -107,8 +107,8 @@ namespace Deepfall.EditorTools
             {
                 foreach (float x in new[] { 3f, 9.5f, 14.5f, 21f })
                 {
-                    DressPillar(Block($"Buttress_S_{x}", room, new Vector3(x - 0.5f, 0f, 0.4f), new Vector3(x + 0.5f, RoomHeight, 1.6f), m.Wall));
-                    DressPillar(Block($"Buttress_N_{x}", room, new Vector3(x - 0.5f, 0f, 10.4f), new Vector3(x + 0.5f, RoomHeight, 11.6f), m.Wall));
+                    Block($"Buttress_S_{x}", room, new Vector3(x - 0.5f, 0f, 0.4f), new Vector3(x + 0.5f, RoomHeight, 1.6f), m.Wall);
+                    Block($"Buttress_N_{x}", room, new Vector3(x - 0.5f, 0f, 10.4f), new Vector3(x + 0.5f, RoomHeight, 11.6f), m.Wall);
                 }
 
                 ScatterBones(Block("Bones_1", room, new Vector3(9f, 0f, 4f), new Vector3(10.2f, 0.25f, 4.6f), m.Feature));
@@ -170,7 +170,7 @@ namespace Deepfall.EditorTools
             rubble.SetActive(false);
 
             root.AddComponent<BreakableWall>().Configure(intact, rubble);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, BreakableWallPrefabPath);
+            GameObject prefab = SaveCarved(root, BreakableWallPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<BreakableWall>();
         }

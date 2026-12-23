@@ -27,6 +27,8 @@ namespace Deepfall.Hub
             [Range(0, 5)] public int minReputation;
             [Tooltip("Always in. The rest is drawn afresh after each expedition.")]
             public bool always;
+            [Tooltip("Only until the player has a smithy of their own: simple gear and the means to mend it (0.11.2).")]
+            public bool untilSmithy;
         }
 
         [SerializeField] private HubController hub;
@@ -76,7 +78,7 @@ namespace Deepfall.Hub
             SaveData save = hub != null ? hub.Data : new SaveData();
             TraderStock.Renew(save, new System.Random());
             int seed = unchecked(save.stockSeed + (int)trader * 104729);
-            foreach (Ware ware in TraderStock.Draw(wares, seed, save.stockLevels[(int)trader], Level))
+            foreach (Ware ware in TraderStock.Draw(TraderStock.OnOffer(wares, save), seed, save.stockLevels[(int)trader], Level, hub != null ? hub.AreaLevel(Deepfall.Progression.AreaRules.Of(trader)) - 1 : 0))
             {
                 bool unlimited = ware.stock <= 0;
                 if (unlimited)
@@ -107,7 +109,11 @@ namespace Deepfall.Hub
 
         public int BuyPrice(ItemDefinition item) => Mathf.Max(1, Mathf.RoundToInt(Money.BuyPrice(item.value, markup) * Deepfall.Progression.ReputationRules.BuyFactor(trader, Level)));
 
-        public int SellPrice(ItemDefinition item) => Mathf.RoundToInt(item.value * Deepfall.Progression.ReputationRules.SellFactor(trader, Level) * CapeFactor);
+        public int SellPrice(ItemDefinition item) => SellPrice(item.value);
+
+        public int SellPrice(ItemStack stack) => SellPrice(stack.Value);
+
+        private int SellPrice(int worth) => Mathf.RoundToInt(worth * Deepfall.Progression.ReputationRules.SellFactor(trader, Level) * CapeFactor);
 
         /// <summary>The Gilded Cape: traders pay a little more.</summary>
         private float CapeFactor => hub != null && hub.WornCape != null ? 1f + hub.WornCape.SellBonus : 1f;
@@ -152,22 +158,22 @@ namespace Deepfall.Hub
 
             GameAudio.Play2D(Sound.Trade, 0.8f);
             GameAudio.Play2D(SoundChoice.Item(item), 0.6f);
-            hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {item.displayName} for {Money.Rich(price)}. Purse: {Money.Rich(hub.Purse)}.");
+            hub.ShowMessage($"{(buyback ? "Bought back" : "Bought")} {bought.Name} for {Money.Rich(price)}. Purse: {Money.Rich(hub.Purse)}.");
             return true;
         }
 
         public bool TrySell(ItemStack stack)
         {
-            int each = SellPrice(stack.Definition);
+            int each = SellPrice(stack);
             if (each <= 0)
             {
                 GameAudio.Play2D(Sound.UiDenied, 0.7f);
-                hub.ShowMessage($"The merchant has no use for {stack.Definition.displayName}.");
+                hub.ShowMessage($"The merchant has no use for {stack.Name}.");
                 return false;
             }
 
             int total = each * stack.Count;
-            string what = stack.Count > 1 ? $"{stack.Count} {stack.Definition.displayName}" : stack.Definition.displayName;
+            string what = stack.Count > 1 ? $"{stack.Count} {stack.Name}" : stack.Name;
 
             // Keep it on the counter, apart from the stock, so a mistaken sale can be bought back at the same price.
             var kept = new ItemStack(stack.Definition, stack.Count);

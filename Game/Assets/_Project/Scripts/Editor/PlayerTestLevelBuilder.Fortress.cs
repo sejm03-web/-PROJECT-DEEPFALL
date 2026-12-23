@@ -76,9 +76,22 @@ namespace Deepfall.EditorTools
         /// <summary>Mud, moss or standing water on a floor.</summary>
         private static void Stain(Transform room, Vector3 at, float across, Material material, int shape, float lift = 0.03f)
         {
-            GameObject patch = Shape("Stain", room, Patch(shape % 4), at + Vector3.up * lift, Quaternion.Euler(0f, shape * 77f, 0f), across, material);
+            bool water = material.name == "Ruin_Puddle";
+            int before = 0;
+            foreach (Transform each in room)
+            {
+                before += each.name == "Stain" ? 1 : 0;
+            }
+
+            // Each lies a little above the last, or where two overlap they would flicker.
+            at.y += before % 16 * 0.002f;
+            Mesh mesh = water ? Patch(shape % 4) : PaintedPlaces.Creep(material.name == "Ruin_Moss" ? PlaceSurface.Moss : PlaceSurface.Mortar, shape % 4);
+            GameObject patch = Shape("Stain", room, mesh, at + Vector3.up * (water ? 0.03f : lift * 0.25f), Quaternion.Euler(0f, shape * 77f, 0f), across, water ? material : Weathered);
+            patch.transform.localScale = new Vector3(across, 1.6f, across);
             patch.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+
+        private static Material Weathered => PaintedPlaces.Of(DungeonPlace.Fortress);
 
         /// <summary>A puddle in its bed of mud, with water dripping into it.</summary>
         private static void Puddle(Transform room, Vector3 at, float across, LevelMaterials m, int shape, float dripFrom = 0f)
@@ -99,50 +112,21 @@ namespace Deepfall.EditorTools
         /// <summary>Moss creeping up a wall. <paramref name="foot"/> is on the wall's face.</summary>
         private static void WallMoss(Transform room, Vector3 foot, Vector3 facing, float across, LevelMaterials m, int shape)
         {
-            GameObject patch = Shape("Moss", room, Patch(shape % 4), foot + facing * 0.16f, Quaternion.LookRotation(Vector3.up, facing), across, m.Moss);
-            patch.transform.localScale = new Vector3(across, 1f, across * 1.3f);
+            GameObject patch = Shape("Moss", room, PaintedPlaces.Clinging(shape % 5), foot + facing * 0.02f, Quaternion.LookRotation(facing), across, Weathered);
+            patch.transform.localScale = new Vector3(across, across * 1.2f, 1f);
         }
 
         /// <summary>Roots that have broken through and hang down a wall.</summary>
         private static void Roots(Transform room, Vector3 top, Vector3 facing, float length, LevelMaterials m, int seed)
         {
-            var random = new Random(seed * 53 + 11);
-            Transform roots = Group("Roots", room);
-            Vector3 across = Vector3.Cross(Vector3.up, facing);
-            for (int r = 0; r < 5; r++)
-            {
-                Vector3 at = top + across * ((r - 2) * 0.28f) + facing * 0.18f;
-                float left = length * (0.45f + 0.55f * (float)random.NextDouble());
-                float thick = 0.09f;
-                while (left > 0.1f && thick > 0.02f)
-                {
-                    float step = Mathf.Min(left, 0.55f);
-                    Vector3 next = at + Vector3.down * step + across * (((float)random.NextDouble() - 0.5f) * 0.36f) + facing * (((float)random.NextDouble() - 0.4f) * 0.08f);
-                    NoCollider(Box("Root", roots, (at + next) * 0.5f, new Vector3(thick, thick, Vector3.Distance(at, next) + thick * 0.6f), Quaternion.LookRotation(next - at, facing), m.Root));
-                    at = next;
-                    left -= step;
-                    thick *= 0.8f;
-                }
-            }
+            Shape("Roots", room, PaintedPlaces.HangingRoots(length, seed % 5), top, Quaternion.LookRotation(facing), 1f, Weathered);
         }
 
         /// <summary>A heap of fallen stone. Solid up to most of its height, so it is cover and can be climbed onto.</summary>
         private static void Rubble(Transform room, Vector3 foot, float radius, float height, LevelMaterials m, int seed, bool solid = true)
         {
-            var random = new Random(seed * 97 + 5);
-            float Roll(float from, float to) => from + (to - from) * (float)random.NextDouble();
             Transform heap = Group("Rubble", room);
-            int stones = Mathf.RoundToInt(9f + radius * 7f);
-            for (int i = 0; i < stones; i++)
-            {
-                float outward = Mathf.Sqrt((i + 0.5f) / stones);
-                float angle = i * 2.4f + Roll(-0.4f, 0.4f);
-                float size = Mathf.Lerp(0.62f, 0.26f, outward) * Mathf.Clamp(radius, 0.6f, 1.5f) * Roll(0.8f, 1.25f);
-                float y = Mathf.Max(size * 0.22f, height * (1f - outward * outward) - size * 0.4f);
-                var at = foot + new Vector3(Mathf.Sin(angle) * outward * radius, y, Mathf.Cos(angle) * outward * radius);
-                NoCollider(Box("Stone", heap, at, new Vector3(size * Roll(0.9f, 1.5f), size * Roll(0.55f, 0.9f), size), Quaternion.Euler(Roll(-28f, 28f), Roll(0f, 360f), Roll(-28f, 28f)), i % 3 == 0 ? m.Damp : m.Wall));
-            }
-
+            Shape("Stones", heap, PaintedPlaces.Heap(radius, height, seed % 4), foot, Quaternion.Euler(0f, seed * 83f, 0f), 1f, Weathered);
             Stain(heap, foot, radius * 3f, m.Mud, seed);
             if (solid)
             {
@@ -163,40 +147,27 @@ namespace Deepfall.EditorTools
             {
                 Vector3 a = from + along * i - side, b = from + along * (i + 1) + side + Vector3.up * heights[i];
                 Block("Stones", wall, Vector3.Min(a, b), Vector3.Max(a, b), m.Wall);
-                // Courses, so it reads as laid stone, and a loose one on top.
-                for (float y = 0.42f; y < heights[i]; y += 0.42f)
-                {
-                    NoCollider(Box("Joint", wall, from + along * (i + 0.5f) + Vector3.up * y, new Vector3(Mathf.Abs(along.x) > 0.5f ? 1f : 0.62f, 0.035f, Mathf.Abs(along.z) > 0.5f ? 1f : 0.62f), Quaternion.identity, m.Ash));
-                }
-
-                NoCollider(Box("Loose", wall, from + along * (i + 0.5f) + Vector3.up * (heights[i] + 0.1f), new Vector3(0.46f, 0.26f, 0.42f), Quaternion.Euler(9f, i * 67f, -6f), i % 2 == 0 ? m.Damp : m.Wall));
+                Shape("Top", wall, PaintedPlaces.BrokenTop((i * 3 + heights.Length) % 5), from + along * (i + 0.5f) + Vector3.up * heights[i], Quaternion.LookRotation(Vector3.Cross(along, Vector3.up)), 1f, Weathered);
             }
         }
 
         /// <summary>A timber from one point to another: a prop, a fallen rafter. Solid only where it is told to be.</summary>
         private static void Timber(Transform room, Vector3 from, Vector3 to, LevelMaterials m, float thick = 0.24f, bool solid = false)
         {
-            GameObject beam = Box("Timber", room, (from + to) * 0.5f, new Vector3(thick, thick, Vector3.Distance(from, to)), Quaternion.LookRotation(to - from), m.OldWood);
-            if (!solid)
+            float length = Vector3.Distance(from, to);
+            GameObject beam = Shape("Timber", room, PaintedPlaces.RoughBeam(length, thick), from, Quaternion.LookRotation(to - from), 1f, Weathered);
+            if (solid)
             {
-                NoCollider(beam);
+                var block = beam.AddComponent<BoxCollider>();
+                block.center = Vector3.forward * length * 0.5f;
+                block.size = new Vector3(thick, thick, length);
             }
         }
 
         /// <summary>A stained banner in rags, hanging crooked from <paramref name="top"/>.</summary>
         private static void TornBanner(Transform room, Vector3 top, Vector3 facing, LevelMaterials m, float length, int seed)
         {
-            var random = new Random(seed * 41 + 3);
-            Transform banner = Group("Banner", room);
-            Quaternion turn = Quaternion.LookRotation(facing) * Quaternion.Euler(0f, 0f, seed % 2 == 0 ? 7f : -6f);
-            Vector3 face = top + facing * 0.17f;
-            NoCollider(Box("Pole", banner, face, new Vector3(1.5f, 0.07f, 0.07f), turn, m.OldWood));
-            for (int i = 0; i < 6; i++)
-            {
-                float strip = length * (i == 4 ? 0.3f : 0.55f + 0.45f * (float)random.NextDouble());
-                Vector3 hang = face + turn * Vector3.right * ((i - 2.5f) * 0.19f) + facing * (i % 2 * 0.012f);
-                NoCollider(Box("Rag", banner, hang + Vector3.down * strip * 0.5f, new Vector3(0.2f, strip, 0.02f), Quaternion.LookRotation(facing) * Quaternion.Euler(0f, 0f, ((float)random.NextDouble() - 0.5f) * 5f), i % 3 == 1 ? m.Mud : m.Rag));
-            }
+            Shape("Banner", room, PaintedPlaces.RaggedBanner(length, seed % 6), top + facing * 0.08f, Quaternion.LookRotation(facing) * Quaternion.Euler(0f, 0f, seed % 2 == 0 ? 7f : -6f), 1f, Weathered);
         }
 
         /// <summary>The broken tops of a yard's walls, jagged against the cavern.</summary>
@@ -220,8 +191,8 @@ namespace Deepfall.EditorTools
                     }
 
                     float high = roll > 0.7 ? 1.1f : 0.35f + 0.5f * (float)random.NextDouble();
-                    NoCollider(Box("Merlon", tops, from + along * at + Vector3.up * (YardHeight + high * 0.5f - 0.05f),
-                        new Vector3(along.x > 0.5f ? 1.15f : 0.5f, high, along.z > 0.5f ? 1.15f : 0.5f), Quaternion.Euler(0f, 0f, roll > 0.9 ? 4f : 0f), m.Wall));
+                    Shape("Merlon", tops, PaintedPlaces.Merlon(Mathf.Round(high * 5f) / 5f, high < 1f, Mathf.RoundToInt(at) % 3), from + along * at + Vector3.up * (YardHeight - 0.05f),
+                        Quaternion.LookRotation(Vector3.Cross(along, Vector3.up)) * Quaternion.Euler(0f, 0f, roll > 0.9 ? 4f : 0f), 1f, Weathered);
                 }
             }
         }
@@ -231,9 +202,7 @@ namespace Deepfall.EditorTools
         {
             Transform brazier = Group("Brazier", room);
             Block("Stand", brazier, foot + new Vector3(-0.32f, 0f, -0.32f), foot + new Vector3(0.32f, 0.72f, 0.32f), m.Wall);
-            Mesh bowl = Turned("Ruin_Bowl", 8, new Vector2(0.2f, 0f), new Vector2(0.5f, 0.26f), new Vector2(0.54f, 0.34f), new Vector2(0.42f, 0.3f), new Vector2(0f, 0.24f));
-            Shape("Bowl", brazier, bowl, foot + Vector3.up * 0.72f, Quaternion.identity, 1f, m.Rusted);
-            Prop(brazier, "Clutter/Firewood", foot + Vector3.up * 0.98f, 40f);
+            Shape("Bowl", brazier, PaintedPlaces.FireBasket(), foot, Quaternion.identity, 1f, Weathered);
             Prop(brazier, "Lamps/Torch", foot + new Vector3(0f, 0.72f, 0f), 0f, lit: true);
             CreatePointLight("BrazierLight", brazier, foot + Vector3.up * 1.7f, 11f, 3.4f);
         }
@@ -397,11 +366,7 @@ namespace Deepfall.EditorTools
                 })
                 {
                     Block("Parapet", room, new Vector3(x0, Storey, z0), new Vector3(x1, Storey + high, z1), m.Wall);
-                    Vector3 middle = new Vector3((x0 + x1) * 0.5f, Storey, (z0 + z1) * 0.5f), wide = new Vector3(x1 - x0 + 0.02f, 0.035f, z1 - z0 + 0.02f);
-                    for (float y = 0.36f; y < high; y += 0.36f)
-                    {
-                        NoCollider(Box("Joint", room, middle + Vector3.up * y, wide, Quaternion.identity, m.Ash));
-                    }
+                    Vector3 middle = new Vector3((x0 + x1) * 0.5f, Storey, (z0 + z1) * 0.5f);
 
                     NoCollider(Box("Loose", room, middle + Vector3.up * (high + 0.07f), new Vector3(0.36f, 0.2f, 0.4f), Quaternion.Euler(7f, x0 * 50f + z0 * 31f, 5f), m.Damp));
                 }
@@ -471,7 +436,7 @@ namespace Deepfall.EditorTools
                 root.AddComponent<Dressing>();
                 build(root.transform);
                 root.AddComponent<SetPiece>().Configure(RoomTheme.Ruin);
-                GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Root}/Prefabs/RuinPieces/{name}.prefab");
+                GameObject prefab = SaveCarved(root, $"{Root}/Prefabs/RuinPieces/{name}.prefab", DungeonPlace.Fortress);
                 Object.DestroyImmediate(root);
                 return prefab.GetComponent<SetPiece>();
             }
@@ -666,23 +631,20 @@ namespace Deepfall.EditorTools
         /// <summary>Flat colour, seen from either side, drawn before everything else and hiding nothing.</summary>
         private static Material SkyMaterial(string name, Color colour, Texture2D texture, int queue)
         {
+            // Our own shader: Unity puts its own back to ordinary settings when it imports them, and the cavern would hide the room.
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Shaders/Backdrop.shader");
             string path = $"{MaterialsFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                material = new Material(shader);
                 AssetDatabase.CreateAsset(material, path);
             }
 
+            material.shader = shader;
             material.SetColor("_BaseColor", colour);
             material.SetTexture("_BaseMap", texture);
-            material.SetFloat("_ZWrite", 0f);
-            material.SetFloat("_Cull", 0f);
             material.renderQueue = queue;
-            foreach (string pass in new[] { "DepthOnly", "DepthNormalsOnly", "DepthNormals", "ShadowCaster", "MotionVectors" })
-            {
-                material.SetShaderPassEnabled(pass, false);
-            }
 
             EditorUtility.SetDirty(material);
             return material;

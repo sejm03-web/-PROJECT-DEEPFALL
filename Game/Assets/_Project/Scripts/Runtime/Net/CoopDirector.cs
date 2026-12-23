@@ -24,6 +24,7 @@ namespace Deepfall.Net
         private int _floors;
         private int _seed;
         private int _size = 1;
+        private int _captive;
         private float _countdown = -1f;
         private GUIStyle _style;
 
@@ -57,7 +58,7 @@ namespace Deepfall.Net
         }
 
         /// <summary>The host chose an expedition: everyone sets out together after a short countdown.</summary>
-        public static void HostSetOut(string expedition, int danger, int floors)
+        public static void HostSetOut(string expedition, int danger, int floors, int captive = 0)
         {
             if (_instance == null || !CoopSession.IsHost || SettingOut)
             {
@@ -73,17 +74,19 @@ namespace Deepfall.Net
                 writer.Write(floors);
                 writer.Write(seed);
                 writer.Write(size);
+                writer.Write(captive);
             }));
-            _instance.BeginCountdown(expedition, danger, floors, seed, size);
+            _instance.BeginCountdown(expedition, danger, floors, seed, size, captive);
         }
 
         /// <summary>The host is taking the stairs: everyone follows to a floor built from this seed.</summary>
-        public static void HostDescend(int seed, int nextDanger)
+        public static void HostDescend(int seed, int nextDanger, int captive)
         {
             CoopLink.Send(CoopMessage.Descend, CoopCodec.Write(writer =>
             {
                 writer.Write(seed);
                 writer.Write(nextDanger);
+                writer.Write(captive);
             }));
         }
 
@@ -127,11 +130,12 @@ namespace Deepfall.Net
         private void OnSetOut(ulong sender, byte[] data)
         {
             using BinaryReader reader = CoopCodec.Read(data);
-            BeginCountdown(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            BeginCountdown(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
         }
 
-        private void BeginCountdown(string expedition, int danger, int floors, int seed, int size)
+        private void BeginCountdown(string expedition, int danger, int floors, int seed, int size, int captive)
         {
+            _captive = captive;
             _size = size;
             _expedition = expedition;
             _danger = danger;
@@ -161,7 +165,7 @@ namespace Deepfall.Net
                 return;
             }
 
-            CoopRun.Begin(_seed, _size);
+            CoopRun.Begin(_seed, _size, _captive);
             hub.BeginExpedition(_expedition, _danger, _floors);
         }
 
@@ -170,10 +174,11 @@ namespace Deepfall.Net
             using BinaryReader reader = CoopCodec.Read(data);
             int seed = reader.ReadInt32();
             int danger = reader.ReadInt32();
+            int captive = reader.ReadInt32();
             DungeonRunner runner = FindAnyObjectByType<DungeonRunner>();
             if (runner != null)
             {
-                runner.FollowDescent(seed, danger);
+                runner.FollowDescent(seed, danger, captive);
             }
         }
 

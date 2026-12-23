@@ -109,13 +109,9 @@ namespace Deepfall.EditorTools
         // ---------------------------------------------------------------- Player
 
         /// <summary>The pistol in view, with a muzzle point for smoke and flash.</summary>
-        private static Transform BuildPistolViewmodel(Transform hand, LevelMaterials m, out GameObject pistol)
+        private static Transform BuildPistolViewmodel(Transform hand, out GameObject pistol)
         {
-            Transform root = new GameObject("Pistol").transform;
-            root.SetParent(hand, false);
-            ViewPart("Stock", root, new Vector3(0f, -0.05f, -0.04f), new Vector3(0.035f, 0.09f, 0.06f), m.Wood);
-            ViewPart("Lock", root, new Vector3(0.02f, 0.03f, 0.03f), new Vector3(0.02f, 0.04f, 0.06f), m.Metal);
-            ViewPart("Barrel", root, new Vector3(0f, 0.035f, 0.16f), new Vector3(0.03f, 0.03f, 0.3f), m.Metal);
+            Transform root = PaintHeld(hand, "Pistol", WeaponVisual.Pistol);
             Transform muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(root, false);
             muzzle.localPosition = new Vector3(0f, 0.035f, 0.32f);
@@ -125,8 +121,14 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- The Brigand
 
-        /// <summary>Puts the pack flintlock's muzzle at the Brigand's.</summary>
-        internal static readonly Vector3 BrigandPistolAt = new Vector3(0f, -0.024f, -0.012f);
+        /// <summary>A flintlock like the player's but larger, its muzzle where the shot leaves, with a blade lashed under the barrel.</summary>
+        internal static void MakeBrigandPistol(Transform hand)
+        {
+            Transform pistol = AddPainted("Pistol", hand, "BrigandPistol").transform;
+            pistol.localPosition = new Vector3(0f, -0.02f, 0.01f);
+            pistol.localScale = Vector3.one * 1.15f;
+            AddPainted("Blade", hand, "Bayonet");
+        }
 
         /// <summary>A human cutthroat with a flintlock pistol and a knife.</summary>
         private static void ConfigureBrigand(EnemyDefinition d)
@@ -244,18 +246,7 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.28f), new Vector3(0.1f, 0.1f, 0.56f), Quaternion.identity, m.Brigand));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            // A flintlock as the player's, its muzzle where the shot leaves, with a blade lashed under the barrel.
-            Transform pistol = new GameObject("Pistol").transform;
-            pistol.SetParent(hand, false);
-            Part("Pistol_Stock", pistol, new Vector3(0f, -0.04f, 0.04f), new Vector3(0.04f, 0.1f, 0.1f), Quaternion.identity, m.Wood);
-            Part("Pistol_Barrel", pistol, new Vector3(0f, 0.02f, 0.2f), new Vector3(0.035f, 0.035f, 0.32f), Quaternion.identity, m.Metal);
-            DressHeldWeapon(pistol, "Pirate/Flintlock", BrigandPistolAt, 0f, Vector3.one, shadows: true);
-            var blade = new GameObject("Blade", typeof(MeshFilter), typeof(MeshRenderer));
-            blade.transform.SetParent(hand, false);
-            blade.transform.localPosition = new Vector3(0f, -0.022f, 0.2f);
-            blade.transform.localScale = new Vector3(0.014f, 0.042f, 0.38f);
-            blade.GetComponent<MeshFilter>().sharedMesh = CreatureShapes.Make()["Spike"];
-            blade.GetComponent<MeshRenderer>().sharedMaterial = m.Metal;
+            MakeBrigandPistol(hand);
             var warning = new List<Object>
             {
                 // The glint at the muzzle that brightens while it aims.
@@ -301,7 +292,7 @@ namespace Deepfall.EditorTools
             serializedVisuals.ApplyModifiedPropertiesWithoutUndo();
 
             // With the monster pack: an orc raider (0.6.1).
-            AddMonsterBody(root, body, hand, "Monster/Orc", new Color(0.85f, 0.85f, 0.85f), 1.85f, 4f);
+            AddMonsterBody(root, body, hand, "Monster/Brigand", Color.white, 1.93f, 2f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, BrigandPrefabPath);
             Object.DestroyImmediate(root);

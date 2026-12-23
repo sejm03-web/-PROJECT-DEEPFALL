@@ -173,7 +173,7 @@ namespace Deepfall.Net
                     yield return null;
                 }
 
-                var line = new StringBuilder($"{tick} | floor {_runner.Floor} seed {_runner.Seed} {PlaceLook.Name(_runner.Place)} | danger {_runner.DangerLevel} rises in {_runner.DangerRisesIn:0.0}");
+                var line = new StringBuilder($"{tick} | floor {_runner.Floor} seed {_runner.Seed} {PlaceLook.Name(_runner.Place)} | danger {_runner.DangerLevel} of {_runner.DangerCeiling}");
                 if (_pile != null)
                 {
                     line.Append($" | fire {(_pile.IsBurning ? "burning" : _pile.IsSpent ? "ash" : "unlit")} gave {_pile.Healed:0}");

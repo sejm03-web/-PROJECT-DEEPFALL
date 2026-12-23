@@ -74,6 +74,9 @@ namespace Deepfall.Dungeon
                 PlaceContainers(room, random);
             }
 
+            PlaceCaptive(rooms);
+            PlaceShrine(rooms);
+            LootDanger.Current = dangerLevel;
             PlaceVariety(rooms);
             LootContainer falseChest = TakeChestForMimic();
 
@@ -113,9 +116,15 @@ namespace Deepfall.Dungeon
                 StairsPosition = stairs.Centre;
             }
 
+            PlaceLook.Paint(_root);
             Map = new FloorMap(Layout);
             Minimap.Attach(this);
             PlaceQuestItems(random);
+            if (_inventory != null && _inventory.Equipment.HasEffect(AccessoryEffect.Pathfinder))
+            {
+                Map.Find(Layout.Exit);
+            }
+
             Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms, {PlaceLook.Name(place)}.");
             string hint = DungeonPopulation.FactionHint(_faction);
             ShowNotice(place != DungeonPlace.Dungeon ? $"{PlaceLook.Name(place)}. {hint}" : hint);
@@ -386,15 +395,25 @@ namespace Deepfall.Dungeon
             }
 
             List<LootContainer> chests = _chests.FindAll(c => c != null && !c.Sealed);
-            foreach (string id in Deepfall.Progression.QuestRules.RetrieveItems(_save, _save.expedition.expeditionName, _floor))
+            foreach (string id in Deepfall.Progression.QuestRules.RetrieveItems(_save, _save.expedition.expeditionName, _floor, _place.ToString()))
             {
                 ItemDefinition item = catalogue.Find(id);
-                if (item == null || chests.Count == 0 || (_inventory != null && _inventory.CountCarried(item) > 0))
+                if (item == null || chests.Count == 0 || (_inventory != null && _inventory.CountCarried(item) > 0) || _save.stash.Exists(kept => kept.id == id))
                 {
                     continue;
                 }
 
-                chests[random.Next(chests.Count)].AddGuaranteed(item, 1);
+                LootContainer chest = chests[random.Next(chests.Count)];
+                if (Deepfall.Net.CoopRun.Following)
+                {
+                    // The host's word replaces what this game put in a chest, so this is brought out once that has come.
+                    chest.Hide(item);
+                }
+                else
+                {
+                    chest.AddGuaranteed(item, 1);
+                }
+
                 ShowNotice($"The {item.displayName} is in a chest on this floor.");
             }
         }
@@ -407,12 +426,17 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            // Tougher for a bigger group (5.6); the same on every player's game, so health reads alike everywhere.
-            if (Deepfall.Net.CoopRun.GroupSize > 1)
+            // Tougher for a bigger group (5.6) and at higher danger (0.11.3); the same on every player's game, so health
+            // reads alike everywhere. Set as it appears: nobody grows stronger in the middle of a fight.
+            float tougher = DungeonPopulation.GroupHealthMultiplier(Deepfall.Net.CoopRun.GroupSize) * DungeonPopulation.HealthMultiplier(dangerLevel);
+            if (tougher > 1f)
             {
                 Deepfall.Core.HealthModel model = enemy.Health.Model;
-                model.SetMax(model.Max * DungeonPopulation.GroupHealthMultiplier(Deepfall.Net.CoopRun.GroupSize), true);
+                model.SetMax(model.Max * tougher, true);
             }
+
+            enemy.Strength = DungeonPopulation.DamageMultiplier(dangerLevel);
+            enemy.Quickness = DungeonPopulation.Quickness(dangerLevel);
 
             NoteBuilt(enemy);
 
@@ -427,6 +451,8 @@ namespace Deepfall.Dungeon
                 if (_save != null && id != null)
                 {
                     Deepfall.Progression.QuestRules.RecordKill(_save, id);
+                    Deepfall.Progression.TrophyRules.NoteKill(_save.expedition, id);
+                    Deepfall.Progression.SparringRules.NoteBeaten(_save, id);
                     _save.enemiesSlain++;
                     if (elite)
                     {
@@ -560,8 +586,9 @@ namespace Deepfall.Dungeon
                 gate.transform.SetParent(_root, false);
                 gate.transform.SetPositionAndRotation(centre + Vector3.up * 1.4f, Quaternion.FromToRotation(Vector3.right, across));
                 gate.transform.localScale = new Vector3(DoorWidth + 0.6f, 2.8f, 0.25f);
-                if (gateMaterial != null)
+                if (gateMaterial != null && gateMesh != null)
                 {
+                    gate.GetComponent<MeshFilter>().sharedMesh = gateMesh;
                     gate.GetComponent<Renderer>().sharedMaterial = gateMaterial;
                 }
 
@@ -789,7 +816,7 @@ namespace Deepfall.Dungeon
                     continue;
                 }
 
-                List<ItemStack> rolled = looseLoot.Roll(() => (float)random.NextDouble() * 0.99999f);
+                List<ItemStack> rolled = looseLoot.Roll(() => (float)random.NextDouble() * 0.99999f, danger: dangerLevel);
                 if (rolled.Count > 0)
                 {
                     SpawnItem(rolled[0], spots[i].transform);
@@ -882,12 +909,12 @@ namespace Deepfall.Dungeon
             }
 
             float m = UiTheme.SafeMargin;
-            bool atMax = _clock == null || _clock.AtMaximum;
+            bool atMax = dangerLevel >= DangerCeiling;
             if (!InventoryScreen.AnyOpen)
             {
                 List<string> quests = ObjectiveTracker.QuestLines(_save, QuestOwned);
                 float trackerBottom = ObjectiveTracker.Draw(
-                    ObjectiveTracker.DungeonGoals(IsExtracting, IsExtracting ? _extraction.Remaining : 0f, BossAlive, IsBossFloor, HasStairs, atMax), quests);
+                    ObjectiveTracker.DungeonGoals(IsExtracting, IsExtracting ? _extraction.Remaining : 0f, BossAlive, IsBossFloor, HasStairs, dangerLevel >= DungeonPopulation.MaxDanger), quests);
 
                 Color full = GUI.color;
                 if (Event.current.type == EventType.Repaint)
@@ -901,7 +928,7 @@ namespace Deepfall.Dungeon
                 UiTheme.Plate(plaque);
                 GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(8f), w, UiTheme.U(34f)), Descent.FloorLabel(_floor, _maxFloors), _plaqueTitle);
                 UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + UiTheme.U(44f), w * 0.5f, UiTheme.U(6f)));
-                string rise = atMax ? "at its height" : $"rises in {Mathf.CeilToInt(_clock.UntilNextLevel) / 60}:{Mathf.CeilToInt(_clock.UntilNextLevel) % 60:00}";
+                string rise = atMax ? "as high as it goes here" : $"up to {DangerCeiling} here";
                 GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(52f), w, UiTheme.U(24f)), $"Danger {dangerLevel}  •  {rise}", _plaqueLine);
                 GUI.color = full;
 
@@ -930,7 +957,7 @@ namespace Deepfall.Dungeon
         private UiFade _corner;
         private (int floor, int danger, int score) _cornerShown = (-1, -1, -1);
 
-        /// <summary>Faint, until the floor, the danger or the score changes, or the danger is about to rise.</summary>
+        /// <summary>Faint, until the floor, the danger or the score changes.</summary>
         private void StepCorner()
         {
             var now = (_floor, dangerLevel, Score);
@@ -940,8 +967,7 @@ namespace Deepfall.Dungeon
                 _corner.Wake(5f);
             }
 
-            bool rising = _clock != null && !_clock.AtMaximum && _clock.UntilNextLevel <= 10f;
-            _corner.Step(rising, CornerRest, Time.unscaledDeltaTime);
+            _corner.Step(false, CornerRest, Time.unscaledDeltaTime);
         }
 
         private void CentrePlate(float y, string text, Color colour)

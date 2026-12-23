@@ -30,6 +30,20 @@ namespace Deepfall.EditorTools
             set.Greaves = WornArmour("Greaves", EquipSlot.Legs, 2, 3, 0.12f, ArmourWeight.Heavy, plate, ItemRarity.Rare, 800);
             set.IronBoots = WornArmour("Iron-shod Boots", EquipSlot.Boots, 2, 2, 0.08f, ArmourWeight.Heavy, plate, ItemRarity.Rare, 400);
 
+            // Epics found from danger 5 (0.11.4): plate for those who stand, and dark leather for those who don't.
+            set.EpicArmour = new[]
+            {
+                WornArmour("Templar Helm", EquipSlot.Head, 2, 2, 0.16f, ArmourWeight.Heavy, plate, ItemRarity.Epic, 2600),
+                WornArmour("Templar Plate", EquipSlot.Chest, 2, 3, 0.33f, ArmourWeight.Heavy, plate, ItemRarity.Epic, 5000),
+                WornArmour("Shadowed Hood", EquipSlot.Head, 2, 2, 0.11f, ArmourWeight.Light, new Color(0.2f, 0.18f, 0.2f), ItemRarity.Epic, 2400),
+                WornArmour("Shadowed Coat", EquipSlot.Chest, 2, 3, 0.22f, ArmourWeight.Light, new Color(0.2f, 0.18f, 0.2f), ItemRarity.Epic, 4400),
+            };
+            Describe(
+                (set.EpicArmour[0], "A crusader's helm, its cross worn smooth by praying thumbs."),
+                (set.EpicArmour[1], "Tempered plate from the last order to go below. None of them came back for it."),
+                (set.EpicArmour[2], "Leather boiled black. The dark seems to settle on it."),
+                (set.EpicArmour[3], "Layered hide as tough as mail and as quiet as cloth."));
+
             set.GraveSalt = Trinket("Grave-salt Pouch", "Salt from a churchyard, sewn into a pouch. Wounds close faster around it.", AccessoryEffect.BleedResistance, ItemRarity.Uncommon, 250, new Color(0.85f, 0.85f, 0.8f));
             set.PowderHorn = Trinket("Powder Horn", "Measured charges, ready to pour.", AccessoryEffect.FasterReload, ItemRarity.Uncommon, 200, new Color(0.75f, 0.68f, 0.5f));
             set.WolfTooth = Trinket("Wolf's-tooth Charm", "Beasts smell the wolf on you and hesitate.", AccessoryEffect.BeastWary, ItemRarity.Uncommon, 180, new Color(0.9f, 0.88f, 0.78f));
@@ -114,20 +128,32 @@ namespace Deepfall.EditorTools
                 Entry(i.MailCoif, 0.8f), Entry(i.MailShirt, 0.6f),
                 Entry(i.IronHelm, 0.4f), Entry(i.Cuirass, 0.3f), Entry(i.Gauntlets, 0.4f), Entry(i.Greaves, 0.35f), Entry(i.IronBoots, 0.8f),
                 Entry(i.GraveSalt, 0.5f), Entry(i.PowderHorn, 0.5f), Entry(i.WolfTooth, 0.5f), Entry(i.CatsEye, 0.3f));
+            foreach (ItemDefinition epic in i.EpicArmour)
+            {
+                EnsureEntries(tables.Chest, Entry(epic, 0.5f));
+            }
+
             EnsureEntries(tables.Brigand, Entry(i.Ingot, 0.6f), Entry(i.MailCoif, 0.25f), Entry(i.PowderHorn, 0.2f));
             EnsureEntries(tables.Hollow, Entry(i.Hide, 0.4f));
         }
 
         private static void AddWardenGearLoot(LootTable warden, ItemSet i)
         {
+            foreach (ItemDefinition epic in i.EpicArmour)
+            {
+                EnsureEntries(warden, Entry(epic, 1f));
+            }
+
             EnsureEntries(warden, Entry(i.IronHelm, 1.5f), Entry(i.Cuirass, 1f), Entry(i.Greaves, 1f), Entry(i.IronBoots, 1.5f), Entry(i.Ingot, 2f, 1, 3));
         }
 
         // ---------------------------------------------------------------- Hub
 
-        /// <summary>The blacksmith (north) and the armourer (south) share the smithy, the east bay: a counter to trade at and a bench to work at.</summary>
-        private static void BuildTraders(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet i, LevelMaterials m)
+        /// <summary>The blacksmith (north) and the armourer (south) share the smithy: a counter to trade at and a bench to work at.</summary>
+        private static void BuildTraders(Transform plaza, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet i, float bearing, LevelMaterials m)
         {
+            Transform hub = OpenArea(plaza, "Smithy", Progression.Area.Blacksmith, 1f, controller, hideout, m);
+            House(hub, 1f, m.Rag, m);
             Merchant blacksmith = TraderCounter(hub, controller, "Blacksmith", new Vector3(13.2f, 0f, 1f), new Vector3(14.4f, 0.95f, 3f), m.Metal);
             ConfigureWares(blacksmith, new (ItemDefinition item, int stock)[]
             {
@@ -138,7 +164,7 @@ namespace Deepfall.EditorTools
                 (Fine("WeightedClub"), 1, 0), (Fine("SerratedDagger"), 1, 0), (Fine("BalancedCutlass"), 1, 0),
                 (i.Musket, 1, 1), (i.Blunderbuss, 1, 1), (i.Grenade, 2, 1),
                 (i.HuntingSpear, 1, 2), (i.Hammer, 1, 2), (i.Whetstone, 1, 2), (Fine("Quick-loadingPistol"), 1, 3), (Fine("WardedCutlass"), 1, 3), (i.CleaningKit, 1, 3),
-                (i.DoubleBarrel, 1, 4), (Fine("HallowedWarHammer"), 1, 5));
+                (i.DoubleBarrel, 1, 4));
             SetTrader(blacksmith, Trader.Blacksmith);
             Workbench anvil = TraderBench(hub, controller, "Anvil", Trade.Blacksmith, new Vector3(10.9f, 0f, 1.5f), new Vector3(11.7f, 0.8f, 2.1f), m.Metal);
             SetRecipes(anvil,
@@ -165,6 +191,18 @@ namespace Deepfall.EditorTools
                 Make(2, i.ArmourPatch, 1, 0, (i.Ingot, 5), (i.Hide, 4)),
                 Make(3, i.MailShirt, 1, 3 * Money.CopperPerSilver, (i.Ingot, 6), (i.Hide, 4)));
             FurnishArmoury(hub, hideout, bench.gameObject, m);
+            // A stake to beat small things on, where she stands.
+            Shape("Stake", hub, PaintedPlaces.Model("Tool_Stake", s =>
+            {
+                s.Turned(PlaceSurface.Timber, 9, Vector3.zero, (0.2f, 0f), (0.17f, 0.12f), (0.165f, 0.76f), (0f, 0.76f));
+                s.Turned(PlaceSurface.Iron, 9, Vector3.zero, (0.178f, 0.66f), (0.178f, 0.72f));
+                s.Block(PlaceSurface.Iron, new Vector3(0f, 0.8f, 0f), new Vector3(0.13f, 0.1f, 0.13f), 0.01f);
+                s.Block(PlaceSurface.Iron, new Vector3(0f, 0.89f, 0f), new Vector3(0.34f, 0.1f, 0.15f), 0.012f);
+                s.Block(PlaceSurface.Gold, new Vector3(-0.03f, 0.955f, 0f), new Vector3(0.24f, 0.022f, 0.045f), 0.004f);
+            }), new Vector3(13.4f, 0f, 3.52f), Quaternion.Euler(0f, 90f, 0f), 1f, PaintedPlaces.Materials[3]).AddComponent<BoxCollider>();
+            Npc(hub, "Hild the Blacksmith", "Weapons, powder and repairs", blacksmith.GetComponent<LootContainer>(), new Vector3(13.85f, 0f, 3.5f), -90f, m.Cloth, m.Leather, m);
+            Npc(hub, "Bram the Armourer", "Armour and mending", armourer.GetComponent<LootContainer>(), new Vector3(13.85f, 0f, -3.5f), -90f, m.Cloth, m.Leather, m);
+            SettleArea(hub.parent, 1f, bearing);
         }
 
         /// <summary>A line about each piece of armour, for those without one (0.7.1).</summary>
@@ -184,6 +222,8 @@ namespace Deepfall.EditorTools
         {
             GameObject counter = Block($"{name}Counter", hub, min, max, material);
             DressCounter(counter);
+            // A candle by whoever stands at its far end, so that they can be seen.
+            Prop(hub, "Lamps/Candlestick", new Vector3(Mathf.Lerp(min.x, max.x, 0.3f), max.y, Mathf.Abs(min.z) > Mathf.Abs(max.z) ? min.z + 0.2f : max.z - 0.2f), 0f, lit: true);
             LootContainer wares = counter.AddComponent<LootContainer>();
             ConfigureContainer(wares, name, null, 10, 8, "Trade with");
             var merchant = counter.AddComponent<Merchant>();

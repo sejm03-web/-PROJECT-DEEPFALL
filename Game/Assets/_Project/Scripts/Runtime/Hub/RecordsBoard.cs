@@ -11,7 +11,7 @@ namespace Deepfall.Hub
 {
     /// <summary>
     /// The board of records in the hub (0.5.4): expeditions, escapes, bosses beaten, coin and loot brought home and
-    /// more, from your save; and the capes your achievements have earned (0.6.8). A placeholder drawn with Unity's immediate-mode GUI, like the trainer.
+    /// more, from your save; the capes your achievements have earned (0.6.8), and who you play (0.12.3). A placeholder drawn with Unity's immediate-mode GUI, like the trainer.
     /// </summary>
     public sealed class RecordsBoard : MonoBehaviour, IInteractable
     {
@@ -19,9 +19,18 @@ namespace Deepfall.Hub
         [SerializeField] private CapeStand stand;
         [SerializeField, Min(1f)] private float reach = 3.5f;
 
-        private bool _capes;
+        private enum Page
+        {
+            Records,
+            Capes,
+            Character,
+        }
+
+        private Page _page;
         private Cape _looking;
+        private FigurePreview _figure;
         private GUIStyle _feat;
+        private GUIStyle _wrapped;
 
         private PlayerInputHandler _input;
         private Transform _player;
@@ -43,15 +52,30 @@ namespace Deepfall.Hub
         private void Start() => stand.Show(hub.WornCape);
 
         /// <summary>Turns to the records or the capes.</summary>
-        public void ShowCapes(bool capes)
+        public void ShowCapes(bool capes) => Turn(capes ? Page.Capes : Page.Records);
+
+        /// <summary>Turns to who you play (0.12.3).</summary>
+        public void ShowCharacters() => Turn(Page.Character);
+
+        private void Turn(Page page)
         {
-            _capes = capes;
+            _page = page;
             _looking = null;
-            stand.Preview(capes);
+            stand.Preview(page == Page.Capes);
             stand.Show(hub.WornCape);
+            ShowFigure(page == Page.Character);
         }
 
-        public string GetPrompt(PlayerInteractor interactor) => "Records and capes";
+        private void ShowFigure(bool shown)
+        {
+            if (_figure != null)
+            {
+                _figure.Trying = 0;
+                _figure.Show(shown);
+            }
+        }
+
+        public string GetPrompt(PlayerInteractor interactor) => "Character, capes and records";
 
         public bool CanInteract(PlayerInteractor interactor) => !IsOpen;
 
@@ -59,10 +83,12 @@ namespace Deepfall.Hub
         {
             _input = interactor.GetComponent<PlayerInputHandler>();
             _player = interactor.transform;
+            InventoryScreen screen = interactor.GetComponentInChildren<InventoryScreen>(true);
+            _figure = screen != null ? screen.Preview : null;
             IsOpen = true;
             _openedFrame = Time.frameCount;
             _input.MenuOpen = true;
-            ShowCapes(_capes);
+            Turn(_page);
         }
 
         public void Close()
@@ -74,6 +100,7 @@ namespace Deepfall.Hub
 
             IsOpen = false;
             _input.MenuOpen = false;
+            ShowFigure(false);
             stand.Preview(false);
             stand.Show(hub.WornCape);
         }
@@ -109,6 +136,7 @@ namespace Deepfall.Hub
                 _label = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(19 + 2, UiTheme.Unit) };
                 _value = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(19 + 2, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
                 _feat = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17, UiTheme.Unit), richText = true };
+                _wrapped = new GUIStyle(_feat) { wordWrap = true };
                 _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(16 + 1, UiTheme.Unit) };
             }
 
@@ -116,27 +144,36 @@ namespace Deepfall.Hub
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            float width = UiTheme.U(_capes ? 900f : 640f);
+            float width = UiTheme.U(_page == Page.Records ? 640f : 900f);
             UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.08f, width, Screen.height * 0.86f));
-            GUILayout.Label(_capes ? "CAPES" : "RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
+            GUILayout.Label(_page == Page.Capes ? "CAPES" : _page == Page.Character ? "WHO YOU ARE" : "RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
             UiTheme.LayoutDivider();
             GUILayout.Space(UiTheme.U(8f));
             GUILayout.BeginHorizontal();
-            if (Tab("Records", !_capes))
+            if (Tab("Character", _page == Page.Character))
+            {
+                ShowCharacters();
+            }
+
+            if (Tab("Records", _page == Page.Records))
             {
                 ShowCapes(false);
             }
 
-            if (Tab("Capes", _capes))
+            if (Tab("Capes", _page == Page.Capes))
             {
                 ShowCapes(true);
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(UiTheme.U(8f));
-            if (_capes)
+            if (_page == Page.Capes)
             {
                 DrawCapes();
+            }
+            else if (_page == Page.Character)
+            {
+                DrawCharacters();
             }
             else
             {
@@ -158,6 +195,52 @@ namespace Deepfall.Hub
             bool pressed = GUILayout.Button(name, _button, GUILayout.Height(UiTheme.U(36f)));
             GUI.enabled = true;
             return pressed;
+        }
+
+        private void DrawCharacters()
+        {
+            int under = 0;
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical();
+            for (int i = 1; i <= CharacterRules.All.Count; i++)
+            {
+                Character person = CharacterRules.All[i - 1];
+                bool playing = Deepfall.Net.CoopAvatar.OwnFace(hub.Character) == i - 1;
+                GUILayout.BeginHorizontal(UiTheme.Box);
+                GUILayout.BeginVertical();
+                GUILayout.Label(playing ? $"<color=#d9b45a>{person.Name}</color>" : person.Name, _label);
+                GUILayout.Label($"<color=#9a9188>{person.About}</color>", _wrapped);
+                GUILayout.EndVertical();
+                GUI.enabled = hub.Character != i;
+                if (GUILayout.Button(hub.Character == i ? "Chosen" : "Choose", _button, GUILayout.Width(UiTheme.U(110f)), GUILayout.Height(UiTheme.U(40f))))
+                {
+                    hub.Play(i);
+                }
+
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                if (Event.current.type == EventType.Repaint && GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))
+                {
+                    under = i;
+                }
+            }
+
+            GUILayout.Label("<color=#9a9188>Everyone fights equally well: this changes your looks alone. Friends see your choice. A closed helm hides your face.</color>", _wrapped);
+            GUILayout.EndVertical();
+            GUILayout.Space(UiTheme.U(16f));
+            GUILayout.BeginVertical(GUILayout.Width(UiTheme.U(300f)));
+            Rect picture = GUILayoutUtility.GetRect(UiTheme.U(300f), UiTheme.U(519f), GUILayout.ExpandWidth(false));
+            if (_figure != null && _figure.Picture != null)
+            {
+                GUI.DrawTexture(picture, _figure.Picture, ScaleMode.ScaleToFit, true);
+            }
+
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            if (Event.current.type == EventType.Repaint && _figure != null)
+            {
+                _figure.Trying = under;
+            }
         }
 
         private void DrawCapes()

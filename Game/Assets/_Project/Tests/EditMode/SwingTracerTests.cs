@@ -23,6 +23,8 @@ namespace Deepfall.Tests
         [SetUp]
         public void SetUp()
         {
+            // Whatever another test left open must not stand in the way: the hub has a well at its middle.
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
             _attacker = Create("Attacker").transform;
             _origin = new GameObject("Eyes").transform;
             _origin.SetParent(_attacker, false);

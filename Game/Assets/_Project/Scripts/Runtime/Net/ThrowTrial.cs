@@ -40,6 +40,16 @@ namespace Deepfall.Net
         {
             yield return new WaitForSeconds(4f);
             Transform player = Players.Local.transform;
+            if (_runner.Prisoner != null)
+            {
+                _runner.Prisoner.Break();
+            }
+
+            if (_runner.Shrine != null)
+            {
+                _runner.Shrine.Touch();
+            }
+
             int next = 0;
             foreach (string name in new[] { "Firebomb", "ThrowingKnife", "Rock", "SmokeBomb", "HolyWater", "PowderGrenade" })
             {
@@ -185,7 +195,7 @@ namespace Deepfall.Net
                 string folder = Path.Combine(Application.dataPath, "..", "UiShots");
                 Directory.CreateDirectory(folder);
                 ScreenCapture.CaptureScreenshot(Path.Combine(folder, "fallen_friend.png"));
-                Debug.Log($"DEEPFALL: throw trial: body limp {body.Figure.IsLimp}, pack body {body.Figure.UsesPack}, hips {body.Figure.Hips.y - body.transform.position.y:0.00} m, searchable {body.GetComponent<LootContainer>() != null}.");
+                Debug.Log($"DEEPFALL: throw trial: body limp {body.Figure.IsLimp}, a person {body.Figure.IsPerson}, hips {body.Figure.Hips.y - body.transform.position.y:0.00} m, searchable {body.GetComponent<LootContainer>() != null}.");
             }
 
             yield return new WaitForSeconds(1f);

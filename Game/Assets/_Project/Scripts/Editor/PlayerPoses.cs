@@ -47,7 +47,7 @@ namespace Deepfall.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab");
             var avatar = Object.Instantiate(prefab);
             PlayerFigure figure = avatar.GetComponent<PlayerFigure>();
-            figure.Bind(catalogue);
+            figure.Bind(PlayerFigure.Person);
             foreach (Dressing dressing in avatar.GetComponentsInChildren<Dressing>(true))
             {
                 dressing.Apply(catalogue);
@@ -76,17 +76,15 @@ namespace Deepfall.EditorTools
 
             void Wear(int set, WeaponVisual weapon)
             {
-                byte L(int type, int colour) => FigureGear.Look(type, colour);
                 FigureGear gear = set switch
                 {
-                    1 => new FigureGear { Head = L(5, 1), Chest = L(1, 2), Hands = L(1, 2), Legs = L(4, 2), Boots = L(4, 1) },
-                    2 => new FigureGear { Head = L(2, 1), Chest = L(2, 1), Hands = L(2, 1), Legs = L(2, 1), Boots = L(1, 1) },
-                    3 => new FigureGear { Head = L(1, 1), Chest = L(4, 3), Legs = L(4, 2), Boots = L(4, 1) },
+                    1 => new FigureGear { Head = 1, Chest = 1, Hands = 2, Legs = 1, Boots = 2 },
+                    2 => new FigureGear { Head = 4, Chest = 4, Hands = 1, Legs = 4, Boots = 1 },
+                    3 => new FigureGear { Head = 2, Chest = 2, Legs = 1, Boots = 2 },
                     _ => default,
                 };
                 gear.Weapon = (byte)weapon;
-                gear.Tint = Color.white;
-                figure.Wear(gear);
+                    figure.Wear(gear);
                 figure.Colour(CoopAvatar.Colours[set], set);
                 figure.Cape.Show(set == 2 ? Deepfall.Progression.CapeRules.FromNumber(1) : null);
             }
@@ -104,10 +102,10 @@ namespace Deepfall.EditorTools
             if (name == "Player_capes")
             {
                 // Every kind of chest piece, from behind, the side, above and in front.
-                for (int type = 0; type <= 5; type++)
+                for (int type = 0; type <= 5; type += 1)
                 {
                     Wear(2, WeaponVisual.Fists);
-                    figure.Wear(new FigureGear { Chest = type == 0 ? (byte)0 : FigureGear.Look(type, 1), Legs = FigureGear.Look(4, 2), Boots = FigureGear.Look(4, 1), Tint = Color.white });
+                    figure.Wear(new FigureGear { Chest = (byte)type, Legs = 1, Boots = 2 });
                     Pose(FigureAct.None, 1f, 1f);
                     tile--;
                     Shoot(new Vector3(0.9f, 1.6f, -3.2f));
@@ -249,7 +247,7 @@ namespace Deepfall.EditorTools
             camera.targetTexture = null;
             Object.DestroyImmediate(target);
             Object.DestroyImmediate(sheet);
-            Debug.Log($"DEEPFALL: {name} pictured (pack body: {figure.UsesPack}).");
+            Debug.Log($"DEEPFALL: {name} pictured (a person: {figure.IsPerson}).");
         }
     }
 }

@@ -16,6 +16,10 @@ namespace Deepfall.UI
     /// </summary>
     public sealed class UiShots : MonoBehaviour
     {
+        /// <summary>Puts the player next to something, as its menu closes on anyone who isn't.</summary>
+        private static void StandBy(PlayerInteractor interactor, Component thing) =>
+            interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(thing.transform.position - thing.transform.position.normalized * 1.6f, interactor.transform.rotation);
+
         private string _folder;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -60,6 +64,11 @@ namespace Deepfall.UI
                 yield return Deepfall.Dungeon.HeightTrial.Cathedral(Snap, args[rooms + 1].Split(','));
                 Application.Quit();
                 yield break;
+            }
+
+            if (hub != null && Wants("gear"))
+            {
+                yield return Deepfall.Combat.GearTrial.Run(Snap, "hub");
             }
 
             if (hub != null && !Wants("hub"))
@@ -121,7 +130,7 @@ namespace Deepfall.UI
                 {
                     pause.Pause();
                     yield return Shot("4_pause");
-                    foreach (SettingsPanel.Tab tab in new[] { SettingsPanel.Tab.Sound, SettingsPanel.Tab.Display, SettingsPanel.Tab.Controls, SettingsPanel.Tab.Gameplay })
+                    foreach (SettingsPanel.Tab tab in new[] { SettingsPanel.Tab.Sound, SettingsPanel.Tab.Display, SettingsPanel.Tab.Controls, SettingsPanel.Tab.Gameplay, SettingsPanel.Tab.Credits })
                     {
                         pause.ShowSettings(tab);
                         yield return Shot($"4_settings_{tab}");
@@ -204,11 +213,11 @@ namespace Deepfall.UI
                     if (interactor != null)
                     {
                         // One of each kind: some look broken, some look used (0.10.2).
-                        hub.Data.stations[(int)bench.Station] = bench.Station == Deepfall.Progression.Station.Medical ? 0 : bench.Station == Deepfall.Progression.Station.Forge ? 1 : 2;
+                        hub.Data.areas[(int)Deepfall.Progression.StationRules.AreaOf(bench.Station)] = bench.Station == Deepfall.Progression.Station.Alchemy ? 2 : 1;
                         // Moved as the game would, or the player is put back for having gone through a wall.
-                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(bench is Workbench
-                            ? new Vector3(bench.transform.position.x, interactor.transform.position.y, bench.transform.position.z - 1.5f * Mathf.Sign(bench.transform.position.z))
-                            : new Vector3(bench.transform.position.x + 1.7f, interactor.transform.position.y, bench.transform.position.z), interactor.transform.rotation);
+                        Vector3 back = Vector3.ProjectOnPlane(-bench.transform.position, Vector3.up).normalized;
+                        Vector3 before = bench.transform.position + back * 1.7f;
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(before.x, interactor.transform.position.y, before.z), Quaternion.LookRotation(-back));
                         yield return null;
                         bench.Interact(interactor);
                         yield return Shot($"5g_bench_{bench.Station}");
@@ -216,34 +225,200 @@ namespace Deepfall.UI
                     }
                 }
 
-                // The hall, then each bay at every level (0.10.3).
+                foreach (ExpeditionGate gate in FindObjectsByType<ExpeditionGate>())
+                {
+                    if (interactor != null && (gate.ExpeditionName == "Shallow" || gate.ExpeditionName == "Deep"))
+                    {
+                        Vector3 before = gate.transform.position - gate.transform.position.normalized * 2f;
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(before.x, interactor.transform.position.y, before.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(gate.transform.position, Vector3.up)));
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        gate.Interact(interactor);
+                        yield return Shot($"5g_portal_{gate.ExpeditionName}");
+                        gate.Close();
+                    }
+                }
+
+                foreach (AreaSign sign in FindObjectsByType<AreaSign>())
+                {
+                    if (interactor != null && (sign.Area == Deepfall.Progression.Area.Blacksmith || sign.Area == Deepfall.Progression.Area.Merchant))
+                    {
+                        hub.Data.areaFound[(int)sign.Area] = 1;
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(sign.transform.position + sign.transform.forward * 1.6f - Vector3.up * sign.transform.position.y, Quaternion.LookRotation(-sign.transform.forward));
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        yield return Shot($"5g_sign_{sign.Area}_outside");
+                        sign.Interact(interactor);
+                        yield return Shot($"5g_sign_{sign.Area}");
+                        sign.Close();
+                    }
+                }
+
+                // The plaza from several sides, then each area with a station at every level (0.11.1).
                 var eye = new GameObject("StationCamera").AddComponent<Camera>();
                 eye.CopyFrom(Camera.main);
                 eye.depth = Camera.main.depth + 1f;
-                interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(0f, interactor.transform.position.y, -5f), interactor.transform.rotation);
-                foreach ((string name, Vector3 at, Vector3 to) in new[] { ("east", new Vector3(-5f, 2.6f, 1f), new Vector3(8f, 1f, 0f)), ("west", new Vector3(5f, 2.6f, 1f), new Vector3(-8f, 1f, 0f)) })
+                interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(0f, interactor.transform.position.y, -5.2f), Quaternion.identity);
+                foreach ((string name, Vector3 at, Vector3 to) in new[]
+                {
+                    ("start", new Vector3(0f, 1.7f, -5.2f), new Vector3(0f, 1.7f, 0f)),
+                    ("north", new Vector3(0f, 9f, -13f), new Vector3(0f, 1f, 5f)),
+                    ("south", new Vector3(0f, 9f, 13f), new Vector3(0f, 1f, -5f)),
+                    ("east", new Vector3(-13f, 7f, 0f), new Vector3(6f, 1f, 0f)),
+                    ("west", new Vector3(13f, 7f, 0f), new Vector3(-6f, 1f, 0f)),
+                    ("above", new Vector3(0f, 42f, -30f), new Vector3(0f, 0f, 0f)),
+                })
                 {
                     eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at));
                     yield return null;
-                    yield return Shot($"5h_hall_{name}");
+                    yield return Shot($"5h_plaza_{name}");
                 }
 
-                for (int level = 0; level <= Deepfall.Progression.StationRules.MaxLevel; level++)
+                foreach (string area in new[] { "Merchant", "Training", "Library", "TrophyHall", "Garden", "Medical", "Crafting", "Smithy" })
                 {
-                    for (int i = 0; i < hub.Data.stations.Length; i++)
+                    LookInto(eye.transform, area);
+                    yield return null;
+                    yield return Shot($"5j_{area}");
+                }
+
+                yield return FrameTime("the plaza");
+
+                for (int level = 0; level <= Deepfall.Progression.AreaRules.MaxLevel; level++)
+                {
+                    for (int i = 0; i < hub.Data.areas.Length; i++)
                     {
-                        hub.Data.stations[i] = Mathf.Max(level, Deepfall.Progression.StationRules.StartLevel((Deepfall.Progression.Station)i));
+                        for (int p = 1; p < hub.Data.portals.Length; p++)
+                        {
+                            hub.Data.portals[p] = level > 0 ? 1 : 0;
+                        }
+
+                        hub.Data.weaponRack[0].id = level > 1 ? "Cutlass" : string.Empty;
+                        hub.Data.weaponRack[1].id = level > 1 ? "Musket" : string.Empty;
+                        hub.Data.weaponRack[2].id = level > 2 ? "Reaver'sCutlass" : string.Empty;
+                        for (int t = 0; t < hub.Data.trophyKills.Length; t++)
+                        {
+                            hub.Data.trophyKills[t] = level == 0 ? 0 : Deepfall.Progression.TrophyRules.Needed((Deepfall.Progression.Trophy)t, level);
+                        }
+
+                        hub.Data.deepestEndlessFloor = level * 5;
+                        hub.Data.valueExtracted = level * 800000;
+                        hub.Data.fullGroupEscapes = level * 5;
+                        hub.Data.areas[i] = Mathf.Max(level, Deepfall.Progression.AreaRules.StartLevel((Deepfall.Progression.Area)i));
                     }
 
-                    foreach (int side in new[] { -1, 1 })
+                    foreach (string area in new[] { "Medical", "Crafting", "Smithy", "Merchant", "Training", "Library", "TrophyHall" })
                     {
-                        eye.transform.SetPositionAndRotation(new Vector3(side * 8.3f, 2.3f, 0f), Quaternion.LookRotation(new Vector3(side, -0.22f, 0f)));
+                        LookInto(eye.transform, area);
                         yield return null;
                         yield return null;
-                        yield return Shot($"5i_{(side < 0 ? "stillroom" : "smithy")}_{level}");
+                        yield return Shot($"5i_{area}_{level}");
+                    }
+
+                    foreach ((string name, Vector3 at, Vector3 to) in new[]
+                    {
+                        ("over", new Vector3(0f, 9f, -13f), new Vector3(0f, 2f, 6f)),
+                        ("house", new Vector3(3.5f, 1.8f, 3.5f), new Vector3(12f, 4f, 12f)),
+                    })
+                    {
+                        eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at));
+                        yield return null;
+                        yield return Shot($"5k_{name}_{level}");
                     }
                 }
 
+                yield return FrameTime("the plaza, all grand");
+                foreach (TrophyMount mount in FindObjectsByType<TrophyMount>())
+                {
+                    Transform at = mount.transform;
+                    Vector3 from = at.position + at.forward * 1.9f + Vector3.up * (mount.Trophy == Deepfall.Progression.Trophy.Abbot ? 1.5f : 0.1f);
+                    eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at.position + Vector3.up * (mount.Trophy == Deepfall.Progression.Trophy.Abbot ? 1.4f : 0f) - from));
+                    yield return null;
+                    yield return Shot($"5m_{mount.Trophy}");
+                }
+
+                var table = FindAnyObjectByType<DecorTable>();
+                StandBy(interactor, table);
+                hub.Data.decorOwned.Add("everflame");
+                table.Interact(interactor);
+                yield return Shot("5q_decor_menu");
+                table.Close();
+                eye.transform.SetPositionAndRotation(table.transform.position - table.transform.position.normalized * 2.4f + Vector3.up * 1f, Quaternion.LookRotation(table.transform.position.normalized + Vector3.down * 0.25f));
+                yield return null;
+                yield return Shot("5q_decor_table");
+                Transform hall = GameObject.Find("Area_TrophyHall").transform, yard = GameObject.Find("Area_Training").transform;
+                for (int style = 1; style <= 4; style++)
+                {
+                    for (int place = 0; place < hub.Data.decor.Length; place++)
+                    {
+                        hub.Data.decor[place] = Mathf.Min(style, Deepfall.Progression.DecorRules.Of(Deepfall.Progression.DecorRules.Places[place].Kind).Length);
+                    }
+
+                    foreach ((string name, Transform of, Vector3 at, Vector3 to) in new[]
+                    {
+                        ("hall", hall, new Vector3(4.2f, 1.9f, 0f), new Vector3(11f, 1.5f, 0f)),
+                        ("yard", yard, new Vector3(3.5f, 2f, 0f), new Vector3(16f, 2f, 0f)),
+                        ("plaza", hub.transform.parent, new Vector3(0f, 7f, -12f), new Vector3(0f, 1.6f, 0f)),
+                        ("well", hub.transform.parent, new Vector3(0f, 1.8f, -6f), new Vector3(0f, 3f, 0f)),
+                    })
+                    {
+                        Vector3 stand = of.TransformPoint(at);
+                        eye.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(of.TransformPoint(to) - stand));
+                        yield return null;
+                        yield return null;
+                        yield return Shot($"5q_{name}_{style}");
+                    }
+                }
+
+                yield return FrameTime("the plaza, all decorated");
+                System.Array.Clear(hub.Data.decor, 0, hub.Data.decor.Length);
+
+                var ring = FindAnyObjectByType<SparringRing>();
+                StandBy(interactor, ring);
+                eye.transform.SetPositionAndRotation(ring.At(new Vector3(7.2f, 2.2f, 0f)), Quaternion.LookRotation(ring.At(new Vector3(14f, 0.6f, 0f)) - ring.At(new Vector3(7.2f, 2.2f, 0f))));
+                yield return null;
+                yield return Shot("5p_ring");
+                hub.Data.foesBeaten = new System.Collections.Generic.List<string> { "Hollow", "Brigand", "GraveWarden" };
+                ring.Interact(interactor);
+                yield return Shot("5p_ring_menu");
+                ring.Close();
+
+                var desk = FindAnyObjectByType<StoryDesk>();
+                StandBy(interactor, desk);
+                desk.Interact(interactor);
+                yield return Shot("5o_story_new");
+                hub.Data.storyParts[1] = 2;
+                Deepfall.Progression.StoryRules.Begin(hub.Data, Deepfall.Progression.StoryRules.All[1], 3);
+                desk.Show(1);
+                yield return Shot("5o_story_part");
+                hub.Data.storyParts[2] = 3;
+                desk.Show(2);
+                yield return Shot("5o_story_told");
+                desk.Close();
+                hub.Data.quests.RemoveAll(quest => !string.IsNullOrEmpty(quest.story));
+
+                var weaponRack = FindAnyObjectByType<WeaponRack>();
+                StandBy(interactor, weaponRack);
+                weaponRack.Interact(interactor);
+                yield return Shot("5n_rack_menu");
+                weaponRack.Close();
+                Transform wall = weaponRack.transform.parent;
+                eye.transform.SetPositionAndRotation(wall.position + wall.forward * 2.4f + Vector3.up * 1.2f, Quaternion.LookRotation(-wall.forward));
+                yield return null;
+                yield return Shot("5n_rack");
+                for (int i = 0; i < 3; i++)
+                {
+                    hub.Data.weaponRack[i].id = string.Empty;
+                }
+                var spoils = FindAnyObjectByType<RewardChest>();
+                var picks = new System.Random(4);
+                Deepfall.Progression.Rewards.Add(hub.Data, Deepfall.Progression.Rewards.Roll(hub.Catalogue.Items, 9, () => (float)picks.NextDouble()));
+                Vector3 front = spoils.transform.position - spoils.transform.position.normalized * 2.6f;
+                eye.transform.SetPositionAndRotation(new Vector3(front.x, 1.7f, front.z), Quaternion.LookRotation(spoils.transform.position + Vector3.up * 0.5f - new Vector3(front.x, 1.7f, front.z)));
+                yield return null;
+                yield return null;
+                yield return Shot("5l_spoils");
+                spoils.Interact(interactor);
+                yield return Shot("5l_spoils_open");
+                spoils.Close();
+                hub.Data.rewards.Clear();
                 Destroy(eye.gameObject);
 
                 // Capes (0.6.8): earn some, wear one, and look at the board.
@@ -263,13 +438,21 @@ namespace Deepfall.UI
                     hub.WearCape(Deepfall.Progression.CapeRules.Find("abbot"));
                     var walker = interactor.GetComponent<CharacterController>();
                     walker.enabled = false;
-                    interactor.transform.position = new Vector3(2.2f, 0.05f, -3.6f);
-                    interactor.transform.rotation = Quaternion.Euler(0f, 220f, 0f);
+                    Transform stand = FindAnyObjectByType<CapeStand>().transform;
+                    Vector3 before = records.transform.position + stand.rotation * new Vector3(0f, 0f, -2.2f);
+                    before.y = stand.position.y - 0.07f;
+                    interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(before, stand.rotation);
                     walker.enabled = true;
                     yield return Shot("5e_cape_stand");
                     records.Interact(interactor);
                     records.ShowCapes(true);
                     yield return Shot("5f_capes");
+                    records.ShowCharacters();
+                    yield return null;
+                    yield return Shot("5g_character");
+                    hub.Play(5);
+                    yield return null;
+                    yield return Shot("5g_character_huntress");
                     records.Close();
                 }
 
@@ -281,10 +464,28 @@ namespace Deepfall.UI
             if (SceneManager.GetActiveScene().name.Contains("Dungeon") || FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>() != null)
             {
                 yield return Shot("6_dungeon_hud");
+                yield return FrameTime("the first room");
                 Listen("dungeon");
                 if (Wants("hub"))
                 {
                     yield return MapShots();
+                    yield return CaptiveShots();
+                }
+
+                if (Wants("gear"))
+                {
+                    yield return Deepfall.Combat.GearTrial.Run(Snap, "dark");
+                    yield return Deepfall.Combat.GearTrial.ByTorch(Snap);
+                }
+
+                if (Wants("smooth"))
+                {
+                    yield return Deepfall.Dungeon.SmoothTrial.Run();
+                }
+
+                if (Wants("look"))
+                {
+                    yield return Deepfall.Dungeon.LookTour.Run();
                 }
 
                 if (Wants("crowd"))
@@ -338,6 +539,35 @@ namespace Deepfall.UI
             Application.Quit();
         }
 
+        /// <summary>Someone held in the dungeon, then freed (0.11.2).</summary>
+        private IEnumerator CaptiveShots()
+        {
+            Deepfall.Dungeon.Captive cage = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>()?.Prisoner;
+            var motor = FindAnyObjectByType<Deepfall.Player.PlayerMotor>();
+            if (cage == null || motor == null)
+            {
+                Debug.LogError("DEEPFALL: nobody is held here.");
+                yield break;
+            }
+
+            motor.Teleport(cage.transform.position + cage.transform.forward * 3.6f, Quaternion.LookRotation(-cage.transform.forward));
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("6b_captive");
+            cage.Break();
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Shot("6c_captive_free");
+            Deepfall.Dungeon.DangerShrine shrine = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>().Shrine;
+            if (shrine != null)
+            {
+                motor.Teleport(shrine.transform.position + shrine.transform.forward * 3.4f, Quaternion.LookRotation(-shrine.transform.forward));
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("6d_shrine");
+                shrine.Touch();
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Shot("6e_shrine_woken");
+            }
+        }
+
         /// <summary>The corner map as you set out, then both maps with half the floor found (0.8.11).</summary>
         private IEnumerator MapShots()
         {
@@ -365,6 +595,50 @@ namespace Deepfall.UI
         }
 
         /// <summary>-deepfallPart hub,height: only those parts, so two copies can share the work. Everything by default.</summary>
+        /// <summary>Just outside an area of the hub, looking in.</summary>
+        private static void LookInto(Transform eye, string area)
+        {
+            GameObject place = GameObject.Find($"Area_{area}");
+            if (place == null)
+            {
+                Debug.LogWarning($"DEEPFALL: no area {area}.");
+                return;
+            }
+
+            Bounds bounds = default;
+            foreach (Renderer part in place.GetComponentsInChildren<Renderer>())
+            {
+                if (bounds.size == Vector3.zero)
+                {
+                    bounds = part.bounds;
+                }
+                else
+                {
+                    bounds.Encapsulate(part.bounds);
+                }
+            }
+
+            Vector3 outward = Vector3.ProjectOnPlane(bounds.center, Vector3.up).normalized;
+            Vector3 at = outward * 13.6f + Vector3.up * 2.5f;
+            eye.SetPositionAndRotation(at, Quaternion.LookRotation(outward * 19f + Vector3.up * 1.2f - at));
+        }
+
+        /// <summary>Logs how long a frame takes here, unhindered by the screen.</summary>
+        private static IEnumerator FrameTime(string where)
+        {
+            (int vsync, int target) = (QualitySettings.vSyncCount, Application.targetFrameRate);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            yield return new WaitForSecondsRealtime(0.5f);
+            int first = Time.frameCount;
+            float began = Time.realtimeSinceStartup;
+            yield return new WaitForSecondsRealtime(2f);
+            float each = (Time.realtimeSinceStartup - began) * 1000f / Mathf.Max(1, Time.frameCount - first);
+            Debug.Log($"DEEPFALL: a frame of {where} takes {each:0.0} ms.");
+            QualitySettings.vSyncCount = vsync;
+            Application.targetFrameRate = target;
+        }
+
         private static bool Wants(string part)
         {
             string[] args = System.Environment.GetCommandLineArgs();

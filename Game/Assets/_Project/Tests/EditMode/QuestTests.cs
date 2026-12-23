@@ -16,6 +16,7 @@ namespace Deepfall.Tests
         {
             var save = new SaveData();
             save.Upgrade();
+            save.areas = AreaRules.FromStations(null);
             return save;
         }
 
@@ -206,7 +207,7 @@ namespace Deepfall.Tests
 
             SaveData old = JsonUtility.FromJson<SaveData>("{\"version\":3,\"copper\":5}");
             old.Upgrade();
-            Assert.That(old.reputation, Has.Length.EqualTo(3), "an old save gains reputation");
+            Assert.That(old.reputation, Has.Length.EqualTo(SaveData.TraderCount), "an old save gains reputation");
             Assert.That(old.quests, Is.Not.Null);
         }
 

@@ -17,11 +17,6 @@ namespace Deepfall.EditorTools
     {
         private const string ModelFolder = DressingFolder + "/Models";
 
-        private const float ClubScale = 0.301f;
-        private const float DaggerScale = 0.2f;
-        private const float HammerScale = 0.385f;
-        private const float AxeScale = 0.46f;
-
         /// <summary>Upright shapes laid down: tip along x, the side seen in the picture upwards.</summary>
         private static Quaternion Lengthways => Quaternion.LookRotation(Vector3.down, Vector3.right);
 
@@ -29,13 +24,14 @@ namespace Deepfall.EditorTools
         private static Quaternion FaceUp => Quaternion.Euler(90f, 0f, 0f);
 
         /// <summary>How long each shape is at its longest (metres), and how it lies: pictures are taken at a slant, undone here.</summary>
-        private static Dictionary<string, (float length, Quaternion lay)> ShapeLays => new Dictionary<string, (float length, Quaternion lay)>
+        internal static Dictionary<string, (float length, Quaternion lay)> ShapeLays => new Dictionary<string, (float length, Quaternion lay)>
         {
             ["ThrowingKnife"] = (0.28f, Lengthways),
             ["ThrowingAxe"] = (0.38f, Lengthways),
             ["Javelin"] = (1.3f, Lengthways),
             ["HuntingSpear"] = (1.7f, Lengthways),
             ["Rock"] = (0.14f, Quaternion.identity),
+            ["EmptyBottle"] = (0.25f, Lengthways),
             ["Whetstone"] = (0.2f, Quaternion.Inverse(Quaternion.Euler(-32f, 28f, 12f))),
             ["IronIngot"] = (0.22f, Quaternion.Inverse(Quaternion.Euler(-30f, 32f, 0f))),
             ["ScrapMetal"] = (0.26f, Quaternion.Inverse(Quaternion.Euler(-42f, 0f, 0f))),
@@ -45,6 +41,9 @@ namespace Deepfall.EditorTools
             ["GoldRing"] = (0.09f, FaceUp * Quaternion.Inverse(Quaternion.Euler(12f, 38f, -14f))),
             ["Cat's-eyeStone"] = (0.2f, FaceUp),
             ["Prospector'sLodestone"] = (0.16f, Quaternion.identity),
+            ["Surveyor'sLantern"] = (0.26f, Quaternion.identity),
+            ["Halloran'sSeal"] = (0.16f, Quaternion.identity),
+            ["Commander'sSignet"] = (0.1f, Quaternion.identity),
             ["Wolf's-toothCharm"] = (0.2f, FaceUp),
             ["HoundFang"] = (0.13f, FaceUp),
             ["Abbot'sHandbell"] = (0.22f, Quaternion.Inverse(Quaternion.Euler(-8f, 0f, -16f))),
@@ -63,14 +62,23 @@ namespace Deepfall.EditorTools
             ["Bitterroot"] = (0.24f, FaceUp),
             ["GraveDust"] = (0.16f, Quaternion.identity),
             ["Saltpetre"] = (0.18f, Quaternion.identity),
+            ["HealthPotion"] = (0.24f, Quaternion.Inverse(Quaternion.Euler(-6f, 0f, -10f)) * Quaternion.identity),
+            ["AncientRelic"] = (0.22f, Quaternion.identity),
+            ["BoneCharm"] = (0.2f, FaceUp),
+            ["BrassCandlestick"] = (0.3f, Lengthways),
+            ["ExpeditionJournal"] = (0.3f, BookLay),
+            ["WaterloggedHymnal"] = (0.3f, BookLay),
+            ["DrownedLedger"] = (0.3f, BookLay),
+            ["GarrisonRoll"] = (0.36f, FaceUp * Quaternion.Inverse(Quaternion.Euler(24f, -8f, 5f))),
+            ["SmugglersChart"] = (0.36f, FaceUp * Quaternion.Inverse(Quaternion.Euler(24f, -8f, 5f))),
+            ["PowderHorn"] = (0.3f, FaceUp),
+            ["SilverChalice"] = (0.22f, Lengthways),
+            ["SmugglersSatchel"] = (0.4f, FaceUp * Quaternion.Inverse(Quaternion.Euler(-10f, 16f, 0f))),
             ["Blackwood"] = (0.42f, Quaternion.Inverse(Quaternion.Euler(-32f, 30f, 0f))),
         };
 
-        /// <summary>Weapons whose finer kind has a model of its own, by weapon asset name.</summary>
-        private static readonly string[] FineWeapons = { "WeightedClub", "SerratedDagger", "HallowedWarHammer" };
-
-        private static float WeaponShapeScale(string item) =>
-            item.EndsWith("Club") ? ClubScale : item.EndsWith("Dagger") ? DaggerScale : item.EndsWith("WarHammer") ? HammerScale : 0f;
+        /// <summary>Books lie on their backs.</summary>
+        private static Quaternion BookLay => Quaternion.Inverse(Quaternion.Euler(-58f, 24f, 0f) * Quaternion.Euler(0f, 0f, 4f));
 
         private static void MakeItemModel(ItemDefinition item, string name, DressingCatalogue catalogue)
         {
@@ -86,13 +94,6 @@ namespace Deepfall.EditorTools
             model = ItemShapes.Build(name);
             if (model != null)
             {
-                float scale = WeaponShapeScale(name);
-                if (scale > 0f)
-                {
-                    SaveModel(model, name, Lengthways, scale, Color.white, false);
-                    return;
-                }
-
                 (float length, Quaternion lay) = ShapeLays[name];
                 Vector3 size = Joined(model, lay, 1f, new List<Material>()).bounds.size;
                 SaveModel(model, name, lay, length / Mathf.Max(size.x, size.y, size.z), Color.white, false);
@@ -101,8 +102,8 @@ namespace Deepfall.EditorTools
 
             if (item.weapon != null)
             {
-                model = HeldModel(item.weapon, false, catalogue, true);
-                SaveModel(model, name, HeldLay(item.weapon.visual), 1f, item.weapon.modelTint, false);
+                model = HeldModel(item.weapon, false, true);
+                SaveModel(model, name, HeldLay, 1f, Color.white, false);
                 return;
             }
 
@@ -113,14 +114,17 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>Held things (tip +z) laid down with the tip along x, on their sides.</summary>
-        private static Quaternion HeldLay(WeaponVisual visual) => Quaternion.LookRotation(Vector3.right, Vector3.forward);
+        private static Quaternion HeldLay => Quaternion.LookRotation(Vector3.right, Vector3.forward);
 
         /// <summary>What the Hollows carry: a rusted sword, or an old battle axe. Both can glow as a warning.</summary>
-        private static void MakeHollowWeapons(DressingCatalogue catalogue)
+        private static void MakeHollowWeapons()
         {
-            var cutlass = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(Root + "/Data/Weapons/Cutlass.asset");
-            SaveModel(HeldModel(cutlass, false, catalogue, true), "HollowSword", HeldLay(WeaponVisual.Cutlass), 1f, new Color(0.62f, 0.47f, 0.38f), true);
-            SaveModel(ItemShapes.Build("BattleAxe"), "HollowAxe", Lengthways, AxeScale, Color.white, true);
+            foreach (string name in new[] { "HollowSword", "HollowAxe" })
+            {
+                var holder = new GameObject(name);
+                AddPainted("Model", holder.transform, name);
+                SaveModel(holder, name, HeldLay, 1f, Color.white, true);
+            }
         }
 
         /// <summary>Joins every visible part into one mesh, one part of it for each material.</summary>
@@ -221,6 +225,13 @@ namespace Deepfall.EditorTools
             var made = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             made.GetComponent<MeshFilter>().sharedMesh = mesh;
             made.GetComponent<MeshRenderer>().sharedMaterials = materials.ToArray();
+            Material[] grades = PaintedSurfaces.Materials();
+            if (materials[0] == grades[0])
+            {
+                // Dropped things look as well made as they are.
+                made.AddComponent<PaintedModel>().Configure(made.GetComponent<MeshRenderer>(), grades);
+            }
+
             PrefabUtility.SaveAsPrefabAsset(made, $"{ModelFolder}/{name}.prefab");
             Object.DestroyImmediate(made);
         }
@@ -245,22 +256,13 @@ namespace Deepfall.EditorTools
             entries.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
         }
 
-        /// <summary>Lays an item's model over a plain shape in the hand, <paramref name="ahead"/> of the grip.</summary>
-        private static Dressing DressWithItem(Transform visual, string key, float ahead, bool noShadows)
+        /// <summary>Lays an item's model over a plain shape in the hand.</summary>
+        private static Dressing DressWithItem(Transform visual, string key)
         {
             Vector3 turn = ItemModel.Held.eulerAngles;
             var dressing = visual.gameObject.AddComponent<Dressing>();
-            dressing.Add(new Dressing.Placement(key, new Vector3(0f, 0f, ahead), turn.y, Vector3.one) { pitch = turn.x, roll = turn.z, noShadows = noShadows });
+            dressing.Add(new Dressing.Placement(key, Vector3.zero, turn.y, Vector3.one) { pitch = turn.x, roll = turn.z });
             return dressing;
-        }
-
-        private static void DressHeldShape(Transform visual, WeaponVisual kind, float ahead)
-        {
-            Dressing dressing = DressWithItem(visual, Combat.HeldModel.Key(kind, false), ahead, true);
-            foreach (Renderer part in visual.GetComponentsInChildren<Renderer>(true))
-            {
-                dressing.Hide(part);
-            }
         }
 
         /// <summary>A sword or an axe for each Hollow, over its plain cleaver.</summary>
@@ -268,11 +270,11 @@ namespace Deepfall.EditorTools
         {
             Renderer[] cleaver = hand.GetComponentsInChildren<Renderer>(true);
             var weapons = new List<Object>();
-            foreach ((string name, float ahead) in new[] { ("HollowSword", 0f), ("HollowAxe", 0.38f) })
+            foreach (string name in new[] { "HollowSword", "HollowAxe" })
             {
                 Transform holder = new GameObject(name).transform;
                 holder.SetParent(hand, false);
-                Dressing dressing = DressWithItem(holder, ItemModel.Prefix + name, ahead, false);
+                Dressing dressing = DressWithItem(holder, ItemModel.Prefix + name);
                 foreach (Renderer part in cleaver)
                 {
                     dressing.Hide(part);

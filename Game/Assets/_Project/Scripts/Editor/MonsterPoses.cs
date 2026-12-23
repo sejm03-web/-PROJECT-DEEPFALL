@@ -28,14 +28,42 @@ namespace Deepfall.EditorTools
         [MenuItem("DEEPFALL/Render Monster Poses")]
         public static void Render()
         {
-            const string data = "Assets/_Project/Data/Enemies/";
-            Render("Skeleton", data + "Hollow.asset", 1.8f, 1.62f);
-            Render("Orc", data + "Brigand.asset", 1.85f, 1.66f);
-            Render("Minotaur", data + "GraveWarden.asset", 2.25f, 2.02f);
-            Render("SkeletonMage", data + "CarrionAbbot.asset", 2.5f, 2.28f);
-            Render("SkeletonWarrior", data + "BarrowKnight.asset", 2.05f, 1.86f);
+            RenderPeople();
+            RenderGreatFoes();
+            RenderCreatures();
+        }
+
+        /// <summary>The hound, crawler, Mimic and Wraith (0.12.7).</summary>
+        public static void RenderCreatures()
+        {
+            OwnMonsters.Build();
             RenderPrefab("BloatedCrawler", new Vector3(0f, 0.45f, 0f), 2.6f);
-            Render("Werewolf", data + "TunnelHound.asset", 1.6f, 0.7f, true, -0.15f, 0.55f);
+            RenderPrefab("Wraith", new Vector3(0f, 1.05f, 0f), 3.6f);
+            RenderPrefab("Mimic", new Vector3(0f, 0.45f, 0.1f), 2.6f);
+            Render("TunnelHound", "Assets/_Project/Data/Enemies/TunnelHound.asset", PlayerTestLevelBuilder.HoundHeight, 0.7f, true, PlayerTestLevelBuilder.HoundShift, 0.55f);
+        }
+
+        /// <summary>The Grave Warden, Barrow Knight and Carrion Abbot (0.12.6).</summary>
+        public static void RenderGreatFoes()
+        {
+            const string data = "Assets/_Project/Data/Enemies/";
+            OwnMonsters.Build();
+            Render("GraveWarden", data + "GraveWarden.asset", 2.32f, 2.02f);
+            Render("CarrionAbbot", data + "CarrionAbbot.asset", 2.62f, 2.28f);
+            Render("BarrowKnight", data + "BarrowKnight.asset", 2.05f, 1.86f);
+        }
+
+        /// <summary>The Hollows and Brigands (0.12.5).</summary>
+        public static void RenderPeople()
+        {
+            const string data = "Assets/_Project/Data/Enemies/";
+            OwnMonsters.Build();
+            Render("Hollow", data + "Hollow.asset", 1.8f, 1.62f);
+            Render("RavenousHollow", data + "RavenousHollow.asset", 1.66f, 1.62f);
+            Render("DrownedHollow", data + "DrownedHollow.asset", 1.8f, 1.62f);
+            Render("HulkingHollow", data + "HulkingHollow.asset", 1.98f, 1.62f);
+            Render("Brigand", data + "Brigand.asset", 1.93f, 1.66f);
+            Render("BrigandCutthroat", data + "BrigandCutthroat.asset", 1.8f, 1.66f);
         }
 
         /// <summary>An enemy prefab seen from around it, and for a crawler, stepping.</summary>
@@ -56,6 +84,8 @@ namespace Deepfall.EditorTools
                 dressing.Apply(Deepfall.World.DressingCatalogue.Active);
             }
 
+            Vector3 head = name == "Wraith" ? new Vector3(0f, 1.8f, 0.1f) : name == "Mimic" ? new Vector3(0f, 0.4f, 0.3f) : new Vector3(0f, 0.5f, 0.75f);
+            Portrait(name, centre, distance * (name == "Wraith" ? 1.05f : 1.45f), 28f, head, name == "Mimic" ? 1.5f : 1.15f);
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.16f, 0.16f, 0.18f);
@@ -85,6 +115,95 @@ namespace Deepfall.EditorTools
             File.WriteAllBytes(Path.Combine(folder, $"{name}_prefab.png"), sheet.EncodeToPNG());
         }
 
+        /// <summary>The colour the game lays over a body, as its prefab says.</summary>
+        private static void Tint(Transform model, GameObject game)
+        {
+            if (game == null || !game.TryGetComponent(out EnemyBody body))
+            {
+                return;
+            }
+
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", new SerializedObject(body).FindProperty("tint").colorValue);
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer is SkinnedMeshRenderer)
+                {
+                    renderer.SetPropertyBlock(block);
+                }
+            }
+        }
+
+        /// <summary>One enemy by firelight, whole and close to, for showing its painted surfaces (0.12.13). Saved in Builds/Poses/Portraits.</summary>
+        private static void Portrait(string name, Vector3 middle, float distance, float turn, Vector3 face, float near)
+        {
+            const int wide = 720, high = 960;
+            var lit = new System.Collections.Generic.List<Behaviour>();
+            foreach (Light old in Object.FindObjectsByType<Light>())
+            {
+                if (old.enabled && old.type == LightType.Directional)
+                {
+                    old.enabled = false;
+                    lit.Add(old);
+                }
+            }
+
+            var hidden = new System.Collections.Generic.List<Renderer>();
+            foreach (Renderer floor in Object.FindObjectsByType<Renderer>())
+            {
+                if (floor.bounds.size.x > 15f && floor.enabled)
+                {
+                    floor.enabled = false;
+                    hidden.Add(floor);
+                }
+            }
+
+            Color ambient = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = new Color(0.3f, 0.33f, 0.4f);
+            var stage = new GameObject("Stage").transform;
+            foreach ((Vector3 angles, Color colour, float bright) in new[]
+                     {
+                         (new Vector3(32f, 215f, 0f), new Color(1f, 0.78f, 0.55f), 1.9f),
+                         (new Vector3(25f, 20f, 0f), new Color(0.5f, 0.68f, 1f), 1.1f),
+                     })
+            {
+                Light light = new GameObject("Light").AddComponent<Light>();
+                light.transform.SetParent(stage, false);
+                light.type = LightType.Directional;
+                light.color = colour;
+                light.intensity = bright;
+                light.transform.rotation = Quaternion.Euler(angles);
+            }
+
+            var camera = new GameObject("Portrait").AddComponent<Camera>();
+            camera.transform.SetParent(stage, false);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.075f, 0.075f, 0.085f);
+            camera.fieldOfView = 35f;
+            camera.nearClipPlane = 0.05f;
+            camera.targetTexture = new RenderTexture(wide, high, 24) { antiAliasing = 8 };
+            var picture = new Texture2D(wide * 2, high, TextureFormat.RGB24, false);
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 at = i == 0 ? middle : face;
+                camera.transform.position = at + Quaternion.Euler(i == 0 ? -8f : -4f, turn, 0f) * Vector3.forward * (i == 0 ? distance : near);
+                camera.transform.LookAt(at);
+                camera.Render();
+                RenderTexture.active = camera.targetTexture;
+                picture.ReadPixels(new Rect(0, 0, wide, high), i * wide, 0);
+                RenderTexture.active = null;
+            }
+
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Poses", "Portraits"));
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            Object.DestroyImmediate(stage.gameObject);
+            RenderSettings.ambientLight = ambient;
+            lit.ForEach(l => l.enabled = true);
+            hidden.ForEach(r => r.enabled = true);
+        }
+
         /// <summary>Framing grows with the monster: a 1.8 m monster is framed as is.</summary>
         private static float _frame = 1f;
 
@@ -94,7 +213,7 @@ namespace Deepfall.EditorTools
         public static void Render(string monster, string definitionPath, float height, float eyeHeight, bool prowl = false, float prowlShift = 0f, float eyesAhead = 0f)
         {
             _frame = height / 1.8f;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_PackDressing/Monsters/{monster}.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnMonsters.PrefabPath(monster));
             var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(definitionPath);
             if (prefab == null || definition == null)
             {
@@ -132,41 +251,40 @@ namespace Deepfall.EditorTools
             blade.transform.localScale = new Vector3(0.03f, 0.12f, 0.6f);
 
             // Hollows carry a sword or an axe (0.6.16).
-            var carried = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_PackDressing/Models/HollowAxe.prefab");
-            if (monster == "Skeleton" && carried != null)
+            var carried = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Made/Models/HollowAxe.prefab");
+            if (monster.EndsWith("Hollow") && carried != null)
             {
                 blade.GetComponent<Renderer>().enabled = false;
                 GameObject axe = Object.Instantiate(carried, grip, false);
-                axe.transform.SetLocalPositionAndRotation(new Vector3(0f, 0f, 0.38f), Deepfall.World.ItemModel.Held);
+                axe.transform.SetLocalPositionAndRotation(Vector3.zero, Deepfall.World.ItemModel.Held);
             }
 
             // The Barrow Knight's sword and shield (0.7.4).
             _shield = null;
             _move = null;
-            if (monster == "SkeletonWarrior")
+            if (monster == "BarrowKnight")
             {
                 blade.GetComponent<Renderer>().enabled = false;
-                var shapes = KnightShapes.Make();
-                Material Load(string name) => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets($"{name} t:Material", new[] { "Assets/_Project" })[0]));
-                Material metal = Load("Greybox_Metal"), wood = Load("Greybox_Wood"), brass = Load("Greybox_Brass");
-                PlayerTestLevelBuilder.AddShape("Blade", grip, shapes["SwordBlade"], metal);
-                PlayerTestLevelBuilder.AddShape("Hilt", grip, shapes["SwordHilt"], brass);
-                _shield = PlayerTestLevelBuilder.MakeKnightShield(body, shapes, metal, wood, brass);
+                PlayerTestLevelBuilder.AddPainted("Blade", grip, "SwordBlade");
+                PlayerTestLevelBuilder.AddPainted("Hilt", grip, "SwordHilt");
+                _shield = PlayerTestLevelBuilder.MakeKnightShield(body);
+            }
+
+            if (monster == "BrigandCutthroat")
+            {
+                blade.GetComponent<Renderer>().enabled = false;
+                PlayerTestLevelBuilder.AddPainted("Blade", grip, "LongKnife");
             }
 
             // The Brigand's flintlock and the blade under it (0.7.2).
-            var flintlock = Deepfall.World.DressingCatalogue.Active != null ? Deepfall.World.DressingCatalogue.Active.Find("Pirate/Flintlock") : null;
-            if (monster == "Orc" && flintlock != null)
+            if (monster == "Brigand")
             {
-                GameObject pistol = Object.Instantiate(flintlock, grip, false);
-                pistol.transform.SetLocalPositionAndRotation(PlayerTestLevelBuilder.BrigandPistolAt, Quaternion.identity);
-                blade.GetComponent<MeshFilter>().sharedMesh = CreatureShapes.Make()["Spike"];
-                blade.transform.localPosition = new Vector3(0f, -0.022f, 0.2f);
-                blade.transform.localScale = new Vector3(0.014f, 0.042f, 0.38f);
+                blade.GetComponent<Renderer>().enabled = false;
+                PlayerTestLevelBuilder.MakeBrigandPistol(grip);
             }
 
             // The Warden's and the Abbot's own weapons, from their prefabs (0.8.6).
-            string armed = monster == "Minotaur" ? "GraveWarden" : monster == "SkeletonMage" ? "CarrionAbbot" : null;
+            string armed = monster == "GraveWarden" || monster == "CarrionAbbot" ? monster : null;
             if (armed != null)
             {
                 blade.GetComponent<Renderer>().enabled = false;
@@ -231,6 +349,10 @@ namespace Deepfall.EditorTools
 
             // Row 1: standing, walking, running, badly hurt. Row 2: the first attack. Row 3: staggered. Then deaths.
             Motion(EnemyState.Idle, 0f, 0f);
+            Vector3 face = sockets != null && sockets.Head != null ? sockets.Head.TransformPoint((sockets.Left + sockets.Right) * 0.5f) : eyes.position;
+            var game = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/{monster}.prefab");
+            Tint(model, game);
+            Portrait(monster, new Vector3(0f, height * 0.52f, 0f), height * 2f, prowl ? 50f : 24f, face + Vector3.down * 0.05f * _frame, monster == "GraveWarden" || monster == "CarrionAbbot" ? 1.5f : 0.95f);
             Motion(EnemyState.Returning, 1.2f, 0f);
             Motion(EnemyState.Returning, 1.2f, Mathf.PI * 0.5f);
             Motion(EnemyState.Chasing, 3.4f, Mathf.PI * 0.5f);

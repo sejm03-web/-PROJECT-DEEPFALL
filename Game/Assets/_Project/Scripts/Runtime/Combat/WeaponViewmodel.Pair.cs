@@ -11,8 +11,6 @@ namespace Deepfall.Combat
     {
         private bool _pair;
         private WeaponPose _leftPose;
-        private Color _leftTint = Color.white;
-        private Color _leftTinted = Color.white;
         private bool _workOnLeft;
         private float _leftUp;
 
@@ -24,6 +22,19 @@ namespace Deepfall.Combat
 
         /// <summary>Where a pistol goes when put up, from where it is held: down out of view, towards the belt.</summary>
         private static Vector3 PutUp(float side) => new Vector3(0.05f * side, -0.55f, -0.14f);
+
+        private WeaponDefinition _leftShown;
+        private int _leftGrade;
+
+        private void ShowLeft(WeaponDefinition weapon, int grade)
+        {
+            if (weapon != _leftShown || grade != _leftGrade)
+            {
+                _leftShown = weapon;
+                _leftGrade = grade;
+                HeldModel.Show(leftPistol, weapon.look, grade);
+            }
+        }
 
         private void FollowLeft(WeaponDefinition weapon, float loading, Vector3 shift, Vector3 lean, float dt)
         {
@@ -39,11 +50,6 @@ namespace Deepfall.Combat
             leftPivot.localPosition = weapon.pivotOffset + _shownLeft.offset + MotionOffset * (1f + own) + shift * own + PutUp(-1f) * (1f - Mathf.SmoothStep(0f, 1f, _leftUp));
             leftPivot.localRotation = Quaternion.Euler(lean * own) * MotionTurn * Quaternion.Euler(_shownLeft.pitch, _shownLeft.yaw, _shownLeft.roll);
             leftHand.localPosition = new Vector3(0f, 0f, _shownLeft.extension);
-            if (_leftTint != _leftTinted && leftPistol.TryGetComponent(out Dressing dressing))
-            {
-                _leftTinted = _leftTint;
-                dressing.Tint(_leftTint);
-            }
         }
 
         /// <summary>Sets a moment with a pistol in each hand at once, for pictures and tests.</summary>

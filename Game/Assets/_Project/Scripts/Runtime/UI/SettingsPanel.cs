@@ -14,6 +14,7 @@ namespace Deepfall.UI
             Display,
             Controls,
             Gameplay,
+            Credits,
         }
 
         private static readonly string[] DetailNames = { "low", "medium", "high" };
@@ -55,7 +56,7 @@ namespace Deepfall.UI
             GUILayout.Label("Settings", _title, GUILayout.Height(UiTheme.U(56f)));
             UiTheme.LayoutDivider();
             GUILayout.BeginHorizontal();
-            foreach (Tab tab in new[] { Tab.Sound, Tab.Display, Tab.Controls, Tab.Gameplay })
+            foreach (Tab tab in new[] { Tab.Sound, Tab.Display, Tab.Controls, Tab.Gameplay, Tab.Credits })
             {
                 if (GUILayout.Button(tab.ToString(), tab == Page ? _picked : _button, GUILayout.Height(UiTheme.U(42f))) && tab != Page)
                 {
@@ -74,6 +75,7 @@ namespace Deepfall.UI
                 case Tab.Sound: DrawSound(); break;
                 case Tab.Display: DrawDisplay(); break;
                 case Tab.Controls: DrawControls(); break;
+                case Tab.Credits: DrawCredits(); break;
                 default: DrawGameplay(); break;
             }
 
@@ -267,6 +269,17 @@ namespace Deepfall.UI
             if (Button(GameSettings.Blood ? "Blood: shown" : "Blood: hidden"))
             {
                 GameSettings.Blood = !GameSettings.Blood;
+            }
+        }
+
+        /// <summary>Who made what the game borrows (0.12.12). Everything else in it was made for it.</summary>
+        private void DrawCredits()
+        {
+            foreach ((string heading, string words) in Credits.Lines)
+            {
+                GUILayout.Label($"<b>{heading}</b>", _label);
+                GUILayout.Label(words, _label);
+                Gap();
             }
         }
 

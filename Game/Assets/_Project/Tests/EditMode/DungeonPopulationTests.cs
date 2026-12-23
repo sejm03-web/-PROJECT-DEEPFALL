@@ -64,7 +64,7 @@ namespace Deepfall.Tests
         {
             Assert.That(DungeonPopulation.RoamChance(1), Is.EqualTo(0.1f).Within(0.001f));
             Assert.That(DungeonPopulation.RoamChance(5), Is.EqualTo(0.7f).Within(0.001f));
-            Assert.That(DungeonPopulation.RoamChance(9), Is.EqualTo(DungeonPopulation.RoamChance(5)), "danger is capped");
+            Assert.That(DungeonPopulation.RoamChance(12), Is.EqualTo(DungeonPopulation.RoamChance(10)), "danger is capped");
         }
     }
 }

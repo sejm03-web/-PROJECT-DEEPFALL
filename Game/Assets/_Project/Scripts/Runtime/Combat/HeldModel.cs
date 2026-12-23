@@ -1,35 +1,27 @@
-using Deepfall.World;
 using UnityEngine;
 
 namespace Deepfall.Combat
 {
-    /// <summary>
-    /// Which model a held weapon shows, for the player's own hands and the figure friends see (0.6.16). Clubs, daggers
-    /// and hammers have a finer kind with a shape of its own; swords and guns are told apart by tint.
-    /// </summary>
+    /// <summary>Which model a weapon shows, for the player's own hands, the figure friends see, and what lies on the ground (0.6.16).</summary>
     public static class HeldModel
     {
-        public static string Key(WeaponVisual visual, bool fine)
+        /// <summary>Shows one weapon of the kind held, and how well made it is.</summary>
+        public static void Show(GameObject held, int look, int grade)
         {
-            switch (visual)
+            if (held.TryGetComponent(out PaintedModel painted))
             {
-                case WeaponVisual.Club:
-                    return ItemModel.Prefix + (fine ? "WeightedClub" : "Club");
-                case WeaponVisual.Dagger:
-                    return ItemModel.Prefix + (fine ? "SerratedDagger" : "Dagger");
-                case WeaponVisual.Hammer:
-                    return ItemModel.Prefix + (fine ? "HallowedWarHammer" : "WarHammer");
-                default:
-                    return null;
+                painted.ShowLook(look);
+                painted.ShowGrade(grade);
             }
         }
 
-        public static void Show(GameObject held, WeaponVisual visual, bool fine)
+        /// <summary>Shows how well made an item is, if its model is a painted one.</summary>
+        public static void ShowGrade(GameObject shown, int grade)
         {
-            string key = Key(visual, fine);
-            if (key != null && held.TryGetComponent(out Dressing dressing))
+            PaintedModel painted = shown.GetComponentInChildren<PaintedModel>(true);
+            if (painted != null)
             {
-                dressing.Show(0, key, DressingCatalogue.Active);
+                painted.ShowGrade(grade);
             }
         }
     }

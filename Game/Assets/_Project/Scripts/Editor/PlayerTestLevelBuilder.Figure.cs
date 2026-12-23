@@ -11,33 +11,31 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// The body other players are seen as (0.6.10): the GanzSe modular character, trimmed to the pieces the game uses
-    /// and kept in the ignored dressing folder, and a jointed greybox person with the same bones for when it is missing.
+    /// The body other players are seen as (0.6.10): the game's own person (0.12.3, see <see cref="OwnPeople"/>), and a
+    /// jointed greybox one with the same bones for tests.
     /// </summary>
     public static partial class PlayerTestLevelBuilder
     {
-        private const string CharacterPrefab =
-            "Assets/URP GanzSe Free Modular Character Pack/Prefabs/Modular Character/GanzSe Free Modular Character Update 1_1.prefab";
-        private const string FigurePath = DressingFolder + "/Figures/Adventurer.prefab";
-
-        private static bool HasCharacterPack => AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPrefab) != null;
-
-        /// <summary>How each piece of armour looks when worn, by item asset name: the pack's type and colour.</summary>
+        /// <summary>How each piece of armour looks when worn, by item asset name: the number of its piece on the figure.</summary>
         private static Dictionary<string, byte> ArmourLooks => new Dictionary<string, byte>
         {
-            ["LeatherCap"] = FigureGear.Look(5, 1),
-            ["MailCoif"] = FigureGear.Look(1, 1),
-            ["IronHelm"] = FigureGear.Look(2, 1),
-            ["PaddedJerkin"] = FigureGear.Look(6, 1),
-            ["MailShirt"] = FigureGear.Look(4, 3),
-            ["SteelCuirass"] = FigureGear.Look(2, 1),
-            ["Penitent'sMail"] = FigureGear.Look(4, 1),
-            ["LeatherGloves"] = FigureGear.Look(4, 2),
-            ["PlatedGauntlets"] = FigureGear.Look(1, 1),
-            ["LeatherTrousers"] = FigureGear.Look(4, 2),
-            ["Greaves"] = FigureGear.Look(2, 1),
-            ["WornBoots"] = FigureGear.Look(4, 1),
-            ["Iron-shodBoots"] = FigureGear.Look(1, 1),
+            ["LeatherCap"] = 1,
+            ["MailCoif"] = 2,
+            ["ShadowedHood"] = 3,
+            ["IronHelm"] = 4,
+            ["TemplarHelm"] = 5,
+            ["PaddedJerkin"] = 1,
+            ["MailShirt"] = 2,
+            ["ShadowedCoat"] = 3,
+            ["SteelCuirass"] = 4,
+            ["TemplarPlate"] = 5,
+            ["Penitent'sMail"] = 6,
+            ["PlatedGauntlets"] = 1,
+            ["LeatherGloves"] = 2,
+            ["LeatherTrousers"] = 1,
+            ["Greaves"] = 4,
+            ["Iron-shodBoots"] = 1,
+            ["WornBoots"] = 2,
         };
 
         private static void AssignArmourLooks()
@@ -54,60 +52,6 @@ namespace Deepfall.EditorTools
                     item.figureLook = look.Value;
                     EditorUtility.SetDirty(item);
                 }
-            }
-        }
-
-        /// <summary>The pack's character with only the pieces the game puts on it.</summary>
-        private static void BuildFigurePrefab()
-        {
-            if (!HasCharacterPack)
-            {
-                return;
-            }
-
-            var figure = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPrefab));
-            PrefabUtility.UnpackPrefabInstance(figure, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            figure.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            foreach (Behaviour script in figure.GetComponentsInChildren<Behaviour>(true))
-            {
-                Object.DestroyImmediate(script);
-            }
-
-            foreach (SkinnedMeshRenderer skin in figure.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (!IsUsed(skin.name))
-                {
-                    Object.DestroyImmediate(skin.gameObject);
-                    continue;
-                }
-
-                skin.updateWhenOffscreen = true;
-                skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                skin.gameObject.SetActive(skin.name == "Base Character Mesh");
-            }
-
-            EnsureFolder(DressingFolder, "Figures");
-            PrefabUtility.SaveAsPrefabAsset(figure, FigurePath);
-            Object.DestroyImmediate(figure);
-        }
-
-        private static bool IsUsed(string piece)
-        {
-            if (piece.Contains("Armor"))
-            {
-                return !piece.StartsWith("Belt") || piece == "Belt Armor Type 5 Color 1";
-            }
-
-            bool choice = piece.StartsWith("Hair") || piece.StartsWith("Face Hair");
-            return piece == "Base Character Mesh" || (choice ? piece.EndsWith("Color 1") : piece.Contains("Type 1") && (!piece.Contains("Color") || piece.EndsWith("Color 1")));
-        }
-
-        private static void AddFigureEntries(List<DressingCatalogue.Entry> entries)
-        {
-            var prefab = HasCharacterPack ? AssetDatabase.LoadAssetAtPath<GameObject>(FigurePath) : null;
-            if (prefab != null)
-            {
-                entries.Add(new DressingCatalogue.Entry { key = PlayerFigure.ModelKey, prefab = prefab });
             }
         }
 
@@ -135,7 +79,7 @@ namespace Deepfall.EditorTools
                 }
             }
 
-            // Arms held straight out, as the character pack's are at rest.
+            // Arms held straight out, as the person's are at rest.
             Transform hips = Joint("spine_01", bones, 0f, 0.86f, 0f);
             Part("Pelvis", hips, new Vector3(0f, 0.88f, 0f), new Vector3(0.36f, 0.2f, 0.24f), m.Cloth);
             Transform waist = Joint("spine_02", hips, 0f, 1.02f, 0f);

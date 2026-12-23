@@ -174,6 +174,19 @@ See [HIDEOUT_PLAN.md](../GameDesign/HIDEOUT_PLAN.md).
 3. The room: a larger hub, stations that change as they are upgraded, and the host's hideout shown to the group (0.10.3). **Done** (`Tests/M10-03_Room_Checklist.md`).
 4. Your own body: steady arms when looking down, and a figure that shows only what is worn (0.10.4). **Done** (`Tests/M10-04_Own_Body_Checklist.md`).
 
+## Milestone 11: A hub you rebuild, and a longer climb (0.11.x)
+1. The plaza (0.11.1). **Built; awaiting playtest** (`Tests/M11-01_Plaza_Checklist.md`).
+2. Finding people and restoring their areas (0.11.2). **Built; awaiting playtest** (`Tests/M11-02_Restoring_Checklist.md`).
+3. Ten danger levels, the Abyss, shrines and locked portals (0.11.3). **Built; awaiting playtest** (`Tests/M11-03_Danger_Checklist.md`).
+4. Item grades, new Epics, loot by danger and the reward chest (0.11.4). **Built; awaiting playtest** (`Tests/M11-04_Gear_Checklist.md`).
+5. One upgrade per area (0.11.5). **Built; awaiting playtest** (`Tests/M11-05_Area_Levels_Checklist.md`).
+6. The Trophy Hall (0.11.6). **Built; awaiting playtest** (`Tests/M11-06_Trophy_Hall_Checklist.md`).
+7. Training: dummies and sparring (0.11.7). **Built; awaiting playtest** (`Tests/M11-07_Sparring_Checklist.md`).
+8. The Library's story quests (0.11.8). **Built; awaiting playtest** (`Tests/M11-08_Library_Checklist.md`).
+9. Decorations (0.11.9). **Built; awaiting playtest** (`Tests/M11-09_Decorations_Checklist.md`).
+
+Later, planned separately: the Garden, arena trials and the journal.
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).
@@ -218,6 +231,27 @@ These are working concepts, not a promise to build five regions in the next mile
 - More firearms (blunderbuss, flintlock rifle) and throwables (smoke bombs, poison flasks, grenades).
 - Full art, audio, menus and HUD pass in place of the greybox and overlays.
 - Cooperative multiplayer for two to four players (long-term stretch goal).
+
+## Milestone 12: smooth and consistent
+
+Asked for by the owner: 60 frames a second as the least, and motion that feels smooth and consistent.
+
+0. Smoother motion (0.12.0): feet, limbs, charges and shoves carry on from frame to frame; sounds unpacked ahead of time; even light on the player's hands; a smoothness meter for testing. **Built; awaiting playtest** (`Tests/M12-00_Smooth_Motion_Checklist.md`).
+1. Art sample (0.12.1): painted hands with forearm wraps, the Cutlass and the Flintlock Pistol, plain to Exquisite. **Done; look approved** (`Tests/M12-01_Art_Sample_Checklist.md`).
+2. All held weapons (0.12.2): a painted model for every weapon and throwable, grades friends can see, and what enemies carry. **Done; look approved** (`Tests/M12-02_Weapons_Checklist.md`).
+3. Our own people, clothes and armour (0.12.3): five characters to choose from, ragged clothes and all 17 pieces of armour, with no character pack. **Done; look approved** (`Tests/M12-03_People_Checklist.md`).
+4. Loot and small items (0.12.4): a softer ground glow and new inventory pictures. **Built; awaiting playtest**.
+5. Hollows and Brigands of our own (0.12.5). **Built; awaiting playtest**.
+6. Grave Warden, Barrow Knight and Carrion Abbot of our own (0.12.6). **Built; awaiting playtest**.
+7. War Dog, Bloated Crawler, Mimic and Wraith of our own (0.12.7). **Built; awaiting playtest**.
+8. The Dungeon rebuilt in our own style, with the same rooms (0.12.8). **Built; awaiting playtest**.
+9. The Sunken Cathedral (0.12.9). **Built; awaiting playtest**.
+10. The Forgotten Fortress (0.12.10). **Built; awaiting playtest**.
+11. The hub and its seven traders (0.12.11). **Built; awaiting playtest**.
+12. Final pass, credits page and playtest build (0.12.12). **Built; awaiting playtest**.
+13. Fault pass: clipping, missing surfaces and lighting (0.12.13). **Built; awaiting playtest**.
+
+The look all of these follow is in `Docs/Art/STYLE_GUIDE.md`. One checklist covers them: `Tests/M12-04_One_Art_Style_Checklist.md`.
 
 ## Development guard rails
 

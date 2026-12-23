@@ -10,18 +10,20 @@ namespace Deepfall.Player
 {
     /// <summary>
     /// A player's body as others see it (0.6.10): a person wearing what that player has on, with their weapon in hand,
-    /// moved in code from a <see cref="FigureSignal"/>. The body is the character pack's if it is there, or a jointed
-    /// greybox one with the same bones if not, so both move alike. It only shows: nothing here can be hit.
+    /// moved in code from a <see cref="FigureSignal"/>. The body is the game's own person (0.12.3), or a jointed
+    /// greybox one with the same bones for tests, and both move alike. It only shows: nothing here can be hit.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed partial class PlayerFigure : MonoBehaviour
     {
-        /// <summary>The character in the dressing catalogue.</summary>
-        public const string ModelKey = "Figure/Adventurer";
+        /// <summary>The game's own person, among the resources.</summary>
+        public const string ModelPath = "Figures/Adventurer";
+
+        public static GameObject Person => Resources.Load<GameObject>(ModelPath);
 
         /// <summary>Under the figure's root, facing its way, at its feet.</summary>
         [SerializeField] private Transform body;
-        [Tooltip("The jointed greybox person, used when the character pack is missing.")]
+        [Tooltip("The jointed greybox person, for tests.")]
         [SerializeField] private Transform greybox;
         [Tooltip("Greybox parts that take the player's colour.")]
         [SerializeField] private Renderer[] clothes = new Renderer[0];
@@ -63,14 +65,18 @@ namespace Deepfall.Player
         private FigureGear _gear;
         private Color _colour = Color.white;
         private int _face;
+        private FigureSkins _skins;
+
+        /// <summary>How many people there are to be (0.12.3).</summary>
+        public const int People = 5;
         private bool _bound;
 
         public Transform Head => _head != null ? _head.Joint : transform;
         public CapeFigure Cape => cape;
         public bool IsBound => _bound;
 
-        /// <summary>True when the character pack's body is used, rather than the greybox one.</summary>
-        public bool UsesPack { get; private set; }
+        /// <summary>True when it has a real body, rather than the greybox one.</summary>
+        public bool IsPerson { get; private set; }
 
         /// <summary>Whether it can be seen.</summary>
         public bool Shown
@@ -97,15 +103,14 @@ namespace Deepfall.Player
             sashMaterial = sash;
         }
 
-        /// <summary>Gives the figure its body: the pack's character if the catalogue has it, else the greybox one.</summary>
-        public void Bind(DressingCatalogue catalogue)
+        /// <summary>Gives the figure its body: this person (see <see cref="Person"/>), or the greybox one for null.</summary>
+        public void Bind(GameObject prefab)
         {
             if (_bound)
             {
                 return;
             }
 
-            GameObject prefab = catalogue != null ? catalogue.Find(ModelKey) : null;
             Transform model = greybox;
             if (prefab != null)
             {
@@ -114,7 +119,8 @@ namespace Deepfall.Player
                 if (FindBones(made))
                 {
                     model = made;
-                    UsesPack = true;
+                    IsPerson = true;
+                    _skins = made.GetComponent<FigureSkins>();
                     greybox.gameObject.SetActive(false);
                     foreach (SkinnedMeshRenderer skin in made.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     {
@@ -123,12 +129,12 @@ namespace Deepfall.Player
                 }
                 else
                 {
-                    Debug.LogWarning("DEEPFALL: the character pack's body has no bones to move; using the greybox one.");
+                    Debug.LogWarning("DEEPFALL: the person has no bones to move; using the greybox one.");
                     made.gameObject.SetActive(false);
                 }
             }
 
-            if (!UsesPack && !FindBones(model))
+            if (!IsPerson && !FindBones(model))
             {
                 Debug.LogError("DEEPFALL: the greybox figure is missing bones.");
                 return;
@@ -136,7 +142,7 @@ namespace Deepfall.Player
 
             _bound = true;
             HangCape();
-            if (UsesPack)
+            if (IsPerson)
             {
                 AddSash();
             }
@@ -239,26 +245,24 @@ namespace Deepfall.Player
             hook.SetPositionAndRotation(body.position, body.rotation);
             hook.SetParent(chest, true);
             capeShoulders.SetParent(hook, true);
-            if (UsesPack)
+            if (IsPerson)
             {
                 cape.Fit(0.17f, 0.2f);
                 FitCape();
             }
         }
 
-        /// <summary>How far behind the spine each kind of chest armour reaches at its thickest, in metres (measured from the pack).</summary>
+        /// <summary>How far behind the middle each chest piece reaches at its thickest, in metres.</summary>
         private static float BackOf(int chest) => chest switch
         {
-            0 => 0.165f,
-            3 => 0.265f,
-            6 => 0.255f,
-            2 => 0.215f,
-            _ => 0.205f,
+            0 => 0.182f,
+            4 => 0.213f,
+            _ => 0.196f,
         };
 
         /// <summary>Lays the cape on top of the shoulders and just clear of the back of whatever is worn.</summary>
         private void FitCape() =>
-            capeShoulders.localPosition = new Vector3(0f, 1.562f, -0.012f - BackOf(_gear.Chest == 0 ? 0 : FigureGear.TypeOf(_gear.Chest)));
+            capeShoulders.localPosition = new Vector3(0f, 1.535f, -0.012f - BackOf(_gear.Chest) * (_skins != null && _skins.IsWoman(_face) ? 0.86f : 1f));
 
         // ------------------------------------------------------------------ Gear
 
@@ -314,70 +318,135 @@ namespace Deepfall.Player
                     weapons[i].SetActive(held);
                 }
 
-                if (held && weapons[i].TryGetComponent(out Dressing dressing))
+                if (held)
                 {
-                    HeldModel.Show(weapons[i], (WeaponVisual)i, _gear.Fine != 0);
-                    dressing.Tint(_gear.Tint);
+                    HeldModel.Show(weapons[i], _gear.Model, _gear.Grade);
                 }
             }
 
             ArmLeft();
-            if (Paired && leftPistol.TryGetComponent(out Dressing second))
+            if (Paired)
             {
-                second.Tint(_gear.LeftTint);
+                HeldModel.Show(leftPistol, _gear.LeftModel, _gear.LeftGrade);
             }
 
-            if (!UsesPack)
+            if (!IsPerson)
             {
                 return;
             }
 
             foreach (KeyValuePair<string, GameObject> piece in _pieces)
             {
-                bool on = piece.Key == "Base Character Mesh" || piece.Key.StartsWith("Eyes") || piece.Key.StartsWith("Eyebrow") ||
-                          piece.Key.StartsWith("Nose") || piece.Key.StartsWith("Ears");
-                piece.Value.SetActive(on);
+                if (piece.Key != Cut("Body"))
+                {
+                    piece.Value.SetActive(false);
+                }
+            }
+
+            Show("Body");
+            if (_skins != null)
+            {
+                _skins.Show(_face, _pieces[Cut("Body")], _pieces[Cut("Hands")], _pieces[Cut("Feet")]);
+                SetShoulders(_skins.Narrower(_face));
             }
 
             FitCape();
 
+            // An empty slot shows the rags beneath (0.12.3).
+            bool helmed = PutOn(FigurePart.Head, _gear.Head);
+            bool armoured = PutOn(FigurePart.Chest, _gear.Chest);
+            if (!armoured)
+            {
+                Show("Shirt");
+                Show("Sleeves");
+            }
+
+            if (!PutOn(FigurePart.Hands, _gear.Hands))
+            {
+                Show("Hands");
+                Show(Wraps);
+            }
+
+            if (!PutOn(FigurePart.Legs, _gear.Legs))
+            {
+                Show("Breeches");
+            }
+
+            if (!PutOn(FigurePart.Boots, _gear.Boots))
+            {
+                Show("Feet");
+            }
+
+            // A closed helm has only the eyes behind it.
+            if (!helmed || !FigureGear.HidesFace(_gear.Head))
+            {
+                Show($"Face {_face + 1}");
+                Show($"Beard {_face + 1}");
+            }
+
+            if (!helmed)
+            {
+                Show($"Hair {_face + 1}");
+            }
+
             foreach (Renderer cloth in _sash)
             {
-                cloth.gameObject.SetActive(_marked || _gear.Chest != 0);
-            }
-
-            // An empty slot is bare: under it all is a body in short breeches (0.10.4).
-            PutOn("Head", _gear.Head);
-            PutOn("Chest", _gear.Chest);
-            PutOn("Arm", _gear.Hands);
-            PutOn("Legs", _gear.Legs);
-            PutOn("Feet", _gear.Boots);
-            if (_gear.Head == 0)
-            {
-                Show($"Hair Type {_face + 1} Color 1");
-            }
-
-            // The great helm has a guard where a beard would be.
-            if (_gear.Head == 0 || FigureGear.TypeOf(_gear.Head) != 2)
-            {
-                Show($"Face Hair Type {_face + 1} Color 1");
+                bool other = cloth.name.StartsWith(armoured ? "Belt 0" : "Belt 1") ||
+                             (cloth.name.StartsWith("Belt") && cloth.name != Cut(cloth.name.Substring(0, 6)));
+                cloth.gameObject.SetActive((_marked || armoured) && !other);
             }
         }
 
-        private void PutOn(string part, byte look)
+        /// <summary>Strips of linen round the forearms, worn when there are no gloves (0.12.1).</summary>
+        public const string Wraps = "Wraps";
+
+        /// <summary>Puts on a piece of armour as well made as it is, and says whether there is one to show.</summary>
+        private bool PutOn(FigurePart part, byte look)
         {
-            if (look != 0)
+            string piece = FigureGear.PieceOf(part, look);
+            if (look == 0 || !Show(piece))
             {
-                Show($"{part} Armor Type {FigureGear.TypeOf(look)} Color {FigureGear.ColourOf(look)}");
+                return false;
             }
+
+            HeldModel.ShowGrade(_pieces[Cut(piece)], _gear.WornGrade(part));
+            return true;
         }
 
-        private void Show(string piece)
+        /// <summary>The piece as it is cut for whoever this is: a woman's are made to her own shape.</summary>
+        private string Cut(string piece)
         {
-            if (_pieces.TryGetValue(piece, out GameObject found))
+            string hers = piece + " F";
+            return _skins != null && _skins.IsWoman(_face) && _pieces.ContainsKey(hers) ? hers : piece;
+        }
+
+        /// <summary>Brings the arms in to suit a narrower build.</summary>
+        private void SetShoulders(float narrower)
+        {
+            if (Mathf.Approximately(narrower, _narrower))
             {
-                found.SetActive(true);
+                return;
             }
+
+            Vector3 closer = Vector3.right * (narrower - _narrower);
+            _narrower = narrower;
+            _shoulderL += closer;
+            _shoulderR -= closer;
+            _armL.Upper.localPosition += closer;
+            _armR.Upper.localPosition -= closer;
+        }
+
+        private float _narrower;
+
+        private bool Show(string piece)
+        {
+            if (!_pieces.TryGetValue(Cut(piece), out GameObject found))
+            {
+                return false;
+            }
+
+            found.SetActive(true);
+            return true;
         }
 
         // ------------------------------------------------------------------ Colour
@@ -385,7 +454,7 @@ namespace Deepfall.Player
         /// <summary>The player's colour, on their sash and armbands (or the greybox one's clothes), and a face to go with it.</summary>
         public void Colour(Color colour, int face)
         {
-            _face = Mathf.Abs(face) % 5;
+            _face = Mathf.Abs(face) % People;
             Colour(colour);
             if (_bound)
             {
@@ -436,8 +505,8 @@ namespace Deepfall.Player
                 }
 
                 Vector3 along = arm.Lower.position - arm.Upper.position;
-                band.transform.SetPositionAndRotation(arm.Upper.position + along * 0.52f, Quaternion.FromToRotation(Vector3.up, along));
-                band.transform.localScale = new Vector3(0.155f, 0.035f, 0.155f);
+                band.transform.SetPositionAndRotation(arm.Upper.position + along * 0.66f, Quaternion.FromToRotation(Vector3.up, along));
+                band.transform.localScale = new Vector3(0.17f, 0.03f, 0.17f);
                 band.transform.SetParent(arm.Upper, true);
                 var cloth = band.GetComponent<Renderer>();
                 cloth.sharedMaterial = sashMaterial;

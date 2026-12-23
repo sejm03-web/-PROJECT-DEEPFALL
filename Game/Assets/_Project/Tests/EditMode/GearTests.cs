@@ -142,7 +142,8 @@ namespace Deepfall.Tests
                 speed -= GearRules.SpeedPenalty(item.armourWeight);
             }
 
-            Assert.That(total, Is.GreaterThanOrEqualTo(Equipment.MaxProtection), "a full heavy set reaches the cap");
+            Assert.That(total, Is.LessThan(Equipment.MaxProtection), "room to grow");
+            Assert.That(total * GearRules.ProtectionFactor(1f, 1), Is.GreaterThanOrEqualTo(Equipment.MaxProtection), "a full heavy set reaches the cap once reinforced");
             Assert.That(speed, Is.EqualTo(0.8f).Within(0.001f), "and moves a fifth slower");
         }
 

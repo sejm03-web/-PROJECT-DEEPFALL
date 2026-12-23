@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebf92287c01cd4f469a4e1d158144994, type: 3}
+  m_Name: Reaver'sCutlass
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Combat.WeaponDefinition
+  displayName: Reaver's Cutlass
+  visual: 4
+  twoHanded: 0
+  look: 3
+  pivotOffset: {x: 0.18, y: -0.24, z: 0.02}
+  light:
+    damage: 23.4
+    staminaCost: 10
+    impact: 0.35
+    windup: 0.28
+    active: 0.2
+    recovery: 0.3
+    moveSpeedMultiplier: 0.7
+    hitStop: 0.04
+    lungeDistance: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.24
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.3
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.24
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.3
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0
+  - kind: 2
+    startPose:
+      yaw: -72
+      pitch: 15
+      roll: 90
+      extension: 0.24
+      offset: {x: -0.08, y: 0.14, z: 0.03}
+      supportHand: 0
+    endPose:
+      yaw: 66
+      pitch: -18
+      roll: 90
+      extension: 0.3
+      offset: {x: 0.06, y: 0.14, z: 0.05}
+      supportHand: 0
+  - kind: 3
+    startPose:
+      yaw: 32
+      pitch: -64
+      roll: -28
+      extension: 0.2
+      offset: {x: 0.04, y: 0.27, z: -0.03}
+      supportHand: 0
+    endPose:
+      yaw: -28
+      pitch: 36
+      roll: -28
+      extension: 0.3
+      offset: {x: -0.05, y: 0.08, z: 0.1}
+      supportHand: 0
+  heavy:
+    damage: 46.8
+    staminaCost: 20
+    impact: 0.7
+    windup: 0.5
+    active: 0.22
+    recovery: 0.49
+    moveSpeedMultiplier: 0.5
+    hitStop: 0.07
+    lungeDistance: 1.5
+    startPose:
+      yaw: 6
+      pitch: 4
+      roll: 0
+      extension: 0.1
+      offset: {x: 0, y: 0.06, z: -0.1}
+      supportHand: 0
+    endPose:
+      yaw: 0
+      pitch: 0
+      roll: 0
+      extension: 0.55
+      offset: {x: 0, y: 0, z: 0}
+      supportHand: 0
+  bladeStart: 0.1
+  bladeEnd: 0.85
+  traceRadius: 0.06
+  traitDescription: 'Reaver''s: a heavier edge that opens deep wounds. The heavy attack lunges forward. Can cause bleeding.'
+  bleedChance: 0.5
+  armourPiercing: 0
+  backstabMultiplier: 1
+  staminaCostMultiplier: 1
+  impactMultiplier: 1
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
+  isFirearm: 0
+  firearm:
+    damage: 90
+    falloffStart: 8
+    falloffEnd: 30
+    minDamageFraction: 0.4
+    range: 60
+    impact: 1.5
+    fireDelay: 0.12
+    hipSpread: 3
+    aimSpread: 0.3
+    aimTime: 0.2
+    aimMoveSpeedMultiplier: 0.6
+    recoil: 7
+    noiseRadius: 35
+    barrels: 1
+    pellets: 1
+    pelletCone: 0
+    ammunition: {fileID: 0}
+    reloadStages: []
+    reloadMoveSpeedMultiplier: 0.4
+  blockDamageReduction: 0.6
+  blockStaminaPerDamage: 1.2
+  blockMoveSpeedMultiplier: 0.55
+  guardRaiseTime: 0.12
+  perfectBlockWindow: 0.25
+  guardDuration: 2.2
+  guardRaiseCost: 0.1
+  guardRegenDelay: 0.5
+  guardRegenTime: 2
+  guardRecoveryThreshold: 0.4
+  idlePose:
+    yaw: -15
+    pitch: -45
+    roll: 0
+    extension: 0.3
+    offset: {x: 0.175, y: -0.2, z: 0.225}
+    supportHand: 0
+  guardPose:
+    yaw: -80
+    pitch: -10
+    roll: 90
+    extension: 0.12
+    offset: {x: 0.25, y: 0.2, z: 0.22}
+    supportHand: 0

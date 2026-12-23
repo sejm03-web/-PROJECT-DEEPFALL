@@ -23,7 +23,7 @@ namespace Deepfall.Hub
         {
             if (hideout != null)
             {
-                Show(hideout.ShownLevel(station));
+                Show(hideout.ShownLevel(Deepfall.Progression.StationRules.AreaOf(station)));
             }
         }
 

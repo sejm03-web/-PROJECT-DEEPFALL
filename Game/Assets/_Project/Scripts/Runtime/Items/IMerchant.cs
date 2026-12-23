@@ -16,6 +16,9 @@ namespace Deepfall.Items
         /// <summary>What the merchant pays for one, in copper. 0 means it won't buy it.</summary>
         int SellPrice(ItemDefinition item);
 
+        /// <summary>What one of these very items sells for: its grade counts.</summary>
+        int SellPrice(ItemStack stack);
+
         /// <summary>Whether a ware never runs out.</summary>
         bool IsUnlimited(ItemDefinition item);
 

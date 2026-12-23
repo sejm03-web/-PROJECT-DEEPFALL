@@ -100,7 +100,13 @@ namespace Deepfall.EditorTools
             int count = Mathf.Max(2, Mathf.RoundToInt(length / 0.28f));
             for (int i = 0; i <= count; i++)
             {
-                NoCollider(Box("Bar", parent, Vector3.Lerp(from, to, i / (float)count) + Vector3.up * height * 0.5f, new Vector3(0.07f, height, 0.07f), Quaternion.identity, iron));
+                Vector3 at = Vector3.Lerp(from, to, i / (float)count) + Vector3.up * height * 0.5f;
+                if (Taken(parent, "Bar", at))
+                {
+                    continue;
+                }
+
+                NoCollider(Box("Bar", parent, at, new Vector3(0.07f, height, 0.07f), Quaternion.identity, iron));
             }
 
             Quaternion lie = Quaternion.LookRotation(to - from);
@@ -129,18 +135,6 @@ namespace Deepfall.EditorTools
                 // Solid stone either side, so the only ways on are across.
                 Block("Mass_W", room, new Vector3(0.4f, 0f, 4f), new Vector3(3.98f, RoomHeight, 20f), m.Wall);
                 Block("Mass_E", room, new Vector3(20.02f, 0f, 4f), new Vector3(23.6f, RoomHeight, 20f), m.Wall);
-                for (float z = 4f; z < 20f; z += 4f)
-                {
-                    WallFace(d, new Vector3(4f, 0f, z), new Vector3(4f, 0f, z + 4f), Vector3.right);
-                    WallFace(d, new Vector3(20f, 0f, z), new Vector3(20f, 0f, z + 4f), Vector3.left);
-                }
-
-                foreach (float z in new[] { 4f, 20f })
-                {
-                    Vector3 facing = z < 12f ? Vector3.back : Vector3.forward;
-                    WallFace(d, new Vector3(0.4f, 0f, z), new Vector3(4f, 0f, z), facing);
-                    WallFace(d, new Vector3(20f, 0f, z), new Vector3(23.6f, 0f, z), facing);
-                }
 
                 // The bladed bridge.
                 Block("Floor_Bridge", room, new Vector3(8f, -0.4f, 4f), new Vector3(10f, 0f, 20f), m.Wall);

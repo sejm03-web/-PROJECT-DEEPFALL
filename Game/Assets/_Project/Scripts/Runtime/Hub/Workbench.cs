@@ -118,7 +118,7 @@ namespace Deepfall.Hub
 
             string reinforced = GearRules.ReinforcementName(item, stack.Reinforced);
             string condition = stack.Broken ? "<color=#e06050>broken</color>" : $"{Mathf.RoundToInt(stack.Condition * 100f)}%";
-            GUILayout.Label($"<b>{item.displayName}</b>{(reinforced != null ? $" <color=#d8c47a>({reinforced})</color>" : string.Empty)}\nCondition {condition}", Text, GUILayout.Width(UiTheme.U(360f)));
+            GUILayout.Label($"<b>{stack.Name}</b>{(reinforced != null ? $" <color=#d8c47a>({reinforced})</color>" : string.Empty)}\nCondition {condition}", Text, GUILayout.Width(UiTheme.U(360f)));
 
             int repairMaterials = GearRules.RepairCost(item, stack.Condition).materials;
             int repairCopper = Hub.RepairCopper(stack, trade);

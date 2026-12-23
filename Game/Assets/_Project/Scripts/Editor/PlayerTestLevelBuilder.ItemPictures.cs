@@ -27,6 +27,9 @@ namespace Deepfall.EditorTools
         {
             ["AncientRelic"] = new Vector3(-12f, 20f, 0f),
             ["BoneCharm"] = new Vector3(-8f, 205f, 0f),
+            ["ExpeditionJournal"] = new Vector3(-10f, 125f, 0f),
+            ["WaterloggedHymnal"] = new Vector3(-10f, 125f, 0f),
+            ["GarrisonRoll"] = new Vector3(-62f, 0f, 0f),
             ["DrownedLedger"] = new Vector3(-10f, 125f, 0f),
             ["SmugglersChart"] = new Vector3(-62f, 0f, 0f),
         };
@@ -65,7 +68,7 @@ namespace Deepfall.EditorTools
             AssetDatabase.DeleteAsset(DressingFolder + "/Icons");
 
             EnsureFolder(DressingFolder, "Models");
-            MakeHollowWeapons(catalogue);
+            MakeHollowWeapons();
             var names = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { Root + "/Data/Items" }))
             {
@@ -170,7 +173,7 @@ namespace Deepfall.EditorTools
 
             if (model == null && item.weapon != null)
             {
-                model = HeldModel(item.weapon, item.width > item.height, catalogue);
+                model = HeldModel(item.weapon, item.width > item.height);
             }
 
             if (model == null)
@@ -201,13 +204,7 @@ namespace Deepfall.EditorTools
 
         private static GameObject ModelFor(string item, DressingCatalogue catalogue)
         {
-            string key = item switch
-            {
-                "HealthPotion" => "Clutter/Potion_Red",
-                "EmptyBottle" => "Clutter/Bottle",
-                _ => ItemModels.TryGetValue(item, out string model) ? model : null,
-            };
-            return key != null ? catalogue.Find(key) : null;
+            return item == "HealthPotion" ? catalogue.Find("Clutter/Potion_Red") : null;
         }
 
         private static GameObject Turned(GameObject model, Quaternion turn)
@@ -219,10 +216,10 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>A weapon as it looks in the player's hand: upright, or lying with its muzzle to the right.</summary>
-        private static GameObject HeldModel(WeaponDefinition weapon, bool lying, DressingCatalogue catalogue, bool plain = false)
+        private static GameObject HeldModel(WeaponDefinition weapon, bool lying, bool plain = false)
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            Transform held = player != null ? player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand/" + weapon.visual) : null;
+            Transform held = player != null ? player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand/" + (weapon.visual == WeaponVisual.Hammer ? "WarHammer" : weapon.visual.ToString())) : null;
             if (held == null)
             {
                 return null;
@@ -231,10 +228,7 @@ namespace Deepfall.EditorTools
             GameObject model = Object.Instantiate(held.gameObject);
             model.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             model.SetActive(true);
-            if (model.TryGetComponent(out Dressing dressing) && dressing.Apply(catalogue))
-            {
-                dressing.Tint(weapon.modelTint);
-            }
+            Combat.HeldModel.Show(model, weapon.look, 0);
 
             if (plain)
             {
@@ -248,15 +242,15 @@ namespace Deepfall.EditorTools
         /// <summary>The piece of armour as worn, taken off the body: the same shape and colour the player and their friends see.</summary>
         private static GameObject WornPiece(ItemDefinition item, bool plain = false)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FigurePath);
-            string part = item.equipSlot switch
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnPeople.PrefabPath);
+            FigurePart? part = item.equipSlot switch
             {
-                EquipSlot.Head => "Head",
-                EquipSlot.Chest => "Chest",
-                EquipSlot.Hands => "Arm",
-                EquipSlot.Legs => "Legs",
-                EquipSlot.Boots => "Feet",
-                _ => null,
+                EquipSlot.Head => FigurePart.Head,
+                EquipSlot.Chest => FigurePart.Chest,
+                EquipSlot.Hands => FigurePart.Hands,
+                EquipSlot.Legs => FigurePart.Legs,
+                EquipSlot.Boots => FigurePart.Boots,
+                _ => (FigurePart?)null,
             };
             if (prefab == null || part == null)
             {
@@ -265,7 +259,7 @@ namespace Deepfall.EditorTools
 
             GameObject figure = Object.Instantiate(prefab);
             figure.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            string wanted = $"{part} Armor Type {FigureGear.TypeOf(item.figureLook)} Color {FigureGear.ColourOf(item.figureLook)}";
+            string wanted = FigureGear.PieceOf(part.Value, item.figureLook);
             SkinnedMeshRenderer skin = null;
             foreach (SkinnedMeshRenderer each in figure.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -302,15 +296,7 @@ namespace Deepfall.EditorTools
             piece.transform.SetPositionAndRotation(skin.transform.position, skin.transform.rotation);
             piece.transform.localScale = skin.transform.lossyScale;
             piece.GetComponent<MeshFilter>().sharedMesh = mesh;
-            Material[] materials = skin.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++)
-            {
-                // Seen from inside too: there is no body in it.
-                materials[i] = new Material(materials[i]) { hideFlags = HideFlags.DontSave };
-                materials[i].SetFloat("_Cull", 0f);
-            }
-
-            piece.GetComponent<MeshRenderer>().sharedMaterials = materials;
+            piece.GetComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
             Object.DestroyImmediate(figure);
             if (plain)
             {
@@ -323,7 +309,7 @@ namespace Deepfall.EditorTools
                 EquipSlot.Hands => Quaternion.Euler(0f, 24f, 0f) * Quaternion.LookRotation(Vector3.right, Vector3.back),
                 EquipSlot.Boots => Quaternion.Euler(-16f, 0f, 0f) * Quaternion.Euler(0f, 142f, 0f),
                 // The great helm is nearly closed: seen from in front, or its face is lost.
-                EquipSlot.Head => Quaternion.Euler(-6f, 0f, 0f) * Quaternion.Euler(0f, FigureGear.TypeOf(item.figureLook) == 2 ? 184f : 150f, 0f),
+                EquipSlot.Head => Quaternion.Euler(-6f, 0f, 0f) * Quaternion.Euler(0f, FigureGear.HidesFace(item.figureLook) ? 160f : 150f, 0f),
                 _ => Quaternion.Euler(-4f, 0f, 0f) * Quaternion.Euler(0f, 164f, 0f),
             };
             return Turned(piece, turn);

@@ -20,71 +20,6 @@ namespace Deepfall.Tests
 
         private static LootTable Table(string name) => AssetDatabase.LoadAssetAtPath<LootTable>($"Assets/_Project/Data/Loot/{name}.asset");
 
-        private static int[] Levels(int all) => new[] { all, all, all, all };
-
-        [Test]
-        public void AnOldSaveStartsWithTheBenchesItHad()
-        {
-            var old = JsonUtility.FromJson<SaveData>("{\"version\":6,\"copper\":5}");
-            old.Upgrade();
-            Assert.That(old.stations, Is.EqualTo(new[] { 1, 1, 0, 0 }));
-
-            Assert.That(StationRules.Mend(null), Is.EqualTo(new[] { 1, 1, 0, 0 }));
-            Assert.That(StationRules.Mend(new[] { 3 }), Is.EqualTo(new[] { 3, 1, 0, 0 }), "a short list keeps what it has");
-            Assert.That(StationRules.Mend(new[] { 0, 9, 2, -1 }), Is.EqualTo(new[] { 1, 3, 2, 0 }), "out of range");
-        }
-
-        [Test]
-        public void LevelsAreSaved()
-        {
-            var save = new SaveData();
-            save.stations[(int)Station.Forge] = 3;
-            var back = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save));
-            back.Upgrade();
-            Assert.That(StationRules.Level(back.stations, Station.Forge), Is.EqualTo(3));
-        }
-
-        [Test]
-        public void EveryLevelCostsMoreThanTheLastInThingsThatExist()
-        {
-            Assume.That(Catalogue, Is.Not.Null);
-            for (int s = 0; s < StationRules.Count; s++)
-            {
-                int last = 0;
-                for (int level = StationRules.StartLevel((Station)s); level < StationRules.MaxLevel; level++)
-                {
-                    StationCost cost = StationRules.NextCost(Levels(level), (Station)s).Value;
-                    int worth = cost.Copper;
-                    foreach ((string id, int count) in cost.Materials)
-                    {
-                        ItemDefinition item = Catalogue.Find(id);
-                        Assert.That(item, Is.Not.Null, $"{(Station)s} level {level + 1}: {id}");
-                        worth += item.value * count;
-                    }
-
-                    Assert.That(worth, Is.GreaterThan(last), $"{(Station)s} level {level + 1}");
-                    last = worth;
-                }
-
-                Assert.That(StationRules.NextCost(Levels(StationRules.MaxLevel), (Station)s), Is.Null);
-            }
-        }
-
-        [Test]
-        public void AnUpgradeNeedsTheCoinAndEveryMaterial()
-        {
-            int[] levels = StationRules.StartLevels();
-            StationCost cost = StationRules.NextCost(levels, Station.Forge).Value;
-            var have = cost.Materials.ToDictionary(m => m.Item, m => m.Count);
-            string Blocker(int purse) => StationRules.Blocker(levels, Station.Forge, purse, id => have.TryGetValue(id, out int n) ? n : 0, id => id);
-
-            Assert.That(Blocker(cost.Copper), Is.Null);
-            Assert.That(Blocker(cost.Copper - 1), Is.EqualTo("You can't afford it"));
-            have["Blackwood"]--;
-            Assert.That(Blocker(cost.Copper), Does.Contain("Blackwood"));
-            Assert.That(StationRules.Blocker(Levels(3), Station.Forge, int.MaxValue, _ => 999, id => id), Is.EqualTo("Fully upgraded"));
-        }
-
         [Test]
         public void ARecipeCountsEveryIngredientAndTheCoin()
         {
@@ -120,7 +55,7 @@ namespace Deepfall.Tests
                         Assert.That(recipe.CostValue(), Is.LessThan(Money.BuyPrice(recipe.output.value) * recipe.outputCount * 1.5f), $"{bench.Station}: {recipe.output.displayName} is far cheaper to buy");
                     }
 
-                    for (int level = 1; level <= StationRules.MaxLevel; level++)
+                    for (int level = 1; level <= AreaRules.MaxLevel; level++)
                     {
                         Assert.That(bench.Recipes.Any(r => r.level == level), Is.True, $"{bench.Station} level {level}");
                     }
@@ -143,9 +78,9 @@ namespace Deepfall.Tests
                 foreach (StationLook look in looks)
                 {
                     GameObject[] stages = look.Stages;
-                    Assert.That(stages.Length, Is.EqualTo(StationRules.MaxLevel + 1), look.name);
+                    Assert.That(stages.Length, Is.EqualTo(AreaRules.MaxLevel + 1), look.name);
                     string Seen() => string.Concat(stages.Select(s => s.activeSelf ? '1' : '0'));
-                    Assert.That(Seen(), Is.EqualTo(StationRules.StartLevel(look.Station) == 0 ? "1000" : "0100"), $"{look.name} as a new player finds it");
+                    Assert.That(Seen(), Is.EqualTo("0100"), $"{look.name} as a new player finds it");
                     foreach ((int level, string seen) in new[] { (0, "1000"), (1, "0100"), (2, "0110"), (3, "0111") })
                     {
                         look.Show(level);
@@ -169,34 +104,51 @@ namespace Deepfall.Tests
             }
         }
 
+        /// <summary>Floods the plaza from where the player starts, half a metre at a time: in ruins, and all restored.</summary>
         [Test]
-        public void AGroupSeesTheHostsHideout()
-        {
-            int[] own = { 1, 1, 0, 0 }, hosts = { 3, 2, 1, 0 };
-            Assert.That(Deepfall.Net.HideoutShare.Unpack(Deepfall.Net.HideoutShare.Pack(hosts)), Is.EqualTo(hosts));
-            Assert.That(Deepfall.Net.HideoutShare.Unpack(new byte[] { 1 }), Is.Null);
-            Assert.That(Deepfall.Net.HideoutShare.Unpack(new byte[] { 9, 0, 200, 1 }), Is.EqualTo(new[] { 3, 1, 3, 1 }), "out of range is brought back in");
-            Assert.That(Deepfall.Net.HideoutShare.Shown(own, hosts, joined: true), Is.EqualTo(hosts));
-            Assert.That(Deepfall.Net.HideoutShare.Shown(own, null, joined: true), Is.EqualTo(own), "until the host is heard");
-            Assert.That(Deepfall.Net.HideoutShare.Shown(own, hosts, joined: false), Is.EqualTo(own));
-        }
-
-        [Test]
-        public void YouCanWalkFromOneBayToTheOther()
+        public void EverythingInTheHubCanBeReachedAndNobodyCanLeaveIt([Values(0, 1)] int level)
         {
             Scene scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Hub.unity", OpenSceneMode.Additive);
             try
             {
-                Physics.SyncTransforms();
-                PhysicsScene physics = scene.GetPhysicsScene();
-                for (float x = -12.5f; x <= 12.5f; x += 0.25f)
+                foreach (AreaSite site in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<AreaSite>(true)))
                 {
-                    bool blocked = physics.OverlapSphere(new Vector3(x, 0.6f, 0f), 0.45f, new Collider[1], ~0, QueryTriggerInteraction.Ignore) > 0
-                        || physics.OverlapSphere(new Vector3(x, 1.6f, 0f), 0.45f, new Collider[1], ~0, QueryTriggerInteraction.Ignore) > 0;
-                    Assert.That(blocked, Is.False, $"something is in the way at x = {x}");
+                    site.Show(System.Math.Max(level, AreaRules.StartLevel(site.Area)), true);
                 }
 
-                Assert.That(physics.OverlapSphere(new Vector3(8.25f, 1f, 3f), 0.45f, new Collider[1], ~0, QueryTriggerInteraction.Ignore), Is.GreaterThan(0), "the walls are there");
+                Physics.SyncTransforms();
+                PhysicsScene physics = scene.GetPhysicsScene();
+                var hits = new Collider[8];
+                bool Free(Vector2Int c)
+                {
+                    var at = new Vector3(c.x * 0.5f, 0f, c.y * 0.5f);
+                    int count = physics.OverlapCapsule(at + Vector3.up * 0.85f, at + Vector3.up * 1.45f, 0.35f, hits, ~0, QueryTriggerInteraction.Ignore);
+                    return !hits.Take(count).Any(h => h.GetComponentInParent<Deepfall.Player.PlayerMotor>() == null);
+                }
+
+                var seen = new HashSet<Vector2Int> { new Vector2Int(0, -10) };
+                var next = new Queue<Vector2Int>(seen);
+                Assert.That(Free(next.Peek()), Is.True, "the start is clear");
+                while (next.Count > 0)
+                {
+                    Vector2Int c = next.Dequeue();
+                    Assert.That(c.magnitude * 0.5f, Is.LessThan(29f), $"there is a way out at {c}");
+                    foreach (Vector2Int step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    {
+                        if (!seen.Contains(c + step) && Free(c + step))
+                        {
+                            seen.Add(c + step);
+                            next.Enqueue(c + step);
+                        }
+                    }
+                }
+
+                foreach (MonoBehaviour thing in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>()).Where(b => b is Deepfall.Interaction.IInteractable))
+                {
+                    Bounds bounds = thing.GetComponentInChildren<Collider>().bounds;
+                    float nearest = seen.Min(c => Vector3.Distance(bounds.ClosestPoint(new Vector3(c.x * 0.5f, 1f, c.y * 0.5f)), new Vector3(c.x * 0.5f, 1f, c.y * 0.5f)));
+                    Assert.That(nearest, Is.LessThan(1.2f), $"{thing.name} can be reached");
+                }
             }
             finally
             {

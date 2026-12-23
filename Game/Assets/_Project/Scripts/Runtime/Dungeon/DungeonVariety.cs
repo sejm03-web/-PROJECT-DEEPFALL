@@ -44,8 +44,8 @@ namespace Deepfall.Dungeon
             }
 
             // Hulking ones only once the danger has risen: the first floor stays a fair start.
-            double hulking = danger < 2 ? 0.0 : 0.04 * danger;
-            double ravenous = 0.1 + 0.03 * danger;
+            double hulking = danger < 2 ? 0.0 : 0.04 * Math.Min(5, danger) + 0.02 * Math.Max(0, danger - 5);
+            double ravenous = 0.1 + 0.03 * Math.Min(5, danger) + 0.015 * Math.Max(0, danger - 5);
             double drowned = place == DungeonPlace.Cathedral ? 0.4 : 0.0;
             if (roll < hulking)
             {
@@ -62,7 +62,7 @@ namespace Deepfall.Dungeon
 
         /// <summary>Chance of a fire vent or a spike plate in an ordinary room: 17% at danger 1, 45% at danger 5.</summary>
         public static double HazardChance(RoomCategory category, int danger) =>
-            category == RoomCategory.Combat || category == RoomCategory.Corridor ? 0.1 + 0.07 * DungeonPopulation.ClampDanger(danger) : 0.0;
+            category == RoomCategory.Combat || category == RoomCategory.Corridor ? 0.1 + 0.07 * Math.Min(5, DungeonPopulation.ClampDanger(danger)) + 0.03 * Math.Max(0, DungeonPopulation.ClampDanger(danger) - 5) : 0.0;
 
         /// <summary>
         /// Which arrangement to stand here: usually one of the room's theme, and not the one just used if there is another.

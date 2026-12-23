@@ -62,6 +62,11 @@ namespace Deepfall.Dungeon
                     if (here && pick >= 0)
                     {
                         last = pick;
+                        if (spot.transform == _captiveSpot || spot.transform == _shrineSpot)
+                        {
+                            continue;
+                        }
+
                         Instantiate(pieces[pick], spot.transform.position, spot.transform.rotation, _root);
                     }
                 }

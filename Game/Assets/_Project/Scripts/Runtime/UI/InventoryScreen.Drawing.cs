@@ -161,12 +161,12 @@ namespace Deepfall.UI
                 return $"Buy one for {Money.Rich(_merchant.BuyPrice(d))} ({stock}). Right-click to buy.";
             }
 
-            int each = _merchant.SellPrice(d);
+            int each = _merchant.SellPrice(stack);
             return each > 0
                 ? $"Sells for {Money.Rich(each * stack.Count)}. Drop it on the counter or right-click to sell."
                 : "The merchant won't buy this.";
         }
 
-        private static string Label(ItemStack stack) => stack.Count > 1 ? $"{stack.Definition.displayName}\n<b>x{stack.Count}</b>" : stack.Definition.displayName;
+        private static string Label(ItemStack stack) => stack.Count > 1 ? $"{stack.Name}\n<b>x{stack.Count}</b>" : stack.Name;
     }
 }

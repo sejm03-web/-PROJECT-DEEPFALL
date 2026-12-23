@@ -12,14 +12,39 @@ namespace Deepfall.Dungeon
     }
 
     /// <summary>
-    /// How many enemies, containers and items a room gets. The danger level (1 to 5) is the dial
+    /// How many enemies, containers and items a room gets. The danger level (1 to 10) is the dial
     /// for the escalating difficulty: more enemies, and more of them already awake and roaming.
     /// Kept free of Unity objects so the rules can be tested directly.
     /// </summary>
     public static class DungeonPopulation
     {
         public const int MinDanger = 1;
-        public const int MaxDanger = 5;
+        public const int MaxDanger = 10;
+
+        /// <summary>
+        /// Up to 5 the rules are as they were before there were ten levels (0.11.3). From there they rise more gently, and
+        /// enemies grow tougher instead.
+        /// </summary>
+        private const int Knee = 5;
+
+        private static int Early(int danger) => Math.Min(Knee, ClampDanger(danger));
+
+        private static int Late(int danger) => Math.Max(0, ClampDanger(danger) - Knee);
+
+        /// <summary>From the last danger with ordinary enemies (3) to the highest, 0 to 1.</summary>
+        private static float Climb(int danger) => Math.Max(0, ClampDanger(danger) - 3) / (float)(MaxDanger - 3);
+
+        /// <summary>Enemy health: as ever up to danger 3, then rising to 60% more at 10.</summary>
+        public static float HealthMultiplier(int danger) => 1f + 0.6f * Climb(danger);
+
+        /// <summary>Enemy damage: as ever up to danger 3, then rising to 40% more at 10.</summary>
+        public static float DamageMultiplier(int danger) => 1f + 0.4f * Climb(danger);
+
+        /// <summary>How much sooner enemies notice, and strike again: up to a quarter at danger 10.</summary>
+        public static float Quickness(int danger) => 1f + 0.25f * Climb(danger);
+
+        /// <summary>Chance of a dark shrine on a floor.</summary>
+        public const double ShrineChance = 0.55;
 
         public static int ClampDanger(int danger) => Math.Max(MinDanger, Math.Min(MaxDanger, danger));
 
@@ -31,22 +56,22 @@ namespace Deepfall.Dungeon
             switch (category)
             {
                 case RoomCategory.Combat:
-                    // Danger 1: 1-2, danger 3: 2-3, danger 5: 3-4.
-                    count = 1 + (danger - 1) / 2 + random.Next(2);
+                    // Danger 1: 1-2, danger 3: 2-3, danger 5: 3-4, danger 8: 4-5.
+                    count = 1 + (Early(danger) - 1) / 2 + random.Next(2) + (danger >= 8 ? 1 : 0);
                     break;
                 case RoomCategory.Corridor:
-                    count = random.NextDouble() < 0.12 * danger ? 1 : 0;
+                    count = random.NextDouble() < 0.12 * Early(danger) + 0.04 * Late(danger) ? 1 : 0;
                     break;
                 case RoomCategory.Treasure:
                     // Always guarded.
-                    count = danger >= 4 ? 2 : 1;
+                    count = danger >= 8 ? 3 : danger >= 4 ? 2 : 1;
                     break;
                 case RoomCategory.Exit:
-                    count = danger >= 3 ? 1 : 0;
+                    count = danger >= 7 ? 2 : danger >= 3 ? 1 : 0;
                     break;
                 case RoomCategory.Trap:
                     // The traps are the danger; sometimes one guard to drive you onto them.
-                    count = random.NextDouble() < 0.1 * danger ? 1 : 0;
+                    count = random.NextDouble() < 0.1 * Early(danger) + 0.04 * Late(danger) ? 1 : 0;
                     break;
                 case RoomCategory.Ambush:
                     count = AmbushCount(danger);
@@ -87,8 +112,8 @@ namespace Deepfall.Dungeon
         /// <summary>Reinforcements for a group: one more for each player beyond the first.</summary>
         public static int GroupReinforcements(int count, int groupSize) => count + Math.Max(0, groupSize - 1);
 
-        /// <summary>Enemies lying in wait in an ambush room: 2 at danger 1, rising to 5 at danger 5.</summary>
-        public static int AmbushCount(int danger) => 1 + (ClampDanger(danger) + 1) / 2 + (ClampDanger(danger) >= 5 ? 1 : 0);
+        /// <summary>Enemies lying in wait in an ambush room: 2 at danger 1, rising to 5 at danger 5 and beyond: the rooms hold no more.</summary>
+        public static int AmbushCount(int danger) => 1 + (Early(danger) + 1) / 2 + (Early(danger) >= Knee ? 1 : 0);
 
         /// <summary>Chance of an elite chamber: none at danger 1 or 2, then 50%, 75% and certain at danger 5.</summary>
         public static float EliteRoomChance(int danger)
@@ -117,7 +142,7 @@ namespace Deepfall.Dungeon
         public const float SecretRelicMultiplier = 2f;
 
         /// <summary>Chance an enemy is wandering rather than standing at its post: 10% at danger 1, 70% at danger 5.</summary>
-        public static float RoamChance(int danger) => 0.1f + 0.15f * (ClampDanger(danger) - 1);
+        public static float RoamChance(int danger) => 0.1f + 0.15f * (Early(danger) - 1) + 0.03f * Late(danger);
 
         /// <summary>What a Hollow or Brigand does before it notices you.</summary>
         public enum Watch
@@ -131,7 +156,7 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Chance a Hollow or Brigand walks a patrol route: 35% at danger 1, 75% at danger 5.</summary>
-        public static float PatrolChance(int danger) => 0.35f + 0.1f * (ClampDanger(danger) - 1);
+        public static float PatrolChance(int danger) => 0.35f + 0.1f * (Early(danger) - 1) + 0.02f * Late(danger);
 
         /// <summary>Chance one that isn't patrolling stands guard over the doorways rather than just standing.</summary>
         public const float GuardChance = 0.6f;
@@ -144,7 +169,7 @@ namespace Deepfall.Dungeon
         public static int ExtraLootRolls(int danger, bool chest)
         {
             danger = ClampDanger(danger);
-            return chest ? (danger >= 4 ? 1 : 0) : (danger - 1) / 2;
+            return chest ? (danger >= 7 ? 2 : danger >= 4 ? 1 : 0) : (Early(danger) - 1) / 2 + (danger >= 8 ? 1 : 0);
         }
 
         /// <summary>Danger from which Ancient Relics can be found.</summary>
@@ -162,9 +187,9 @@ namespace Deepfall.Dungeon
                 return 0f;
             }
 
-            int steps = danger - RelicDanger + 1;
+            int steps = Early(danger) - RelicDanger + 1;
             // Cut by about a third in 0.4.6 (relics were too common on Deep and Endless runs); to be revisited with run logs.
-            return chest ? 0.1f * steps : 0.05f * steps;
+            return chest ? 0.1f * steps + 0.04f * Late(danger) : 0.05f * steps + 0.02f * Late(danger);
         }
 
         /// <summary>Chance that an enemy is a Brigand rather than a Hollow: none at danger 1, then rising.</summary>
@@ -235,11 +260,11 @@ namespace Deepfall.Dungeon
         public static float BrigandChance(int danger)
         {
             danger = ClampDanger(danger);
-            return danger <= 1 ? 0f : 0.1f * danger;
+            return danger <= 1 ? 0f : 0.1f * Early(danger) + 0.02f * Late(danger);
         }
 
         /// <summary>Reinforcements that arrive when the danger level rises.</summary>
-        public static int ReinforcementCount(int newDanger) => 1 + ClampDanger(newDanger) / 2;
+        public static int ReinforcementCount(int newDanger) => 1 + Early(newDanger) / 2 + (ClampDanger(newDanger) >= 8 ? 1 : 0);
 
         /// <summary>Chances for a crate spot's other containers, in order: sack, oil barrel, strongbox. The rest are barrels.</summary>
         public static readonly float[] SmallContainerChances = { 0.25f, 0.15f, 0.08f, 0.1f, 0.05f };

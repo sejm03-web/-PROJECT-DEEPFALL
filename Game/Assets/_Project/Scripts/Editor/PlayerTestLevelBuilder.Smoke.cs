@@ -9,6 +9,57 @@ namespace Deepfall.EditorTools
     {
         private const string EffectsFolder = Root + "/Resources/Effects";
 
+        /// <summary>The flat pool of colour under loot (0.12.4).</summary>
+        private static void MakeGroundGlow()
+        {
+            string picture = EffectsFolder + "/GroundGlow.png", path = EffectsFolder + "/GroundGlow.mat";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(picture) == null)
+            {
+                const int size = 128;
+                var drawn = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float far = (new Vector2(x + 0.5f, y + 0.5f) / size * 2f - Vector2.one).magnitude;
+                        float fade = Mathf.Clamp01(1f - far);
+                        drawn.SetPixel(x, y, new Color(1f, 1f, 1f, fade * fade * (3f - 2f * fade)));
+                    }
+                }
+
+                File.WriteAllBytes(picture, drawn.EncodeToPNG());
+                Object.DestroyImmediate(drawn);
+                AssetDatabase.ImportAsset(picture);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(picture);
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (glow == null)
+            {
+                glow = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(glow, path);
+            }
+
+            glow.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(picture));
+            glow.SetFloat("_Surface", 1f);
+            glow.SetFloat("_Blend", 0f);
+            glow.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            glow.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glow.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            glow.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glow.SetFloat("_ZWrite", 0f);
+            glow.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glow.SetOverrideTag("RenderType", "Transparent");
+            glow.SetShaderPassEnabled("DepthOnly", false);
+            glow.SetShaderPassEnabled("ShadowCaster", false);
+            glow.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(glow);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void MakeSoftPuff()
         {
             EnsureFolder(Root, "Resources");

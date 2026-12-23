@@ -49,14 +49,6 @@ namespace Deepfall.EditorTools
             Block("Floor_W", structure, new Vector3(0f, -0.5f, pit.yMin), new Vector3(pit.xMin, 0f, pit.yMax), m.Floor);
             Block("Floor_E", structure, new Vector3(pit.xMax, -0.5f, pit.yMin), new Vector3(width, 0f, pit.yMax), m.Floor);
             Block("Floor_Lower", structure, new Vector3(pit.xMin - 0.5f, -deep - 0.5f, pit.yMin - 0.5f), new Vector3(pit.xMax + 0.5f, -deep, pit.yMax + 0.5f), m.Floor);
-            foreach (string slab in new[] { "Floor_S", "Floor_N", "Floor_W", "Floor_E", "Floor_Lower" })
-            {
-                // The tiles lie at the same height: drawing both made them flicker (0.8.9).
-                dressing.Hide(structure.Find(slab).GetComponent<Renderer>());
-            }
-
-            TileFloor(dressing, new Rect(0f, 0f, width, depth), 0f, pit);
-            TileFloor(dressing, pit, -deep, default);
 
             // Walls down into it. Set back a little behind the pack's stones, like every other wall.
             void Side(string name, Vector3 from, Vector3 to, Vector3 facing)
@@ -66,13 +58,7 @@ namespace Deepfall.EditorTools
                 Vector3 max = Vector3.Max(Vector3.Max(from, to), Vector3.Max(from, to) + back);
                 min.y = -deep;
                 max.y = -0.02f;
-                HideBehindArt(dressing, Block(name, structure, min, max, m.Wall), facing);
-                int pieces = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(from, to) / PackWallWidth));
-                for (int i = 0; i < pieces; i++)
-                {
-                    WallFace(dressing, Vector3.Lerp(from, to, i / (float)pieces), Vector3.Lerp(from, to, (i + 1f) / pieces), facing, -deep, 0f);
-                }
-
+                Block(name, structure, min, max, m.Wall);
                 // A kerb along the lip, so the edge can be seen.
                 Vector3 lipMin = Vector3.Min(Vector3.Min(from, to), Vector3.Min(from, to) + back * 0.8f);
                 Vector3 lipMax = Vector3.Max(Vector3.Max(from, to), Vector3.Max(from, to) + back * 0.8f);
@@ -89,21 +75,6 @@ namespace Deepfall.EditorTools
             Side("Pit_E", se, ne, Vector3.left);
         }
 
-        /// <summary>The pack's 4 m tiles over an area, leaving out any part that is sunken.</summary>
-        private static void TileFloor(Dressing dressing, Rect area, float height, Rect except)
-        {
-            for (float x = area.xMin + 2f; x < area.xMax; x += 4f)
-            {
-                for (float z = area.yMin + 2f; z < area.yMax; z += 4f)
-                {
-                    if (except.width <= 0f || !except.Contains(new Vector2(x, z)))
-                    {
-                        Piece(dressing, "Tiles/FloorTIle", new Vector3(x, height, z), 0f, Vector3.one);
-                    }
-                }
-            }
-        }
-
         /// <summary>The part of a tall room's wall above the usual height.</summary>
         private static void BuildUpperWall(Transform parent, SocketInfo socket, Dressing dressing, LevelMaterials m, float height, int width, int depth)
         {
@@ -111,13 +82,8 @@ namespace Deepfall.EditorTools
             Vector3 across = RoomTemplate.DoorwayAcross(socket.side);
             Vector2Int outward = socket.side.Offset();
             Vector3 inward = -new Vector3(outward.x, 0f, outward.y);
-            HideBehindArt(dressing, WallPiece($"Upper_{socket.side}_{socket.cell.x}_{socket.cell.y}", parent, centre, across, inward,
-                -Cell * 0.5f, Cell * 0.5f, RoomHeight, height, m.Wall), inward);
-            Vector3 face = centre + inward * WallThickness;
-            for (int i = 0; i < 3; i++)
-            {
-                WallFace(dressing, face + across * (-6f + i * 4f), face + across * (-2f + i * 4f), inward, RoomHeight, height);
-            }
+            WallPiece($"Upper_{socket.side}_{socket.cell.x}_{socket.cell.y}", parent, centre, across, inward,
+                -Cell * 0.5f, Cell * 0.5f, RoomHeight, height, m.Wall);
         }
 
         // ---------------------------------------------------------------- Pieces
@@ -175,7 +141,13 @@ namespace Deepfall.EditorTools
                 bool post = i == 0 || i == gaps || i % 4 == 0;
                 float height = post ? 1.16f : 0.95f;
                 float thick = post ? 0.2f : 0.08f;
-                NoCollider(Box(post ? "Post" : "Baluster", railing, Vector3.Lerp(from, to, i / (float)gaps) + Vector3.up * height * 0.5f, new Vector3(thick, height, thick), lie, m.Wood));
+                Vector3 at = Vector3.Lerp(from, to, i / (float)gaps) + Vector3.up * height * 0.5f;
+                if (post && Taken(parent, "Post", at))
+                {
+                    continue;
+                }
+
+                NoCollider(Box(post ? "Post" : "Baluster", railing, at, new Vector3(thick, height, thick), lie, m.Wood));
             }
 
             // Seen and shot through, like the gaps between its balusters.
@@ -186,22 +158,30 @@ namespace Deepfall.EditorTools
             solid.size = new Vector3(alongX ? length : 0.16f, 1.16f, alongX ? 0.16f : length);
         }
 
+        /// <summary>Whether the railing or cage that meets this one has a post there already.</summary>
+        private static bool Taken(Transform within, string name, Vector3 at)
+        {
+            foreach (Transform each in within.GetComponentsInChildren<Transform>(true))
+            {
+                if (each.name == name && (within.InverseTransformPoint(each.position) - at).sqrMagnitude < 0.0025f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>A balcony on the floor tiles' grid, one storey up, with a stone edge.</summary>
         private static void Balcony(Transform room, string name, Rect area, LevelMaterials m)
         {
-            GameObject slab = Block("Floor_" + name, room, new Vector3(area.xMin, Storey - 0.3f, area.yMin), new Vector3(area.xMax, Storey, area.yMax), m.Wall);
-            TileFloor(DressingFor(room), area, Storey, default);
-
-            // Under the tiles the slab shows a little lower, or the two flicker at the same height (0.8.9). Without the
-            // pack this lies unseen inside it.
-            DressingFor(room).Hide(slab.GetComponent<Renderer>());
-            NoCollider(Block("Under_" + name, room, new Vector3(area.xMin + 0.005f, Storey - 0.295f, area.yMin + 0.005f), new Vector3(area.xMax - 0.005f, Storey - 0.04f, area.yMax - 0.005f), m.Wall));
+            Block("Floor_" + name, room, new Vector3(area.xMin, Storey - 0.3f, area.yMin), new Vector3(area.xMax, Storey, area.yMax), m.Wall);
         }
 
         /// <summary>A pillar that holds a balcony up.</summary>
         private static void BalconyPillar(Transform room, float x, float z, LevelMaterials m)
         {
-            DressPillar(Block("Pillar", room, new Vector3(x - 0.35f, 0f, z - 0.35f), new Vector3(x + 0.35f, Storey - 0.3f, z + 0.35f), m.Wall));
+            Block("Pillar", room, new Vector3(x - 0.35f, 0f, z - 0.35f), new Vector3(x + 0.35f, Storey - 0.3f, z + 0.35f), m.Wall);
         }
 
         private static void Pool(Transform room, Rect area, float bed, int lights = 2)
@@ -210,7 +190,8 @@ namespace Deepfall.EditorTools
             water.transform.SetParent(room, false);
             water.transform.localPosition = new Vector3(area.center.x, bed, area.center.y);
             water.AddComponent<ShallowWater>().Configure(new Vector3(area.width, WaterDepth, area.height));
-            GameObject surface = NoCollider(Box("Surface", water.transform, new Vector3(0f, WaterDepth - 0.01f, 0f), new Vector3(area.width, 0.02f, area.height), Quaternion.identity, WaterMaterial()));
+            GameObject surface = Shape("Surface", water.transform, PaintedPlaces.WaterTop(area.width, area.height), new Vector3(0f, WaterDepth, 0f), Quaternion.identity, 1f, WaterMaterial());
+            surface.AddComponent<WaterDrift>();
             surface.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             for (int i = 0; i < lights; i++)
             {
@@ -237,13 +218,16 @@ namespace Deepfall.EditorTools
             water.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             water.SetOverrideTag("RenderType", "Transparent");
             water.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            water.SetColor("_BaseColor", new Color(0.05f, 0.3f, 0.3f, 0.72f));
+            water.SetColor("_BaseColor", new Color(0.04f, 0.26f, 0.27f, 0.5f));
             // It would mirror a bright sky that is not there; the lights above still glint on it.
             water.SetFloat("_EnvironmentReflections", 0f);
             water.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            water.SetFloat("_Smoothness", 0.86f);
+            water.SetFloat("_Smoothness", 0.9f);
+            water.EnableKeyword("_NORMALMAP");
+            water.SetTexture("_BumpMap", PaintedPlaces.Ripples());
+            water.SetFloat("_BumpScale", 0.35f);
             water.EnableKeyword("_EMISSION");
-            water.SetColor("_EmissionColor", new Color(0.004f, 0.03f, 0.03f));
+            water.SetColor("_EmissionColor", new Color(0.003f, 0.022f, 0.023f));
             if (made)
             {
                 AssetDatabase.CreateAsset(water, WaterMaterialPath);
@@ -338,12 +322,8 @@ namespace Deepfall.EditorTools
                 {
                     Vector3 side = new Vector3(f.z, 0f, -f.x) * 2f;
                     Vector3 face = new Vector3(12f, 0f, 12f) + f * 2.02f;
-                    WallFace(d, face - side, face + side, f, -Storey, 0f);
                 }
 
-                // Its sides and top are all covered, so the plain block only shows without the art packs.
-                d.Hide(stack.GetComponent<Renderer>());
-                Piece(d, "Tiles/FloorTIle", new Vector3(12f, 0f, 12f), 0f, Vector3.one);
                 void Span(string name, float from, float to)
                 {
                     Block("Floor_" + name, room, new Vector3(10.8f, -0.24f, from), new Vector3(13.2f, 0.02f, to), m.Wood);

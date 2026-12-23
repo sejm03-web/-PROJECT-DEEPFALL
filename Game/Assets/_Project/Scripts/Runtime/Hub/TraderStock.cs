@@ -46,11 +46,27 @@ namespace Deepfall.Hub
             }
         }
 
+        /// <summary>The wares a trader has for this player: simple gear leaves the merchant's shelves once there is a smithy.</summary>
+        public static List<Merchant.Ware> OnOffer(IEnumerable<Merchant.Ware> wares, SaveData save)
+        {
+            var offered = new List<Merchant.Ware>();
+            bool smithy = Deepfall.Progression.AreaRules.Level(save.areas, Deepfall.Progression.Area.Blacksmith) > 0;
+            foreach (Merchant.Ware ware in wares)
+            {
+                if (!ware.untilSmithy || !smithy)
+                {
+                    offered.Add(ware);
+                }
+            }
+
+            return offered;
+        }
+
         /// <summary>
         /// The goods on the counter: everything always kept, then the draw. A level gained since the draw adds one more
         /// kind to what is there and changes nothing else. Something reputation has unlocked is always among them.
         /// </summary>
-        public static List<Merchant.Ware> Draw(IReadOnlyList<Merchant.Ware> wares, int seed, int levelAtDraw, int level)
+        public static List<Merchant.Ware> Draw(IReadOnlyList<Merchant.Ware> wares, int seed, int levelAtDraw, int level, int extra = 0)
         {
             var drawn = new List<Merchant.Ware>();
             var pool = new List<Merchant.Ware>();
@@ -80,6 +96,12 @@ namespace Deepfall.Hub
             for (int gained = levelAtDraw + 1; gained <= level; gained++)
             {
                 Pick(pool, drawn, new Random(unchecked(seed + gained * 7919)), gained, gained);
+            }
+
+            // A better shop has one more kind for each level, whatever the reputation (0.11.2).
+            for (int better = 0; better < extra; better++)
+            {
+                Pick(pool, drawn, new Random(unchecked(seed + (better + 1) * 15485863)), level, 0);
             }
 
             return drawn;

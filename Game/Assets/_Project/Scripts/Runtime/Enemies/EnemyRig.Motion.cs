@@ -203,7 +203,9 @@ namespace Deepfall.Enemies
             _look = _controller.Eyes != null ? _controller.Eyes.forward : _body.forward;
             float hurt = _controller.Health.Model.Normalised < WoundedBelow ? 1f : 0f;
             _wounded = Mathf.MoveTowards(_wounded, hurt, dt * 1.5f);
+            Unsettle();
             Pose(dt, true);
+            Settle(dt);
         }
 
         /// <summary>
@@ -546,15 +548,19 @@ namespace Deepfall.Enemies
             {
                 along = (1f - 4f * t) * reach * pace;
                 lift = 0f;
-                toe = 0f;
+                // Down on the heel, then rolling flat.
+                toe = -HeelFirst * (1f - Mathf.SmoothStep(0f, 1f, t / 0.12f)) * pace * liftShare;
                 return;
             }
 
             float swing = (t - 0.5f) * 2f;
             along = Mathf.Lerp(-1f, 1f, Mathf.SmoothStep(0f, 1f, swing)) * reach * pace;
             lift = Mathf.Sin(swing * Mathf.PI) * (0.06f + reach * 0.22f) * pace * liftShare;
-            toe = (Mathf.Sin(Mathf.Min(1f, swing * 1.6f) * Mathf.PI) * 34f - Mathf.Max(0f, swing - 0.7f) * 45f) * pace * liftShare;
+            toe = (Mathf.Sin(Mathf.Min(1f, swing * 1.6f) * Mathf.PI) * 34f - Mathf.Max(0f, swing - 0.7f) / 0.3f * HeelFirst) * pace * liftShare;
         }
+
+        /// <summary>How far the toe is tipped up as the heel lands, in degrees.</summary>
+        private const float HeelFirst = 13.5f;
 
         /// <summary>How far each foot swings forward and back of the hip, in metres, at a given speed.</summary>
         public static float StrideReach(float speed) => Mathf.Clamp(0.12f + speed * 0.12f, 0.12f, 0.4f);

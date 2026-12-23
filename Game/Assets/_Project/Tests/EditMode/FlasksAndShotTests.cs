@@ -117,8 +117,10 @@ namespace Deepfall.Tests
             Transform gun = player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand/" + name);
             Transform muzzle = gun.Find("Muzzle");
             Assert.That(muzzle.localPosition.z, Is.EqualTo(visual.BarrelEnd()).Within(0.001f));
-            float end = gun.GetComponentsInChildren<MeshFilter>(true).Max(part => part.sharedMesh.bounds.max.z);
-            Assert.That(end, Is.EqualTo(visual.BarrelEnd()).Within(0.01f), "the shape made in code");
+            foreach (Mesh look in gun.GetComponent<PaintedModel>().Looks)
+            {
+                Assert.That(look.bounds.max.z, Is.EqualTo(visual.BarrelEnd()).Within(0.005f), look.name);
+            }
 
             DressingCatalogue catalogue = DressingCatalogue.Active;
             if (gun.TryGetComponent(out Dressing dressing) && catalogue != null && dressing.Apply(catalogue))

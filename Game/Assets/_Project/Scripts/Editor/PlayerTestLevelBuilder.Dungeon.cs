@@ -43,6 +43,7 @@ namespace Deepfall.EditorTools
             // A new scene unloads assets nothing references, so everything is loaded again after it.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ConfigureLighting();
+            GradeScene();
 
             var materials = new LevelMaterials();
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
@@ -82,6 +83,8 @@ namespace Deepfall.EditorTools
             Assign(runner, "bossTrophy", items.Handbell);
             Assign(runner, "houndPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "crawlerPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath).GetComponent<EnemyController>());
+            Assign(runner, "shrinePrefab", BuildShrinePrefab(materials));
+            Assign(runner, "captivePrefab", BuildCaptivePrefab(materials));
             Assign(runner, "mimicPrefab", BuildMimicPrefab(LoadOrCreateEnemy("Mimic", ConfigureMimic), loot.Chest, materials).GetComponent<EnemyController>());
             Assign(runner, "wraithPrefab", BuildWraithPrefab(LoadOrCreateEnemy("Wraith", ConfigureWraith), WraithLoot(items), materials).GetComponent<EnemyController>());
             Assign(runner, "setPieces", BuildSetPieces(materials));
@@ -89,7 +92,8 @@ namespace Deepfall.EditorTools
             Assign(runner, "cavernSky", BuildCavernSky());
             Assign(runner, "hazards", BuildHazards(materials));
             Assign(runner, "strains", BuildStrains(materials));
-            Assign(runner, "gateMaterial", materials.Metal);
+            Assign(runner, "gateMaterial", PaintedPlaces.Of(DungeonPlace.Dungeon));
+            Assign(runner, "gateMesh", PaintedPlaces.Portcullis(2.6f, 2.8f, 0.25f));
             Assign(runner, "itemMaterial", materials.Feature);
             Assign(runner, "catalogue", LoadOrCreateCatalogue());
 
@@ -151,7 +155,7 @@ namespace Deepfall.EditorTools
                 {
                     foreach (Vector2 p in new[] { new Vector2(8f, 8f), new Vector2(16f, 8f), new Vector2(8f, 16f), new Vector2(16f, 16f) })
                     {
-                        DressPillar(Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall));
+                        Block("Pillar", room, new Vector3(p.x - 0.6f, 0f, p.y - 0.6f), new Vector3(p.x + 0.6f, RoomHeight, p.y + 0.6f), m.Wall);
                     }
 
                     Prop(room, "Furniture/Barrel_Closed", new Vector3(22.6f, 0f, 22.6f), 0f, solid: true);
@@ -191,8 +195,8 @@ namespace Deepfall.EditorTools
                 BuildRoom("Room_Alcoves", RoomCategory.Combat, 2, 1, 2f, 4, m, room =>
                 {
                     // A dividing wall with a gap in the middle, and rubble for cover.
-                    DressBlockFaces(Block("Divider_N", room, new Vector3(11.7f, 0f, 8.5f), new Vector3(12.3f, RoomHeight, Cell), m.Wall), Vector3.left, Vector3.right, Vector3.back);
-                    DressBlockFaces(Block("Divider_S", room, new Vector3(11.7f, 0f, 0f), new Vector3(12.3f, RoomHeight, 3.5f), m.Wall), Vector3.left, Vector3.right, Vector3.forward);
+                    Block("Divider_N", room, new Vector3(11.7f, 0f, 8.5f), new Vector3(12.3f, RoomHeight, Cell), m.Wall);
+                    Block("Divider_S", room, new Vector3(11.7f, 0f, 0f), new Vector3(12.3f, RoomHeight, 3.5f), m.Wall);
                     DressBlock(Block("Rubble_W", room, new Vector3(3f, 0f, 8.5f), new Vector3(4.5f, 1f, 10f), m.Feature), "Clutter/FirewoodStack", new Vector3(1.38f, 0.75f, 1.41f), 0f);
                     DressBlock(Block("Rubble_E", room, new Vector3(19.5f, 0f, 2f), new Vector3(21f, 1f, 3.5f), m.Feature), "Clutter/FirewoodStack", new Vector3(1.38f, 0.75f, 1.41f), 90f);
                     Prop(room, "Clutter/Skull", new Vector3(8f, 0f, 10.8f), 30f);
@@ -268,8 +272,7 @@ namespace Deepfall.EditorTools
             }
             else
             {
-                GameObject floor = Block("Floor", structure, new Vector3(0f, -0.5f, 0f), new Vector3(width * Cell, 0f, depth * Cell), m.Floor);
-                DressFloor(dressing, floor, width * Cell, depth * Cell, Vector3.zero);
+                Block("Floor", structure, new Vector3(0f, -0.5f, 0f), new Vector3(width * Cell, 0f, depth * Cell), m.Floor);
             }
 
             GameObject ceiling = Block("Ceiling", structure, new Vector3(0f, shape.height, 0f), new Vector3(width * Cell, shape.height + 0.3f, depth * Cell), m.Wall);
@@ -296,7 +299,8 @@ namespace Deepfall.EditorTools
             {
                 for (int z = 0; z < depth; z++)
                 {
-                    Light above = CreatePointLight($"Light_{x}_{z}", structure, new Vector3((x + 0.5f) * Cell, RoomHeight - 0.6f, (z + 0.5f) * Cell), 11f, 2f);
+                    Light above = CreatePointLight($"Light_{x}_{z}", structure, new Vector3((x + 0.5f) * Cell, 3.1f, (z + 0.5f) * Cell), 12f, 1.5f);
+                    above.color = PlaceLook.DungeonLight;
                     if (shape.place != DungeonPlace.Any)
                     {
                         above.color = PlaceLook.LightOf(shape.place);
@@ -316,8 +320,9 @@ namespace Deepfall.EditorTools
             MarkVariety(root, interior, dressing, category, width, depth, doorways);
             bool anywhere = category == RoomCategory.Boss || category == RoomCategory.Elite || category == RoomCategory.Trap || category == RoomCategory.Ambush;
             DungeonPlace place = shape.place != DungeonPlace.Any ? shape.place : anywhere ? DungeonPlace.Any : DungeonPlace.Dungeon;
+            Trim(root.transform, dressing, name, place, width, depth, shape.height);
             root.AddComponent<RoomTemplate>().Configure(category, width, depth, weight, maxConnections, doorways, place);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{RoomsFolder}/{name}.prefab");
+            GameObject prefab = SaveCarved(root, $"{RoomsFolder}/{name}.prefab", place, new Vector2(width * Cell, depth * Cell));
             Object.DestroyImmediate(root);
             return prefab.GetComponent<RoomTemplate>();
         }
@@ -327,14 +332,15 @@ namespace Deepfall.EditorTools
         {
             GameObject pad = Block("ExitPad", room, new Vector3(4.5f, 0f, 4.5f), new Vector3(7.5f, 0.12f, 7.5f), m.Healing);
             pad.AddComponent<ExitPoint>();
+            ExitRim(pad);
             Light glow = CreatePointLight("ExitGlow", room, new Vector3(6f, 1.2f, 6f), 7f, 3f);
             glow.color = new Color(0.45f, 1f, 0.55f);
 
             // Stairs down in the far corner: a stone arch over a dark stairwell. The dungeon hides it on an expedition's last floor.
             Transform stairs = Group("Stairwell", room);
             stairs.gameObject.AddComponent<Stairwell>().Configure(new Vector3(10.15f, 0f, 10.15f));
-            Block("Kerb_S", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(11.6f, 0.3f, 8.7f), m.Wall);
-            Block("Kerb_W", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(8.7f, 0.3f, 11.6f), m.Wall);
+            Block("Kerb_S", stairs, new Vector3(8.4f, 0f, 8.4f), new Vector3(11.2f, 0.3f, 8.7f), m.Wall);
+            Block("Kerb_W", stairs, new Vector3(8.4f, 0f, 8.7f), new Vector3(8.7f, 0.3f, 11.2f), m.Wall);
             Block("Descent", stairs, new Vector3(8.7f, 0f, 8.7f), new Vector3(11.6f, 0.05f, 11.6f), m.Effect);
             Block("Step_1", stairs, new Vector3(8.7f, 0f, 9.6f), new Vector3(11.6f, 0.2f, 10.2f), m.Wall);
             Block("Step_2", stairs, new Vector3(8.7f, 0f, 10.2f), new Vector3(11.6f, 0.1f, 10.8f), m.Wall);
@@ -356,16 +362,16 @@ namespace Deepfall.EditorTools
 
             const float half = Cell * 0.5f;
             const float gap = DoorwayWidth * 0.5f;
-            HideBehindArt(dressing, WallPiece($"{label}_A", parent, centre, across, inward, -half, -gap, 0f, RoomHeight, m.Wall), inward);
-            HideBehindArt(dressing, WallPiece($"{label}_B", parent, centre, across, inward, gap, half, 0f, RoomHeight, m.Wall), inward);
-            HideBehindArt(dressing, WallPiece($"{label}_Lintel", parent, centre, across, inward, -gap, gap, DoorwayHeight, RoomHeight, m.Wall), inward);
+            WallPiece($"{label}_A", parent, centre, across, inward, -half, -gap, 0f, RoomHeight, m.Wall);
+            WallPiece($"{label}_B", parent, centre, across, inward, gap, half, 0f, RoomHeight, m.Wall);
+            WallPiece($"{label}_Lintel", parent, centre, across, inward, -gap, gap, DoorwayHeight, RoomHeight, m.Wall);
             GameObject plug = WallPiece($"{label}_Plug", parent, centre, across, inward, -gap, gap, 0f, DoorwayHeight, m.Wall);
             // Art walls stop at the room's corners (where the wall meeting them begins) but run on where the wall continues into the next cell.
             var step = new Vector2Int(Mathf.RoundToInt(across.x), Mathf.RoundToInt(across.z));
             bool InRoom(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < width && c.y < depth;
             float low = InRoom(socket.cell - step) ? half : half - WallThickness;
             float high = InRoom(socket.cell + step) ? half : half - WallThickness;
-            DressEdge(dressing, root, plug, centre, across, inward, torch, low, high, corridorHalfWidth);
+            DressEdge(dressing, centre, across, inward, torch, low, high, corridorHalfWidth);
             return plug;
         }
 
@@ -384,10 +390,10 @@ namespace Deepfall.EditorTools
         /// <summary>Four solid corners leaving a cross of corridors; their inner faces carry pack walls.</summary>
         private static void DressCorners(Transform room, float a, float b, LevelMaterials m)
         {
-            DressBlockFaces(Block("Corner_SW", room, new Vector3(0f, 0f, 0f), new Vector3(a, RoomHeight, a), m.Wall), Vector3.right, Vector3.forward);
-            DressBlockFaces(Block("Corner_SE", room, new Vector3(b, 0f, 0f), new Vector3(Cell, RoomHeight, a), m.Wall), Vector3.left, Vector3.forward);
-            DressBlockFaces(Block("Corner_NW", room, new Vector3(0f, 0f, b), new Vector3(a, RoomHeight, Cell), m.Wall), Vector3.right, Vector3.back);
-            DressBlockFaces(Block("Corner_NE", room, new Vector3(b, 0f, b), new Vector3(Cell, RoomHeight, Cell), m.Wall), Vector3.left, Vector3.back);
+            Block("Corner_SW", room, new Vector3(0f, 0f, 0f), new Vector3(a, RoomHeight, a), m.Wall);
+            Block("Corner_SE", room, new Vector3(b, 0f, 0f), new Vector3(Cell, RoomHeight, a), m.Wall);
+            Block("Corner_NW", room, new Vector3(0f, 0f, b), new Vector3(a, RoomHeight, Cell), m.Wall);
+            Block("Corner_NE", room, new Vector3(b, 0f, b), new Vector3(Cell, RoomHeight, Cell), m.Wall);
         }
 
         private static void Marker(Transform parent, MarkerKind kind, Vector3 position, float yaw)
@@ -416,7 +422,7 @@ namespace Deepfall.EditorTools
                 box.GetComponent<Renderer>(),
                 tip: dressingKey == "Furniture/Barrel_Closed");
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            GameObject prefab = SaveCarved(root, path);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<LootContainer>();
         }
@@ -425,7 +431,7 @@ namespace Deepfall.EditorTools
         {
             Transform hinge = CreateDoor("DungeonDoor", null, Vector3.zero, Quaternion.identity, DoorwayWidth, m.Wood);
             DressDoor(hinge, DoorwayWidth);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(hinge.gameObject, DoorPrefabPath);
+            GameObject prefab = SaveCarved(hinge.gameObject, DoorPrefabPath);
             Object.DestroyImmediate(hinge.gameObject);
             return prefab.GetComponent<Door>();
         }

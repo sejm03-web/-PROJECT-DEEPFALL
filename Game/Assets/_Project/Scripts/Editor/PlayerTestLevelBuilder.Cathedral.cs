@@ -113,50 +113,32 @@ namespace Deepfall.EditorTools
         /// <summary>A hooded mourner in stone, hands on the hilt of a sword, on a plinth.</summary>
         private static void Statue(Transform room, Vector3 foot, float yaw, LevelMaterials m, float scale = 1f)
         {
-            Mesh robe = Turned("Statue_Robe", 8, new Vector2(0.62f, 0f), new Vector2(0.55f, 0.25f), new Vector2(0.4f, 1f), new Vector2(0.36f, 1.45f), new Vector2(0.5f, 1.85f), new Vector2(0.42f, 2.05f), new Vector2(0.17f, 2.16f), new Vector2(0f, 2.18f));
-            Mesh hood = Turned("Statue_Hood", 8, new Vector2(0.2f, 0f), new Vector2(0.27f, 0.14f), new Vector2(0.25f, 0.34f), new Vector2(0.12f, 0.52f), new Vector2(0f, 0.6f));
             Transform statue = Group("Statue", room);
             float half = 0.8f * scale;
             float plinth = 0.7f * scale;
             Block("Plinth", statue, foot + new Vector3(-half, 0f, -half), foot + new Vector3(half, plinth, half), m.Wall);
-            NoCollider(Block("Plinth_Lip", statue, foot + new Vector3(-half - 0.08f, plinth - 0.14f, -half - 0.08f), foot + new Vector3(half + 0.08f, plinth, half + 0.08f), m.Statue));
-            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
-            Vector3 stand = foot + Vector3.up * plinth;
-            Shape("Robe", statue, robe, stand, turn, scale, m.Statue);
-            Shape("Hood", statue, hood, stand + turn * new Vector3(0f, 2.05f, 0.05f) * scale, turn * Quaternion.Euler(14f, 0f, 0f), scale, m.Statue);
-            NoCollider(Box("Face", statue, stand + turn * new Vector3(0f, 2.26f, 0.235f) * scale, new Vector3(0.2f, 0.26f, 0.14f) * scale, turn * Quaternion.Euler(14f, 0f, 0f), m.Ash));
-            foreach (float side in new[] { -1f, 1f })
-            {
-                NoCollider(Box("Arm", statue, stand + turn * new Vector3(side * 0.27f, 1.52f, 0.33f) * scale, new Vector3(0.2f, 0.2f, 0.62f) * scale, turn * Quaternion.Euler(24f, -side * 38f, 0f), m.Statue));
-            }
-
-            NoCollider(Box("Blade", statue, stand + turn * new Vector3(0f, 0.65f, 0.58f) * scale, new Vector3(0.12f, 1.3f, 0.05f) * scale, turn, m.Statue));
-            NoCollider(Box("Hilt", statue, stand + turn * new Vector3(0f, 1.3f, 0.58f) * scale, new Vector3(0.5f, 0.09f, 0.09f) * scale, turn, m.Statue));
+            Shape("Mouldings", statue, PaintedPlaces.Mouldings(), foot, Quaternion.identity, scale, Drowned);
+            Shape("Mourner", statue, PaintedPlaces.Mourner(), foot, Quaternion.Euler(0f, yaw, 0f), scale, Drowned);
             var solid = statue.gameObject.AddComponent<BoxCollider>();
-            solid.center = stand + Vector3.up * 1.3f * scale;
+            solid.center = foot + Vector3.up * (plinth + 1.3f * scale);
             solid.size = new Vector3(0.9f, 2.6f, 0.9f) * scale;
         }
+
+        /// <summary>A stone rim round an exit pad. It hides and shows with the pad.</summary>
+        private static void ExitRim(GameObject pad)
+        {
+            GameObject rim = Shape("Rim", pad.transform, PaintedPlaces.ExitRim(), Vector3.zero, Quaternion.identity, 1f, PaintedPlaces.Of(DungeonPlace.Dungeon));
+            Vector3 size = pad.transform.localScale;
+            rim.transform.localScale = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+            rim.transform.localPosition = new Vector3(0f, -0.06f / size.y, 0f);
+        }
+
+        private static Material Drowned => PaintedPlaces.Of(DungeonPlace.Cathedral);
 
         /// <summary>A pointed arch of stone between two points, springing from a height. Only to be looked at.</summary>
         private static void PointedArch(Transform room, Vector3 from, Vector3 to, float spring, float rise, LevelMaterials m, float thick = 0.4f)
         {
-            Transform arch = Group("Arch", room);
-            Vector3 middle = (from + to) * 0.5f;
-            const int pieces = 5;
-            foreach (Vector3 foot in new[] { from, to })
-            {
-                Vector3 Along(int i)
-                {
-                    float t = i / (float)pieces;
-                    return Vector3.Lerp(foot, middle, 1f - Mathf.Cos(t * 1.25f) * (1f - t * 0.2f)) + Vector3.up * (spring + rise * Mathf.Sin(t * Mathf.PI * 0.5f));
-                }
-
-                for (int i = 0; i < pieces; i++)
-                {
-                    Vector3 a = Along(i), b = i == pieces - 1 ? middle + Vector3.up * (spring + rise) : Along(i + 1);
-                    NoCollider(Box("Stone", arch, (a + b) * 0.5f, new Vector3(thick, thick, Vector3.Distance(a, b) + thick * 0.45f), Quaternion.LookRotation(b - a), m.Wall));
-                }
-            }
+            Shape("Arch", room, PaintedPlaces.PointedSpan(Vector3.Distance(from, to), spring, rise, thick), from, Quaternion.LookRotation(to - from), 1f, Drowned);
         }
 
         /// <summary>A tall pointed window of teal glass in a wall, with its light. <paramref name="sill"/> is on the wall's face.</summary>
@@ -165,26 +147,10 @@ namespace Deepfall.EditorTools
             Transform window = Group("Window", room);
             Quaternion turn = Quaternion.LookRotation(facing);
             const float wide = 1.3f;
-            float straight = height - wide * 0.7f;
-            Vector3 face = sill + facing * 0.12f;
-            NoCollider(Box("Glass", window, face + Vector3.up * straight * 0.5f, new Vector3(wide, straight, 0.06f), turn, m.Glass));
-            NoCollider(Box("Glass_Point", window, face + Vector3.up * straight, new Vector3(wide * 0.707f, wide * 0.707f, 0.055f), turn * Quaternion.Euler(0f, 0f, 45f), m.Glass));
-            Vector3 across = turn * Vector3.right;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Vector3 edge = across * side * (wide * 0.5f + 0.08f);
-                NoCollider(Box("Jamb", window, face + edge + Vector3.up * straight * 0.5f, new Vector3(0.18f, straight, 0.22f), turn, m.Statue));
-                Vector3 a = face + edge + Vector3.up * straight, b = face + Vector3.up * (straight + wide * 0.62f);
-                NoCollider(Box("Hood", window, (a + b) * 0.5f, new Vector3(0.18f, 0.22f, Vector3.Distance(a, b) + 0.12f), Quaternion.LookRotation(b - a, facing), m.Statue));
-            }
-
-            NoCollider(Box("Mullion", window, face + facing * 0.03f + Vector3.up * height * 0.46f, new Vector3(0.09f, height * 0.92f, 0.08f), turn, m.Ash));
-            for (float y = 0.7f; y < straight; y += 0.75f)
-            {
-                NoCollider(Box("Bar", window, face + facing * 0.03f + Vector3.up * y, new Vector3(wide, 0.05f, 0.07f), turn, m.Ash));
-            }
-
-            NoCollider(Box("Sill", window, face - Vector3.up * 0.06f, new Vector3(wide + 0.5f, 0.16f, 0.34f), turn, m.Statue));
+            Vector3 face = sill + facing * 0.05f;
+            Shape("Frame", window, PaintedPlaces.WindowFrame(wide, height), face, turn, 1f, Drowned);
+            GameObject glass = Shape("Glass", window, PaintedPlaces.WindowGlass(wide, height), face + facing * 0.015f, turn, 1f, m.Glass);
+            glass.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (lit)
             {
                 Light glow = CreatePointLight("WindowGlow", window, face + facing * 1.6f + Vector3.up * height * 0.4f, 12f, 3f);
@@ -195,32 +161,19 @@ namespace Deepfall.EditorTools
         /// <summary>A long banner hanging down a wall from <paramref name="top"/>.</summary>
         private static void TealBanner(Transform room, Vector3 top, Vector3 facing, LevelMaterials m, float length = 3f)
         {
-            Transform banner = Group("Banner", room);
-            Quaternion turn = Quaternion.LookRotation(facing);
-            Vector3 face = top + facing * 0.12f;
-            NoCollider(Box("Pole", banner, face, new Vector3(1.5f, 0.08f, 0.08f), turn, m.Brass));
-            NoCollider(Box("Cloth", banner, face - Vector3.up * length * 0.5f, new Vector3(1.15f, length, 0.03f), turn, m.Banner));
-            NoCollider(Box("Tail", banner, face - Vector3.up * length, new Vector3(0.81f, 0.81f, 0.028f), turn * Quaternion.Euler(0f, 0f, 45f), m.Banner));
-            foreach (float side in new[] { -0.5f, 0.5f })
-            {
-                NoCollider(Box("Trim", banner, face + facing * 0.01f + turn * Vector3.right * side - Vector3.up * length * 0.5f, new Vector3(0.06f, length, 0.035f), turn, m.Brass));
-            }
-
-            NoCollider(Box("Sign", banner, face + facing * 0.015f - Vector3.up * length * 0.45f, new Vector3(0.42f, 0.42f, 0.03f), turn * Quaternion.Euler(0f, 0f, 45f), m.Brass));
+            Shape("Banner", room, PaintedPlaces.LongBanner(length), top + facing * 0.06f, Quaternion.LookRotation(facing), 1f, Drowned);
         }
 
         private static void Column(Transform room, float x, float z, float height, LevelMaterials m, float bottom = 0f)
         {
-            DressPillar(Block("Pillar", room, new Vector3(x - 0.45f, bottom, z - 0.45f), new Vector3(x + 0.45f, height, z + 0.45f), m.Wall));
+            Block("Pillar", room, new Vector3(x - 0.45f, bottom, z - 0.45f), new Vector3(x + 0.45f, height, z + 0.45f), m.Wall);
         }
 
         private static void Tomb(Transform room, Vector3 foot, float yaw, LevelMaterials m)
         {
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
             Box("Tomb", room, foot + Vector3.up * 0.4f, new Vector3(1f, 0.8f, 2.2f), turn, m.Wall);
-            NoCollider(Box("Tomb_Lid", room, foot + Vector3.up * 0.88f, new Vector3(1.16f, 0.16f, 2.36f), turn, m.Statue));
-            NoCollider(Box("Tomb_Sword", room, foot + Vector3.up * 0.98f, new Vector3(0.1f, 0.05f, 1.5f), turn, m.Ash));
-            NoCollider(Box("Tomb_Guard", room, foot + turn * new Vector3(0f, 0f, 0.42f) + Vector3.up * 0.98f, new Vector3(0.44f, 0.05f, 0.1f), turn, m.Ash));
+            Shape("Tomb_Lid", room, PaintedPlaces.TombLid(), foot, turn, 1f, Drowned);
         }
 
         private static void Pew(Transform room, Vector3 foot, float yaw, LevelMaterials m, float tilt = 0f)
@@ -228,16 +181,18 @@ namespace Deepfall.EditorTools
             Quaternion turn = Quaternion.Euler(0f, yaw, tilt);
             Box("Pew", room, foot + turn * new Vector3(0f, 0.42f, 0f), new Vector3(2.6f, 0.1f, 0.5f), turn, m.Wood);
             Box("Pew_Back", room, foot + turn * new Vector3(0f, 0.72f, -0.24f), new Vector3(2.6f, 0.62f, 0.08f), turn, m.Wood);
-            foreach (float side in new[] { -1.2f, 1.2f })
+            foreach (float side in new[] { -1.26f, 1.26f })
             {
-                NoCollider(Box("Pew_End", room, foot + turn * new Vector3(side, 0.45f, -0.02f), new Vector3(0.12f, 0.9f, 0.6f), turn, m.Wood));
+                Shape("Pew_End", room, PaintedPlaces.PewEnd(), foot + turn * new Vector3(side, 0f, 0f), turn, 1f, Drowned);
             }
         }
 
         private static void Altar(Transform room, Vector3 foot, LevelMaterials m)
         {
-            Block("Altar", room, foot + new Vector3(-1.1f, 0f, -0.45f), foot + new Vector3(1.1f, 0.95f, 0.45f), m.Statue);
-            NoCollider(Block("Altar_Cloth", room, foot + new Vector3(-0.5f, 0.3f, -0.47f), foot + new Vector3(0.5f, 0.97f, 0.47f), m.Banner));
+            GameObject altar = Shape("Altar", room, PaintedPlaces.AltarStone(), foot, Quaternion.identity, 1f, Drowned);
+            var solid = altar.AddComponent<BoxCollider>();
+            solid.center = new Vector3(0f, 0.475f, 0f);
+            solid.size = new Vector3(2.2f, 0.95f, 0.9f);
             Prop(room, "Lamps/Candlestick_Small", foot + new Vector3(-0.8f, 0.95f, 0f), 0f, lit: true);
             Prop(room, "Lamps/Candlestick_Small", foot + new Vector3(0.8f, 0.95f, 0f), 0f, lit: true);
         }

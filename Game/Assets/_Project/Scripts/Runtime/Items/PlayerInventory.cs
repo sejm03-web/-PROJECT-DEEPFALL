@@ -644,7 +644,7 @@ namespace Deepfall.Items
             if ((slot == EquipSlot.Weapon || slot == EquipSlot.Sidearm) && combat != null)
             {
                 ItemStack held = HeldWeapon;
-                combat.Equip(held != null ? held.Definition.weapon : null);
+                combat.Equip(held != null ? held.Definition.weapon : null, held != null ? held.Grade : 0);
             }
 
             ApplyGear();
@@ -654,6 +654,9 @@ namespace Deepfall.Items
 
         /// <summary>The cape worn, or null (0.6.8). A trophy, not an item: it is never lost.</summary>
         public Deepfall.Progression.Cape Cape { get; private set; }
+
+        /// <summary>Who you play (0.12.3), as Progression.CharacterRules counts them: 0 until you choose.</summary>
+        public int Character { get; set; }
 
         public void WearCape(Deepfall.Progression.Cape cape)
         {
@@ -668,7 +671,7 @@ namespace Deepfall.Items
             ItemStack held = HeldWeapon;
             if (combat != null)
             {
-                combat.DamageMultiplier = held != null ? GearRules.WeaponDamageFactor(held.Condition, held.Reinforced) : 1f;
+                combat.DamageMultiplier = held != null ? GearRules.WeaponDamageFactor(held.Condition, held.Reinforced, held.Grade) : 1f;
                 combat.GuardDrainFactor = Cape != null ? 1f - Cape.GuardSaving : 1f;
             }
 

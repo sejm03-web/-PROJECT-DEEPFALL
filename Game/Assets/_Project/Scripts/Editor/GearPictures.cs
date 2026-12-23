@@ -33,13 +33,13 @@ namespace Deepfall.EditorTools
             var sheet = new Texture2D(size * columns, size * rows, TextureFormat.RGB24, false);
             var avatar = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
             PlayerFigure figure = avatar.GetComponent<PlayerFigure>();
-            figure.Bind(DressingCatalogue.Active);
+            figure.Bind(PlayerFigure.Person);
             figure.Colour(new Color(0.42f, 0.27f, 0.17f), 0);
             int tile = 0;
 
             void Shoot(bool marked, bool cape, bool behind, params string[] worn)
             {
-                var gear = new FigureGear { Tint = Color.white };
+                var gear = new FigureGear ();
                 foreach (string name in worn)
                 {
                     var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>($"Assets/_Project/Data/Items/{name}.asset");

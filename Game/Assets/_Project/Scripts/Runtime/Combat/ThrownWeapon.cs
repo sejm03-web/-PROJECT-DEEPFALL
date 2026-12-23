@@ -20,6 +20,11 @@ namespace Deepfall.Combat
         private float _age;
         private bool _done;
         private bool _copy;
+        private bool _nothingLeft;
+
+        /// <summary>While sparring (0.11.7) a thrown weapon is given back afterwards, so none is left lying to pick up.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static System.Func<bool> NothingLeft;
 
         /// <summary>Throws it. A copy shows another player's throw: it hurts nothing and leaves nothing to pick up.</summary>
         public static ThrownWeapon Throw(ThrowableDefinition definition, GameObject thrower, Vector3 position, Vector3 velocity, Collider[] ignore, Material material, bool copy = false)
@@ -65,6 +70,7 @@ namespace Deepfall.Combat
             thrown._thrower = thrower;
             thrown._material = material;
             thrown._copy = copy;
+            thrown._nothingLeft = NothingLeft != null && NothingLeft();
             return thrown;
         }
 
@@ -141,7 +147,7 @@ namespace Deepfall.Combat
                 return;
             }
 
-            if (_definition.recover != null && !_copy)
+            if (_definition.recover != null && !_copy && !_nothingLeft)
             {
                 // Dropped just short of what it hit, so it can be picked up again.
                 Vector3 drop = point - GetComponent<Rigidbody>().linearVelocity.normalized * 0.3f + Vector3.up * 0.2f;

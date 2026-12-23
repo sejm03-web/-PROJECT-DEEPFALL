@@ -13,7 +13,7 @@ namespace Deepfall.Dungeon
         public const int ExpeditionFloors = 3;
 
         /// <summary>Starting danger for the next floor down.</summary>
-        public static int NextFloorDanger(int currentDanger) => DungeonPopulation.ClampDanger(currentDanger + 1);
+        public static int NextFloorDanger(int currentDanger, int ceiling = DungeonPopulation.MaxDanger) => Math.Max(currentDanger, Math.Min(ceiling, DungeonPopulation.ClampDanger(currentDanger + 1)));
 
         /// <summary>True when the exit chamber on this floor has stairs down (maxFloors 0: endless).</summary>
         public static bool HasStairs(int floor, int maxFloors) => maxFloors <= 0 || floor < maxFloors;

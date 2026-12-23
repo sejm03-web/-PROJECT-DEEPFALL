@@ -15,6 +15,93 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: Artwork faults are found by measuring (0.12.13)
+
+- Decision: `LookFaults` looks from every spot a player can stand and lists surfaces that are missing, seen from behind or in the same place as another. A model with a broken point is refused when it is made.
+- Reason: one broken point in a chest lid made strongboxes fill a room and took a stone from every round doorway. Checking by eye had missed it.
+- Consequence: run `LookFaults.Both` after changing the building kit. Tests keep the worst faults from coming back.
+
+### 2026-12-23: The hideout's people are posed in code, and trophies are the foes' own heads (0.12.11)
+
+- Decision: each trader has their own modelled body. Their breathing, looking and work are worked out from where the hands should be, not recorded. Trophies are cut from the monsters' own models. The cavern backdrop has a small shader of its own.
+- Reason: seven people need only a few movements each, and this way the hands meet the work. A trophy then always matches the foe. Unity's standard shader lost the backdrop's "draw behind everything" setting whenever the file was imported again.
+- Consequence: a new trader needs a model, a line naming what they do, and nothing else. If a monster is remodelled, its trophy follows.
+
+### Places differ by stone, light and fire, not by their own kit (0.12.9, 0.12.10)
+
+All three places share one set of carved blocks, each with its own stone colours, arch shape and light from above. The Fortress's
+fires are dimmed to 60% as a room is placed (`PlaceLook.Tint`), because full torchlight turned its cold stone as brown as the
+Dungeon's. A new place needs a column of colours, a light and its own few shapes, rather than a new kit.
+
+### 2026-12-23: Rooms are carved from their own blocks (0.12.8)
+
+- **Decision:** The plain blocks rooms are built from are carved in the editor into stone courses, flagstones, vaults and planks, at their real size. Nothing is laid over them any more, and their colliders are not touched.
+- **Decision:** One painted sheet has four colourings (dungeon, cathedral, fortress, hideout) with the same layout, so any piece fits in any place by changing its material.
+- **Decision:** No store pack's models are used. Ours live in `Assets/_Project/Made` and `Assets/_Project/Models`, in Git.
+- **Why:** What you see and what you bump into are now the same thing, floors can no longer flicker against tiles laid on them, and the art is our own.
+- **Consequences:** Stone is stored once for each size of block, about 40 MB in all. A room with new block sizes is carved on the next level build.
+
+### 2026-12-23: One art style for the whole game (0.12.4 to 0.12.12)
+
+- **Decision:** Loot, then monsters, then the three places, then the hub are remade in the look of the weapons and people. Rooms keep their size, routes and cover, and enemies fight as before. `Docs/Art/STYLE_GUIDE.md` sets the rules.
+- **Decision:** Today's enemies are redesigned before any new ones are added. The Tunnel Hound becomes a gaunt, plated war dog.
+- **Decision:** Loot shows its rarity with a flat pool of colour (`GroundGlow`) that lights nothing, in place of a light.
+- **Why:** The owner wants one design language and mood settled now, so later content can follow it, with no store art passed off as our own.
+- **Consequences:** A great deal changes before the next group playtest, so only looks change in these versions.
+
+### 2026-12-23: Our own people and armour, and a choice of character (0.12.3)
+
+- **Decision:** Move away from store art. People, clothes and armour are modelled by scripts in `Game/ArtSource` (Blender runs them) and read by `OwnPeople`. Monsters come next, then the dungeon's furniture. Sounds stay, with a credits page to come.
+- **Decision:** Players choose one of five characters, saved as `SaveData.character`: 1 to 5, or 0 for no choice yet. With 0, you are the Veteran alone and whoever matches your seat in co-op, as before.
+- **Why:** The owner wants the game's look to be its own, and not to pass off other people's work.
+- **Consequences:** Every piece added in `people.py` before `her_pieces` gets a woman's cut by itself. Co-op messages carry the character, so a group needs the same version.
+
+### 2026-12-23: One model for each weapon, shown by number (0.12.2)
+
+- **Decision:** Every weapon has a painted mesh made in code (`PaintedWeapons`). Each held shape carries all the weapons of its kind, and `WeaponDefinition.look` picks one. Co-op gear messages carry that number and the grade, in place of a tint. Pack weapon models and tints are no longer used in hand.
+- **Why:** The owner approved the 0.12.1 sample and asked for all weapons. Tints couldn't show rarity or wear, and two weapons could look alike.
+- **Consequences:** Players in a group need the same version. A new weapon needs a mesh and a place in `PaintedWeapons.Looks`; a test fails without one.
+
+### 2026-12-23: Painted surfaces for hands and gear (0.12.1)
+
+- **Look:** the owner chose faceted shapes with painted wear, after the weapons concept sheet, improving what we have rather than buying packs. Rarity will show in an item's fittings, and grade in how clean it is. A sample comes first; the rest follows once the look is approved.
+- **One sheet of surfaces, made in code** (`Editor/PaintedSurfaces.cs`): a band for each surface with a strip for its worn edges, on Unity's standard lit material. Four versions of the sheet cover the grades, so changing grade only swaps the material. Raise `Edition` in that file to have the sheets painted again.
+- **Worn edges are cut into the mesh** (`Editor/PaintedShape.cs`) along sharp outer edges only. That keeps them thin and crisp at any distance without a custom shader.
+- **The Cutlass and Flintlock Pistol are the game's own models now,** so they look the same with or without the pirate pack.
+- **The character pack's body is repainted as the level is built.** The new meshes stay in `_PackDressing`, out of Git like the pack.
+
+### 2026-12-23: Smooth motion (0.12.0)
+
+- **Joints that jump are eased, not re-animated.** When an enemy's joint would turn much further in one frame than it had been turning, it blends over about a tenth of a second. A striking arm is left alone, so blows still land where they appear to.
+- **Sounds are unpacked in the background as the game starts.** Unpacking on first play held up the frame, most noticeably at the first gunshot.
+- **The carried light sits over the shoulder.** Beside the hand, it burnt out the colour of whatever was held.
+- **Smoothness is measured, not judged by eye.** `-deepfallSmooth` walks a floor and stages a ten-enemy fight, and logs slow frames and jumping joints.
+
+### 2026-12-23: Stories and decorations (0.11.8 to 0.11.9)
+
+- **Decision:** the Library's stories use the quest system but not the board's three places. In co-op, an item only a joined player is looking for is added to the chest on their own game, after the host has said what is in it. Decoration styles are bought once and used anywhere; they never cost relics or give a bonus.
+- **Why:** a long story shouldn't block everyday quests or depend on who hosts, and looks shouldn't compete with power.
+- **Consequence:** styles and places are saved by their position, so new ones go at the end of their list (`Decor.cs`).
+
+### 2026-12-23: Danger comes from depth, and gear from danger (0.11.3 to 0.11.4)
+
+- **Decision:** danger has ten levels and rises only with stairs and shrines, never with time. Each expedition has its own floor and ceiling. Enemies grow tougher from level 4. Better gear, grades and Epics each need a certain danger.
+- **Why:** the owner wants players to choose their own pace, with a longer climb and rewards that match it.
+- **Consequence:** nothing hurries a careful player. If runs feel slack, a rare wandering hunter is the first thing to consider, after asking the owner.
+
+### 2026-12-23: Trophies, the rack and sparring (0.11.6 to 0.11.7)
+
+- **Decision:** trophies are earned by escaping after a kill and are looks only. A weapon on the rack is held there and nowhere else, so it can't be copied. While someone spars, the save holds what they had before the bout.
+- **Why:** quitting or crashing at any moment must never lose or duplicate gear.
+- **Consequence:** anything new that changes the player's gear in the hub has to respect a bout in progress (`HubController.PutAside`).
+
+### 2026-12-23: The hub becomes a plaza you rebuild (milestone 11)
+- Decision: a round plaza in a cavern replaces the hall. New saves start with the Merchant and Medical Wing; other areas open by finding a person below, getting home alive, then paying. Old saves keep every trader.
+- Decision: in co-op the host's hub decides which areas can be used.
+- Decision: ten danger levels over four expeditions, each with a ceiling. Danger rises with floors and shrines, never with time.
+- Reason: the owner wanted more to work towards at home and below, at a pace the player chooses.
+- Alternatives considered: keeping the hall with rooms off it; paying alone to open areas; a timer that slows as danger climbs.
+
 ### 2026-12-23: Your own body (0.10.4)
 - Decision: an empty armour slot shows the bare body, not plain clothes. The sash and armbands stay on in a group whatever is worn, since they tell friends apart.
 - Decision: in first person the whole arm turns with the view, not only the hand.

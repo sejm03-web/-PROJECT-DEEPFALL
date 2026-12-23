@@ -12,7 +12,7 @@ namespace Deepfall.Tests
         {
             Assert.That(Descent.NextFloorDanger(1), Is.EqualTo(2));
             Assert.That(Descent.NextFloorDanger(3), Is.EqualTo(4));
-            Assert.That(Descent.NextFloorDanger(5), Is.EqualTo(5));
+            Assert.That(Descent.NextFloorDanger(10), Is.EqualTo(10));
         }
 
         [Test]

@@ -8,7 +8,7 @@ namespace Deepfall.Items
     public sealed class Equipment
     {
         /// <summary>The most damage armour can ever absorb, however much is worn.</summary>
-        public const float MaxProtection = 0.6f;
+        public const float MaxProtection = 0.7f;
 
         public static readonly EquipSlot[] Slots =
         {
@@ -198,7 +198,7 @@ namespace Deepfall.Items
                 float total = 0f;
                 foreach (ItemStack stack in _equipped.Values)
                 {
-                    total += stack.Definition.protection * GearRules.ProtectionFactor(stack.Condition, stack.Reinforced);
+                    total += stack.Definition.protection * GearRules.ProtectionFactor(stack.Condition, stack.Reinforced, stack.Grade);
                 }
 
                 return Mathf.Min(total, MaxProtection);

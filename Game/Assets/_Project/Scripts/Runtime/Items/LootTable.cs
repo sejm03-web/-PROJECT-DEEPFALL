@@ -32,7 +32,7 @@ namespace Deepfall.Items
 
         /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).
         /// <paramref name="extraRolls"/> adds rolls on top, for deeper or more dangerous places.</summary>
-        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any)
+        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1)
         {
             var result = new List<ItemStack>();
             float total = 0f;
@@ -40,7 +40,7 @@ namespace Deepfall.Items
             {
                 if (entry.item != null)
                 {
-                    total += Weight(entry, place);
+                    total += Weight(entry, place, danger);
                 }
             }
 
@@ -53,7 +53,7 @@ namespace Deepfall.Items
             rolls += Mathf.Max(0, extraRolls);
             for (int i = 0; i < rolls; i++)
             {
-                LootEntry entry = Pick(total, random(), place);
+                LootEntry entry = Pick(total, random(), place, danger);
                 if (entry != null)
                 {
                     int count = RandomRange(entry.minCount, Mathf.Max(entry.minCount, entry.maxCount), random);
@@ -61,6 +61,10 @@ namespace Deepfall.Items
                     if (stack.Definition.HasCondition)
                     {
                         stack.Condition = GearRules.FoundCondition(random());
+                        if (danger >= Grades.MinDanger(Grades.Fine))
+                        {
+                            stack.Grade = Grades.Roll(danger, random());
+                        }
                     }
 
                     result.Add(stack);
@@ -70,21 +74,21 @@ namespace Deepfall.Items
             return result;
         }
 
-        public List<ItemStack> Roll(int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls, place);
+        public List<ItemStack> Roll(int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls, place, danger);
 
-        private LootEntry Pick(float total, float roll, Deepfall.Dungeon.DungeonPlace place)
+        private LootEntry Pick(float total, float roll, Deepfall.Dungeon.DungeonPlace place, int danger)
         {
             float pick = Mathf.Clamp01(roll) * total;
             LootEntry last = null;
             foreach (LootEntry entry in entries)
             {
-                if (entry.item == null || Weight(entry, place) <= 0f)
+                if (entry.item == null || Weight(entry, place, danger) <= 0f)
                 {
                     continue;
                 }
 
                 last = entry;
-                pick -= Weight(entry, place);
+                pick -= Weight(entry, place, danger);
                 if (pick < 0f)
                 {
                     return entry;
@@ -103,6 +107,10 @@ namespace Deepfall.Items
         /// <summary>An entry's chance in one place. A place that isn't known counts as home.</summary>
         public static float Weight(LootEntry entry, Deepfall.Dungeon.DungeonPlace place) =>
             Weight(entry) * (entry.home == Deepfall.Dungeon.DungeonPlace.Any || place == Deepfall.Dungeon.DungeonPlace.Any || entry.home == place ? 1f : AwayFactor);
+
+        /// <summary>An entry's chance in one place at a danger (0.11.4).</summary>
+        public static float Weight(LootEntry entry, Deepfall.Dungeon.DungeonPlace place, int danger) =>
+            entry.item == null ? 0f : Weight(entry, place) * LootDanger.Factor(entry.item, danger);
 
         /// <summary>A whole number from min to max inclusive.</summary>
         private static int RandomRange(int min, int max, Func<float> random) => Mathf.Min(max, min + Mathf.FloorToInt(random() * (max - min + 1)));

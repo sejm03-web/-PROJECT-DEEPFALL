@@ -302,7 +302,7 @@ namespace Deepfall.UI
                 _glow.color = stack != null && icon != null ? ItemArt.Glow(stack.Definition.rarity) : Color.clear;
                 _border.color = stack != null ? ItemArt.Edge(stack.Definition.rarity) : Color.clear;
                 ItemArt.Fit(_icon, icon, new Vector2(SlotSize - 16f, SlotSize - NameHeight - 14f), false, true);
-                _label.text = stack != null ? stack.Definition.displayName : _slotName;
+                _label.text = stack != null ? stack.Name : _slotName;
                 if (stack != null && _key != null)
                 {
                     _label.text = $"<color=#d9b45a>{_key}</color>  {_label.text}";

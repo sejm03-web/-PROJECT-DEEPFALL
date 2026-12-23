@@ -70,14 +70,14 @@ namespace Deepfall.Tests
             Assert.That(Vector3.Distance(grip.position, hand.position), Is.LessThan(0.001f), "the weapon is carried in the hand");
         }
 
-        [TestCase("SkeletonWarrior", "BarrowKnight", 2.05f, 1.86f)]
-        [TestCase("Minotaur", "GraveWarden", 2.25f, 2.02f)]
-        [TestCase("SkeletonMage", "CarrionAbbot", 2.5f, 2.28f)]
-        public void TheFistStaysRoundTheWeaponThroughEveryBlow(string monster, string named, float height, float eyeHeight)
+        [TestCase("BarrowKnight", 2.05f, 1.86f)]
+        [TestCase("GraveWarden", 2.32f, 2.02f)]
+        [TestCase("CarrionAbbot", 2.62f, 2.28f)]
+        public void TheFistStaysRoundTheWeaponThroughEveryBlow(string named, float height, float eyeHeight)
         {
-            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_PackDressing/Monsters/{monster}.prefab");
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(Deepfall.EditorTools.OwnMonsters.PrefabPath(named));
             var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDefinition>($"Assets/_Project/Data/Enemies/{named}.asset");
-            Assume.That(prefab, Is.Not.Null, "needs the monster pack");
+            Assert.That(prefab, Is.Not.Null);
             Assert.That(definition, Is.Not.Null);
 
             GameObject host = Make("Enemy");

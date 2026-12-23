@@ -67,6 +67,25 @@ namespace Deepfall.World
             }
         }
 
+        [SerializeField] private Material[] places = Array.Empty<Material>();
+
+        /// <summary>The same painted surfaces in each place's colours: dungeon, cathedral, fortress, hub.</summary>
+        public void SetPlaces(Material[] value) => places = value;
+
+        /// <summary>What a piece made for one place is painted with in another. Null if it is not that sort of material.</summary>
+        public Material InPlace(Material material, int place)
+        {
+            int at = Array.IndexOf(places, material);
+            return at >= 0 && place >= 0 && place < places.Length ? places[place] : null;
+        }
+
+        /// <summary>A place's own version of a piece, or the usual one.</summary>
+        public GameObject Find(string key, string place)
+        {
+            GameObject own = string.IsNullOrEmpty(place) ? null : Find(place + "/" + key);
+            return own != null ? own : Find(key);
+        }
+
         public int Count => entries.Length;
         public int SpriteCount => sprites.Length;
         public int SoundCount => sounds.Length;

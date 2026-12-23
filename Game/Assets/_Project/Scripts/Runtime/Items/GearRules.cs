@@ -28,16 +28,16 @@ namespace Deepfall.Items
         public static float FoundCondition(float random01) => Mathf.Lerp(FoundConditionMin, FoundConditionMax, Mathf.Clamp01(random01));
 
         /// <summary>A weapon's damage multiplier from its condition and reinforcement.</summary>
-        public static float WeaponDamageFactor(float condition, int reinforced)
+        public static float WeaponDamageFactor(float condition, int reinforced, int grade = Grades.Plain)
         {
             float broken = condition <= 0f ? 0.5f : 1f;
-            return broken * (1f + 0.1f * Mathf.Clamp(reinforced, 0, MaxReinforcement));
+            return broken * (1f + 0.1f * Mathf.Clamp(reinforced, 0, MaxReinforcement)) * (1f + Grades.Bonus(grade));
         }
 
         /// <summary>An armour piece's protection multiplier from its condition and reinforcement.</summary>
-        public static float ProtectionFactor(float condition, int reinforced)
+        public static float ProtectionFactor(float condition, int reinforced, int grade = Grades.Plain)
         {
-            return condition <= 0f ? 0f : 1f + 0.25f * Mathf.Clamp(reinforced, 0, MaxReinforcement);
+            return condition <= 0f ? 0f : (1f + 0.25f * Mathf.Clamp(reinforced, 0, MaxReinforcement)) * (1f + Grades.Bonus(grade));
         }
 
         /// <summary>Chance that a firearm misfires: 5% below half condition, 15% below a quarter.</summary>

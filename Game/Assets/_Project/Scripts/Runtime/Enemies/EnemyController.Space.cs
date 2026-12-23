@@ -12,6 +12,19 @@ namespace Deepfall.Enemies
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static bool KeepsOffPlayers = true;
 
+        private const float LungeRise = 0.14f;
+        private const float LungeFall = 0.24f;
+
+        /// <summary>
+        /// How fast a lunge goes, part way through (0.12.0): gathering speed and pulling up instead of starting and
+        /// stopping dead. It averages 1, so it covers the same ground in the same time.
+        /// </summary>
+        public static float LungePace(float progress)
+        {
+            float top = 1f / (1f - (LungeRise + LungeFall) * 0.5f);
+            return top * Mathf.Min(Mathf.Clamp01(progress / LungeRise), Mathf.Clamp01((1f - progress) / LungeFall));
+        }
+
         /// <summary>How far to step so as not to stand in a player: nothing at arm's length or on another level.</summary>
         public static Vector3 StepOff(Vector3 self, Vector3 player, float girth)
         {

@@ -144,6 +144,8 @@ namespace Deepfall.Combat
         /// <summary>The left pistol of a pair, and how it is held now.</summary>
         public WeaponDefinition LeftWeapon => _left != null ? _left.Stack.Definition.weapon : null;
 
+        public int LeftGrade => _left != null ? _left.Stack.Grade : 0;
+
         public WeaponPose LeftPose
         {
             get

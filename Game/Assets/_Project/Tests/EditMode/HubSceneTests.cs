@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Deepfall.Hub;
 using Deepfall.Items;
 using NUnit.Framework;
@@ -52,22 +53,24 @@ namespace Deepfall.Tests
             }
 
             Assert.That(Find<HubController>().Count, Is.EqualTo(1));
-            Assert.That(Find<Merchant>().Count, Is.EqualTo(3), "general merchant, blacksmith and armourer");
+            Assert.That(Find<Merchant>().Count, Is.EqualTo(5), "merchant, medic, blacksmith, armourer and alchemist");
             Assert.That(Find<Workbench>().Count, Is.EqualTo(2), "anvil and armourer's bench");
             Assert.That(Find<Trainer>().Count, Is.EqualTo(1));
             Assert.That(Find<QuestBoard>().Count, Is.EqualTo(1));
             Assert.That(Find<CoopBoard>().Count, Is.EqualTo(1), "the co-op board by the gates");
             List<HubNpc> people = Find<HubNpc>();
-            Assert.That(people.Count, Is.EqualTo(4), "merchant, blacksmith, armourer and trainer");
+            Assert.That(people.Count, Is.EqualTo(11), "merchant, medic, blacksmith, armourer, trainer, alchemist and scholar, and four who may wait");
+            Assert.That(Find<DecorSite>().Select(site => site.Place).OrderBy(place => place), Is.EqualTo(Enumerable.Range(0, Deepfall.Progression.DecorRules.Places.Count)), "one of each place to decorate");
+            Assert.That(Find<StoryDesk>().Count, Is.EqualTo(1));
             foreach (HubNpc person in people)
             {
                 Assert.That(person.Station, Is.Not.Null, $"{person.DisplayName} minds a station");
             }
 
             List<ExpeditionGate> gates = Find<ExpeditionGate>();
-            Assert.That(gates.Count, Is.EqualTo(3), "Shallow, Deep and Endless descent");
+            Assert.That(gates.Count, Is.EqualTo(4), "one for each expedition");
             Assert.That(gates.Exists(g => g.Floors == 0), Is.True, "an endless gate");
-            Assert.That(gates.FindAll(g => g.Floors == Deepfall.Dungeon.Descent.ExpeditionFloors).Count, Is.EqualTo(2), "two three-floor expeditions");
+            Assert.That(gates.FindAll(g => g.Floors == Deepfall.Dungeon.Descent.ExpeditionFloors).Count, Is.EqualTo(3), "three three-floor expeditions");
         }
 
         /// <summary>A craft that doesn't fit must leave nothing behind: a pile with room for one of two used to keep it free.</summary>

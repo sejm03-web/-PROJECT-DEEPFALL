@@ -6,6 +6,340 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.12.13] - 2026-12-23
+
+### Added
+
+- **Coffins and burial urns have models of their own.** They were plain boxes.
+- **A fault finder for artwork** (`LookFaults`) and a photo tour of the real build (`look.ps1`, `LookTour`), so faults like these are
+  found by measuring.
+
+### Fixed
+
+- **Strongboxes were giant grey shapes that filled part of a room,** and the lids of strongboxes and chests were invisible.
+  A broken point in the lid spoilt the model's size. A model with such a point is now refused.
+- **Every round doorway was missing a stone** where its arch meets the wall, for the same reason.
+- **Walls, floors and steps had black notches** at the corner of almost every stone.
+- **Walls below floor level had no stones,** only a stretched smear: pits, sunken rooms and the stairs in them.
+- **Doorways flickered.** The arch lay exactly on the wall's surface, and on the arch of the next room.
+- **You could see through barrels,** both from above and when tipped over.
+- **Bridges had no underside,** and there was a gap under the edge of every raised floor.
+- **Railings, cages, stairwell kerbs, bunks and patches of mud** no longer flicker where two pieces met in the same place.
+- **Cracks in the vaulted ceilings** no longer show black.
+- **Ambush gates and the way out** were plain slabs. The gate is now a barred portcullis, and the exit has a stone rim.
+- **Statues** no longer stand on two plinths set at different angles.
+
+## [0.12.12] - 2026-12-23
+
+### Added
+
+- **A credits page** (Esc, Settings, Credits) names the makers of every typeface and sound that isn't ours.
+- **One playtest sheet for everything since 0.10.4:** `Tests/Playtest_0.12.13.md`.
+
+### Changed
+
+- **A last pass over colour and light:** candles by the traders so you can see their faces, older-looking gold, deeper portal
+  colours, and darker moss in the Fortress.
+
+### Fixed
+
+- **Enemies can follow you out of the Collapsed Bridge and Fallen Tower.** A crate stood in front of one doorway in each; players could
+  squeeze past it, but enemies couldn't.
+
+## [0.12.11] - 2026-12-23
+
+### Added
+
+- **The hideout's seven people have bodies of their own,** in place of the box figures: Hild, Bram, Odo, Maud, Fenn, Captain Vey
+  and Ansel. They breathe, get on with their work, and stop to look at you when you come near. Captives below are the same people.
+
+### Changed
+
+- **The hideout matches the rest of the game:** slate roofs, painted stone on the well, steps and pillars, carved mourners, real
+  flames, worn cloth and duller, older metal.
+- **Portals turn with slow, swirling light** instead of showing a flat panel.
+- **Trophies are the foes' own heads and helms.** Armour stands wear armour from the game.
+
+### Fixed
+
+- The cavern behind the hideout and the Fortress could have hidden everything more than 3 metres away in a later build.
+
+## [0.12.10] - 2026-12-23
+
+### Changed
+
+- **The Forgotten Fortress is rebuilt in our own style,** with the same rooms and routes: broken wall tops and battlements,
+  rough timber props, heaped rubble, torn banners, hanging roots, moss, mud and puddles.
+- **It is colder and poorer than the other places.** Its stone and light are blue-grey, and its fires are smaller and dimmer.
+
+## [0.12.9] - 2026-12-23
+
+### Changed
+
+- **The Sunken Cathedral is rebuilt in our own style,** with the same rooms and routes: pointed stone windows with teal glass,
+  hooded mourning statues, carved tombs, pews and altars, and long teal banners.
+- **Water looks like water.** It is clearer, with ripples that drift and catch the light. Depth and slowing are unchanged.
+
+## [0.12.8] - 2026-12-23
+
+### Changed
+
+- **The Dungeon has real stonework.** Walls are courses of cut stone, floors are worn flagstones, ceilings are vaulted with
+  ribs, and doorways are ringed with cut stone. The rooms are the same size and shape, with the same cover and routes.
+- **All furniture and clutter is our own:** 89 pieces, from torches, tables and chests to books, bottles and bones.
+- **Warm fire against cool stone.** Torches light more of a room and flicker. The dark between them is a dim, cool blue
+  rather than black, so enemies, loot and doors can still be made out. The unexplained lights on ceilings are gone.
+- **Colour grading:** bright flames glow a little instead of turning flat white.
+- Bare walls and corners now have banners, shackles, bone heaps and rubble, and iron cages hang overhead. None of it is solid.
+- Rooms that can turn up in any place take on the stone of the place they are in.
+
+### Technical
+
+- No model from a store pack is used any more. Our models, item pictures and their list now live in `Assets/_Project/Made`,
+  which is in Git, so the game no longer needs any pack to look right. Twelve recorded sounds still come from packs.
+- Blocks are carved in the editor into binary meshes (`Models/Places/Stonework.asset`).
+
+## [0.12.7] - 2026-12-23
+
+### Changed
+
+- The last four enemies have bodies of our own, so nothing you fight comes from a store pack any more. How they fight has not changed.
+  - **Tunnel Hound:** a war dog, long dead and still in its iron, half its ribs bare. It trots and bounds on proper dog's legs.
+  - **Bloated Crawler:** a corpse swollen until its back has split, dragging itself on four long arms.
+  - **Mimic:** gums, teeth and a long tongue inside the chest, and arms that reach out over the lid once it wakes. Asleep, it still looks like a chest with one tooth showing.
+  - **Wraith:** a drowned mourner: a skull in a deep hood, a ragged robe with nothing in it, and long bony hands.
+
+## [0.12.6] - 2026-12-23
+
+
+### Changed
+
+- The three great foes have bodies of our own. How they fight, and how hard they are to kill, has not changed.
+  - **Grave Warden:** a towering, horned dead guardian in rotting grave cloth, with old iron on its shoulders and the skulls of those it buried at its belt.
+  - **Barrow Knight:** rusted plate over bare bone, one arm stripped, and a helm broken open on the skull inside. Its shield still breaks and is still thrown away.
+  - **Carrion Abbot:** tall and gaunt in a mitre and red vestments, with wide sleeves, a stole, and the bell he calls the dead by.
+
+## [0.12.5] - 2026-12-23
+
+### Changed
+
+- The Hollows and Brigands have bodies of our own, in the same painted style as the weapons and people. Nothing about how they fight has changed.
+  - **Hollow:** a long-dead man in half-rotted clothes, one boot lost, ribs showing through an old wound.
+  - **Ravenous Hollow:** starved and long-limbed, with claws and a gaping mouth.
+  - **Drowned Hollow:** swollen, pale and hung with weed.
+  - **Hulking Hollow:** broad and hunched, in belts, wrist irons and an iron collar.
+  - **Brigand:** tricorne, long red coat, powder charges and a scarf over the face.
+  - **Brigand Cutthroat:** hooded and masked, with knives across the chest.
+- Each sort of Hollow now differs in build, not only in size and colour, so you can tell them apart by outline.
+- Enemies close their fists round what they carry more naturally.
+- The glow under dropped loot is softer.
+
+
+## [0.12.4] - 2026-12-23
+
+Loot in the new style.
+
+### Changed
+
+- **Every small item is a new model of our own:** potions, relics, coins, keepsakes, books, charts, materials and supplies. They have painted metal, leather, cloth and glass, to match the weapons and armour.
+- **A soft pool of colour under loot** shows its rarity. It replaces the coloured light, which tinted everything nearby and hid what things looked like.
+- **New inventory pictures for everything,** taken from the new models.
+- **Items no longer use any store art.**
+
+### Added
+
+- **A style guide** (`Docs/Art/STYLE_GUIDE.md`) for everything made from now on.
+
+## [0.12.3] - 2026-12-23
+
+People, clothes and armour of our own.
+
+### Added
+
+- **Five characters to choose from:** the Veteran, the Sellsword, the Exile, the Outcast and the Huntress. Choose at the board of records in the hub. Your choice is saved in each slot, and friends see it, also when you fall. It changes looks only.
+- **The Huntress has a build of her own,** and all clothes and armour are cut to fit her.
+- **Ragged clothes for anyone with no armour:** a torn shirt, short breeches and forearm wraps.
+
+### Changed
+
+- **All 17 pieces of armour are our own models** in the painted style. Each has its own shape instead of sharing one with others, and rarity shows in its fittings.
+- **Armour shows its grade,** from rusty to polished, on you and on friends. Everyone in a group needs this version.
+- **The character art pack is no longer used.** Bodies, faces, hands, clothes and armour are all made in the project.
+
+## [0.12.2] - 2026-12-23
+
+Every weapon in the new style.
+
+### Changed
+
+- **All 21 weapons have a painted model of their own.** Many used to share one shape in different tints. Length, grip, muzzle, damage and swings are unchanged.
+- **Rarity shows on the weapon:** plain iron and cord, then brass and leather, then silver or brass fittings and engraving, then dark steel with gold and a gem. Requiem, Ashfall and Garrison's Word keep a look of their own.
+- **Grades show on every weapon, and friends see them.** Plain is rusty and scratched; Exquisite is polished. Dropped weapons and the weapon rack show grades too. Everyone in a group needs this version.
+- **Throwables are repainted:** knives, axes, spears, rocks, bottles, bombs and holy water.
+- **Enemies carry matching weapons:** the Hollows' swords and axes, Brigand pistols and long knives, the Grave Warden's greatsword, the Barrow Knight's sword and shield, and the Carrion Abbot's staff. Their reach is unchanged.
+- **Weapons in your hands no longer depend on the art packs:** they are now made in the project itself.
+
+### Fixed
+
+- **No black line at the wrist** when your hand bends sharply with bare forearms, as in the Dagger's guard.
+
+## [0.12.1] - 2026-12-23
+
+A sample of the new art style, for the owner to judge before it goes further.
+
+### Changed
+
+- **Hands** have shaped fingers and muted, grimy skin, in place of flat orange blocks. With no gloves on, strips of worn linen wrap your forearms. Friends see the same.
+- **The Cutlass and Flintlock Pistol are new models** with painted surfaces: dark steel, walnut, leather and aged brass, with bright worn edges. Length, grip, muzzle and swings are unchanged.
+- **Grades show on those two weapons in your own hands:** a plain one is rusty and scratched, and an Exquisite one is polished. Friends will see grades from the next version.
+
+## [0.12.0] - 2026-12-23
+
+Smoother motion.
+
+### Added
+
+- **A smoothness meter for testing:** it records frame times, joints that jump in a single frame, and uneven steps.
+
+### Fixed
+
+- **Hands and held weapons keep their shape and colour.** Your lantern hung beside your left hand and burnt it out to yellow. It now sits over your shoulder and lights both hands evenly.
+- **Enemy feet roll down after the heel lands.** They used to snap flat by about 14 degrees on every stride.
+- **Enemies settle into new poses.** Rising from the floor, letting go of a weapon or starting to reload could move an arm or leg all at once. Joints now blend across in about a tenth of a second. Attack timing and where blows land are unchanged.
+- **Players' hips and legs ease round** when stepping sideways turns into stepping back, or when a blow shoves you.
+- **Charges and pounces gather speed and pull up,** where they used to start and stop dead. The distance and time are the same.
+- **No hitch at the first gunshot, or any other first sound.** Recordings were unpacked in the middle of the frame that first played them. They are now unpacked in the background as the game starts.
+
+## [0.11.9] - 2026-12-23
+
+Make it yours.
+
+### Added
+
+- **Decorations.** A table on the plaza lets you dress each area you have opened: something by the door, a rug and the lights, or standards at the Training Ground.
+- **The plaza** has three places of its own: over the well, the paving round it, and lines of lanterns or pennants overhead.
+- **Twenty-four styles**, such as Stone Sentinels, Glowcap Planters, the Everflame and the Drowned Bell. Buy one once with coin and a little wood or cloth, then use it anywhere it fits and change it freely.
+- Decorations are looks only. In a group, everyone sees the host's.
+
+## [0.11.8] - 2026-12-23
+
+What happened down there.
+
+### Added
+
+- **The Library**, with Ansel the Scholar at his desk among real shelves of books.
+- **Three stories**, each told in three parts over several expeditions: the First Expedition, the Drowned Choir and the Last Garrison. Each level of the Library opens one.
+- **Three rewards found nowhere else:** the Surveyor's Lantern marks the exit room on your map as you arrive. Requiem is a cutlass that does double damage to the undead. The Garrison's Word is a musket that hits harder and loads faster.
+- What Ansel asks for is hidden in chests in the right place, on any expedition that goes there.
+
+### Changed
+
+- Stories show in the quest list on screen, but don't take up places on the quest board.
+- In a group, what your own quest needs now stays in the chest for you when a friend's game is hosting.
+
+## [0.11.7] - 2026-12-23
+
+Practice that costs you nothing.
+
+### Added
+
+- **Dummies and a ring** at the Training Ground. Practise on the dummies, which show your damage, or call a bout at the board.
+- **Sparring** with foes you have already beaten: Hollow, Brigand, Tunnel Hound, Bloated Crawler, Grave Warden, Barrow Knight and the Carrion Abbot. Better training grounds allow tougher foes.
+- **Nothing is lost or gained.** Your gear, ammunition, wear and health are put aside as you step in and given back as you leave, yield or win. There is no loot, coin or credit.
+- In a group, everyone in the hub sees the same bout and can join in. Anyone outside the ring can't be hurt.
+
+## [0.11.6] - 2026-12-23
+
+Somewhere to hang what you have beaten.
+
+### Added
+
+- **The Trophy Hall.** Restore it once you have earned your first trophy. Six foes have one: the Carrion Abbot, Grave Warden, Barrow Knight, Mimic, Wraith and Tunnel Hound. Beat one and escape alive, and its trophy goes up by itself.
+- **Three feats** have a trophy too: your deepest floor in the endless descent, gold brought home, and escapes with a full group.
+- **Bronze, silver and gold.** Trophies improve as you beat a foe more often or go further.
+- **A weapon rack** for up to three of your own weapons, one for each level of the hall. A weapon on show is out of your stash until you take it down.
+- In a group, everyone sees the host's trophies and rack.
+
+### Changed
+
+- Older saves are credited for the bosses and Wardens they have already beaten.
+
+## [0.11.5] - 2026-12-23
+
+Buildings that grow with you.
+
+### Added
+
+- **Three looks for every area.** At level 1 it is patched up with boards, props and canvas. At level 2 it is a proper workshop with banners, lamps and sound beams. At level 3 it is grand, with a spire over the door, gilding, carpet and a chandelier.
+- **The training ground** grows the same way: straw and stakes, then banners and racks, then fires on the walls and spires at the gate.
+
+### Changed
+
+- One upgrade now improves an area's station, its trader's stock and the building together.
+
+## [0.11.4] - 2026-12-23
+
+Better gear to find, and a reason to push further.
+
+### Added
+
+- **Grades.** Weapons and armour can be found Fine (8% stronger, from danger 3), Superior (16%, from danger 5) or Exquisite (25%, from danger 8). The grade shows in the name, the tooltip and the price, and adds to what the smiths can do.
+- **Eight Epic pieces**, found from danger 5: the Reaver's Cutlass, Widow's Dagger, Siegebreaker War Hammer, Marksman's Musket, Templar Helm, Templar Plate, Shadowed Hood and Shadowed Coat.
+- **The chest of spoils** beside your stash. Go down at least one floor and escape alive, and you choose one of three rewards suited to the danger you reached. In a group, everyone has their own.
+
+### Changed
+
+- **Loot follows danger.** Common gear gives way to Rare and Epic gear as danger rises. Bandages, ammunition and materials are as easy to find as before.
+- **Armour can now stop up to 70% of a blow**, up from 60%.
+- The Hallowed War Hammer can no longer be bought. It has to be found, from danger 5.
+- The Abbot's and elites' best gear also waits for danger 5.
+
+## [0.11.3] - 2026-12-23
+
+Ten danger levels, four expeditions, and more to work towards below.
+
+### Added
+
+- **Danger now goes from 1 to 10.** From 4 upwards enemies grow tougher: up to 60% more health and 40% more damage at 10. They notice you sooner, and special kinds, relics and traps become more common. Danger 1 to 3 plays as before.
+- **The Abyss**, a fourth expedition, from danger 6 to 10.
+- **Expeditions have ceilings.** The Shallows run from danger 1 to 3, the Deep from 3 to 6, the Abyss from 6 to 10, and the Endless Descent from 1 to 10.
+- **Portals to earn and mend.** Finish the Shallows to be able to mend the portal to the Deep, and the Deep for the Abyss and the Endless Descent.
+- **Choose your starting danger** at each portal.
+- **Dark shrines** on some floors. Waking one raises danger by one, brings more enemies, and improves every chest and crate nobody has opened yet.
+
+### Changed
+
+- **Danger no longer rises with time.** It rises by one with each floor, and with shrines, so you can explore at your own pace.
+- Old saves keep the Shallows, the Deep and the Endless Descent open. Everyone must earn the Abyss.
+- The plaza is lit from above.
+
+## [0.11.2] - 2026-12-23
+
+The hub starts nearly empty, and you bring it back to life.
+
+### Added
+
+- **People to find.** The blacksmith, the trainer, the alchemist and the scholar are held in cages in the dungeon, one at a time. Break the lock, get home alive, and they come to the hub. They are likely on any floor deep enough, and certain by your third expedition that reaches one. Everyone in the group who gets home is credited.
+- **Areas to restore.** Each area has a sign that says what it is, what restoring or upgrading it costs, and what that brings.
+- **A medic and an alchemist** with goods, quests and reputation of their own.
+- The merchant sells simple weapons, armour and the means to mend them until you have a smithy.
+
+### Changed
+
+- **A new save starts with the merchant and the medic only.** Old saves keep every trader open, and the better of their forge and armour bench.
+- **One level for each area** now covers its stations and its traders' stock, instead of a level for each station.
+- Requests only come from people you have met.
+- In a group, the host's hub decides which areas are open. You use them at your own level, or the first if you have yet to open them yourself.
+- The plaza and its buildings are brighter.
+
+## [0.11.1] - 2026-12-23
+
+### Changed
+
+- **A new hub: the plaza.** The hall has become a round plaza on a rock in a great cavern, following the owner's concept art. The fire, stash, boards and portals stand round a glowing well, with eight areas round the edge: the Merchant, Smithy, Crafting Wing, Medical Wing and Training Ground, and the ruins of the Library, Trophy Hall and Garden.
+- The medical and alchemy stations each have a building of their own.
+- A fourth portal stands dark and broken, for the Abyss.
+
 ## [0.10.4] - 2026-12-23
 
 Your own body: arms that behave when you look down, and a figure that shows exactly what you wear.

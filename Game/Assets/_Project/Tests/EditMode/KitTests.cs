@@ -29,7 +29,7 @@ namespace Deepfall.Tests.EditMode
         }
 
         private static DressingCatalogue BuiltCatalogue() =>
-            AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_PackDressing/Resources/" + DressingCatalogue.ResourcePath + ".asset");
+            AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_Project/Made/Resources/" + DressingCatalogue.ResourcePath + ".asset");
 
         [Test]
         public void RecordedSoundsReplaceGeneratedOnesOnlyWhenComplete()
@@ -83,40 +83,46 @@ namespace Deepfall.Tests.EditMode
         }
 
         [Test]
-        public void HeldPistolCutlassAndBlunderbussCarryModelsThatCastNoShadows()
+        public void HeldWeaponsArePaintedModelsThatCastNoShadows()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player.prefab");
-            foreach (string visual in new[] { "Pistol", "Cutlass", "Blunderbuss" })
+            foreach (string visual in new[] { "Club", "Pistol", "Dagger", "Cutlass", "WarHammer", "Musket", "Blunderbuss" })
             {
-                Dressing dressing = null;
-                foreach (Dressing candidate in player.GetComponentsInChildren<Dressing>(true))
+                // Painted models of the game's own (0.12.1).
+                foreach (PaintedModel painted in player.GetComponentsInChildren<PaintedModel>(true))
                 {
-                    if (candidate.name == visual)
+                    // Figures hold copies, whose shadows are their own business.
+                    if (painted.name == visual && painted.GetComponentInParent<WeaponViewmodel>(true) != null)
                     {
-                        dressing = candidate;
+                        Assert.That(painted.GetComponentInChildren<Renderer>(true).shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off), visual);
                     }
                 }
 
-                Assert.That(dressing, Is.Not.Null, visual);
-                Assert.That(dressing.Placements, Has.Count.EqualTo(1), visual);
-                Assert.That(dressing.Placements[0].noShadows, Is.True, visual);
-                foreach (Renderer hidden in dressing.Hidden)
-                {
-                    Assert.That(hidden.name, Is.Not.EqualTo("Grip"), $"{visual}: the hand stays visible.");
-                }
+                Assert.That(System.Array.Exists(player.GetComponentsInChildren<PaintedModel>(true), p => p.name == visual), Is.True, visual);
             }
         }
 
         [Test]
-        public void WeaponsSharingAModelAreTintedApart()
+        public void EveryWeaponHasAModelOfItsOwn()
         {
-            var flintlock = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/FlintlockPistol.asset");
-            var doubleBarrel = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/DoubleBarrelPistol.asset");
-            var ashfall = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Data/Weapons/Ashfall.asset");
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player.prefab");
+            Transform hand = player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand");
+            var seen = new HashSet<Mesh>();
+            foreach (string guid in AssetDatabase.FindAssets("t:WeaponDefinition", new[] { "Assets/_Project/Data/Weapons" }))
+            {
+                var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (weapon.visual == WeaponVisual.Fists)
+                {
+                    continue;
+                }
 
-            Assert.That(flintlock.modelTint, Is.EqualTo(Color.white));
-            Assert.That(doubleBarrel.modelTint, Is.Not.EqualTo(Color.white));
-            Assert.That(ashfall.modelTint, Is.Not.EqualTo(Color.white));
+                var model = hand.Find(weapon.visual == WeaponVisual.Hammer ? "WarHammer" : weapon.visual.ToString()).GetComponent<PaintedModel>();
+                Assert.That(weapon.look, Is.LessThan(model.Looks.Count), weapon.name);
+                Assert.That(model.Looks[weapon.look].name, Is.EqualTo(weapon.name));
+                Assert.That(seen.Add(model.Looks[weapon.look]), Is.True, weapon.name + " looks like no other");
+            }
+
+            Assert.That(seen.Count, Is.GreaterThanOrEqualTo(20));
         }
 
         [Test]

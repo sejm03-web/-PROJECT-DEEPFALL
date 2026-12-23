@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Deepfall.Hub;
+using UnityEditor;
+using UnityEngine;
+
+namespace Deepfall.EditorTools
+{
+    /// <summary>
+    /// The seven people of the hideout (0.12.11), modelled in ArtSource/townsfolk.py, and the heads and armour shown on its
+    /// walls and stands, cut from the game's own monsters and clothes.
+    /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    public static class OwnTownsfolk
+    {
+        public const string Source = "ArtSource/Townsfolk";
+        private const string Folder = "Assets/_Project/Models/Townsfolk";
+        private const string TrophyFolder = "Assets/_Project/Models/Trophies";
+
+        private static readonly Dictionary<string, HubHabit> Habits = new Dictionary<string, HubHabit>
+        {
+            { "Hild", HubHabit.Hammer }, { "Bram", HubHabit.Stitch }, { "Odo", HubHabit.Count }, { "Maud", HubHabit.Grind },
+            { "Alchemist", HubHabit.Mix }, { "Vey", HubHabit.Watch }, { "Ansel", HubHabit.Write },
+        };
+
+        public static IEnumerable<string> Names => Habits.Keys;
+
+        /// <summary>Which of them goes by a name such as "Captain Vey".</summary>
+        public static string Called(string name) => Habits.Keys.FirstOrDefault(name.Contains) ?? "Alchemist";
+
+        public static string PrefabPath(string name) => $"{Folder}/{name}.prefab";
+
+        public static GameObject Find(string name)
+        {
+            string source = $"{Source}/{name}.txt", mark = "3/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
+            AssetImporter kept = AssetImporter.GetAtPath(path);
+            if (kept == null || kept.userData != mark)
+            {
+                Directory.CreateDirectory(Folder);
+                Make(name, source, path);
+                kept = AssetImporter.GetAtPath(path);
+                kept.userData = mark;
+                kept.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
+
+        private static void Make(string name, string source, string path)
+        {
+            var root = new GameObject(name);
+            (Dictionary<string, Transform> bones, SkinnedMeshRenderer[] skins) = OwnPeople.Assemble(source, root.transform, Folder, PaintedSurfaces.Materials()[1]);
+            foreach (SkinnedMeshRenderer skin in skins)
+            {
+                // Always the same size, so the game needn't measure them again every frame.
+                skin.updateWhenOffscreen = false;
+                skin.localBounds = new Bounds(skin.rootBone.InverseTransformPoint(new Vector3(0f, 0.98f, 0.1f)), new Vector3(1.4f, 2.2f, 1.5f));
+            }
+
+            root.AddComponent<HubPerson>().Configure(Habits[name], skins[0]);
+            Transform hand = bones["hand.R"];
+            void Hold(string tool, System.Action<PlaceShape> shape, bool other = false)
+            {
+                var held = new GameObject(tool);
+                held.transform.SetParent(other ? bones["hand.L"] : hand, false);
+                held.transform.localPosition = new Vector3(other ? -0.088f : 0.088f, -0.028f, 0.004f);
+                held.AddComponent<MeshFilter>().sharedMesh = PaintedPlaces.Model("Tool_" + tool, shape);
+                held.AddComponent<MeshRenderer>().sharedMaterial = PaintedPlaces.Materials[3];
+            }
+
+            // Held across the palm: +z is up out of the fist once the arm is bent.
+            switch (name)
+            {
+                case "Hild":
+                    Hold("Hammer", s =>
+                    {
+                        s.Beam(PlaceSurface.Timber, new Vector3(0f, 0f, -0.09f), new Vector3(0f, 0f, 0.24f), 0.03f, 0.034f);
+                        s.Block(PlaceSurface.Iron, new Vector3(0f, 0f, 0.25f), new Vector3(0.15f, 0.06f, 0.055f), 0.008f);
+                    });
+                    break;
+                case "Maud":
+                    Hold("Pestle", s => s.Turned(PlaceSurface.Trim, 7, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), (0f, -0.09f), (0.018f, -0.08f), (0.015f, 0.05f), (0.03f, 0.13f), (0f, 0.155f)));
+                    break;
+                case "Bram":
+                    Hold("Awl", s =>
+                    {
+                        s.Beam(PlaceSurface.Timber, new Vector3(0f, 0f, -0.04f), new Vector3(0f, 0f, 0.05f), 0.024f, 0.024f);
+                        s.Beam(PlaceSurface.Iron, new Vector3(0f, 0f, 0.05f), new Vector3(0f, 0f, 0.13f), 0.006f, 0.006f, 0.001f);
+                    });
+                    Hold("Strap", s => s.Cloth(PlaceSurface.Leather, Vector3.up, new[] { new[] { new Vector3(-0.07f, -0.03f, -0.1f), new Vector3(0.05f, -0.03f, -0.1f) }, new[] { new Vector3(-0.07f, 0f, 0.02f), new Vector3(0.05f, 0f, 0.02f) }, new[] { new Vector3(-0.07f, -0.02f, 0.14f), new Vector3(0.05f, -0.02f, 0.14f) } }, 0.008f), true);
+                    break;
+                case "Alchemist":
+                    Hold("Phial", s =>
+                    {
+                        s.Turned(PlaceSurface.GreenGlass, 8, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), (0f, -0.12f), (0.05f, -0.11f), (0.06f, -0.06f), (0.022f, 0f), (0.018f, 0.06f), (0.026f, 0.07f), (0f, 0.07f));
+                    });
+                    break;
+                case "Ansel":
+                    Hold("Quill", s => s.Beam(PlaceSurface.Linen, new Vector3(0f, 0f, -0.06f), new Vector3(0.02f, 0.05f, 0.2f), 0.004f, 0.022f, 0.001f));
+                    break;
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+        }
+
+        /// <summary>A monster's head by itself, with its middle at the origin and facing +z.</summary>
+        public static Mesh HeadOf(string monster, params string[] bones)
+        {
+            string path = $"{TrophyFolder}/{monster}Head.asset";
+            Directory.CreateDirectory(TrophyFolder);
+            var skin = AssetDatabase.LoadAssetAtPath<GameObject>(OwnMonsters.PrefabPath(monster)).GetComponentInChildren<SkinnedMeshRenderer>();
+            Mesh whole = skin.sharedMesh;
+            var wanted = new HashSet<int>(skin.bones.Select((bone, i) => (bone, i)).Where(b => bones.Contains(b.bone.name)).Select(b => b.i));
+            BoneWeight[] weights = whole.boneWeights;
+            Vector3[] points = whole.vertices, normals = whole.normals;
+            Vector2[] uvs = whole.uv;
+            int[] triangles = whole.triangles;
+            var numbers = new Dictionary<int, int>();
+            var order = new List<int>();
+            var kept = new List<int>();
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                if (!Enumerable.Range(i, 3).All(k => wanted.Contains(weights[triangles[k]].boneIndex0)))
+                {
+                    continue;
+                }
+
+                for (int k = i; k < i + 3; k++)
+                {
+                    if (!numbers.TryGetValue(triangles[k], out int number))
+                    {
+                        numbers[triangles[k]] = number = order.Count;
+                        order.Add(triangles[k]);
+                    }
+
+                    kept.Add(number);
+                }
+            }
+
+            var head = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool made = head == null;
+            head = made ? new Mesh { name = monster + "Head" } : head;
+            head.Clear();
+            var bounds = new Bounds(points[order[0]], Vector3.zero);
+            order.ForEach(i => bounds.Encapsulate(points[i]));
+            head.SetVertices(order.Select(i => points[i] - bounds.center).ToList());
+            head.SetNormals(order.Select(i => normals[i]).ToList());
+            head.SetUVs(0, order.Select(i => uvs[i]).ToList());
+            head.SetTriangles(kept, 0);
+            head.RecalculateTangents();
+            head.RecalculateBounds();
+            if (made)
+            {
+                AssetDatabase.CreateAsset(head, path);
+            }
+
+            EditorUtility.SetDirty(head);
+            return head;
+        }
+
+        /// <summary>One of the players' own pieces of armour, as it hangs on a stand.</summary>
+        public static Mesh Armour(string piece) => AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/_Project/Models/People/{piece}.asset");
+    }
+}

@@ -94,6 +94,30 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void WhoYouPlayIsSaved()
+        {
+            SaveData save = NewSave();
+            Assert.That(save.character, Is.Zero);
+            save.character = 5;
+            Assert.That(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save)).character, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void WhoYouPlayIsYourChoiceOrElseGoesWithYourSeat()
+        {
+            Assert.That(CharacterRules.All.Count, Is.EqualTo(Deepfall.Player.PlayerFigure.People));
+            for (int seat = -1; seat < 7; seat++)
+            {
+                Assert.That(CharacterRules.Face(4, seat), Is.EqualTo(3));
+                Assert.That(CharacterRules.Face(0, seat), Is.InRange(0, 4));
+                Assert.That(CharacterRules.Face(99, seat), Is.InRange(0, 4), "a choice that no longer exists");
+            }
+
+            Assert.That(CharacterRules.Face(0, 0), Is.Zero);
+            Assert.That(CharacterRules.Face(0, 2), Is.EqualTo(2));
+        }
+
+        [Test]
         public void GearSlowsTrainedStaminaRecoveryInsteadOfReplacingIt()
         {
             var body = new GameObject("Stamina");

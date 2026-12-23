@@ -161,9 +161,13 @@ namespace Deepfall.Combat
             health.DamageTaken -= OnDamageTaken;
         }
 
-        public void Equip(WeaponDefinition weapon)
+        /// <summary>How well made the weapon in hand is (0.12.1): only for how it looks.</summary>
+        public int WeaponGrade { get; private set; }
+
+        public void Equip(WeaponDefinition weapon, int grade = 0)
         {
             _equipped = weapon;
+            WeaponGrade = grade;
             ResetState();
             _combo = 0;
             ApplyGuardSettings(GuardMeter, CurrentWeapon);

@@ -64,6 +64,8 @@ namespace Deepfall.Net
                     line.Append(enemy == null ? " gone" : $" {enemy.Health.Model.Current:0}/{enemy.transform.position.x:0.0}/{enemy.transform.position.z:0.0}");
                 }
 
+                line.Append($" | captive {(_runner.Prisoner == null ? "none" : $"{_runner.Prisoner.Area} {_runner.Prisoner.transform.position.x:0.0} {_runner.Prisoner.transform.position.z:0.0} {(_runner.Prisoner.IsFree ? "free" : "held")}")}");
+                line.Append($" | shrine {(_runner.Shrine == null ? "none" : _runner.Shrine.IsSpent ? "spent" : "lit")} danger {_runner.DangerLevel}");
                 line.Append($" | friends struck {CoopAvatar.BlowsSeen}");
                 Debug.Log(line.ToString());
             }

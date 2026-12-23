@@ -99,6 +99,12 @@ namespace Deepfall.EditorTools
             dressing.Hide(box.GetComponent<Renderer>());
 
             Dictionary<string, Mesh> shapes = CreatureShapes.Make();
+            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Mimic"))
+            {
+                shapes[part.Key] = part.Value;
+            }
+
+            Material painted = PaintedSurfaces.Materials()[0];
             GameObject Shape(string name, Transform parent, string mesh, Vector3 at, Vector3 scale, Quaternion turn, Material material)
             {
                 var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -115,24 +121,12 @@ namespace Deepfall.EditorTools
             Transform lid = Group("Lid", shell);
             lid.localPosition = new Vector3(0f, rim, -size.z * 0.5f + 0.04f);
             Transform upper = Group("UpperTeeth", lid);
-            var up = Quaternion.Euler(-90f, 0f, 0f);
-            var down = Quaternion.Euler(90f, 0f, 0f);
-            for (int i = 0; i < 9; i++)
-            {
-                float x = -0.48f + i * 0.12f;
-                float length = i % 2 == 0 ? 0.17f : 0.11f;
-                Shape("Tooth", mouth, "Spike", new Vector3(x, rim - 0.03f, 0.33f), new Vector3(0.06f, 0.06f, length), up, m.Statue);
-                if (i < 8)
-                {
-                    Shape("Tooth", upper, "Spike", new Vector3(x + 0.06f, 0.03f, 0.7f), new Vector3(0.06f, 0.06f, 0.28f - length), down, m.Statue);
-                }
-            }
-
-            Shape("Tongue", mouth, "Boil", new Vector3(0.05f, rim - 0.02f, 0.2f), new Vector3(0.3f, 0.1f, 0.75f), Quaternion.Euler(14f, 8f, 0f), m.Danger);
-            Shape("Gullet", mouth, "Boil", new Vector3(0f, rim - 0.12f, -0.02f), new Vector3(1f, 0.24f, 0.62f), Quaternion.identity, m.Danger);
+            Shape("Gums", mouth, "MimicMouth", Vector3.zero, Vector3.one, Quaternion.identity, painted);
+            Shape("Arms", mouth, "MimicArms", Vector3.zero, Vector3.one, Quaternion.identity, painted);
+            Shape("Gums", upper, "MimicLid", Vector3.zero, Vector3.one, Quaternion.identity, painted);
 
             // What gives it away: one tooth over the lip, always.
-            Shape("Tell", lid, "Spike", new Vector3(0.31f, 0.02f, 0.775f), new Vector3(0.05f, 0.05f, 0.12f), Quaternion.Euler(82f, 0f, 0f), m.Statue);
+            Shape("Tell", lid, "MimicTell", new Vector3(0.31f, 0.02f, 0.775f), Vector3.one, Quaternion.identity, painted);
 
             Transform eyes = Group("Eyes", body);
             eyes.localPosition = new Vector3(0f, 0.65f, 0.3f);

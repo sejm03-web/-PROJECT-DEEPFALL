@@ -273,6 +273,15 @@ namespace Deepfall.EditorTools
                     w => { w.perfectBlockRestores = true; w.traitDescription = "Warded: a perfect block refills your guard and gives back stamina. " + w.traitDescription; }),
                 Traited("Hallowed War Hammer", ConfigureHammer, 2, 4, ItemRarity.Epic, 3200,
                     w => { w.undeadDamageMultiplier = 2f; w.traitDescription = "Hallowed: double damage to the undead. " + w.traitDescription; }),
+                // Epics found from danger 5 (0.11.4).
+                Traited("Reaver's Cutlass", ConfigureCutlass, 1, 3, ItemRarity.Epic, 3600,
+                    w => { w.light.damage *= 1.3f; w.heavy.damage *= 1.3f; w.bleedChance = 0.5f; w.traitDescription = "Reaver's: a heavier edge that opens deep wounds. " + w.traitDescription; }),
+                Traited("Widow's Dagger", ConfigureDagger, 1, 2, ItemRarity.Epic, 2800,
+                    w => { w.light.damage *= 1.35f; w.heavy.damage *= 1.35f; w.staminaCostMultiplier = 0.65f; w.traitDescription = "Widow's: strikes harder, for a third less stamina. " + w.traitDescription; }),
+                Traited("Siegebreaker War Hammer", ConfigureHammer, 2, 4, ItemRarity.Epic, 4200,
+                    w => { w.light.damage *= 1.2f; w.heavy.damage *= 1.2f; w.impactMultiplier = 1.6f; w.traitDescription = "Siegebreaker: hits break an enemy's poise far faster. " + w.traitDescription; }),
+                Traited("Marksman's Musket", ConfigureMusket, 5, 1, ItemRarity.Epic, 5200,
+                    w => { w.firearm.damage *= 1.25f; w.firearm.falloffStart *= 1.5f; w.firearm.aimTime *= 0.7f; w.traitDescription = "Marksman's: hits harder and further, and is quicker to aim."; }),
                 Traited("Quick-loading Pistol", ConfigurePistol, 2, 1, ItemRarity.Rare, 1100,
                     w =>
                     {
@@ -376,26 +385,13 @@ namespace Deepfall.EditorTools
 
         // ---------------------------------------------------------------- Player
 
-        private static void BuildArsenalViewmodels(Transform hand, LevelMaterials m, WeaponViewmodel viewmodel)
+        private static void BuildArsenalViewmodels(Transform hand, WeaponViewmodel viewmodel)
         {
-            Transform dagger = new GameObject("Dagger").transform;
-            dagger.SetParent(hand, false);
-            ViewPart("Guard", dagger, new Vector3(0f, 0f, 0.04f), new Vector3(0.08f, 0.015f, 0.015f), m.Metal);
-            ViewPart("Blade", dagger, new Vector3(0f, 0f, 0.17f), new Vector3(0.03f, 0.008f, 0.24f), m.Metal);
-
-            Transform cutlass = new GameObject("Cutlass").transform;
-            cutlass.SetParent(hand, false);
-            ViewPart("Guard", cutlass, new Vector3(0f, -0.02f, 0.05f), new Vector3(0.09f, 0.06f, 0.02f), m.Metal);
-            ViewPart("Blade", cutlass, new Vector3(0f, 0f, 0.47f), new Vector3(0.04f, 0.01f, 0.78f), m.Metal);
-
-            Transform hammer = new GameObject("WarHammer").transform;
-            hammer.SetParent(hand, false);
-            ViewPart("Haft", hammer, new Vector3(0f, 0f, 0.45f), new Vector3(0.035f, 0.035f, 1f), m.Wood);
-            ViewPart("Head", hammer, new Vector3(0f, 0f, 0.92f), new Vector3(0.24f, 0.1f, 0.12f), m.Metal);
-
-            Dictionary<string, Mesh> guns = GunShapes.Make();
-            Transform musket = LongGun(hand, "Musket", guns, m);
-            Transform blunderbuss = LongGun(hand, "Blunderbuss", guns, m);
+            Transform dagger = PaintHeld(hand, "Dagger", WeaponVisual.Dagger);
+            Transform cutlass = PaintHeld(hand, "Cutlass", WeaponVisual.Cutlass);
+            Transform hammer = PaintHeld(hand, "WarHammer", WeaponVisual.Hammer);
+            Transform musket = LongGun(hand, "Musket", WeaponVisual.Musket);
+            Transform blunderbuss = LongGun(hand, "Blunderbuss", WeaponVisual.Blunderbuss);
 
             Assign(viewmodel, "daggerVisual", dagger.gameObject);
             Assign(viewmodel, "cutlassVisual", cutlass.gameObject);
@@ -405,19 +401,12 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>A long gun in the hand, with a marker where its shot leaves.</summary>
-        private static Transform LongGun(Transform hand, string name, Dictionary<string, Mesh> guns, LevelMaterials m)
+        private static Transform LongGun(Transform hand, string name, WeaponVisual kind)
         {
-            Transform gun = new GameObject(name).transform;
-            gun.SetParent(hand, false);
-            foreach ((string part, Material material) in new[] { ("Stock", m.Wood), ("Barrel", m.Metal), ("Fittings", m.Brass) })
-            {
-                GameObject piece = ViewPart(part, gun, Vector3.zero, Vector3.one, material);
-                piece.GetComponent<MeshFilter>().sharedMesh = guns[name + part];
-            }
-
+            Transform gun = PaintHeld(hand, name, kind);
             Transform muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(gun, false);
-            muzzle.localPosition = new Vector3(0f, GunShapes.BarrelHeight, (name == "Musket" ? WeaponVisual.Musket : WeaponVisual.Blunderbuss).BarrelEnd());
+            muzzle.localPosition = new Vector3(0f, PaintedWeapons.BarrelHeight, kind.BarrelEnd());
             return gun;
         }
 

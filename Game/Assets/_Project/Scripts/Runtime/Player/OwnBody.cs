@@ -24,6 +24,7 @@ namespace Deepfall.Player
         private FigureGear _worn;
         private bool _dressed;
         private Color _cloth;
+        private int _face;
 
         public PlayerFigure Figure => figure;
 
@@ -38,18 +39,24 @@ namespace Deepfall.Player
         private void Start()
         {
             _presence = motor.GetComponent<PlayerPresence>();
+            _inventory = motor.GetComponent<Deepfall.Items.PlayerInventory>();
             _steps = motor.GetComponentInChildren<Deepfall.Audio.PlayerSounds>();
-            Bind(DressingCatalogue.Active);
+            Bind(PlayerFigure.Person);
         }
 
-        public void Bind(DressingCatalogue catalogue)
+        private Deepfall.Items.PlayerInventory _inventory;
+
+        private int Face => CoopAvatar.OwnFace(_inventory != null ? _inventory.Character : 0);
+
+        public void Bind(GameObject person)
         {
-            figure.Bind(catalogue);
+            figure.Bind(person);
             if (figure.IsBound && !figure.IsOwn)
             {
                 figure.BecomeOwn(held.transform, held);
                 _cloth = ownCloth;
-                figure.Colour(ownCloth, 0);
+                _face = Face;
+                figure.Colour(ownCloth, _face);
             }
         }
 
@@ -79,10 +86,12 @@ namespace Deepfall.Player
             bool together = CoopSession.Active;
             figure.Marked = together;
             Color cloth = together ? CoopAvatar.ColourFor(CoopLink.LocalId) : ownCloth;
-            if (cloth != _cloth)
+            int face = Face;
+            if (cloth != _cloth || face != _face)
             {
                 _cloth = cloth;
-                figure.Colour(cloth, 0);
+                _face = face;
+                figure.Colour(cloth, face);
             }
 
             if (_steps != null)

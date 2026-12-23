@@ -221,6 +221,14 @@ namespace Deepfall.Dungeon
                 return fixedSeed;
             }
 
+            // For testing: -deepfallSeed 1234 builds that floor again.
+            string[] args = System.Environment.GetCommandLineArgs();
+            int asked = System.Array.IndexOf(args, "-deepfallSeed");
+            if (asked >= 0 && asked + 1 < args.Length && int.TryParse(args[asked + 1], out int again) && !CoopRun.InGroupRun)
+            {
+                return again;
+            }
+
             int shared = CoopRun.InGroupRun && CoopSession.Active ? CoopRun.TakeSeed() : 0;
             return shared != 0 ? shared : NewSeed();
         }
@@ -357,28 +365,27 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>The danger rose on the host's game: it rises here too (the host brings the reinforcements).</summary>
-        public void FollowDanger(int level, int clockStart, float clockElapsed)
+        public void FollowDanger(int level, string shrineBy)
         {
-            if (_clock == null || _goingHome || _runOver && !_dead)
+            if (_extraction == null || _goingHome || _runOver && !_dead)
             {
                 return;
             }
 
-            _clock.Follow(clockStart, clockElapsed);
             if (level <= dangerLevel)
             {
                 return;
             }
 
             dangerLevel = level;
-            ApplyDanger(spawn: false);
+            ApplyDanger(spawn: false, shrineBy);
         }
 
         /// <summary>
         /// The host took the stairs: this player follows to the floor built from <paramref name="seed"/>, carrying
         /// everything, wounds included, wherever they stood.
         /// </summary>
-        public void FollowDescent(int seed, int nextDanger)
+        public void FollowDescent(int seed, int nextDanger, int captive)
         {
             if (_dead)
             {
@@ -391,7 +398,7 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            CoopRun.NextFloor(seed);
+            CoopRun.NextFloor(seed, captive);
             GoDown(nextDanger);
         }
 
@@ -475,7 +482,7 @@ namespace Deepfall.Dungeon
             NoteTimeBelow();
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
             _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleHomeSafe;
-            _save.lastRunMessage = message;
+            _save.lastRunMessage = WithRescue(message);
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.
             SceneManager.LoadScene(hubScene);

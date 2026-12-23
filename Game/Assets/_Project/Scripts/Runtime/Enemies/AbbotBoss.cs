@@ -38,7 +38,7 @@ namespace Deepfall.Enemies
         /// health, but more dead, an earlier second phase and a shorter warning.
         /// </summary>
         public static bool IsDeep(string expeditionName, int floor, int maxFloors) =>
-            maxFloors > 0 ? expeditionName == "Deep" : floor >= 10;
+            maxFloors > 0 ? expeditionName == "Deep" || expeditionName == "Abyss" : floor >= 10;
     }
 
     /// <summary>
@@ -263,7 +263,7 @@ namespace Deepfall.Enemies
                 Vector3 push = component.transform.position - centre;
                 push.y = 0f;
                 Vector3 direction = push.sqrMagnitude > 0.0001f ? push.normalized : transform.forward;
-                target.ApplyDamage(new DamageInfo(tollDamage, gameObject, direction, _hits[i].ClosestPoint(centre), 0.9f) { Unblockable = true });
+                target.ApplyDamage(new DamageInfo(tollDamage * controller.Strength, gameObject, direction, _hits[i].ClosestPoint(centre), 0.9f) { Unblockable = true });
                 if (component.TryGetComponent(out PlayerMotor motor))
                 {
                     motor.Push(direction * tollShove, 0.25f);

@@ -116,11 +116,20 @@ namespace Deepfall.Net
         /// <summary>Host to all (0.10.3): its stations' levels, which everyone sees.</summary>
         public const string Hideout = "df.hideout";
 
+        /// <summary>Someone held in the dungeon has been freed (0.11.2): asked of the host, who tells everyone.</summary>
+        public const string Freed = "df.freed";
+
+        /// <summary>A joined player has used the dark shrine (0.11.3): asked of the host, who raises the danger for all.</summary>
+        public const string Shrine = "df.shrine";
+
+        /// <summary>Sparring (0.11.7): asked of the host, who tells everyone how the bout stands.</summary>
+        public const string Spar = "df.spar";
+
         public static readonly string[] All =
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
-            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout,
+            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout, Freed, Shrine, Spar,
         };
     }
 
@@ -192,16 +201,18 @@ namespace Deepfall.Net
 
         public static void WriteGear(this BinaryWriter writer, Deepfall.Player.FigureGear gear)
         {
-            foreach (byte part in new[] { gear.Head, gear.Chest, gear.Hands, gear.Legs, gear.Boots, gear.Weapon, gear.Fine, gear.TintR, gear.TintG, gear.TintB })
+            foreach (byte part in new[] { gear.Head, gear.Chest, gear.Hands, gear.Legs, gear.Boots, gear.Weapon, gear.Model, gear.Grade })
             {
                 writer.Write(part);
             }
+
+            writer.Write(gear.Grades);
         }
 
         public static Deepfall.Player.FigureGear ReadGear(this BinaryReader reader) => new Deepfall.Player.FigureGear
         {
             Head = reader.ReadByte(), Chest = reader.ReadByte(), Hands = reader.ReadByte(), Legs = reader.ReadByte(), Boots = reader.ReadByte(),
-            Weapon = reader.ReadByte(), Fine = reader.ReadByte(), TintR = reader.ReadByte(), TintG = reader.ReadByte(), TintB = reader.ReadByte(),
+            Weapon = reader.ReadByte(), Model = reader.ReadByte(), Grade = reader.ReadByte(), Grades = reader.ReadUInt16(),
         };
 
         public static Vector3 ReadVector(this BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
@@ -285,6 +296,7 @@ namespace Deepfall.Net
             writer.Write((byte)Mathf.Clamp(item.extraRounds, 0, 255));
             writer.Write(item.condition);
             writer.Write((byte)Mathf.Clamp(item.reinforced, 0, 255));
+            writer.Write((byte)Mathf.Clamp(item.grade, 0, 255));
         }
 
         public static Deepfall.Persistence.SavedItem ReadItem(this BinaryReader reader)
@@ -300,6 +312,7 @@ namespace Deepfall.Net
                 extraRounds = reader.ReadByte(),
                 condition = reader.ReadSingle(),
                 reinforced = reader.ReadByte(),
+                grade = reader.ReadByte(),
             };
         }
 

@@ -11,6 +11,9 @@ namespace Deepfall.Core
         public float Max { get; private set; }
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
+
+        /// <summary>Damage never takes health below this: 1 while sparring, so that nobody dies of it (0.11.7).</summary>
+        public float Least { get; set; }
         public float Normalised => Max > 0f ? Current / Max : 0f;
 
         /// <summary>Raised whenever current or maximum health changes.</summary>
@@ -41,7 +44,12 @@ namespace Deepfall.Core
                 return 0f;
             }
 
-            float applied = Math.Min(amount, Current);
+            float applied = Math.Min(amount, Math.Max(0f, Current - Least));
+            if (applied <= 0f)
+            {
+                return 0f;
+            }
+
             Current -= applied;
             if (Current <= 0f)
             {

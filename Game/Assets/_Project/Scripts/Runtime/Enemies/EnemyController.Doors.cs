@@ -166,12 +166,12 @@ namespace Deepfall.Enemies
 
                 if (_currentAttack.lungeDistance > 0f && definition.ghostly)
                 {
-                    DriftForward(_currentAttack.lungeDistance * dt * SpeedFactor / Mathf.Max(0.05f, _currentAttack.attack.active));
+                    DriftForward(_currentAttack.lungeDistance * LungePace(_timeline.PhaseProgress) * dt * SpeedFactor / Mathf.Max(0.05f, _currentAttack.attack.active));
                 }
                 else if (_currentAttack.lungeDistance > 0f && agent.isOnNavMesh)
                 {
                     float duration = Mathf.Max(0.05f, _currentAttack.attack.active);
-                    agent.Move(transform.forward * (_currentAttack.lungeDistance * dt * SpeedFactor / duration));
+                    agent.Move(transform.forward * (_currentAttack.lungeDistance * LungePace(_timeline.PhaseProgress) * dt * SpeedFactor / duration));
                 }
 
                 SweepTo(_timeline.PhaseProgress);
@@ -186,7 +186,7 @@ namespace Deepfall.Enemies
                     return;
                 }
 
-                _cooldown = definition.attackCooldown * (1f + Random.value) / SpeedFactor;
+                _cooldown = definition.attackCooldown * (1f + Random.value) / (SpeedFactor * Quickness);
                 Pack?.EndTurn(this, Time.time);
                 Enter(EnemyState.Chasing);
             }
@@ -278,7 +278,7 @@ namespace Deepfall.Enemies
             Vector3 direction = ((Component)target).transform.position - transform.position;
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
-            target.ApplyDamage(new DamageInfo(attack.damage, gameObject, direction, point, attack.impact)
+            target.ApplyDamage(new DamageInfo(attack.damage * Strength, gameObject, direction, point, attack.impact)
             {
                 BleedChance = _currentAttack != null ? _currentAttack.bleedChance : 0f,
                 GuardDrain = _currentAttack != null ? _currentAttack.guardDrain : 0f,

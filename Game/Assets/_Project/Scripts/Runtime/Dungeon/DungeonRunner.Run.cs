@@ -22,7 +22,7 @@ namespace Deepfall.Dungeon
     {
         // ------------------------------------------------------------ The run
 
-        /// <summary>Loads the save, gives the player what they carried in, and starts the danger clock.</summary>
+        /// <summary>Loads the save, gives the player what they carried in, and readies the way out.</summary>
         private void BeginRun()
         {
             _save = SaveSystem.Load();
@@ -40,6 +40,8 @@ namespace Deepfall.Dungeon
                 _save.expedition.maxFloors = Descent.ExpeditionFloors;
                 _save.expedition.carriedHealth = -1f;
                 _save.expedition.carriedBleeding = false;
+                _save.expedition.freed = 0;
+                Array.Clear(_save.expedition.trophyKills, 0, _save.expedition.trophyKills.Length);
                 _save.expeditions++;
                 _save.expedition.run = RunStats.Begin(DateTime.Now);
             }
@@ -71,7 +73,7 @@ namespace Deepfall.Dungeon
                 _playerHealth.DamageTaken += OnPlayerHit;
                 if (player.TryGetComponent(out Deepfall.Progression.PlayerUpgrades upgrades))
                 {
-                    upgrades.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn);
+                    upgrades.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn, _save.character);
                 }
 
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
@@ -88,7 +90,6 @@ namespace Deepfall.Dungeon
                 }
             }
 
-            _clock = new DangerClock(dangerLevel, secondsPerDangerLevel);
             _extraction = new ExtractionModel(extractionTime);
         }
 
@@ -185,26 +186,35 @@ namespace Deepfall.Dungeon
                 _save.fullGroupEscapes++;
             }
 
+            Deepfall.Progression.TrophyRules.Credit(_save);
             _save.valueExtracted += value;
             _save.coinExtracted += CoinCarried();
             _save.bestHaul = Math.Max(_save.bestHaul, value);
             NoteTimeBelow();
             // You come home as hurt as you left; bleeding stops once you are out.
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
+            string portals = string.Empty;
             if (_maxFloors > 0 && _floor >= _maxFloors)
             {
                 _save.expeditionsCompleted++;
-                if (_save.expedition.expeditionName == "Deep")
-                {
-                    _save.deepCompleted++;
-                }
-
+                bool Proven(string name) => Deepfall.Progression.ExpeditionRules.IsProven(_save, name);
+                (bool deep, bool abyss) = (Proven(Deepfall.Progression.ExpeditionRules.Deep), Proven(Deepfall.Progression.ExpeditionRules.Abyss));
+                Deepfall.Progression.ExpeditionRules.RecordFinished(_save, _save.expedition.expeditionName);
+                portals = !deep && Proven(Deepfall.Progression.ExpeditionRules.Deep) ? " You now know how to mend the portal to the Deep."
+                    : !abyss && Proven(Deepfall.Progression.ExpeditionRules.Abyss) ? " You now know how to mend the portals to the Abyss and the Endless Descent." : string.Empty;
                 Deepfall.Progression.QuestRules.RecordFinished(_save, _save.expedition.expeditionName);
             }
             GameAudio.Play2D(Sound.Extracted);
             ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
             _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleEscaped;
             _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Rich(value)} worth of goods.{ScoreLine()}";
+            if (Deepfall.Progression.Rewards.Earned(_floor))
+            {
+                Deepfall.Progression.Rewards.Add(_save, Deepfall.Progression.Rewards.Roll(catalogue.Items, dangerLevel, () => UnityEngine.Random.value * 0.99999f));
+                portals += " A chest of spoils waits beside your stash.";
+            }
+
+            _save.lastRunMessage = WithRescue(_save.lastRunMessage + portals);
             if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
             {
                 _save.lastRunMessage += " Rest by the hearth to recover.";
@@ -218,6 +228,13 @@ namespace Deepfall.Dungeon
             }
 
             SceneManager.LoadScene(hubScene);
+        }
+
+        /// <summary>Credits whoever was freed, now that the player is safe, and adds the news to the run's result.</summary>
+        private string WithRescue(string message)
+        {
+            string news = Deepfall.Progression.CaptiveRules.Credit(_save);
+            return news == null ? message : $"{message} {news}";
         }
 
         /// <summary>How many of the group are on this floor and on their feet, this player included.</summary>
@@ -326,13 +343,14 @@ namespace Deepfall.Dungeon
                 return;
             }
 
-            int nextDanger = Descent.NextFloorDanger(dangerLevel);
+            int nextDanger = Descent.NextFloorDanger(dangerLevel, DangerCeiling);
             if (CoopRun.Leading)
             {
                 // Everyone goes down together, to the same next floor.
                 int seed = CoopRun.NewSeed();
-                CoopRun.NextFloor(seed);
-                CoopDirector.HostDescend(seed, nextDanger);
+                int captive = ChooseCaptive(_save, _floor + 1, _save.expeditions, _save.expedition.freed > 0);
+                CoopRun.NextFloor(seed, captive);
+                CoopDirector.HostDescend(seed, nextDanger, captive);
             }
 
             GoDown(nextDanger);

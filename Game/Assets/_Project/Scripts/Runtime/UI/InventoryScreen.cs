@@ -31,6 +31,9 @@ namespace Deepfall.UI
         [SerializeField] private Font font;
         [SerializeField, Deepfall.Core.Optional] private FigurePreview preview;
 
+        /// <summary>The figure of yourself, which the board where you choose who to play shows too (0.12.3).</summary>
+        public FigurePreview Preview => preview;
+
         private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
         private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
         private static readonly Color InvalidColour = new Color(0.9f, 0.2f, 0.2f, 0.5f);

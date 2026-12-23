@@ -41,7 +41,7 @@ namespace Deepfall.EditorTools
         {
             return BuildRoom("Room_Guardroom", RoomCategory.Combat, 1, 1, 2f, 4, m, room =>
             {
-                DressBlockFaces(Block("Stub", room, new Vector3(0f, 0f, 8.2f), new Vector3(3.4f, RoomHeight, 8.6f), m.Wall), Vector3.back, Vector3.forward, Vector3.right);
+                Block("Stub", room, new Vector3(0f, 0f, 8.2f), new Vector3(3.4f, RoomHeight, 8.6f), m.Wall);
                 Barricade(room, new Vector3(3f, 0f, 3.6f), 2.2f, false, m);
                 Barricade(room, new Vector3(8.8f, 0f, 8.4f), 2.2f, true, m);
                 Prop(room, "Furniture/Table_Big", new Vector3(9.6f, 0f, 3f), 20f, solid: true);
@@ -63,10 +63,10 @@ namespace Deepfall.EditorTools
         {
             return BuildRoom("Room_Ossuary", RoomCategory.Combat, 1, 1, 2f, 4, m, room =>
             {
-                DressBlockFaces(Block("Bay_N", room, new Vector3(3.4f, 0f, 7.9f), new Vector3(3.8f, RoomHeight, Cell), m.Wall), Vector3.left, Vector3.right, Vector3.back);
-                DressBlockFaces(Block("Bay_E", room, new Vector3(7.9f, 0f, 8.2f), new Vector3(Cell, RoomHeight, 8.6f), m.Wall), Vector3.forward, Vector3.back, Vector3.left);
-                DressBlockFaces(Block("Bay_S", room, new Vector3(8.2f, 0f, 0f), new Vector3(8.6f, RoomHeight, 4.1f), m.Wall), Vector3.left, Vector3.right, Vector3.forward);
-                DressBlockFaces(Block("Bay_W", room, new Vector3(0f, 0f, 3.4f), new Vector3(4.1f, RoomHeight, 3.8f), m.Wall), Vector3.forward, Vector3.back, Vector3.right);
+                Block("Bay_N", room, new Vector3(3.4f, 0f, 7.9f), new Vector3(3.8f, RoomHeight, Cell), m.Wall);
+                Block("Bay_E", room, new Vector3(7.9f, 0f, 8.2f), new Vector3(Cell, RoomHeight, 8.6f), m.Wall);
+                Block("Bay_S", room, new Vector3(8.2f, 0f, 0f), new Vector3(8.6f, RoomHeight, 4.1f), m.Wall);
+                Block("Bay_W", room, new Vector3(0f, 0f, 3.4f), new Vector3(4.1f, RoomHeight, 3.8f), m.Wall);
                 int i = 0;
                 foreach (Vector3 heap in new[] { new Vector3(1.1f, 0f, 11f), new Vector3(11f, 0f, 11f), new Vector3(11f, 0f, 1.1f), new Vector3(1.1f, 0f, 1.1f) })
                 {

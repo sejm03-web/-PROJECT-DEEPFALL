@@ -33,7 +33,7 @@ namespace Deepfall.Hub
 
         public string GetPrompt(PlayerInteractor interactor) => "Train with the Trainer (permanent upgrades)";
 
-        public bool CanInteract(PlayerInteractor interactor) => !IsOpen;
+        public bool CanInteract(PlayerInteractor interactor) => !IsOpen && (SparringRing.Current == null || !SparringRing.Current.IsFighting);
 
         public void Interact(PlayerInteractor interactor)
         {

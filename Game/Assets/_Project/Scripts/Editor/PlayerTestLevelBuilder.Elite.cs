@@ -171,9 +171,8 @@ namespace Deepfall.EditorTools
             flesh.Add(Part("Arm_R", weaponPivot, new Vector3(0f, 0f, 0.3f), new Vector3(0.13f, 0.13f, 0.6f), Quaternion.identity, m.Hollow));
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(weaponPivot, false);
-            Dictionary<string, Mesh> shapes = KnightShapes.Make();
-            AddShape("Greatblade", hand, shapes["GreatBlade"], m.Metal);
-            AddShape("Hilt", hand, shapes["GreatHilt"], m.Rust);
+            AddPainted("Greatblade", hand, "GreatBlade");
+            AddPainted("Hilt", hand, "GreatHilt");
 
             var controller = root.AddComponent<EnemyController>();
             Assign(controller, "definition", definition);
@@ -208,7 +207,7 @@ namespace Deepfall.EditorTools
             serializedVisuals.ApplyModifiedPropertiesWithoutUndo();
 
             // With the monster pack: a minotaur (0.6.1).
-            AddMonsterBody(root, body, hand, "Monster/Minotaur", new Color(0.82f, 0.8f, 0.78f), 2.25f, 6f);
+            AddMonsterBody(root, body, hand, "Monster/GraveWarden", Color.white, 2.32f, 4f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, WardenPrefabPath);
             Object.DestroyImmediate(root);
@@ -225,7 +224,7 @@ namespace Deepfall.EditorTools
             {
                 foreach (Vector2 p in new[] { new Vector2(7f, 7f), new Vector2(17f, 7f), new Vector2(7f, 15f), new Vector2(17f, 15f) })
                 {
-                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.7f, 0f, p.y - 0.7f), new Vector3(p.x + 0.7f, RoomHeight, p.y + 0.7f), m.Wall));
+                    Block("Pillar", room, new Vector3(p.x - 0.7f, 0f, p.y - 0.7f), new Vector3(p.x + 0.7f, RoomHeight, p.y + 0.7f), m.Wall);
                 }
 
                 // The throne stands in the middle of the room, facing south; the chest is behind it.

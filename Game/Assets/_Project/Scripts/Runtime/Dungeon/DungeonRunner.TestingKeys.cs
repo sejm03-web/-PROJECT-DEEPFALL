@@ -56,9 +56,9 @@ namespace Deepfall.Dungeon
             {
                 SetDanger(dangerLevel + 1);
             }
-            else if (keyboard.f8Key.wasPressedThisFrame && _clock.SkipToNextLevel())
+            else if (keyboard.f8Key.wasPressedThisFrame)
             {
-                RaiseDanger();
+                RaiseDangerNow();
             }
             else if (keyboard.f9Key.wasPressedThisFrame)
             {
@@ -70,7 +70,6 @@ namespace Deepfall.Dungeon
         public void SetDanger(int danger)
         {
             dangerLevel = DungeonPopulation.ClampDanger(danger);
-            _clock?.Restart(dangerLevel);
             Generate(Seed);
         }
     }

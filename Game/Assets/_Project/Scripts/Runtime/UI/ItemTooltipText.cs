@@ -37,8 +37,8 @@ namespace Deepfall.UI
                 Kind = d.isCoin ? "Coin" : $"{KindOf(d)}  •  <color=#{Html(Rarity.Colour(d.rarity))}>{Rarity.Name(d.rarity)}</color>",
                 Flavour = string.IsNullOrEmpty(d.description) ? null : d.description,
                 Value = stack.Count > 1
-                    ? $"{Money.Rich(d.value * stack.Count)}  ({Money.Rich(d.value)} each)"
-                    : Money.Rich(d.value),
+                    ? $"{Money.Rich(stack.TotalValue)}  ({Money.Rich(stack.Value)} each)"
+                    : Money.Rich(stack.Value),
                 Trade = string.IsNullOrEmpty(trade) ? null : trade,
             };
 
@@ -112,6 +112,11 @@ namespace Deepfall.UI
                 tip.Traits.Add(EffectText(d.effect));
             }
 
+            if (stack.Grade > Grades.Plain)
+            {
+                tip.Stats.Add(Row("Grade", $"{Grades.Name(stack.Grade)} (+{Grades.Bonus(stack.Grade) * 100f:0}% {(d.weapon != null ? "damage" : "protection")})"));
+            }
+
             tip.Stats.Add(Row("Size", $"{d.width} × {d.height}"));
 
             if (d.HasCondition)
@@ -150,6 +155,19 @@ namespace Deepfall.UI
             }
 
             return text.ToString();
+        }
+
+        /// <summary>Its stats and what is special about it, in a line or two.</summary>
+        public string Summary()
+        {
+            var stats = new List<string>();
+            foreach (KeyValuePair<string, string> stat in Stats)
+            {
+                stats.Add($"{stat.Key} {stat.Value}");
+            }
+
+            string line = string.Join("  •  ", stats);
+            return Traits.Count > 0 ? $"{line}\n<color=#{Html(UiTheme.Gold)}>{string.Join(" ", Traits)}</color>" : line;
         }
 
         /// <summary>The condition line beside its bar, such as "87%" or "87%, reinforced" or "Broken".</summary>

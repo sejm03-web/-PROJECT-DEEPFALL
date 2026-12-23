@@ -25,6 +25,15 @@ namespace Deepfall.Dungeon
         /// <summary>The room at a spot, given in cells; null outside them all.</summary>
         public PlacedRoom RoomAt(Vector2 cells) => Layout.RoomAt(Vector2Int.FloorToInt(cells));
 
+        /// <summary>Marks a room without anybody having been there (the Surveyor's Lantern).</summary>
+        public void Find(PlacedRoom room)
+        {
+            if (_found.Add(room.Index))
+            {
+                Version++;
+            }
+        }
+
         /// <summary>Somebody is standing here. True if that is a new room.</summary>
         public bool Visit(Vector2 cells)
         {

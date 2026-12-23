@@ -1,3 +1,4 @@
+using Deepfall.Net;
 using Deepfall.Audio;
 using System;
 using System.Collections;
@@ -19,64 +20,108 @@ namespace Deepfall.Dungeon
 {
     public sealed partial class DungeonRunner
     {
-        // ------------------------------------------------------------ Rising danger
+        // ------------------------------------------------------------ Danger: it rises with floors and shrines, never with time
 
-        private void RaiseDanger()
+        [Tooltip("A dark shrine, stood where a furnishing might have been (0.11.3).")]
+        [SerializeField, Deepfall.Core.Optional] private DangerShrine shrinePrefab;
+
+        private DangerShrine _shrine;
+        private Transform _shrineSpot;
+        private int _shrineRolls;
+
+        public DangerShrine Shrine => _shrine;
+
+        /// <summary>As dangerous as this expedition can get.</summary>
+        public int DangerCeiling => Deepfall.Progression.ExpeditionRules.Ceiling(_save != null ? _save.expedition.expeditionName : null);
+
+        /// <summary>Chooses a shrine's place from the seed. There is none where danger can't rise any further.</summary>
+        private void PlaceShrine(List<RoomTemplate> rooms)
         {
-            dangerLevel = _clock.Level;
-            ApplyDanger(spawn: true);
-            ShareClock();
-        }
-
-        /// <summary>How often the host sends its clock, so a joined player's shows the same (0.8.9).</summary>
-        private const float ShareClockEvery = 3f;
-
-        private float _shareClockIn;
-
-        /// <summary>
-        /// The time to the next rise. In co-op the host's clock rules; the others count along with it, and only rise when
-        /// it says so. It goes on while the host lies dead, as long as anyone is left below.
-        /// </summary>
-        private void TickDanger(float dt)
-        {
-            if (_clock.Tick(dt) && !Following)
+            _shrine = null;
+            _shrineSpot = null;
+            _shrineRolls = 0;
+            var random = new Random(unchecked(Seed * 7411 + 191));
+            bool here = random.NextDouble() < DungeonPopulation.ShrineChance || Array.IndexOf(Environment.GetCommandLineArgs(), "-deepfallShrine") >= 0;
+            int pick = random.Next(1 << 20);
+            if (!here || shrinePrefab == null || dangerLevel >= DangerCeiling)
             {
-                RaiseDanger();
+                return;
             }
 
-            _shareClockIn -= dt;
-            if (_shareClockIn <= 0f)
+            List<RoomMarker> spots = GroundSpots(rooms);
+            spots.RemoveAll(spot => spot.transform == _captiveSpot);
+            if (spots.Count == 0)
             {
-                ShareClock();
+                return;
+            }
+
+            _shrineSpot = spots[pick % spots.Count].transform;
+            _shrine = Instantiate(shrinePrefab, _shrineSpot.position, _shrineSpot.rotation, _root);
+            _shrine.Touched += AskToWakeShrine;
+        }
+
+        private void AskToWakeShrine()
+        {
+            if (Following)
+            {
+                CoopLink.Send(CoopMessage.Shrine, new byte[] { 1 });
+            }
+            else
+            {
+                WakeShrine(CoopRun.InGroupRun ? GameSettings.PlayerName : null);
             }
         }
 
-        private void ShareClock()
+        /// <summary>On the host: a joined player has used the shrine.</summary>
+        private void OnShrineAsked(ulong sender, byte[] data)
         {
-            _shareClockIn = ShareClockEvery;
+            if (CoopSession.IsHost)
+            {
+                WakeShrine(CoopLoot.NameOf(sender));
+            }
+        }
+
+        private void WakeShrine(string who)
+        {
+            if (_shrine != null && !_shrine.IsSpent && (!_runOver || Leading))
+            {
+                RaiseDanger(who ?? string.Empty);
+            }
+        }
+
+        /// <summary>One level up, if the expedition allows it. <paramref name="shrineBy"/> is who woke a shrine for it, or null if none was.</summary>
+        private bool RaiseDanger(string shrineBy = null)
+        {
+            if (dangerLevel >= DangerCeiling)
+            {
+                return false;
+            }
+
+            dangerLevel++;
             if (Leading)
             {
-                _world.SendDanger(dangerLevel, _clock.StartLevel, _clock.Elapsed);
+                // First, so that what comes with it is as strong on every screen.
+                _world.SendDanger(dangerLevel, shrineBy != null, shrineBy ?? string.Empty);
             }
+
+            ApplyDanger(spawn: true, shrineBy);
+            return true;
         }
 
-        /// <summary>For testing: jumps to the next rise in danger.</summary>
+        /// <summary>For testing: raises the danger now.</summary>
         public void RaiseDangerNow()
         {
-            if (!Following && _clock.SkipToNextLevel())
+            if (!Following)
             {
                 RaiseDanger();
             }
         }
-
-        /// <summary>Seconds to the next rise as this screen shows it.</summary>
-        public float DangerRisesIn => _clock != null ? _clock.UntilNextLevel : 0f;
 
         /// <summary>
         /// The danger has risen to <see cref="dangerLevel"/>. Only the game that runs the enemies brings reinforcements;
         /// in co-op they reach everyone else from the host.
         /// </summary>
-        private void ApplyDanger(bool spawn)
+        private void ApplyDanger(bool spawn, string shrineBy = null)
         {
             if (!_runOver)
             {
@@ -84,7 +129,17 @@ namespace Deepfall.Dungeon
             }
 
             _reinforcementWave++;
+            LootDanger.Current = dangerLevel;
             GameAudio.Play2D(Sound.DangerRise);
+            if (shrineBy != null)
+            {
+                _shrineRolls++;
+                if (_shrine != null)
+                {
+                    _shrine.Spend();
+                }
+            }
+
             int spawned = spawn ? SpawnReinforcements() : 0;
 
             // Containers nobody has opened yet now hold more.
@@ -92,7 +147,7 @@ namespace Deepfall.Dungeon
             {
                 if (!container.HasBeenOpened && container.GetComponentInParent<EnemyController>() == null)
                 {
-                    container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12) + Descent.DepthLootRolls(_floor);
+                    container.ExtraRolls = DungeonPopulation.ExtraLootRolls(dangerLevel, container.Width * container.Height > 12) + Descent.DepthLootRolls(_floor) + _shrineRolls;
                     if (container.BonusItem != null)
                     {
                         container.BonusChance = ChestRelicChance(container);
@@ -100,9 +155,8 @@ namespace Deepfall.Dungeon
                 }
             }
 
-            ShowNotice(spawned > 0
-                ? $"The dungeon stirs. Danger {dangerLevel}: something else is moving down here."
-                : $"The dungeon stirs. Danger {dangerLevel}.");
+            string stirs = shrineBy == null ? "The dungeon stirs." : shrineBy.Length == 0 ? "The shrine wakes." : $"{shrineBy} woke the shrine.";
+            ShowNotice($"{stirs} Danger {dangerLevel}: {(spawned > 0 || Following ? "something else is moving down here, and " : string.Empty)}what you have yet to open holds more.");
         }
 
         /// <summary>New enemies at spots the player can't see, away from the room they're in. Returns how many.</summary>

@@ -11,7 +11,7 @@ namespace Deepfall.Enemies
     public sealed class EnemyBody : MonoBehaviour
     {
         [Tooltip("The catalogue name of the rigged model, such as Monster/Skeleton.")]
-        [SerializeField] private string model = "Monster/Skeleton";
+        [SerializeField] private string model = "Monster/Hollow";
         [SerializeField] private EnemyController controller;
         [SerializeField] private EnemyVisuals visuals;
         [Tooltip("The body root the model goes under; it tilts as the enemy reels and falls.")]

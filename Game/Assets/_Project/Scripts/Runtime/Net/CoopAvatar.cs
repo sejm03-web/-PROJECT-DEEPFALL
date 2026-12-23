@@ -54,6 +54,10 @@ namespace Deepfall.Net
         private readonly NetworkVariable<byte> _cape =
             new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // Who they chose to play (0.12.3): 0 is nobody in particular.
+        private readonly NetworkVariable<byte> _character =
+            new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         private const byte NoSeat = 255;
 
         public const byte StateStanding = 0;
@@ -160,6 +164,7 @@ namespace Deepfall.Net
             }
 
             _seat.OnValueChanged += (_, _) => Tint();
+            _character.OnValueChanged += (_, _) => Tint();
             Tint();
 
             _cape.OnValueChanged += (_, worn) => ShowCape(worn);
@@ -191,7 +196,7 @@ namespace Deepfall.Net
             _presence.IsLocal = false;
             _reviveSpot = gameObject.AddComponent<ReviveSpot>();
             _reviveSpot.Bind(this);
-            figure.Bind(Deepfall.World.DressingCatalogue.Active);
+            figure.Bind(PlayerFigure.Person);
             _gear.OnValueChanged += (_, worn) => figure.Wear(worn);
             figure.Wear(_gear.Value);
         }
@@ -337,6 +342,12 @@ namespace Deepfall.Net
                 _cape.Value = worn;
             }
 
+            byte character = _inventory != null ? (byte)_inventory.Character : (byte)0;
+            if (character != _character.Value)
+            {
+                _character.Value = character;
+            }
+
             byte state = _health != null && _health.IsDead ? StateDead
                 : PlayerDowned.Local != null && PlayerDowned.Local.IsDown ? StateDown
                 : StateStanding;
@@ -374,7 +385,21 @@ namespace Deepfall.Net
             }
         }
 
-        private void Tint() => figure.Colour(ColourFor(OwnerClientId), _seat.Value != NoSeat ? _seat.Value : (int)(OwnerClientId % 5));
+        private void Tint()
+        {
+            int face = Deepfall.Progression.CharacterRules.Face(_character.Value, SeatNumber);
+            figure.Colour(ColourFor(OwnerClientId), face);
+            Debug.Log($"DEEPFALL: co-op player {OwnerClientId} is {Deepfall.Progression.CharacterRules.All[face].Name}.");
+        }
+
+        private int SeatNumber => _seat.Value != NoSeat ? _seat.Value : (int)(OwnerClientId % 5);
+
+        /// <summary>Your own face: the one you chose, or the one friends see for your seat.</summary>
+        public static int OwnFace(int character)
+        {
+            CoopAvatar own = CoopSession.Active ? Of(CoopLink.LocalId) : null;
+            return Deepfall.Progression.CharacterRules.Face(character, own != null && own.IsSpawned ? own.SeatNumber : 0);
+        }
 
         private void OnGUI()
         {

@@ -136,7 +136,7 @@ namespace Deepfall.Tests
             {
                 var figure = avatar.GetComponentInChildren<PlayerFigure>(true);
                 figure.Bind(null);
-                figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Pistol, Tint = Color.white, Pair = 1, LeftTint = Color.white });
+                figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Pistol, Pair = 1, LeftModel = 1, LeftGrade = 3 });
                 foreach ((FigureAct act, bool shown) in new[]
                 {
                     (FigureAct.None, true), (FigureAct.Fire, true), (FigureAct.FireLeft, true), (FigureAct.ReloadLeft, true),
@@ -151,7 +151,7 @@ namespace Deepfall.Tests
                     }
                 }
 
-                figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Pistol, Tint = Color.white });
+                figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Pistol });
                 figure.Preview(default, FigureAct.None, 0.3f, Vector3.zero, 0f);
                 Assert.That(figure.SecondPistol(out _), Is.False, "one pistol");
             }

@@ -62,7 +62,7 @@ namespace Deepfall.EditorTools
             foreach (float side in new[] { -1f, 1f })
             {
                 Vector3 a = foot + across * (side * 2.5f) - (across + through) * 0.45f, b = foot + across * (side * 2.5f) + (across + through) * 0.45f + Vector3.up * (side < 0f ? 5.4f : 4.9f);
-                DressPillar(Block("Pillar", room, Vector3.Min(a, b), Vector3.Max(a, b), m.Wall));
+                Block("Pillar", room, Vector3.Min(a, b), Vector3.Max(a, b), m.Wall);
                 Vector3 c = foot + across * (side * 1.75f) + Vector3.up * 4.5f;
                 NoCollider(Box("Springer", room, c, turned ? new Vector3(0.7f, 0.6f, 1.1f) : new Vector3(1.1f, 0.6f, 0.7f), Quaternion.AngleAxis(side * (turned ? -24f : 24f), through), m.Damp));
             }
@@ -80,12 +80,7 @@ namespace Deepfall.EditorTools
         private static void Parapet(Transform room, float x0, float z0, float x1, float z1, float high, LevelMaterials m)
         {
             Block("Parapet", room, new Vector3(x0, Storey, z0), new Vector3(x1, Storey + high, z1), m.Wall);
-            Vector3 middle = new Vector3((x0 + x1) * 0.5f, Storey, (z0 + z1) * 0.5f), wide = new Vector3(x1 - x0 + 0.02f, 0.035f, z1 - z0 + 0.02f);
-            for (float y = 0.36f; y < high; y += 0.36f)
-            {
-                NoCollider(Box("Joint", room, middle + Vector3.up * y, wide, Quaternion.identity, m.Ash));
-            }
-
+            Vector3 middle = new Vector3((x0 + x1) * 0.5f, Storey, (z0 + z1) * 0.5f);
             NoCollider(Box("Loose", room, middle + Vector3.up * (high + 0.07f), new Vector3(0.36f, 0.2f, 0.4f), Quaternion.Euler(7f, x0 * 50f + z0 * 31f, 5f), m.Damp));
         }
 
@@ -213,7 +208,7 @@ namespace Deepfall.EditorTools
                 Marker(room, MarkerKind.Enemy, new Vector3(20f, 0f, 20.6f), 200f);
                 Marker(room, MarkerKind.Enemy, new Vector3(12f, -Storey, 15f), 180f);
                 Marker(room, MarkerKind.Crate, new Vector3(15.2f, -Storey, 10f), 10f);
-                Marker(room, MarkerKind.Crate, new Vector3(22.7f, 0f, 18.6f), 0f);
+                Marker(room, MarkerKind.Crate, new Vector3(22.7f, 0f, 20.8f), 0f);
                 Marker(room, MarkerKind.Crate, new Vector3(1.4f, 0f, 9.4f), 0f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(9f, -Storey, 14.6f), 0f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(12f, 0f, 22.4f), 0f);
@@ -234,7 +229,7 @@ namespace Deepfall.EditorTools
                 Block("Floor_Planks", room, new Vector3(11.2f, -0.16f, 4f), new Vector3(12.8f, 0.03f, 8f), m.OldWood);
                 foreach (Vector2 p in new[] { new Vector2(8.6f, 3.5f), new Vector2(15.4f, 3.5f), new Vector2(8.6f, 8.5f), new Vector2(15.4f, 8.5f) })
                 {
-                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.5f, 0f, p.y - 0.5f), new Vector3(p.x + 0.5f, RoomHeight, p.y + 0.5f), m.Wall));
+                    Block("Pillar", room, new Vector3(p.x - 0.5f, 0f, p.y - 0.5f), new Vector3(p.x + 0.5f, RoomHeight, p.y + 0.5f), m.Wall);
                 }
 
                 Rubble(room, new Vector3(16f, -BasinDepth, 5f), 0.9f, 1.1f, m, 51);
@@ -274,7 +269,7 @@ namespace Deepfall.EditorTools
                 Stairs(room, "Stairs", new Vector3(16f + StairRun, 0f, 14.6f), Vector3.left, m);
                 foreach (Vector2 p in new[] { new Vector2(8.5f, 8.5f), new Vector2(15.5f, 8.5f), new Vector2(8.5f, 15.5f), new Vector2(15.5f, 15.5f) })
                 {
-                    DressPillar(Block("Pillar", room, new Vector3(p.x - 0.5f, 0f, p.y - 0.5f), new Vector3(p.x + 0.5f, Storey - 0.3f, p.y + 0.5f), m.Wall));
+                    Block("Pillar", room, new Vector3(p.x - 0.5f, 0f, p.y - 0.5f), new Vector3(p.x + 0.5f, Storey - 0.3f, p.y + 0.5f), m.Wall);
                 }
 
                 // Its walls: under the floor, and what stands of the storey above.
@@ -316,7 +311,7 @@ namespace Deepfall.EditorTools
                 Marker(room, MarkerKind.Enemy, new Vector3(13.6f, Storey, 11f), 90f);
                 Marker(room, MarkerKind.Enemy, new Vector3(12f, Storey, 14f), 0f);
                 Marker(room, MarkerKind.Crate, new Vector3(10f, Storey, 10f), 30f);
-                Marker(room, MarkerKind.Crate, new Vector3(22.7f, 0f, 17.4f), 0f);
+                Marker(room, MarkerKind.Crate, new Vector3(22.7f, 0f, 14.2f), 0f);
                 Marker(room, MarkerKind.Crate, new Vector3(1.4f, 0f, 1.4f), 45f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(10.6f, Storey, 11.8f), 0f);
                 Marker(room, MarkerKind.LooseItem, new Vector3(10.6f, 0f, 13.6f), 0f);
@@ -329,7 +324,7 @@ namespace Deepfall.EditorTools
             Transform bunk = Group("Bunk", room);
             Block("Bed", bunk, foot + new Vector3(-0.5f, 0.3f, -1f), foot + new Vector3(0.5f, 0.42f, 1f), m.OldWood);
             NoCollider(Box("Straw", bunk, foot + new Vector3(0.02f, 0.47f, 0.05f), new Vector3(0.86f, 0.12f, 1.8f), Quaternion.Euler(0f, 2f, 0f), m.Mud));
-            foreach (Vector2 p in new[] { new Vector2(-0.45f, -0.95f), new Vector2(0.45f, -0.95f), new Vector2(-0.45f, 0.95f), new Vector2(0.45f, 0.95f) })
+            foreach (Vector2 p in new[] { new Vector2(-0.47f, -0.97f), new Vector2(0.47f, -0.97f), new Vector2(-0.47f, 0.97f), new Vector2(0.47f, 0.97f) })
             {
                 bool gone = broken && p.x > 0f;
                 NoCollider(Block("Post", bunk, foot + new Vector3(p.x - 0.05f, 0f, p.y - 0.05f), foot + new Vector3(p.x + 0.05f, gone ? 0.5f : 1.7f, p.y + 0.05f), m.OldWood));

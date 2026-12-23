@@ -116,6 +116,7 @@ namespace Deepfall.Net
             InGroupRun = false;
             _pendingSeed = 0;
             GroupSize = 1;
+            Captive = 0;
         }
 
         /// <summary>
@@ -125,14 +126,22 @@ namespace Deepfall.Net
         public static int GroupSize { get; private set; } = 1;
 
         /// <summary>The group sets out: the first floor is built from this seed, for this many players.</summary>
-        public static void Begin(int seed, int groupSize = 1)
+        public static void Begin(int seed, int groupSize = 1, int captive = 0)
         {
+            Captive = captive;
             InGroupRun = true;
             _pendingSeed = seed;
             GroupSize = System.Math.Max(1, System.Math.Min(SessionRules.MaxPlayers, groupSize));
         }
 
-        public static void NextFloor(int seed) => _pendingSeed = seed;
+        public static void NextFloor(int seed, int captive = 0)
+        {
+            _pendingSeed = seed;
+            Captive = captive;
+        }
+
+        /// <summary>Who is held on the group's floor, by the host's progress (0.11.2): an area's number and one, or 0.</summary>
+        public static int Captive { get; private set; }
 
         /// <summary>The seed to build this floor from, once (0 if there is none).</summary>
         public static int TakeSeed()
@@ -148,6 +157,7 @@ namespace Deepfall.Net
             InGroupRun = false;
             _pendingSeed = 0;
             GroupSize = 1;
+            Captive = 0;
         }
 
         /// <summary>A new seed for a floor.</summary>

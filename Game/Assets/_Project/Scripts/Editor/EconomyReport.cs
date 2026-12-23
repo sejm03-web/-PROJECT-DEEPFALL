@@ -21,8 +21,12 @@ namespace Deepfall.EditorTools
     /// the same placement rules as the dungeon. It is a starting point for balancing, not a
     /// measurement of play: it assumes every container is opened and every enemy killed and searched.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class EconomyReport
     {
+        /// <summary>What has been rolled since it was last emptied, by item.</summary>
+        private static readonly Dictionary<string, float> Tally = new Dictionary<string, float>();
+
         private const string Data = "Assets/_Project/Data/";
         private const int DefaultSamples = 200;
 
@@ -53,6 +57,9 @@ namespace Deepfall.EditorTools
 
             public float Containers;
             public float Enemies;
+
+            /// <summary>Expected number of each item found in containers and on enemies.</summary>
+            public Dictionary<string, float> Items;
         }
 
         public static string OutputPath => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Docs", "Balance", "Economy.md"));
@@ -98,7 +105,7 @@ namespace Deepfall.EditorTools
         // ------------------------------------------------------------ Estimates
 
         /// <summary>Total value of one roll of a table, in copper.</summary>
-        public static float RollValue(LootTable table, Random random, int extraRolls)
+        public static float RollValue(LootTable table, Random random, int extraRolls, int danger = 1)
         {
             if (table == null)
             {
@@ -106,9 +113,11 @@ namespace Deepfall.EditorTools
             }
 
             float total = 0f;
-            foreach (ItemStack stack in table.Roll(() => (float)random.NextDouble() * 0.99999f, extraRolls))
+            foreach (ItemStack stack in table.Roll(() => (float)random.NextDouble() * 0.99999f, extraRolls, danger: danger))
             {
-                total += stack.Definition.value * stack.Count;
+                total += stack.TotalValue;
+                Tally.TryGetValue(stack.Definition.name, out float had);
+                Tally[stack.Definition.name] = had + stack.Count;
             }
 
             return total;
@@ -118,6 +127,7 @@ namespace Deepfall.EditorTools
         public static FloorEstimate EstimateFloor(Sources s, int danger, int floor, bool bossFloor, int samples, int seed)
         {
             danger = DungeonPopulation.ClampDanger(danger);
+            Tally.Clear();
             var settings = new DungeonSettings
             {
                 eliteRoomChance = DungeonPopulation.EliteRoomChance(danger),
@@ -142,7 +152,7 @@ namespace Deepfall.EditorTools
                     {
                         if (random.NextDouble() < crateChance)
                         {
-                            containers += RollValue(s.Crate, random, DungeonPopulation.ExtraLootRolls(danger, chest: false) + depth);
+                            containers += RollValue(s.Crate, random, DungeonPopulation.ExtraLootRolls(danger, chest: false) + depth, danger);
                         }
                     }
 
@@ -161,7 +171,7 @@ namespace Deepfall.EditorTools
                             extra += DungeonPopulation.ReliquaryExtraRolls;
                         }
 
-                        containers += RollValue(s.Chest, random, extra);
+                        containers += RollValue(s.Chest, random, extra, danger);
                         relics += relic;
                     }
 
@@ -182,14 +192,14 @@ namespace Deepfall.EditorTools
                     int spots = room.Markers(MarkerKind.Enemy).Count;
                     if (category == RoomCategory.Elite && spots > 0)
                     {
-                        enemies += RollValue(s.Warden, random, 0);
+                        enemies += RollValue(s.Warden, random, 0, danger);
                         relics += DungeonPopulation.EliteRelicChance(danger);
                         continue;
                     }
 
                     if (category == RoomCategory.Boss && spots > 0)
                     {
-                        enemies += RollValue(s.Abbot, random, 0);
+                        enemies += RollValue(s.Abbot, random, 0, danger);
                         continue;
                     }
 
@@ -226,6 +236,7 @@ namespace Deepfall.EditorTools
                 Enemies = (float)(enemies / samples),
                 Value = (float)((containers + enemies) / samples),
                 Relics = (float)(relics / samples),
+                Items = Tally.ToDictionary(pair => pair.Key, pair => pair.Value / samples),
             };
         }
 
@@ -260,9 +271,12 @@ namespace Deepfall.EditorTools
             md.AppendLine("|---|---|---|---|---|---|---|---|");
 
             var full = new List<(string name, float value, float relics)>();
-            foreach ((string name, int start, int floors) in new[] { ("Shallow", 1, Descent.ExpeditionFloors), ("Deep", 3, Descent.ExpeditionFloors), ("Endless descent", 1, 8) })
+            var found = new List<Dictionary<string, float>>();
+            foreach ((string name, int start, int floors) in new[] { ("Shallow", 1, Descent.ExpeditionFloors), ("Deep", 3, Descent.ExpeditionFloors), ("Abyss", 6, Descent.ExpeditionFloors), ("Endless descent", 1, 8) })
             {
                 float running = 0f, relicRunning = 0f;
+                var items = new Dictionary<string, float>();
+                found.Add(items);
                 for (int floor = 1; floor <= floors; floor++)
                 {
                     int danger = DungeonPopulation.ClampDanger(start + floor - 1);
@@ -270,6 +284,12 @@ namespace Deepfall.EditorTools
                     FloorEstimate e = EstimateFloor(s, danger, floor, boss, samples, seed);
                     running += e.Value;
                     relicRunning += e.Relics;
+                    foreach (KeyValuePair<string, float> item in e.Items)
+                    {
+                        items.TryGetValue(item.Key, out float had);
+                        items[item.Key] = had + item.Value;
+                    }
+
                     md.AppendLine($"| {name} | {floor}{(boss ? " (boss)" : string.Empty)} | {danger} | {Money.Format(Mathf.RoundToInt(e.Containers))} | {Money.Format(Mathf.RoundToInt(e.Enemies))} | {Money.Format(Mathf.RoundToInt(e.Value))} | {e.Relics.ToString("0.00", CultureInfo.InvariantCulture)} | {Money.Format(Mathf.RoundToInt(running))} |");
                 }
 
@@ -277,7 +297,8 @@ namespace Deepfall.EditorTools
             }
 
             md.AppendLine();
-            md.AppendLine("A full Shallow or Deep run means clearing all three floors and extracting; Endless is shown to floor 8.");
+            WriteAreas(md, full, found);
+            md.AppendLine("A full Shallow, Deep or Abyss run means clearing all three floors and extracting; Endless is shown to floor 8.");
             md.AppendLine();
             md.AppendLine("### Runs needed for each upgrade rank");
             md.AppendLine();
@@ -312,6 +333,47 @@ namespace Deepfall.EditorTools
                 }
 
                 md.AppendLine();
+            }
+
+            md.AppendLine();
+        }
+
+        /// <summary>How many full runs pay for each level of each area, and what holds it up longest (0.11.9).</summary>
+        private static void WriteAreas(StringBuilder md, List<(string name, float value, float relics)> full, List<Dictionary<string, float>> found)
+        {
+            md.AppendLine("### Runs needed for each area of the hub");
+            md.AppendLine();
+            md.AppendLine("How many complete, fully cleared runs pay for each level, and what takes longest to find. Coin assumes everything is sold.");
+            md.AppendLine();
+            md.AppendLine($"| Area | Level | Coin |{string.Concat(full.Select(run => $" {run.name} |"))}");
+            md.AppendLine($"|---|---|---|{string.Concat(Enumerable.Repeat("---|", full.Count))}");
+            for (int a = 0; a < Deepfall.Progression.AreaRules.Count; a++)
+            {
+                var area = (Deepfall.Progression.Area)a;
+                int[] levels = new int[Deepfall.Progression.AreaRules.Count];
+                for (levels[a] = Deepfall.Progression.AreaRules.StartLevel(area); Deepfall.Progression.AreaRules.NextCost(levels, area) is { } cost; levels[a]++)
+                {
+                    md.Append($"| {Deepfall.Progression.AreaRules.Name(area)} | {levels[a] + 1} | {Money.Format(cost.Copper)} |");
+                    for (int i = 0; i < full.Count; i++)
+                    {
+                        float longest = full[i].value > 0f ? cost.Copper / full[i].value : float.PositiveInfinity;
+                        string slowest = "coin";
+                        foreach ((string item, int count) in cost.Materials)
+                        {
+                            found[i].TryGetValue(item, out float each);
+                            each = item == "AncientRelic" ? Mathf.Max(each, full[i].relics) : each;
+                            float runs = each > 0f ? count / each : float.PositiveInfinity;
+                            if (runs > longest)
+                            {
+                                (longest, slowest) = (runs, item);
+                            }
+                        }
+
+                        md.Append($" {Runs(longest)} ({slowest}) |");
+                    }
+
+                    md.AppendLine();
+                }
             }
 
             md.AppendLine();
@@ -415,11 +477,11 @@ namespace Deepfall.EditorTools
         {
             md.AppendLine("## Reputation");
             md.AppendLine();
-            md.AppendLine("| Level | Points | Merchant | Blacksmith | Armourer |");
-            md.AppendLine("|---|---|---|---|---|");
+            md.AppendLine("| Level | Points | Merchant | Blacksmith | Armourer | Medic | Alchemist |");
+            md.AppendLine("|---|---|---|---|---|---|---|");
             for (int level = 1; level <= ReputationRules.MaxLevel; level++)
             {
-                md.AppendLine($"| {level} | {ReputationRules.Thresholds[level - 1]} | {ReputationRules.Unlock(Trader.Merchant, level)} | {ReputationRules.Unlock(Trader.Blacksmith, level)} | {ReputationRules.Unlock(Trader.Armourer, level)} |");
+                md.AppendLine($"| {level} | {ReputationRules.Thresholds[level - 1]} | {ReputationRules.Unlock(Trader.Merchant, level)} | {ReputationRules.Unlock(Trader.Blacksmith, level)} | {ReputationRules.Unlock(Trader.Armourer, level)} | {ReputationRules.Unlock(Trader.Medic, level)} | {ReputationRules.Unlock(Trader.Alchemist, level)} |");
             }
 
             md.AppendLine();

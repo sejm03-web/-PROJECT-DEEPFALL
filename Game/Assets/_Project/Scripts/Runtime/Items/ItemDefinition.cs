@@ -43,6 +43,8 @@ namespace Deepfall.Items
         Prospector,
         /// <summary>You can't start bleeding (the Penitent's Mail).</summary>
         BleedImmunity,
+        /// <summary>The exit room is on the map from the start (the Surveyor's Lantern).</summary>
+        Pathfinder,
     }
 
     /// <summary>What a field repair kit mends, in the dungeon (0.5.4).</summary>
@@ -107,7 +109,7 @@ namespace Deepfall.Items
         public string iconKey;
         [Tooltip("Names the art model shown when the item lies in the world. Empty, or the pack missing, shows a coloured box.")]
         public string worldModel;
-        [Tooltip("Armour: how it looks on a player, as a piece of the character pack (type 1-6 and colour 1-3 in one number). 0 shows plain clothes.")]
+        [Tooltip("Armour: how it looks on a player, the number of its piece on the figure (0.12.3). 0 shows what is beneath.")]
         public byte figureLook;
 
         [Header("Equipment")]

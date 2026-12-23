@@ -110,6 +110,10 @@ namespace Deepfall.Enemies
         private FirePatch[] _fires = new FirePatch[0];
         private bool _leashed;
 
+        /// <summary>How hard it hits and how quick it is, by the danger when it appeared (0.11.3); 1 is ordinary.</summary>
+        public float Strength { get; set; } = 1f;
+        public float Quickness { get; set; } = 1f;
+
         public EnemyDefinition Definition => definition;
         public Health Health => health;
         public Transform Eyes => eyes;
@@ -319,7 +323,7 @@ namespace Deepfall.Enemies
                     }
 
                     TurnTowards(_lastKnownPosition, definition.turnSpeed);
-                    if (StateTime >= definition.noticeTime * NoticeMultiplier)
+                    if (StateTime >= definition.noticeTime * NoticeMultiplier / Quickness)
                     {
                         Enter(EnemyState.Chasing);
                     }

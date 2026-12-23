@@ -51,20 +51,6 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void AJoinedPlayersClockCountsWithTheHosts()
-        {
-            var host = new DangerClock(1, 240f);
-            var joined = new DangerClock(1, 240f);
-            host.Tick(100f);
-            joined.Follow(host.StartLevel, host.Elapsed);
-            Assert.That(joined.UntilNextLevel, Is.EqualTo(140f).Within(0.01f));
-            host.SkipToNextLevel();
-            joined.Follow(host.StartLevel, host.Elapsed);
-            Assert.That(joined.Level, Is.EqualTo(2));
-            Assert.That(joined.UntilNextLevel, Is.EqualTo(host.UntilNextLevel).Within(0.01f));
-        }
-
-        [Test]
         public void AFriendsFireBurnsHereAndIsUsedUpTogether()
         {
             byte[] data = CoopFires.Pack(CoopFires.Warmed, 7, 2.5f);
@@ -155,8 +141,9 @@ namespace Deepfall.Tests
                 Object.DestroyImmediate(room);
             }
 
+            // Since 0.12.8 floors are carved, and no tiles lie over them at all.
             Assert.That(faults, Is.Empty);
-            Assert.That(tiles, Is.GreaterThan(200), "the rooms' floors are tiled");
+            Assert.That(tiles, Is.Zero);
         }
     }
 }

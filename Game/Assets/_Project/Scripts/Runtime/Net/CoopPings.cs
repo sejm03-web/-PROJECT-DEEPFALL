@@ -122,7 +122,7 @@ namespace Deepfall.Net
             WorldItem item = thing.GetComponentInParent<WorldItem>();
             if (item != null && item.Stack != null && item.Stack.Definition != null)
             {
-                return item.Stack.Definition.displayName;
+                return item.Stack.Name;
             }
 
             EnemyController enemy = thing.GetComponentInParent<EnemyController>();

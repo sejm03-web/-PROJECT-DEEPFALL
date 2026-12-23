@@ -1,3 +1,4 @@
+using Deepfall.Progression;
 using Deepfall.Combat;
 using Deepfall.Dungeon;
 using Deepfall.Hub;
@@ -10,8 +11,7 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// Builds the item catalogue and the greybox hub: a hall between two bays (see BuildBay) with the stash, the merchant and
-    /// two expedition gates (Shallow and Deep).
+    /// Builds the item catalogue and the hub scene: see the Plaza file for how it is laid out.
     /// </summary>
     public static partial class PlayerTestLevelBuilder
     {
@@ -44,6 +44,7 @@ namespace Deepfall.EditorTools
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ConfigureLighting();
+            GradeScene();
 
             var m = new LevelMaterials();
             WeaponDefinition club = LoadOrCreateWeapon("Club", ConfigureClub);
@@ -51,19 +52,10 @@ namespace Deepfall.EditorTools
             ItemCatalogue catalogue = LoadOrCreateCatalogue();
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
-            // Room: interior x[-8,8] z[-6,6], 5 m high (the art pack's walls are 5 m).
             Transform hub = new GameObject("Hub").transform;
-            var dressing = hub.gameObject.AddComponent<Dressing>();
-            Transform structure = Group("Structure", hub);
-            GameObject floor = Block("Floor", structure, new Vector3(-8.5f, -0.5f, -6.5f), new Vector3(8.5f, 0f, 6.5f), m.Floor);
-            Block("Ceiling", structure, new Vector3(-8.5f, 5f, -6.5f), new Vector3(8.5f, 5.3f, 6.5f), m.Wall);
-            GameObject wallS = Block("Wall_S", structure, new Vector3(-8.5f, 0f, -6.5f), new Vector3(8.5f, 5f, -6f), m.Wall);
-            GameObject wallN = Block("Wall_N", structure, new Vector3(-8.5f, 0f, 6f), new Vector3(8.5f, 5f, 6.5f), m.Wall);
-            DressHubShell(dressing, floor, wallS, wallN);
-            BuildBay(dressing, structure, "Smithy", 1f, m);
-            BuildBay(dressing, structure, "StillRoom", -1f, m);
-            CreatePointLight("Light_S", structure, new Vector3(0f, 3.3f, -2.5f), 12f, 2.5f);
-            CreatePointLight("Light_N", structure, new Vector3(0f, 3.3f, 3.5f), 12f, 2f);
+            Mottled(m.MerchantGreen);
+            Mottled(m.TrainerBlue);
+            BuildPlaza(hub, m);
 
             var controllerObject = new GameObject("HubController");
             controllerObject.transform.SetParent(hub, false);
@@ -71,49 +63,39 @@ namespace Deepfall.EditorTools
             var hideout = controllerObject.AddComponent<Deepfall.Net.HideoutShare>();
             Assign(hideout, "hub", controller);
 
-            // Stash: a large chest against the west wall.
-            GameObject stashBox = Block("Stash", hub, new Vector3(-7.9f, 0f, -5.3f), new Vector3(-6.7f, 1f, -2.5f), m.Metal);
-            DressStash(dressing, stashBox);
-            LootContainer stash = stashBox.AddComponent<LootContainer>();
-            ConfigureContainer(stash, "Stash", null, 10, 8, "Open");
+            // Round the well: the portals to the north, everything else to the south, all in the gaps between the areas.
+            LootContainer stash = PlaceStash(hub, controller, 157.5f, m);
+            PlaceHearth(hub, 202.5f, m);
+            PlaceBoards(hub, controller, m);
+            Portal(hub, controller, hideout, ExpeditionRules.Shallows, -22.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Deep, 22.5f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Endless, -67.5f, m.Effect, new Color(0.55f, 0.6f, 1f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Abyss, 67.5f, m.Rag, new Color(0.75f, 0.35f, 1f), m);
 
-            // The general merchant: a counter against the east wall. Buys anything of value, sells supplies and gear.
-            GameObject counter = Block("MerchantCounter", hub, new Vector3(6.7f, 0f, 2.2f), new Vector3(7.9f, 0.95f, 4.4f), m.Wood);
-            DressCounter(counter);
-            LootContainer wares = counter.AddComponent<LootContainer>();
-            ConfigureContainer(wares, "Merchant", null, 10, 8, "Trade with");
-            var merchant = counter.AddComponent<Merchant>();
-            Assign(merchant, "hub", controller);
-            Assign(merchant, "counter", wares);
-            ConfigureMerchant(merchant, items);
-            BuildTraders(hub, controller, hideout, items, m);
-            BuildQuestBoard(hub, controller, m);
-            BuildHearth(hub, m);
-            BuildCraftStations(hub, controller, hideout, items, m);
+            // The areas, clockwise from north.
+            BuildCraftStations(hub, controller, hideout, items, 0f, 90f, m);
+            BuildLibrary(hub, controller, hideout, 45f, m);
+            BuildTrophyHall(hub, controller, hideout, 135f, m);
+            PlaceTraining(hub, controller, hideout, items, 180f, m);
+            Ruined(hub, "Garden", Deepfall.Progression.Area.Garden, 225f, controller, hideout, m);
+            PlaceMerchant(hub, controller, hideout, items, 270f, m);
+            BuildTraders(hub, controller, hideout, items, 315f, m);
 
-            // The trainer: a post against the south wall, west of the start. Sells permanent upgrades.
-            GameObject post = Block("TrainerPost", hub, new Vector3(-5f, 0f, -5.9f), new Vector3(-3.6f, 1.8f, -5.3f), m.Metal);
-            DressBlock(post, "Furniture/WeaponRack_Big", new Vector3(1.16f, 1.4f, 0.73f), 0f);
-            var trainer = post.AddComponent<Trainer>();
-            Assign(trainer, "hub", controller);
-            Assign(trainer, "settings", LoadOrCreateUpgradeSettings(items.Relic));
-            Light trainerLight = CreatePointLight("TrainerLight", hub, new Vector3(-4.3f, 2.4f, -4.8f), 4f, 1.5f);
-            trainerLight.color = new Color(0.55f, 0.8f, 1f);
-
-            BuildHubNpcs(hub, wares, trainer, m);
-            BuildCoopBoard(hub, BuildCoopAvatar(m), m);
-            BuildRecordsBoard(hub, controller, m);
-
-            // Expedition gates in the north wall.
-            CreateGate(hub, controller, "Shallow", 1, Descent.ExpeditionFloors, -5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
-            CreateGate(hub, controller, "Deep", 3, Descent.ExpeditionFloors, 0f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
-            CreateGate(hub, controller, "Endless descent", 1, 0, 5f, m.Effect, new Color(0.55f, 0.6f, 1f), m);
+            PlazaDecor(hub, controller, hideout, m);
 
             Assign(controller, "catalogue", catalogue);
             Assign(controller, "stash", stash);
+            PutRuinsAway(hub);
+
+            hub.gameObject.AddComponent<HubLook>();
+            foreach (GameObject each in scene.GetRootGameObjects())
+            {
+                PaintedPlaces.Carve(each, PaintedPlaces.Materials[3], 0);
+            }
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-            player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -4f), Quaternion.identity);
+            player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -5.2f), Quaternion.identity);
+            player.AddComponent<SparringGuard>();
 
             EditorSceneManager.SaveScene(scene, HubScenePath);
             AddSceneToBuildSettings(HubScenePath);
@@ -122,16 +104,12 @@ namespace Deepfall.EditorTools
             Debug.Log($"DEEPFALL: built {HubScenePath}.");
         }
 
-        private static void CreateGate(Transform parent, HubController controller, string name, int danger, int floors, float x, Material portalMaterial, Color glow, LevelMaterials m)
+        /// <summary>An area with little more than walls yet.</summary>
+        private static void Ruined(Transform hub, string name, Deepfall.Progression.Area area, float bearing, HubController controller, Deepfall.Net.HideoutShare hideout, LevelMaterials m)
         {
-            Transform gate = Group($"Gate_{name}", parent);
-            Block("Pillar_L", gate, new Vector3(x - 1.5f, 0f, 5.4f), new Vector3(x - 1.1f, 3f, 6f), m.Wall);
-            Block("Pillar_R", gate, new Vector3(x + 1.1f, 0f, 5.4f), new Vector3(x + 1.5f, 3f, 6f), m.Wall);
-            Block("Lintel", gate, new Vector3(x - 1.5f, 3f, 5.4f), new Vector3(x + 1.5f, 3.4f, 6f), m.Wall);
-            GameObject portal = Block("Portal", gate, new Vector3(x - 1.1f, 0f, 5.8f), new Vector3(x + 1.1f, 3f, 6f), portalMaterial);
-            portal.AddComponent<ExpeditionGate>().Configure(controller, name, danger, floors);
-            Light light = CreatePointLight("Glow", gate, new Vector3(x, 1.5f, 5f), 5f, 2f);
-            light.color = glow;
+            Transform restored = OpenArea(hub, name, area, 1f, controller, hideout, m);
+            House(restored, 1f, m.Banner, m);
+            SettleArea(restored.parent, 1f, bearing);
         }
     }
 }

@@ -79,7 +79,7 @@ namespace Deepfall.Enemies
                 FireShot();
                 _loaded = false;
                 _reloadProgress = 0f;
-                _cooldown = definition.attackCooldown;
+                _cooldown = definition.attackCooldown / Quickness;
                 Enter(EnemyState.Reloading);
             }
         }
@@ -181,7 +181,7 @@ namespace Deepfall.Enemies
                 {
                     Vector3 flat = direction;
                     flat.y = 0f;
-                    var info = new DamageInfo(definition.shotDamage, gameObject, flat.normalized, nearest.point, definition.shotImpact) { Unblockable = true };
+                    var info = new DamageInfo(definition.shotDamage * Strength, gameObject, flat.normalized, nearest.point, definition.shotImpact) { Unblockable = true };
                     target.ApplyDamage(info);
                 }
 

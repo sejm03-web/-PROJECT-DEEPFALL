@@ -27,7 +27,7 @@ namespace Deepfall.Dungeon
     /// returns to the hub with everything; dying returns with only the protected pouch.
     /// </summary>
     [RequireComponent(typeof(NavMeshSurface))]
-    public sealed partial class DungeonRunner : MonoBehaviour
+    public sealed partial class DungeonRunner : MonoBehaviour, Deepfall.Net.ISharedFloor
     {
         [Header("Rooms")]
         [SerializeField] private RoomTemplate[] templates = new RoomTemplate[0];
@@ -39,8 +39,6 @@ namespace Deepfall.Dungeon
         [SerializeField, Range(DungeonPopulation.MinDanger, DungeonPopulation.MaxDanger)] private int dangerLevel = 1;
         [Tooltip("0 picks a new random seed each time. Set a number to play the same dungeon again.")]
         [SerializeField] private int fixedSeed;
-        [Tooltip("Seconds before the danger level rises by one.")]
-        [SerializeField, Min(10f)] private float secondsPerDangerLevel = 240f;
         [Tooltip("Seconds the player must stay on the extraction point without being hit.")]
         [SerializeField, Min(0.5f)] private float extractionTime = 5f;
         [SerializeField, Min(0.5f)] private float extractionRadius = 2.2f;
@@ -71,6 +69,8 @@ namespace Deepfall.Dungeon
         [SerializeField] private BreakableWall breakableWallPrefab;
         [Tooltip("Material for the gates that slam down in an ambush.")]
         [SerializeField] private Material gateMaterial;
+        [Tooltip("The bars of the gate, filling a cube one metre each way.")]
+        [SerializeField] private Mesh gateMesh;
         [Tooltip("Rolled for items lying on the floor.")]
         [SerializeField] private LootTable looseLoot;
         [Tooltip("Always placed in the starting chamber, so there is a weapon to find.")]
@@ -97,7 +97,6 @@ namespace Deepfall.Dungeon
         private float _noticeTime;
 
         private SaveData _save;
-        private DangerClock _clock;
         private ExtractionModel _extraction;
         private PlayerInventory _inventory;
         private Health _playerHealth;
@@ -168,6 +167,9 @@ namespace Deepfall.Dungeon
             }
 
             _forcePlace = ForcedPlace();
+            _captiveHere = CoopRun.InGroupRun && CoopSession.Active ? CoopRun.Captive : ChooseCaptive(_save, _floor, _save.expeditions, _save.expedition.freed > 0);
+            CoopLink.On(CoopMessage.Freed, OnFreed);
+            CoopLink.On(CoopMessage.Shrine, OnShrineAsked);
             Generate(seed);
             CoopPlace.Here = CoopRun.InGroupRun && CoopSession.Active ? seed : CoopPlace.Alone;
             ShareFloor();
@@ -185,6 +187,8 @@ namespace Deepfall.Dungeon
         {
             ScoreEvents.Awarded -= OnScored;
             CoopHooks.FriendRevived -= OnFriendRevived;
+            CoopLink.Off(CoopMessage.Freed, OnFreed);
+            CoopLink.Off(CoopMessage.Shrine, OnShrineAsked);
             ForgetSession();
             if (_playerHealth != null)
             {
@@ -195,13 +199,8 @@ namespace Deepfall.Dungeon
 
         private void Update()
         {
-            if (_runOver || _clock == null)
+            if (_runOver || _extraction == null)
             {
-                if (_dead && !_goingHome && _clock != null && (Leading || Following))
-                {
-                    TickDanger(Time.deltaTime);
-                }
-
                 if (_dead && !_goingHome && Leading && _extraction != null && _extraction.IsRunning)
                 {
                     // A fallen host still counts the others out.
@@ -213,8 +212,6 @@ namespace Deepfall.Dungeon
 
             _save.expedition.run.seconds += Time.deltaTime;
             HandleTestingKeys();
-
-            TickDanger(Time.deltaTime);
 
             UpdateExtraction();
         }

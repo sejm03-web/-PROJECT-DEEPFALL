@@ -69,6 +69,7 @@ namespace Deepfall.EditorTools
                 cloth = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "WraithShroud" };
             }
 
+            cloth.SetTexture("_BaseMap", PaintedSurfaces.Materials()[0].GetTexture("_BaseMap"));
             cloth.SetFloat("_Surface", 1f);
             cloth.SetFloat("_Blend", 0f);
             cloth.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -130,6 +131,12 @@ namespace Deepfall.EditorTools
             Assign(controller, "body", hull);
 
             Dictionary<string, Mesh> shapes = CreatureShapes.Make();
+            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Wraith"))
+            {
+                shapes[part.Key] = part.Value;
+            }
+
+            Material painted = PaintedSurfaces.Materials()[0];
             Material cloth = WraithMaterial();
             var clothes = new List<Object>();
             Renderer Shape(string name, Transform parent, string mesh, Vector3 at, Vector3 scale, Quaternion turn, Material material)
@@ -150,23 +157,23 @@ namespace Deepfall.EditorTools
                 return renderer;
             }
 
-            Shape("Shroud", shell, "Shroud", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
+            Shape("Shroud", shell, "WraithRobe", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
             Transform head = Group("Head", shell);
             head.localPosition = new Vector3(0f, 1.62f, 0.06f);
-            Shape("Hood", head, "Hood", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
-            Shape("Face", head, "Head", new Vector3(0f, -0.02f, 0.07f), new Vector3(0.95f, 1f, 0.8f), Quaternion.identity, m.Statue);
+            Shape("Hood", head, "WraithHood", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
+            Shape("Face", head, "WraithFace", new Vector3(0f, -0.02f, 0.04f), Vector3.one, Quaternion.identity, painted);
             var warning = new List<Object>
             {
-                Shape("Eye_L", head, "Boil", new Vector3(-0.045f, 0.02f, 0.175f), Vector3.one * 0.045f, Quaternion.identity, m.HollowEyes),
-                Shape("Eye_R", head, "Boil", new Vector3(0.045f, 0.02f, 0.175f), Vector3.one * 0.045f, Quaternion.identity, m.HollowEyes),
+                Shape("Eye_L", head, "Boil", new Vector3(-0.030f, -0.007f, 0.098f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes),
+                Shape("Eye_R", head, "Boil", new Vector3(0.030f, -0.007f, 0.098f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes),
             };
 
             Transform Arm(string name, float side)
             {
                 Transform arm = Group(name, shell);
                 arm.localPosition = new Vector3(0.24f * side, 1.36f, 0.04f);
-                Shape("Sleeve", arm, "Sleeve", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
-                Shape("Claw", arm, "LowerLimb", new Vector3(0f, 0f, 0.26f), new Vector3(0.75f, 0.75f, 0.85f), Quaternion.identity, m.Statue);
+                Shape("Sleeve", arm, "WraithSleeve", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
+                Shape("Claw", arm, "WraithHand", Vector3.zero, new Vector3(side, 1f, 1f), Quaternion.identity, painted);
                 return arm;
             }
 

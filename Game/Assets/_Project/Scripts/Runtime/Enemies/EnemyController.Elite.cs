@@ -171,7 +171,7 @@ namespace Deepfall.Enemies
                 Vector3 point = _shockHits[i].ClosestPoint(centre);
                 Vector3 push = point - centre;
                 push.y = 0f;
-                target.ApplyDamage(new DamageInfo(attack.shockwaveDamage, gameObject, push.sqrMagnitude > 0.0001f ? push.normalized : transform.forward, point, 0.9f) { Unblockable = true });
+                target.ApplyDamage(new DamageInfo(attack.shockwaveDamage * Strength, gameObject, push.sqrMagnitude > 0.0001f ? push.normalized : transform.forward, point, 0.9f) { Unblockable = true });
             }
 
             if (effectMaterial != null)

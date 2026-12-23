@@ -57,6 +57,24 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void EveryItemIsModelledByUs()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
+            {
+                var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (item.weapon != null || item.figureLook != 0)
+                {
+                    continue;
+                }
+
+                GameObject shape = Deepfall.EditorTools.ItemShapes.Build(item.name);
+                Assert.IsNotNull(shape, item.name);
+                Assert.Greater(shape.GetComponentInChildren<MeshFilter>().sharedMesh.vertexCount, 0, item.name);
+                Object.DestroyImmediate(shape);
+            }
+        }
+
+        [Test]
         public void AModelInTheHandPointsAheadWithItsEdgeDown()
         {
             // Lying, the tip is along x and the edge along -z.
@@ -67,17 +85,20 @@ namespace Deepfall.Tests
         [Test]
         public void EveryHeldAndEnemyWeaponHasAModel()
         {
-            var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_PackDressing/Resources/" + DressingCatalogue.ResourcePath + ".asset");
+            var catalogue = AssetDatabase.LoadAssetAtPath<DressingCatalogue>("Assets/_Project/Made/Resources/" + DressingCatalogue.ResourcePath + ".asset");
             if (catalogue == null)
             {
                 Assert.Ignore("No art packs are in this project.");
             }
 
-            foreach (WeaponVisual visual in new[] { WeaponVisual.Club, WeaponVisual.Dagger, WeaponVisual.Hammer })
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
             {
-                foreach (bool fine in new[] { false, true })
+                var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (item.weapon != null || item.throwable != null)
                 {
-                    Assert.IsNotNull(catalogue.Find(HeldModel.Key(visual, fine)), visual + " " + fine);
+                    GameObject lying = catalogue.Find(item.worldModel);
+                    Assert.IsNotNull(lying, item.name);
+                    Assert.IsNotNull(lying.GetComponent<PaintedModel>(), item.name + " is painted, and shows its grade on the ground");
                 }
             }
 

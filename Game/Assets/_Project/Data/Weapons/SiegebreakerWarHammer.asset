@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebf92287c01cd4f469a4e1d158144994, type: 3}
+  m_Name: SiegebreakerWarHammer
+  m_EditorClassIdentifier: Deepfall.Runtime::Deepfall.Combat.WeaponDefinition
+  displayName: Siegebreaker War Hammer
+  visual: 5
+  twoHanded: 1
+  look: 1
+  pivotOffset: {x: 0.1, y: -0.34, z: 0.05}
+  light:
+    damage: 36
+    staminaCost: 18
+    impact: 0.8
+    windup: 0.55
+    active: 0.27
+    recovery: 0.53
+    moveSpeedMultiplier: 0.45
+    hitStop: 0.07
+    lungeDistance: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.2
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0.16
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.28
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0.16
+  lightCombo:
+  - kind: 0
+    startPose:
+      yaw: 75
+      pitch: -20
+      roll: -90
+      extension: 0.2
+      offset: {x: 0.05, y: 0.16, z: 0}
+      supportHand: 0.16
+    endPose:
+      yaw: -70
+      pitch: 16
+      roll: -90
+      extension: 0.28
+      offset: {x: -0.05, y: 0.12, z: 0.05}
+      supportHand: 0.16
+  - kind: 2
+    startPose:
+      yaw: -72
+      pitch: 15
+      roll: 90
+      extension: 0.24
+      offset: {x: -0.08, y: 0.14, z: 0.03}
+      supportHand: 0.16
+    endPose:
+      yaw: 66
+      pitch: -18
+      roll: 90
+      extension: 0.3
+      offset: {x: 0.06, y: 0.14, z: 0.05}
+      supportHand: 0.16
+  - kind: 3
+    startPose:
+      yaw: 32
+      pitch: -64
+      roll: -28
+      extension: 0.2
+      offset: {x: 0.04, y: 0.27, z: -0.03}
+      supportHand: 0.16
+    endPose:
+      yaw: -28
+      pitch: 36
+      roll: -28
+      extension: 0.3
+      offset: {x: -0.05, y: 0.08, z: 0.1}
+      supportHand: 0.16
+  heavy:
+    damage: 84
+    staminaCost: 32
+    impact: 2.2
+    windup: 0.95
+    active: 0.27
+    recovery: 0.78
+    moveSpeedMultiplier: 0.3
+    hitStop: 0.12
+    lungeDistance: 0
+    startPose:
+      yaw: 6
+      pitch: -85
+      roll: 0
+      extension: 0.16
+      offset: {x: 0, y: 0.38, z: -0.05}
+      supportHand: 0.16
+    endPose:
+      yaw: 0
+      pitch: 40
+      roll: 0
+      extension: 0.28
+      offset: {x: -0.02, y: 0.1, z: 0.12}
+      supportHand: 0.16
+  bladeStart: 0.6
+  bladeEnd: 1.08
+  traceRadius: 0.09
+  traitDescription: 'Siegebreaker: hits break an enemy''s poise far faster. Ignores armour.'
+  bleedChance: 0
+  armourPiercing: 1
+  backstabMultiplier: 1
+  staminaCostMultiplier: 1
+  impactMultiplier: 1.6
+  perfectBlockRestores: 0
+  undeadDamageMultiplier: 1
+  heavyFire: {fileID: 0}
+  isFirearm: 0
+  firearm:
+    damage: 90
+    falloffStart: 8
+    falloffEnd: 30
+    minDamageFraction: 0.4
+    range: 60
+    impact: 1.5
+    fireDelay: 0.12
+    hipSpread: 3
+    aimSpread: 0.3
+    aimTime: 0.2
+    aimMoveSpeedMultiplier: 0.6
+    recoil: 7
+    noiseRadius: 35
+    barrels: 1
+    pellets: 1
+    pelletCone: 0
+    ammunition: {fileID: 0}
+    reloadStages: []
+    reloadMoveSpeedMultiplier: 0.4
+  blockDamageReduction: 0.85
+  blockStaminaPerDamage: 1
+  blockMoveSpeedMultiplier: 0.4
+  guardRaiseTime: 0.25
+  perfectBlockWindow: 0.25
+  guardDuration: 2.8
+  guardRaiseCost: 0.12
+  guardRegenDelay: 0.6
+  guardRegenTime: 2.4
+  guardRecoveryThreshold: 0.4
+  idlePose:
+    yaw: -15
+    pitch: -50
+    roll: 0
+    extension: 0.22
+    offset: {x: 0.24, y: -0.11, z: 0.22}
+    supportHand: 0.16
+  guardPose:
+    yaw: -88
+    pitch: -5
+    roll: 90
+    extension: 0.08
+    offset: {x: 0.32, y: 0.22, z: 0.25}
+    supportHand: 0.7

@@ -35,37 +35,17 @@ namespace Deepfall.Items
             ApplyGlow();
         }
 
-        private Light _glow;
+        private GroundGlow _glow;
 
         /// <summary>
-        /// Everything on the floor gives off a faint glow in its rarity's colour, so it catches the eye: common items a dim
-        /// white (0.5.7), the rest brighter.
+        /// Everything on the floor has a faint pool of its rarity's colour under it, so it catches the eye: common items a
+        /// dim white (0.5.7), the rest brighter. It lights nothing, so things keep their own colours (0.12.4).
         /// </summary>
         private void ApplyGlow()
         {
-            if (!Application.isPlaying || _glow != null)
+            if (Application.isPlaying && _glow == null && TryGetComponent(out Collider box))
             {
-                return;
-            }
-
-            var glow = new GameObject("RarityGlow");
-            glow.transform.SetParent(transform, false);
-            glow.transform.localPosition = Vector3.zero;
-            _glow = glow.AddComponent<Light>();
-            _glow.type = LightType.Point;
-            _glow.color = GlowColour(stack.Definition.rarity);
-            _glow.range = 1.2f + 0.3f * (int)stack.Definition.rarity;
-            _glow.intensity = GlowStrength(stack.Definition.rarity);
-            _glow.shadows = LightShadows.None;
-        }
-
-        private void LateUpdate()
-        {
-            if (_glow != null)
-            {
-                // Keeps level as the item tumbles, and pulses gently.
-                _glow.transform.position = transform.position + Vector3.up * 0.15f;
-                _glow.intensity = GlowStrength(stack.Definition.rarity) * (0.75f + 0.25f * Mathf.Sin(Time.time * 2.5f));
+                _glow = GroundGlow.Under(box, GlowColour(stack.Definition.rarity), GlowStrength(stack.Definition.rarity));
             }
         }
 
@@ -91,6 +71,7 @@ namespace Deepfall.Items
             if (ItemModel.Put(gameObject, stack.Definition.worldModel, across ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f), out Vector3 size))
             {
                 _modelled = true;
+                Deepfall.Combat.HeldModel.ShowGrade(gameObject, stack.Grade);
                 // Small things keep room to be looked at.
                 box.size = new Vector3(Mathf.Max(size.x, 0.12f), Mathf.Max(size.y, 0.02f), Mathf.Max(size.z, 0.12f));
                 box.center = Vector3.zero;

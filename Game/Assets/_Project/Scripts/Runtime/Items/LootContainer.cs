@@ -52,7 +52,17 @@ namespace Deepfall.Items
         private readonly System.Collections.Generic.List<ItemStack> _guaranteed = new System.Collections.Generic.List<ItemStack>();
 
         /// <summary>Adds items that are always in it when first opened, on top of what it rolls (a boss's relics).</summary>
-        public void AddGuaranteed(ItemDefinition item, int count)
+        public void AddGuaranteed(ItemDefinition item, int count) => Guarantee(item, count);
+
+        private readonly System.Collections.Generic.List<ItemDefinition> _hidden = new System.Collections.Generic.List<ItemDefinition>();
+
+        /// <summary>For a joined player (0.11.8): something only they are looking for, which the host's game doesn't know is here.</summary>
+        public void Hide(ItemDefinition item) => _hidden.Add(item);
+
+        /// <summary>Puts what was hidden among the contents, now that the host has said what they are.</summary>
+        public void BringOut() => _hidden.RemoveAll(item => Contents.TryAdd(new ItemStack(item)));
+
+        private void Guarantee(ItemDefinition item, int count)
         {
             for (int i = 0; i < count; i++)
             {
@@ -199,7 +209,7 @@ namespace Deepfall.Items
             }
 
             // Anything that doesn't fit is lost; tables and containers are sized so it always fits (tested).
-            _contents.TryAddAll(lootTable.Roll(ExtraRolls, Deepfall.Dungeon.PlaceLook.Current));
+            _contents.TryAddAll(lootTable.Roll(ExtraRolls, Deepfall.Dungeon.PlaceLook.Current, LootDanger.Current));
             if (BonusItem != null && Random.value < BonusChance)
             {
                 _contents.TryAdd(new ItemStack(BonusItem));

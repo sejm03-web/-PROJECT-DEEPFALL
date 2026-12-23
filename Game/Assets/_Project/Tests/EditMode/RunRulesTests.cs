@@ -45,32 +45,6 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void DangerRisesOverTimeUpToTheMaximum()
-        {
-            var clock = new DangerClock(1, 240f);
-
-            Assert.That(clock.Tick(239f), Is.False);
-            Assert.That(clock.Level, Is.EqualTo(1));
-            Assert.That(clock.Tick(2f), Is.True);
-            Assert.That(clock.Level, Is.EqualTo(2));
-            clock.Tick(10000f);
-            Assert.That(clock.Level, Is.EqualTo(5));
-            Assert.That(clock.AtMaximum, Is.True);
-            Assert.That(clock.Tick(1000f), Is.False);
-        }
-
-        [Test]
-        public void ADeepExpeditionStartsHigherAndCanBeSkippedAheadForTesting()
-        {
-            var clock = new DangerClock(3, 240f);
-            Assert.That(clock.Level, Is.EqualTo(3));
-
-            Assert.That(clock.SkipToNextLevel(), Is.True);
-            Assert.That(clock.Level, Is.EqualTo(4));
-            Assert.That(clock.UntilNextLevel, Is.EqualTo(240f).Within(0.01f));
-        }
-
-        [Test]
         public void HigherDangerMeansMoreLootAndMoreReinforcements()
         {
             Assert.That(DungeonPopulation.ExtraLootRolls(1, chest: false), Is.EqualTo(0));

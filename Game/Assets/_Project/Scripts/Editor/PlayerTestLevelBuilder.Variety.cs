@@ -278,7 +278,7 @@ namespace Deepfall.EditorTools
 
             more?.Invoke(arrangement);
             root.AddComponent<SetPiece>().Configure(theme);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Root}/Prefabs/SetPieces/{name}.prefab");
+            GameObject prefab = SaveCarved(root, $"{Root}/Prefabs/SetPieces/{name}.prefab");
             Object.DestroyImmediate(root);
             return prefab.GetComponent<SetPiece>();
         }
@@ -385,7 +385,7 @@ namespace Deepfall.EditorTools
 
         private static GameObject SaveHazard(GameObject root)
         {
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Root}/Prefabs/{root.name}.prefab");
+            GameObject prefab = SaveCarved(root, $"{Root}/Prefabs/{root.name}.prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }
@@ -444,21 +444,19 @@ namespace Deepfall.EditorTools
             });
             return new Object[]
             {
-                StrainPrefab(HollowPrefabPath, ravenous, new Color(0.8f, 0.7f, 0.63f), 1.7f, null),
-                StrainPrefab(HollowPrefabPath, hulking, new Color(0.5f, 0.5f, 0.47f), 1.98f, null),
-                StrainPrefab(HollowPrefabPath, drowned, new Color(0.56f, 0.7f, 0.7f), 1.8f, null),
-                StrainPrefab(BrigandPrefabPath, cutthroat, new Color(0.55f, 0.32f, 0.3f), 0f, root =>
+                StrainPrefab(HollowPrefabPath, ravenous, Color.white, 1.66f, null),
+                StrainPrefab(HollowPrefabPath, hulking, new Color(0.9f, 0.9f, 0.9f), 1.98f, null),
+                StrainPrefab(HollowPrefabPath, drowned, new Color(0.62f, 0.8f, 0.82f), 1.8f, null),
+                StrainPrefab(BrigandPrefabPath, cutthroat, Color.white, 1.8f, root =>
                 {
                     // The long knife takes the pistol's place, and glints before a blow in place of the muzzle.
                     Transform hand = Find(root.transform, "Pistol").parent;
                     Find(root.transform, "Pistol").gameObject.SetActive(false);
                     Find(root.transform, "MuzzleGlint").gameObject.SetActive(false);
                     Transform blade = Find(hand, "Blade");
-                    blade.localPosition = new Vector3(0f, 0f, 0.06f);
-                    blade.localScale = new Vector3(0.02f, 0.06f, 0.58f);
+                    blade.GetComponent<MeshFilter>().sharedMesh = PaintedWeapons.Make()["LongKnife"];
                     var renderer = blade.GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = m.Rust;
-                    Part("Grip", hand, new Vector3(0f, 0f, 0f), new Vector3(0.04f, 0.045f, 0.16f), Quaternion.identity, m.Wood);
+                    renderer.sharedMaterial = PaintedSurfaces.Warning();
                     Assign(root.GetComponent<EnemyVisuals>(), "warningRenderers", new Object[] { renderer });
                 }),
             };
@@ -499,6 +497,8 @@ namespace Deepfall.EditorTools
             Set(root.GetComponent<EnemyVisuals>(), "fleshColour", p => p.colorValue = tint * 0.6f);
             if (root.TryGetComponent(out EnemyBody body))
             {
+                // Each sort has a body of its own (0.12.5).
+                Set(body, "model", p => p.stringValue = OwnMonsters.Key(definition.name));
                 Set(body, "tint", p => p.colorValue = tint);
                 if (height > 0f)
                 {
@@ -507,7 +507,7 @@ namespace Deepfall.EditorTools
             }
 
             change?.Invoke(root);
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Root}/Prefabs/{definition.name}.prefab");
+            GameObject prefab = SaveCarved(root, $"{Root}/Prefabs/{definition.name}.prefab");
             PrefabUtility.UnloadPrefabContents(root);
             return prefab.GetComponent<EnemyController>();
         }

@@ -21,6 +21,9 @@ namespace Deepfall.Enemies
         /// <summary>The same for a broad hand, whose thumb is part of the palm and only leans in.</summary>
         private static readonly float[] BroadThumbCurl = { 12f, 25f, 25f };
 
+        /// <summary>The same for a whole hand, made as ours are (0.12.5): over the haft and down onto the fingers.</summary>
+        private static readonly float[] WholeThumbCurl = { 48f, 50f, 60f };
+
         /// <summary>How far in front of a pistol's heel the hand holds it, in metres.</summary>
         private const float PistolGrip = 0.09f;
 
@@ -62,6 +65,7 @@ namespace Deepfall.Enemies
             private float _along;
             private float _out;
             private readonly bool _broad;
+            private readonly bool _whole;
             private Vector3 _lead;
             private bool _held;
             private Quaternion _onHaft;
@@ -84,8 +88,10 @@ namespace Deepfall.Enemies
                 _backAtRest = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.right;
                 // A thin hand has a thumb of its own and closes right round; a broad one is a mitten, its thumb hung from the forearm.
                 _broad = Other(arm.End, null) == null;
-                _along = finger != null ? along.magnitude * (_broad ? 0.8f : 0.6f) : 0f;
-                _out = finger != null ? along.magnitude * (_broad ? 0.35f : 0.62f) : 0f;
+                // One with flesh on it holds a haft against the roots of its fingers.
+                _whole = !_broad && Other(arm.End, null).name.StartsWith("thumb");
+                _along = finger != null ? along.magnitude * (_broad || _whole ? 0.8f : 0.6f) : 0f;
+                _out = finger != null ? along.magnitude * (_whole ? 0.27f : _broad ? 0.35f : 0.62f) : 0f;
                 for (; finger != null; finger = ChildLike(finger, "hand"))
                 {
                     _fingers.Add(finger);
@@ -111,6 +117,20 @@ namespace Deepfall.Enemies
                 {
                     _thumb.Add(thumb);
                     _thumbRest.Add(thumb.localRotation);
+                }
+            }
+
+            /// <summary>Adds its fingers and thumb to a list of joints.</summary>
+            public void Collect(List<Transform> joints)
+            {
+                foreach (Transform joint in _fingers)
+                {
+                    joints.Add(joint);
+                }
+
+                foreach (Transform joint in _thumb)
+                {
+                    joints.Add(joint);
                 }
             }
 
@@ -219,7 +239,7 @@ namespace Deepfall.Enemies
                         _thumb[i].localRotation = _thumbRest[i];
                     }
 
-                    float bend = curl / FingerCurl * (_broad ? BroadThumbCurl : ThumbCurl)[Mathf.Min(i, 2)];
+                    float bend = curl / FingerCurl * (_whole ? WholeThumbCurl : _broad ? BroadThumbCurl : ThumbCurl)[Mathf.Min(i, 2)];
                     _thumb[i].rotation = Quaternion.AngleAxis(bend, Vector3.Cross(fingers, -back)) * _thumb[i].rotation;
                 }
             }

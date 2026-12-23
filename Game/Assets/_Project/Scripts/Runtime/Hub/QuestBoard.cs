@@ -35,7 +35,7 @@ namespace Deepfall.Hub
 
         public string GetPrompt(PlayerInteractor interactor)
         {
-            int ready = QuestRules.Accepted(hub.Data).Count(q => QuestRules.IsReady(q, hub.OwnedFor(q)));
+            int ready = QuestRules.Requests(hub.Data).Count(q => QuestRules.IsReady(q, hub.OwnedFor(q)));
             return ready > 0 ? $"Read the quest board ({ready} ready to hand in)" : "Read the quest board";
         }
 
@@ -100,16 +100,22 @@ namespace Deepfall.Hub
             GUILayout.Label("QUEST BOARD", _title, GUILayout.Height(UiTheme.U(46f)));
             UiTheme.LayoutDivider();
 
+            int met = Mathf.Max(1, Enumerable.Range(0, ReputationRules.TraderCount).Count(t => AreaRules.Level(hub.Data.areas, AreaRules.Of((Trader)t)) > 0));
             GUILayout.BeginHorizontal();
             for (int i = 0; i < ReputationRules.TraderCount; i++)
             {
                 var trader = (Trader)i;
+                if (AreaRules.Level(hub.Data.areas, AreaRules.Of(trader)) == 0)
+                {
+                    continue;
+                }
+
                 int level = hub.ReputationLevel(trader);
                 int toNext = ReputationRules.ToNext(hub.ReputationPoints(trader));
                 string next = level < ReputationRules.MaxLevel
                     ? $"{toNext} to level {level + 1}: {ReputationRules.Unlock(trader, level + 1)}"
                     : "Highest level";
-                GUILayout.Label($"<b>{ReputationRules.Name(trader)}</b>  level {level}\n<color=#a89f8c>{next}</color>", _text, GUILayout.Width(width / 3f - 6f));
+                GUILayout.Label($"<b>{ReputationRules.Name(trader)}</b>  level {level}\n<color=#a89f8c>{next}</color>", _text, GUILayout.Width(width / met - 8f));
             }
 
             GUILayout.EndHorizontal();
@@ -117,7 +123,7 @@ namespace Deepfall.Hub
             GUILayout.Space(UiTheme.U(8f));
 
             _scroll = GUILayout.BeginScrollView(_scroll);
-            SavedQuest[] accepted = QuestRules.Accepted(hub.Data).ToArray();
+            SavedQuest[] accepted = QuestRules.Requests(hub.Data).ToArray();
             GUILayout.Label($"<b>Accepted ({accepted.Length} of {QuestRules.MaxAccepted})</b>", _text);
             if (accepted.Length == 0)
             {

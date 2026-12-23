@@ -83,21 +83,10 @@ namespace Deepfall.Tests
         public void TheBrigandHoldsAFlintlockThatFiresFromItsMuzzle()
         {
             var brigand = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Brigand.prefab");
-            Dressing pistol = brigand.GetComponentsInChildren<Dressing>(true).Single(d => d.name == "Pistol");
-            Assert.That(pistol.Placements[0].key, Is.EqualTo("Pirate/Flintlock"));
-            Assert.That(pistol.Hidden.Count, Is.EqualTo(2), "the plain pistol is hidden, the blade is not");
-            GameObject model = DressingCatalogue.Active != null ? DressingCatalogue.Active.Find("Pirate/Flintlock") : null;
-            if (model == null)
-            {
-                Assert.Ignore("The weapon pack isn't here.");
-            }
-
             GameObject made = Object.Instantiate(brigand);
             try
             {
-                Dressing worn = made.GetComponentsInChildren<Dressing>(true).Single(d => d.name == "Pistol");
-                worn.Apply(DressingCatalogue.Active);
-                Bounds bounds = worn.Pieces[0].GetComponentInChildren<Renderer>().bounds;
+                Bounds bounds = made.GetComponentsInChildren<MeshRenderer>(true).Single(d => d.name == "Pistol").bounds;
                 Transform muzzle = made.GetComponentsInChildren<Transform>().Single(t => t.name == "Muzzle");
                 Assert.That(bounds.max.z, Is.EqualTo(muzzle.position.z).Within(0.04f));
             }
@@ -134,7 +123,7 @@ namespace Deepfall.Tests
         [Test]
         public void WhatAFallenPlayerWoreSurvivesBeingSent()
         {
-            var wore = new FigureGear { Head = 1, Chest = 5, Hands = 2, Legs = 11, Boots = 10, Weapon = 3, Fine = 1, Tint = new Color32(10, 20, 30, 255) };
+            var wore = new FigureGear { Head = 1, Chest = 5, Hands = 2, Legs = 11, Boots = 10, Weapon = 3, Model = 1, Grade = 2 };
             byte[] data = CoopCodec.Write(writer => writer.WriteGear(wore));
             using BinaryReader reader = CoopCodec.Read(data);
             Assert.That(reader.ReadGear(), Is.EqualTo(wore));

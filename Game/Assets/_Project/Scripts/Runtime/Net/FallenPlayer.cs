@@ -29,7 +29,7 @@ namespace Deepfall.Net
         private static void ResetOnPlay() => Lying.Clear();
 
         /// <summary>Lays a player's body down. <paramref name="source"/> is an unused figure to copy.</summary>
-        public static FallenPlayer Create(PlayerFigure source, ulong owner, Vector3 position, float yaw, in FigureGear gear, byte cape, Color colour, DressingCatalogue catalogue)
+        public static FallenPlayer Create(PlayerFigure source, ulong owner, Vector3 position, float yaw, in FigureGear gear, byte cape, int face, Color colour, GameObject person)
         {
             var root = new GameObject($"FallenPlayer_{owner}");
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -43,9 +43,9 @@ namespace Deepfall.Net
             figure.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             figure.gameObject.SetActive(true);
             figure.Shown = true;
-            figure.Bind(catalogue);
+            figure.Bind(person);
             figure.Wear(gear);
-            figure.Colour(colour, (int)(owner % 5));
+            figure.Colour(colour, face);
             figure.Cape.Show(CapeRules.FromNumber(cape));
             fallen._figure = figure;
 

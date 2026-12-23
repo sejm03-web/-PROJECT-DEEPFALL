@@ -1,0 +1,251 @@
+using Deepfall.Core;
+using UnityEngine;
+
+namespace Deepfall.Hub
+{
+    /// <summary>What someone does while nobody is dealing with them.</summary>
+    public enum HubHabit { Wait, Hammer, Stitch, Count, Grind, Mix, Watch, Write }
+
+    /// <summary>
+    /// Brings one of the hideout's people to life (0.12.11): they breathe, get on with their work, and look up from it when
+    /// someone comes near. Each hand is put where the work is, and the arm follows. Looks only.
+    /// </summary>
+    public sealed class HubPerson : MonoBehaviour
+    {
+        private const float Notice = 3.6f, WatchFrom = 7f, StillBeyond = 32f;
+
+        [SerializeField] private HubHabit habit;
+        [SerializeField, Optional] private Renderer skin;
+
+        private sealed class Arm
+        {
+            public Transform Upper, Fore, Hand, Knuckle, Tip;
+            public float Side, Long, Short;
+        }
+
+        private Transform _low, _middle, _chest, _neck, _head;
+        private Arm _left, _right;
+        private float _size = 1f, _heed, _yaw, _nod, _phase;
+        private bool _ready;
+
+        public HubHabit Habit => habit;
+
+        public void Configure(HubHabit does, Renderer seen)
+        {
+            habit = does;
+            skin = seen;
+        }
+
+        private void Awake() => Ready();
+
+        private void Ready()
+        {
+            if (_ready)
+            {
+                return;
+            }
+
+            _ready = true;
+            _low = Bone("spine.001");
+            _middle = Bone("spine.002");
+            _chest = Bone("spine.003");
+            _neck = Bone("spine.004");
+            _head = Bone("spine.005");
+            _left = Limb("L", -1f);
+            _right = Limb("R", 1f);
+            _size = _head != null ? transform.InverseTransformPoint(_head.position).y / 1.54f : 1f;
+            _phase = Mathf.Repeat(transform.position.x * 1.7f + transform.position.z * 2.9f, 20f);
+        }
+
+        private Transform Bone(string name)
+        {
+            foreach (Transform each in GetComponentsInChildren<Transform>(true))
+            {
+                if (each.name == name)
+                {
+                    return each;
+                }
+            }
+
+            return null;
+        }
+
+        private Arm Limb(string side, float way)
+        {
+            var arm = new Arm
+            {
+                Upper = Bone("upper_arm." + side), Fore = Bone("forearm." + side), Hand = Bone("hand." + side),
+                Knuckle = Bone($"hand.{side}.001"), Tip = Bone($"hand.{side}.002"), Side = way,
+            };
+            if (arm.Hand != null)
+            {
+                arm.Long = Vector3.Distance(arm.Upper.position, arm.Fore.position);
+                arm.Short = Vector3.Distance(arm.Fore.position, arm.Hand.position);
+            }
+
+            return arm;
+        }
+
+        private void LateUpdate()
+        {
+            Camera eye = Camera.main;
+            if (eye == null || (skin != null && !skin.isVisible) || Vector3.Distance(eye.transform.position, transform.position) > StillBeyond)
+            {
+                return;
+            }
+
+            Pose(Time.time + _phase, Time.deltaTime, eye.transform.position);
+        }
+
+        /// <summary>Stands them as they are at a moment, with someone's eyes at a place.</summary>
+        public void Pose(float time, float step, Vector3 watcher)
+        {
+            Ready();
+            if (_head == null || _left.Hand == null || _right.Hand == null)
+            {
+                return;
+            }
+
+            Vector3 to = transform.InverseTransformPoint(watcher) - transform.InverseTransformPoint(_head.position);
+            float far = new Vector2(to.x, to.z).magnitude, side = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+            bool seen = far < WatchFrom && Mathf.Abs(side) < 110f, near = far < Notice && seen;
+            float ease = step <= 0f ? 1f : 1f - Mathf.Exp(-4.5f * step);
+            _heed = Mathf.Lerp(_heed, near || habit == HubHabit.Wait || habit == HubHabit.Watch ? 1f : 0f, ease);
+
+            float busy = 1f - _heed, breath = Mathf.Sin(time * 1.5f), shift = Mathf.Sin(time * 0.37f);
+            Work(time, out Vector3 left, out Vector3 right, out float wrist, out float bend, out float grip);
+            Rest(breath, out Vector3 easyLeft, out Vector3 easyRight);
+            left = Vector3.Lerp(easyLeft, left, busy);
+            right = Vector3.Lerp(easyRight, right, busy);
+
+            bool look = seen && (near || Mathf.PerlinNoise(time * 0.13f, _phase) > 0.55f);
+            _yaw = Mathf.Lerp(_yaw, look ? Mathf.Clamp(side, -68f, 68f) : 14f * shift * _heed, ease);
+            float up = look ? Mathf.Clamp(-Mathf.Atan2(to.y, Mathf.Max(far, 0.5f)) * Mathf.Rad2Deg, -22f, 24f) : habit == HubHabit.Wait ? 16f : Mathf.Lerp(2f, 24f, busy);
+            _nod = Mathf.Lerp(_nod, up, ease);
+
+            float lean = Mathf.Lerp(habit == HubHabit.Wait ? 7f : 1f, bend, busy);
+            Turn(_low, Quaternion.Euler(lean * 0.35f, _yaw * 0.06f, shift * 1.3f));
+            Turn(_middle, Quaternion.Euler(lean * 0.7f, _yaw * 0.12f, shift * 0.6f));
+            Turn(_chest, Quaternion.Euler(lean + breath * 0.9f, _yaw * 0.2f, -shift * 0.8f));
+            Turn(_neck, Quaternion.Euler(lean * 0.6f + _nod * 0.4f, _yaw * 0.55f, 0f));
+            Turn(_head, Quaternion.Euler(_nod, _yaw, shift * 1.2f));
+
+            Reach(_left, left, 0f, Mathf.Lerp(18f, 26f, busy));
+            Reach(_right, right, wrist * busy, Mathf.Lerp(18f, grip, busy));
+        }
+
+        /// <summary>Hands at ease: by the sides, or wherever suits them.</summary>
+        private void Rest(float breath, out Vector3 left, out Vector3 right)
+        {
+            Vector3 at = habit == HubHabit.Watch ? new Vector3(0.23f, 1.03f, 0.15f) : habit == HubHabit.Wait ? new Vector3(0.05f, 0.98f, 0.235f) : new Vector3(0.31f, 0.86f, 0.1f);
+            at.y += breath * 0.004f;
+            left = new Vector3(-at.x, at.y, at.z);
+            right = at;
+        }
+
+        /// <summary>Where the hands are in the middle of the work, how far the wrist has turned, and how bent the back is.</summary>
+        private void Work(float t, out Vector3 left, out Vector3 right, out float wrist, out float bend, out float grip)
+        {
+            left = new Vector3(-0.17f, 1.05f, 0.4f);
+            right = new Vector3(0.17f, 1.05f, 0.4f);
+            wrist = 0f;
+            bend = 6f;
+            grip = 30f;
+            switch (habit)
+            {
+                case HubHabit.Hammer:
+                {
+                    // Three blows, then a look at the work.
+                    float at = Mathf.Repeat(t, 5.6f), beat = at / 0.95f;
+                    float lift = beat < 3f ? Lift(Mathf.Repeat(beat, 1f)) : 0.12f;
+                    right = Vector3.Lerp(new Vector3(0.1f, 1.12f, 0.43f), new Vector3(0.24f, 1.4f, 0.26f), lift);
+                    wrist = Mathf.Lerp(62f, -18f, lift);
+                    left = new Vector3(-0.12f, 1.05f, 0.42f);
+                    bend = 9f - lift * 5f;
+                    grip = 74f;
+                    break;
+                }
+
+                case HubHabit.Stitch:
+                {
+                    float at = Mathf.Repeat(t / 1.9f, 1f), draw = Mathf.SmoothStep(0f, 1f, Mathf.PingPong(at * 2f, 1f));
+                    left = new Vector3(-0.09f, 1.08f, 0.37f);
+                    right = Vector3.Lerp(new Vector3(0.05f, 1.1f, 0.38f), new Vector3(0.25f, 1.27f, 0.32f), draw);
+                    bend = 10f;
+                    grip = 50f;
+                    break;
+                }
+
+                case HubHabit.Count:
+                {
+                    // One coin after another, from one pile to the next.
+                    float at = Mathf.Repeat(t / 1.15f, 1f), over = Mathf.SmoothStep(0f, 1f, Mathf.PingPong(at * 2f, 1f));
+                    right = new Vector3(Mathf.Lerp(0.24f, 0.03f, over), 1.05f + Mathf.Sin(over * Mathf.PI) * 0.06f, 0.42f);
+                    left = new Vector3(-0.14f, 1.05f, 0.41f);
+                    grip = 46f;
+                    break;
+                }
+
+                case HubHabit.Grind:
+                    left = new Vector3(-0.1f, 1.07f, 0.4f);
+                    right = new Vector3(0.02f + Mathf.Cos(t * 3.4f) * 0.035f, 1.2f, 0.4f + Mathf.Sin(t * 3.4f) * 0.03f);
+                    wrist = 40f;
+                    bend = 9f;
+                    grip = 68f;
+                    break;
+
+                case HubHabit.Mix:
+                {
+                    // Swirl it, and now and then hold it up to the light.
+                    float hold = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(t * 0.55f) * 3f - 1f));
+                    var swirl = new Vector3(Mathf.Cos(t * 4.6f), 0f, Mathf.Sin(t * 4.6f)) * Mathf.Lerp(0.025f, 0.006f, hold);
+                    right = Vector3.Lerp(new Vector3(0.1f, 1.16f, 0.38f), new Vector3(0.13f, 1.46f, 0.37f), hold) + swirl;
+                    left = new Vector3(-0.18f, 1.05f, 0.4f);
+                    bend = Mathf.Lerp(7f, 0f, hold);
+                    grip = 62f;
+                    break;
+                }
+
+                case HubHabit.Write:
+                {
+                    float line = Mathf.Repeat(t / 6f, 1f), across = line < 0.86f ? line / 0.86f : 1f - (line - 0.86f) / 0.14f;
+                    right = new Vector3(Mathf.Lerp(-0.02f, 0.2f, across), 1.045f + (line < 0.86f ? 0.006f * Mathf.Sin(t * 13f) : 0.03f), 0.42f + 0.006f * Mathf.Sin(t * 9f));
+                    left = new Vector3(-0.2f, 1.04f, 0.4f);
+                    wrist = 20f;
+                    bend = 11f;
+                    grip = 52f;
+                    break;
+                }
+            }
+        }
+
+        /// <summary>One blow from 0 to 1: a slow lift, a fast fall, and a moment's rest.</summary>
+        private static float Lift(float at) => at < 0.55f ? Mathf.SmoothStep(0f, 1f, at / 0.55f) : at < 0.72f ? 1f - Mathf.Pow((at - 0.55f) / 0.17f, 2f) : 0f;
+
+        private void Turn(Transform bone, Quaternion turn) => bone.rotation = transform.rotation * turn;
+
+        private void Reach(Arm arm, Vector3 target, float wrist, float grip)
+        {
+            Quaternion body = transform.rotation;
+            Vector3 from = Quaternion.Inverse(body) * (arm.Upper.position - transform.position), to = target * _size - from;
+            float reach = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.Long - arm.Short) + 0.01f, (arm.Long + arm.Short) * 0.995f);
+            Vector3 way = to.normalized, elbow = Vector3.ProjectOnPlane(new Vector3(arm.Side * 0.55f, -0.6f, -0.75f), way).normalized;
+            float along = (arm.Long * arm.Long - arm.Short * arm.Short + reach * reach) / (2f * reach);
+            Vector3 bend = way * along + elbow * Mathf.Sqrt(Mathf.Max(0f, arm.Long * arm.Long - along * along));
+            Vector3 first = bend.normalized, second = (way * reach - bend).normalized;
+
+            // From arms held straight out, palms down, to hanging with palms inward; then on from there.
+            Quaternion hang = Quaternion.Euler(0f, 0f, arm.Side * -90f);
+            Quaternion upper = Quaternion.FromToRotation(Vector3.down, first) * hang;
+            Quaternion fore = Quaternion.FromToRotation(first, second) * upper;
+            arm.Upper.rotation = body * upper;
+            arm.Fore.rotation = body * fore;
+            arm.Hand.rotation = body * (Quaternion.AngleAxis(wrist, Vector3.right) * fore);
+            if (arm.Knuckle != null && arm.Tip != null)
+            {
+                arm.Knuckle.localRotation = Quaternion.Euler(0f, 0f, -arm.Side * grip);
+                arm.Tip.localRotation = Quaternion.Euler(0f, 0f, -arm.Side * grip * 0.9f);
+            }
+        }
+    }
+}

@@ -12,22 +12,26 @@ namespace Deepfall.Persistence
             var saved = new List<SavedItem>();
             foreach (GridItem item in grid.Items)
             {
-                saved.Add(new SavedItem
-                {
-                    id = ItemCatalogue.IdOf(item.Stack.Definition),
-                    count = item.Stack.Count,
-                    x = item.X,
-                    y = item.Y,
-                    rotated = item.Rotated,
-                    loaded = item.Stack.Loaded,
-                    extraRounds = item.Stack.ExtraRounds,
-                    condition = item.Stack.Condition,
-                    reinforced = item.Stack.Reinforced,
-                });
+                saved.Add(Describe(item));
             }
 
             return saved;
         }
+
+        /// <summary>One item as it is saved, with everything about it.</summary>
+        public static SavedItem Describe(GridItem item) => new SavedItem
+        {
+            id = ItemCatalogue.IdOf(item.Stack.Definition),
+            count = item.Stack.Count,
+            x = item.X,
+            y = item.Y,
+            rotated = item.Rotated,
+            loaded = item.Stack.Loaded,
+            extraRounds = item.Stack.ExtraRounds,
+            condition = item.Stack.Condition,
+            reinforced = item.Stack.Reinforced,
+            grade = item.Stack.Grade,
+        };
 
         /// <summary>
         /// Fills a grid from saved items. Items go back where they were; if that spot is taken they go
@@ -49,11 +53,7 @@ namespace Deepfall.Persistence
                     continue;
                 }
 
-                var stack = new ItemStack(definition, entry.count);
-                stack.Loaded = entry.loaded;
-                stack.ExtraRounds = entry.extraRounds;
-                stack.Condition = entry.condition;
-                stack.Reinforced = entry.reinforced;
+                ItemStack stack = Restore(entry, definition);
                 if (grid.Place(stack, entry.x, entry.y, entry.rotated) == null && !grid.TryAdd(stack))
                 {
                     leftOver.Add(stack);
@@ -62,6 +62,12 @@ namespace Deepfall.Persistence
 
             return leftOver;
         }
+
+        /// <summary>One saved item as it was, or null if there is no such item.</summary>
+        public static ItemStack Restore(SavedItem entry, ItemDefinition definition) =>
+            definition == null || entry.count <= 0
+                ? null
+                : new ItemStack(definition, entry.count) { Loaded = entry.loaded, ExtraRounds = entry.extraRounds, Condition = entry.condition, Reinforced = entry.reinforced, Grade = entry.grade };
 
         public static SavedLoadout WriteLoadout(PlayerInventory inventory)
         {
@@ -76,7 +82,7 @@ namespace Deepfall.Persistence
                 ItemStack stack = inventory.Equipment.Get(slot);
                 if (stack != null)
                 {
-                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count, loaded = stack.Loaded, extraRounds = stack.ExtraRounds, condition = stack.Condition, reinforced = stack.Reinforced });
+                    loadout.equipment.Add(new SavedEquipment { slot = slot.ToString(), id = ItemCatalogue.IdOf(stack.Definition), count = stack.Count, loaded = stack.Loaded, extraRounds = stack.ExtraRounds, condition = stack.Condition, reinforced = stack.Reinforced, grade = stack.Grade });
                 }
             }
 
@@ -99,7 +105,7 @@ namespace Deepfall.Persistence
                 ItemDefinition definition = catalogue.Find(entry.id);
                 if (definition != null && Enum.TryParse(entry.slot, out EquipSlot slot) && Equipment.Fits(definition, slot))
                 {
-                    var stack = new ItemStack(definition, Math.Max(1, entry.count)) { Loaded = entry.loaded, ExtraRounds = entry.extraRounds, Condition = entry.condition, Reinforced = entry.reinforced };
+                    var stack = new ItemStack(definition, Math.Max(1, entry.count)) { Loaded = entry.loaded, ExtraRounds = entry.extraRounds, Condition = entry.condition, Reinforced = entry.reinforced, Grade = entry.grade };
                     inventory.Equipment.Equip(stack, slot);
                 }
             }

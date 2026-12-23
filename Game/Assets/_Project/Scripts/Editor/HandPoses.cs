@@ -37,13 +37,16 @@ namespace Deepfall.EditorTools
             public int Tile;
             public int Rows;
 
+            /// <summary>In plate, rather than rags.</summary>
+            public bool Armoured;
+
             public void Shoot(WeaponDefinition weapon, WeaponPose pose, bool offHand = false, bool attacking = false, ReloadAction? step = null, float progress = 0f,
                 float pitch = 0f, FigureStance stance = 0, Vector3 velocity = default, float gait = 0.1f)
             {
                 Figure.Wear(new FigureGear
                 {
-                    Head = 0, Chest = FigureGear.Look(1, 2), Hands = weapon.visual == WeaponVisual.Fists ? (byte)0 : FigureGear.Look(1, 2), Legs = FigureGear.Look(4, 2),
-                    Boots = FigureGear.Look(4, 1), Weapon = (byte)weapon.visual, Tint = Color.white,
+                    Chest = Armoured ? (byte)4 : (byte)0, Hands = Armoured ? (byte)1 : (byte)0, Legs = Armoured ? (byte)4 : (byte)0, Boots = Armoured ? (byte)1 : (byte)0,
+                    Weapon = (byte)weapon.visual,
                 });
                 float eye = (stance & (FigureStance.Crouching | FigureStance.Sliding)) != 0 ? 0.95f : 1.65f;
                 Transform pivot = Camera.transform.parent.parent;
@@ -198,7 +201,7 @@ namespace Deepfall.EditorTools
 
             player.GetComponentInChildren<Canvas>().gameObject.SetActive(false);
             OwnBody body = player.GetComponentInChildren<OwnBody>();
-            body.Bind(catalogue);
+            body.Bind(PlayerFigure.Person);
             int rows = name == "Hands_swings" ? 10 : name == "Hands_film" ? 12 : name == "Hands_body" ? 3 : 11;
             var stage = new Stage
             {
