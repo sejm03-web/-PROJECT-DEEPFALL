@@ -93,14 +93,12 @@ namespace Deepfall.EditorTools
         {
             Transform flask = new GameObject("PowderFlask").transform;
             flask.SetParent(view, false);
-            Round("Body", flask, new Vector3(0f, -0.015f, 0f), new Vector3(0.062f, 0.06f, 0.05f), m.Wood);
-            Round("Collar", flask, new Vector3(0f, 0.05f, 0f), new Vector3(0.036f, 0.008f, 0.036f), m.Metal);
-            Round("Nozzle", flask, new Vector3(0f, 0.075f, 0f), new Vector3(0.016f, 0.022f, 0.016f), m.Metal);
+            // Its spout is up.
+            PaintTool("Model", flask, "PowderFlask").localRotation = Quaternion.LookRotation(Vector3.up, Vector3.back);
 
             Transform rod = new GameObject("Ramrod").transform;
             rod.SetParent(view, false);
-            Transform shaft = Round("Shaft", rod, new Vector3(0f, 0f, 0.5f), new Vector3(0.011f, 0.5f, 0.011f), m.Wood);
-            shaft.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            PaintTool("Model", rod, "Ramrod");
 
             GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             ball.name = "Ball";
@@ -119,15 +117,10 @@ namespace Deepfall.EditorTools
             Assign(viewmodel, "ball", ball.transform);
         }
 
-        private static Transform Round(string name, Transform parent, Vector3 at, Vector3 size, Material material)
+        private static Transform PaintTool(string name, Transform parent, string shape)
         {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            part.name = name;
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = at;
-            part.transform.localScale = size;
-            Quiet(part, material);
+            GameObject part = AddPainted(name, parent, shape);
+            Quiet(part, part.GetComponent<MeshRenderer>().sharedMaterial);
             return part.transform;
         }
 

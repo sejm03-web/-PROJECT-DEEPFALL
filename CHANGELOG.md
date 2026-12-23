@@ -6,6 +6,23 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.14.6] - 2026-12-23
+
+### Added
+
+- **A painted powder flask and ramrod,** in the same style as the weapons, in place of the plain cylinders.
+- **What you throw or use is in the hand.** Friends see the firebomb, bandage or potion, and you see what you are about to throw.
+
+### Changed
+
+- **Weapons are held as a person would.** Fingers close round the handle, and wrists and elbows turn together so neither bends too
+  far. This is the same in your own view and in what friends see, for both builds.
+- **Both hands stay on clubs and hammers** through every blow. Guns sit a little higher at rest.
+- **Each loading step touches the gun:** the hand is on the cock, and the flask's spout meets the pan and the muzzle.
+- **Friends see the real loading steps** at the same time as the player makes them. Long guns are stood on their butts to load, and
+  shouldered to aim with the left hand under the barrel.
+- Damage, reach and timing are unchanged.
+
 ## [0.14.5] - 2026-12-23
 
 ### Added

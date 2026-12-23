@@ -1,8 +1,8 @@
-# Playtest sheet: the new hub, the new look, music and sound (0.11.1 to 0.14.5)
+# Playtest sheet: the new hub, the new look, music and sound (0.11.1 to 0.14.6)
 
 One sheet for everything since 0.10.4, riskiest things first. It replaces `Playtest_0.12.13.md` and `Playtest_0.13.5.md`. Allow about three hours: 45 minutes together, then the rest alone over a few runs. If you're short of time, **do parts 1 to 4 only**.
 
-**Everyone needs 0.14.5.** Tick what works. For anything else, note the floor, the room and what happened.
+**Everyone needs 0.14.6.** Tick what works. For anything else, note the floor, the room and what happened.
 
 ## 1. Your save (5 minutes, before anything else)
 
@@ -44,7 +44,7 @@ Everything you see has been remade since 0.10.4. **Fights, rooms and routes shou
 21. - [ ] **Telling them apart:** ordinary, starved, drowned and hulking Hollows, in poor light.
 22. - [ ] **Three places:** the Dungeon, Cathedral and Fortress each have a mood of their own, but belong to one game.
 23. - [ ] **You and your friend:** choose a character at the board of records. You each see the other's character, armour and weapon.
-24. - [ ] **Armour and hands:** nothing pokes through while you walk, crouch, swing, block and reload.
+24. - [ ] **Armour and hands:** nothing pokes through while you walk, crouch, swing, block and reload. Your hands stay on the weapon and wrists look natural, and your friend loads, throws and uses items just as you see yourself do.
 25. - [ ] **Traders** work, then look up when you come near. No hand or tool goes through anything.
 26. - [ ] **Dropped loot:** you can find it by its pool of colour, and tell what it is.
 27. Best-looking thing: ____ Weakest-looking thing: ____

@@ -123,6 +123,7 @@ namespace Deepfall.Player
             OwnArm(_armL, -1f, _shoulderL, left);
             Curl(_fingersR, right.Fist, false);
             Curl(_fingersL, left.Fist, false);
+            HoldItem();
         }
 
         private void OwnArm(Limb arm, float side, Vector3 shoulder, in HandHold hold)
@@ -140,18 +141,7 @@ namespace Deepfall.Player
 
             // With a hand up high the elbow goes out to the side, to leave the middle of the view clear.
             Vector3 pole = frame * new Vector3(side * Mathf.Lerp(0.6f, 1.7f, high), Mathf.Lerp(-1f, -0.35f, high), -0.3f);
-            Vector3 place = hold.Place;
-            float dt = _stepTime;
-            for (int i = 0; i < 3; i++)
-            {
-                // Time only passes on the first try; the others just bring the palm onto the grip.
-                _stepTime = i == 0 ? dt : 0f;
-                Reach(arm, side, place, hold.Thumb, pole, true, hold.Along);
-                Palm(arm, side, out Vector3 palm);
-                place += hold.Place - palm;
-            }
-
-            _stepTime = dt;
+            Reach(arm, side, hold, pole, true);
 
             // At full stretch, the whole arm takes up what is left, so the hand is always on its grip.
             Palm(arm, side, out Vector3 last);

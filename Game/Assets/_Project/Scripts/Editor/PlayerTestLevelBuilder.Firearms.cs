@@ -31,7 +31,7 @@ namespace Deepfall.EditorTools
             w.isFirearm = true;
 
             // Held out at the hip; aimed, it comes up to the centre of the view.
-            w.idlePose = new WeaponPose(-6f, 12f, 0f, 0.36f, new Vector3(0.02f, 0f, 0f), 0f);
+            w.idlePose = new WeaponPose(-6f, 5f, 0f, 0.36f, new Vector3(0.02f, 0.07f, 0f), 0f);
             w.guardPose = new WeaponPose(0f, 0f, 0f, 0.42f, new Vector3(-0.18f, 0.12f, 0f), 0f);
 
             w.firearm = new FirearmSettings

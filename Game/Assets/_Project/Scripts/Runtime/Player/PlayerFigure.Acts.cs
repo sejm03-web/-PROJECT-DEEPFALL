@@ -18,9 +18,9 @@ namespace Deepfall.Player
             switch (weapon)
             {
                 case WeaponVisual.Musket:
-                    return 0.4f;
+                    return 0.32f;
                 case WeaponVisual.Blunderbuss:
-                    return 0.3f;
+                    return 0.27f;
                 case WeaponVisual.Hammer:
                     return 0.32f;
                 default:
@@ -101,7 +101,7 @@ namespace Deepfall.Player
         }
 
         /// <summary>The pose an act is heading for, <paramref name="time"/> seconds in.</summary>
-        public static Hold Target(FigureAct act, WeaponVisual weapon, float time, bool down, SwingKind swing = SwingKind.Usual)
+        public static Hold Target(FigureAct act, WeaponVisual weapon, float time, bool down, SwingKind swing = SwingKind.Usual, ReloadAction step = ReloadAction.Powder)
         {
             Hold hold = Idle(weapon);
             if (down)
@@ -179,7 +179,7 @@ namespace Deepfall.Player
 
                     break;
                 case FigureAct.Reload:
-                    Load(ref hold, weapon, time);
+                    Load(ref hold, weapon, step);
                     break;
                 case FigureAct.ThrowDraw:
                     Ready(ref hold, false);
@@ -309,8 +309,9 @@ namespace Deepfall.Player
             hold.Point = Vector3.zero;
             if (weapon.IsLongGun())
             {
-                hold.Right = new Vector3(0.14f, 0.05f, 0.24f);
-                hold.Twist = 22f;
+                // The butt in the shoulder, which is turned back out of the way.
+                hold.Right = new Vector3(0.14f, 0.02f, 0.26f);
+                hold.Twist = 35f;
                 hold.Lean = 5f;
             }
             else
@@ -318,23 +319,6 @@ namespace Deepfall.Player
                 hold.Right = new Vector3(0.1f, 0.1f, 0.54f);
                 hold.Twist = -8f;
             }
-        }
-
-        /// <summary>The gun stood on end, the left hand ramming the shot home.</summary>
-        private static void Load(ref Hold hold, WeaponVisual weapon, float time)
-        {
-            bool musket = weapon.IsLongGun();
-            hold.LeftHangs = 0f;
-            hold.LeftGrips = 0f;
-            hold.Nod = 20f;
-            hold.Lean = 6f;
-            hold.Right = musket ? new Vector3(0.12f, -0.5f, 0.24f) : new Vector3(0.1f, -0.28f, 0.28f);
-            hold.Point = new Vector3(musket ? -84f : -72f, -24f, 0f);
-            Vector3 along = Quaternion.Euler(hold.Point) * Vector3.forward;
-            float ram = 0.5f + 0.5f * Mathf.Sin(time * 7f);
-            hold.Left = hold.Right + along * ((musket ? weapon.BarrelEnd() - 0.38f : 0.34f) + ram * 0.14f) + new Vector3(-0.03f, 0f, 0f);
-            hold.LeftThumb = Vector3.up;
-            hold.LeftFist = 0.9f;
         }
     }
 }

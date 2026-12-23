@@ -58,7 +58,7 @@ namespace Deepfall.Player
 
         private static Vector3 Turned(Vector3 point) => new Vector3(point.x, -point.y, -point.z);
 
-        private static Hold PairHold(FigureAct act, float time)
+        private static Hold PairHold(FigureAct act, float time, ReloadAction step)
         {
             Hold hold = Idle(WeaponVisual.Pistol);
             hold.LeftHangs = 0f;
@@ -66,10 +66,10 @@ namespace Deepfall.Player
             switch (act)
             {
                 case FigureAct.Reload:
-                    Load(ref hold, WeaponVisual.Pistol, time);
+                    Load(ref hold, WeaponVisual.Pistol, step);
                     return hold;
                 case FigureAct.ReloadLeft:
-                    Load(ref hold, WeaponVisual.Pistol, time);
+                    Load(ref hold, WeaponVisual.Pistol, step);
                     (hold.Left, hold.Right) = (Across(hold.Right), Across(hold.Left));
                     hold.LeftPoint = Turned(hold.Point);
                     hold.RightFist = 0.9f;

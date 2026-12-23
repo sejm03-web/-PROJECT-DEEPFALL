@@ -130,7 +130,39 @@ namespace Deepfall.EditorTools
                 figure.GiveSecondPistol(gripLeft, second);
             }
 
+            if (armed)
+            {
+                Transform view = HeldFrom(heldFrom).parent.parent;
+                Transform Tool(string name)
+                {
+                    GameObject tool = Object.Instantiate(view.Find(name).gameObject, body, false);
+                    tool.name = name;
+                    foreach (Renderer part in tool.GetComponentsInChildren<Renderer>(true))
+                    {
+                        part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                        part.receiveShadows = true;
+                    }
+
+                    tool.SetActive(false);
+                    return tool.transform;
+                }
+
+                figure.GiveTools(Tool("PowderFlask"), Tool("Ramrod"), Tool("Ball"));
+            }
+
             return figure;
+        }
+
+        /// <summary>The player's own hand, which weapons are copied from.</summary>
+        private static Transform HeldFrom(Transform hand)
+        {
+            if (hand != null)
+            {
+                return hand;
+            }
+
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            return player.GetComponentInChildren<WeaponViewmodel>(true).transform.Find("WeaponPivot/Hand");
         }
 
         /// <summary>The player as others see them, under a lamp of their own, for the inventory screen (0.7.1).</summary>

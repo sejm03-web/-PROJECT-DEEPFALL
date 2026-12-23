@@ -48,7 +48,7 @@ namespace Deepfall.Player
     }
 
     /// <summary>
-    /// What a player is doing, in five bytes, sent to the others only when it changes. Each player's game plays the
+    /// What a player is doing, in a few bytes, sent to the others only when it changes. Each player's game plays the
     /// movement out for itself, so nothing is sent frame by frame.
     /// </summary>
     public struct FigureSignal : INetworkSerializeByMemcpy, IEquatable<FigureSignal>
@@ -65,6 +65,10 @@ namespace Deepfall.Player
         public byte Struck;
         /// <summary>The way a quick attack goes (0.6.11).</summary>
         public Deepfall.Combat.SwingKind Swing;
+        /// <summary>The step of a reload, a <see cref="Deepfall.Combat.ReloadAction"/> (0.14.6).</summary>
+        public byte Step;
+        /// <summary>What is being thrown or used: its model's number in the catalogue, or 0.</summary>
+        public ushort Item;
 
         public float Seconds => Length / LengthSteps;
 
@@ -81,11 +85,11 @@ namespace Deepfall.Player
         }
 
         public bool Equals(FigureSignal other) =>
-            Act == other.Act && Stance == other.Stance && Serial == other.Serial && Length == other.Length && Struck == other.Struck && Swing == other.Swing;
+            Act == other.Act && Stance == other.Stance && Serial == other.Serial && Length == other.Length && Struck == other.Struck && Swing == other.Swing && Step == other.Step && Item == other.Item;
 
         public override bool Equals(object other) => other is FigureSignal signal && Equals(signal);
 
-        public override int GetHashCode() => HashCode.Combine(Act, Stance, Serial, Length, Struck, Swing);
+        public override int GetHashCode() => HashCode.Combine(Act, Stance, Serial, Length, Struck, Swing, Step, Item);
     }
 
     /// <summary>Where a piece of armour goes on a figure.</summary>

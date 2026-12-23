@@ -15,6 +15,11 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: One way of holding things, for the player and for friends (0.14.6)
+- Decision: a hand turns round a handle towards the line of the forearm, by one smooth sum, and the elbow moves to help. A test keeps it from spinning in any blow. The player's own arms and friends' use the same code and the same loading steps. The step and the item in hand are sent with what a player is doing.
+- Reason: hand-set angles for each pose left wrists folded in the poses between, and friends saw a loading that was not the real one.
+- Alternatives considered: correcting each pose by hand; bought animations.
+
 ### 2026-12-23: Sound effects are layered from free recordings, by script (0.14.x)
 - Decision: `Game/ArtSource/sounds.py` makes every effect from CC0 recordings, layered and brought to a set loudness. Enemies and friends have footsteps. Walls and closed doors muffle. What enemies can hear is unchanged.
 - Reason: the effects should match the music, listening should be a skill, and no store pack should be needed to hear the game as intended.

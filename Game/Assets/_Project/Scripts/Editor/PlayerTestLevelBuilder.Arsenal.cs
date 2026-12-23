@@ -137,7 +137,7 @@ namespace Deepfall.EditorTools
 
             const float grip = 0.16f;
             w.idlePose = new WeaponPose(-15f, -50f, 0f, 0.22f, new Vector3(0.24f, -0.11f, 0.22f), grip);
-            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.08f, new Vector3(0.32f, 0.22f, 0.25f), 0.7f);
+            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.08f, new Vector3(0.32f, 0.22f, 0.25f), 0.48f);
 
             w.light = new AttackDefinition
             {
@@ -166,7 +166,7 @@ namespace Deepfall.EditorTools
             w.twoHanded = true;
             w.isFirearm = true;
             w.pivotOffset = new Vector3(0.12f, -0.25f, 0f);
-            w.idlePose = new WeaponPose(-4f, 8f, 0f, 0.25f, new Vector3(0.02f, 0f, 0f), 0.45f);
+            w.idlePose = new WeaponPose(-4f, 4f, 0f, 0.25f, new Vector3(0.02f, 0.05f, 0f), 0.36f);
             w.guardPose = new WeaponPose(0f, 0f, 0f, 0.3f, new Vector3(-0.12f, 0.14f, 0f), 0.5f);
 
             w.firearm = new FirearmSettings
@@ -204,7 +204,7 @@ namespace Deepfall.EditorTools
             w.twoHanded = true;
             w.isFirearm = true;
             w.pivotOffset = new Vector3(0.12f, -0.25f, 0f);
-            w.idlePose = new WeaponPose(-4f, 8f, 0f, 0.28f, new Vector3(0.02f, 0f, 0f), 0.32f);
+            w.idlePose = new WeaponPose(-4f, 4f, 0f, 0.28f, new Vector3(0.02f, 0.05f, 0f), 0.3f);
             w.guardPose = new WeaponPose(0f, 0f, 0f, 0.32f, new Vector3(-0.11f, 0.12f, 0f), 0.34f);
             w.traitDescription = "Scatters 12 pellets. Deadly within a few steps, and can hit several enemies at once.";
             w.firearm = new FirearmSettings

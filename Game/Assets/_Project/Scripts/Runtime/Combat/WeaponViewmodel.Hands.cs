@@ -16,8 +16,8 @@ namespace Deepfall.Combat
         private Vector3 _workAt;
         private Glide _workHand;
         private Glide _workThumb;
-        private Glide _letGo;
         private float _workFist = 0.8f;
+        private Vector3 _workAlong;
         private ReloadFrame _frame;
         private float _counter;
         private Glide _balance;
@@ -71,27 +71,10 @@ namespace Deepfall.Combat
                 Vector3 belt = new Vector3(Belt.x * side, Belt.y, Belt.z) - Travel * 0.02f;
                 float arc = Mathf.Sin(_frame.AtGun * Mathf.PI);
                 _workAt = Vector3.Lerp(belt, transform.InverseTransformPoint(Loaded.TransformPoint(onGun)), _frame.AtGun) + new Vector3(side * 0.06f, 0f, -0.03f) * arc;
-                Vector3 thumb;
-                float fist;
-                switch (_frame.Prop)
-                {
-                    case ReloadProp.Rod:
-                        thumb = transform.InverseTransformDirection(Loaded.forward);
-                        fist = 1f;
-                        break;
-                    case ReloadProp.Flask:
-                        thumb = transform.InverseTransformDirection(Nozzle());
-                        fist = 0.85f;
-                        break;
-                    case ReloadProp.Ball:
-                        thumb = transform.InverseTransformDirection(-Loaded.forward + Loaded.up);
-                        fist = 0.65f;
-                        break;
-                    default:
-                        thumb = transform.InverseTransformDirection(Loaded.up - Loaded.forward * 0.4f);
-                        fist = 0.55f;
-                        break;
-                }
+                HandHold hold = ReloadMotion.Working(_frame, Loaded.rotation, transform.up, transform.right, side);
+                Vector3 thumb = transform.InverseTransformDirection(hold.Thumb.normalized);
+                float fist = hold.Fist;
+                _workAlong = transform.InverseTransformDirection(hold.Along);
 
                 if (fresh)
                 {
@@ -102,9 +85,6 @@ namespace Deepfall.Combat
                 _workFist = Mathf.Lerp(_workFist, fist, fresh ? 1f : 1f - Mathf.Exp(-14f * dt));
             }
 
-            // Raised over the head, a long haft is let go with the left hand, which would cover the view, and caught again coming down.
-            float raised = weapon.twoHanded && !weapon.isFirearm ? Mathf.InverseLerp(0f, 0.2f, transform.InverseTransformPoint(Support(false).Place).y) * _counter : 0f;
-            _letGo.Step(new Vector3(raised, 0f, 0f), 18f, dt);
             ShowProps(reloading && !Empty);
         }
 
@@ -115,16 +95,6 @@ namespace Deepfall.Combat
             Vector3 home = weapon.pivotOffset + idle.offset + Quaternion.Euler(idle.pitch, idle.yaw, idle.roll) * new Vector3(0f, 0f, idle.extension);
             Vector3 gone = Vector3.ClampMagnitude(transform.InverseTransformPoint(hand.position) - home, 0.6f) * _counter;
             _balance.Step(new Vector3(-0.22f * gone.x - 0.1f * gone.magnitude, 0.16f * gone.magnitude, -0.3f * gone.z), 10f, dt);
-        }
-
-        /// <summary>The way the flask's nozzle points: up when carried, down at the muzzle or pan to pour.</summary>
-        private Vector3 Nozzle()
-        {
-            // Tips inwards, over the top, as a wrist does.
-            Vector3 carried = transform.up + transform.right * (RightWorks ? -0.45f : 0.45f);
-            Vector3 mouth = _frame.Hand.z > MuzzleAt.z ? MuzzleAt : ReloadMotion.LockAt(MuzzleAt);
-            Vector3 down = Loaded.TransformPoint(mouth) - Loaded.TransformPoint(_frame.Hand);
-            return Vector3.Slerp(carried.normalized, down.normalized, _frame.Pour);
         }
 
         private void ShowProps(bool shown)
@@ -191,11 +161,6 @@ namespace Deepfall.Combat
                     };
                     left = HandHold.Lerp(left, second, Mathf.SmoothStep(0f, 1f, _leftUp));
                 }
-
-                if (_weapon.twoHanded && !gun)
-                {
-                    left = HandHold.Lerp(left, Free(), Mathf.SmoothStep(0f, 1f, _letGo.At.x));
-                }
             }
 
             if (_drawn > 0f || _loosed > 0f)
@@ -208,7 +173,7 @@ namespace Deepfall.Combat
 
             if (_work > 0f)
             {
-                var working = new HandHold { Place = transform.TransformPoint(_workAt), Thumb = transform.TransformDirection(_workThumb.At), Fist = _workFist };
+                var working = new HandHold { Place = transform.TransformPoint(_workAt), Thumb = transform.TransformDirection(_workThumb.At), Along = transform.TransformDirection(_workAlong), Fist = _workFist };
                 float t = Mathf.SmoothStep(0f, 1f, _work);
                 if (RightWorks)
                 {
@@ -268,6 +233,9 @@ namespace Deepfall.Combat
             _leftUp = 0f;
             Set(weapon, pose, offHand, attacking, step, progress);
         }
+
+        /// <summary>Sets the left hand drawn back to throw, for pictures and tests.</summary>
+        public void PreviewThrow(float drawn) => _drawn = drawn;
 
         private void Set(WeaponDefinition weapon, WeaponPose pose, bool offHand, bool attacking, ReloadAction? step, float progress)
         {

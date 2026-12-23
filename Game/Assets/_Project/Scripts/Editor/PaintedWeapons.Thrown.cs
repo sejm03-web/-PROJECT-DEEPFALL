@@ -19,6 +19,42 @@ namespace Deepfall.EditorTools
             made["PowderGrenade"] = Grenade();
             made["HolyWater"] = HolyWater();
             made["EmptyBottle"] = Bottle();
+            made["PowderFlask"] = PowderFlask();
+            made["Ramrod"] = Ramrod();
+        }
+
+        /// <summary>
+        /// What guns are loaded from (0.14.6): a flat leather flask with brass mounts, held round its neck, the spout ahead.
+        /// The hand is at the middle; <see cref="Deepfall.Combat.ReloadMotion.SpoutLength"/> is how far the spout goes.
+        /// </summary>
+        private static Mesh PowderFlask()
+        {
+            var shape = new PaintedShape();
+            void Flat(Surface surface, params (float z, float wide, float thick)[] profile) =>
+                shape.Sweep(surface, 10, profile.Select(p => (V(0f, p.z), p.wide, p.thick)).ToArray());
+            Flat(Surface.Leather, (-0.172f, 0.004f, 0.003f), (-0.168f, 0.026f, 0.017f), (-0.15f, 0.041f, 0.024f), (-0.12f, 0.046f, 0.026f), (-0.088f, 0.039f, 0.023f), (-0.06f, 0.025f, 0.018f), (-0.044f, 0.0165f, 0.015f), (0.034f, 0.0135f, 0.0135f));
+            Flat(Surface.Brass, (-0.131f, 0.0455f, 0.026f), (-0.127f, 0.0485f, 0.028f), (-0.117f, 0.0485f, 0.028f), (-0.113f, 0.0455f, 0.026f));
+            Flat(Surface.Brass, (-0.052f, 0.02f, 0.016f), (-0.049f, 0.0225f, 0.0185f), (-0.044f, 0.0205f, 0.0175f), (-0.041f, 0.0165f, 0.0155f));
+            Turned(shape, Surface.Brass, 8, 0f, (0.0135f, 0.03f), (0.0195f, 0.034f), (0.0195f, 0.042f), (0.014f, 0.047f), (0.0085f, 0.054f), (0.0068f, 0.1f), (0.0078f, 0.103f), (0.0074f, 0.11f));
+            Turned(shape, Surface.Soot, 8, 0f, (0.0048f, 0.106f), (0.0048f, 0.1104f));
+            // The spring that lets a measure through.
+            shape.Sweep(Surface.Steel, 4, (V(0.0185f, 0.036f), 0.0035f, 0.0014f), (V(0.0265f, 0.043f), 0.0035f, 0.0014f), (V(0.0255f, 0.054f), 0.003f, 0.0014f));
+            foreach (int side in new[] { -1, 1 })
+            {
+                Stud(shape, Surface.Brass, V(0f, -0.122f, 0.0475f * side), Vector3.right * side, 0.0065f, 0.005f);
+            }
+
+            return shape.Finish("PowderFlask");
+        }
+
+        /// <summary>A metre of dark wood with a brass tip at each end, sized to its gun as it is drawn.</summary>
+        private static Mesh Ramrod()
+        {
+            var shape = new PaintedShape();
+            Turned(shape, Surface.DarkWood, 8, 0f, (0.0045f, 0.004f), (0.0045f, 0.985f));
+            Turned(shape, Surface.Brass, 8, 0f, (0.003f, 0f), (0.0062f, 0.003f), (0.0062f, 0.024f), (0.0045f, 0.028f));
+            Turned(shape, Surface.Brass, 8, 0f, (0.0045f, 0.968f), (0.0065f, 0.973f), (0.0068f, 0.996f), (0.003f, 1f));
+            return shape.Finish("Ramrod");
         }
 
         /// <summary>One piece of iron: a leaf of a blade, a flat handle bound with cord, and a ring.</summary>

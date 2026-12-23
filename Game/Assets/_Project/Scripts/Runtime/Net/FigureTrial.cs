@@ -32,6 +32,7 @@ namespace Deepfall.Net
             (FigureAct.Search, 1f, 0, 0f, 0),
             (FigureAct.FireLeft, 0.45f, 0, 0f, 0),
             (FigureAct.ReloadLeft, 1f, 0, 0f, 0),
+            (FigureAct.ThrowDraw, 0.3f, 0, 0f, 0),
             (FigureAct.Wave, 2f, 0, 0f, 0),
             (FigureAct.None, 1f, 0, 0f, CoopAvatar.StateDown),
             (FigureAct.None, 1f, 0, 0f, CoopAvatar.StateDead),
@@ -55,6 +56,8 @@ namespace Deepfall.Net
             if (beat != _beat)
             {
                 _beat = beat;
+                _signal.Step = (byte)ReloadAction.Powder;
+                _signal.Item = (ushort)(now.act == FigureAct.ThrowDraw ? Deepfall.World.DressingCatalogue.Active.NumberOf("Model/Firebomb") : 0);
                 _signal.Begin(now.act, now.seconds);
             }
 

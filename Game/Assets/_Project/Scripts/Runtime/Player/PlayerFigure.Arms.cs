@@ -16,8 +16,15 @@ namespace Deepfall.Player
         /// </summary>
         private const float WristSharpness = 20f;
 
-        /// <summary>The most a hand gripping a weapon bends from the line of its forearm, in degrees.</summary>
-        private const float WristLimit = 55f;
+        /// <summary>
+        /// The most a wrist bends, in degrees (0.14.6): towards the palm or its back, towards the thumb, and towards the
+        /// little finger. Past that the handle turns, or lies slantwise, in the hand.
+        /// </summary>
+        public const float WristBend = 40f;
+        public const float WristToThumb = 20f;
+        public const float WristToLittle = 42f;
+        public const float ForearmTurn = 75f;
+        private const float MostSlant = 48f;
 
         /// <summary>The quickest a hand turns, in degrees a second: just let go or about to take hold, and quite free.</summary>
         private const float FirmTurn = 2400f;
@@ -32,6 +39,8 @@ namespace Deepfall.Player
             public Glide Wrist;
             public Glide Twist;
             public bool Placed;
+            /// <summary>Which way the elbow of a gripping arm goes, from the arm's frame.</summary>
+            public Vector3 Pole = Vector3.down;
             /// <summary>How free the hand is, and how it was last turned, from the body.</summary>
             public float Loose;
             public Quaternion Turned;
@@ -40,6 +49,11 @@ namespace Deepfall.Player
         private readonly ArmRest _restL = new ArmRest();
         private readonly ArmRest _restR = new ArmRest();
         private float _stepTime = 10f;
+
+        /// <summary>How far round, each way, an elbow may go from its usual place to spare the wrist, in degrees.</summary>
+        private const float SwivelMost = 75f;
+        private const int Swivels = 12;
+        private readonly float[] _costs = new float[Swivels + 1];
 
         /// <summary>Remembers an arm as it is at rest, held straight out: the elbow's hinge is then upright.</summary>
         private void RememberArm(Limb arm, ArmRest rest, float side)
@@ -103,35 +117,30 @@ namespace Deepfall.Player
         {
             ArmRest rest = side > 0f ? _restR : _restL;
             bool fresh = !rest.Placed;
+            float side1 = side > 0f ? 1f : -1f;
             thumb = thumb.sqrMagnitude > 0.0001f ? thumb.normalized : body.forward;
             float say = Mathf.Clamp01(along.magnitude);
             Vector3 line = (place - arm.Upper.position).normalized;
             Vector3 fingers = Fingers(along, say, line, thumb);
-            Bend(arm, rest, place - fingers * (gripping ? 0.08f : 0.05f), pole);
+            Vector3 wrist = place - fingers * (gripping ? 0.08f : 0.05f);
+            if (gripping && _stepTime > 0f)
+            {
+                rest.Pole = Quaternion.Inverse(ArmFrame) * Spare(arm, side1, wrist, pole, thumb, along, say);
+            }
+
+            Bend(arm, rest, wrist, gripping ? ArmFrame * rest.Pole : pole);
 
             Vector3 forearm = (arm.End.position - arm.Lower.position).normalized;
             fingers = Fingers(along, say, forearm, thumb);
-            float bent = Vector3.Angle(fingers, forearm);
-            Vector3 give = Vector3.zero;
-            if (say > 0f && bent > WristLimit)
-            {
-                // Wrists only go so far: past that the weapon lies slantwise in the hand.
-                // Eased off again towards straight back, where there is no telling which way round to go.
-                give = Vector3.Cross(fingers, forearm).normalized * ((bent - WristLimit) * Mathf.InverseLerp(180f, 110f, bent) * say);
-            }
-
-            // Kept as the hand sees it, so it goes along with a swing instead of trailing it.
-            Quaternion held = Quaternion.LookRotation(fingers, thumb);
-            give = Quaternion.Inverse(held) * give;
+            Vector3 give = Give(forearm, HingeOf(arm, rest), fingers, thumb, side1, say, out _);
             if (fresh)
             {
                 rest.Wrist.Set(give);
             }
 
-            give = held * rest.Wrist.Step(give, WristSharpness, _stepTime);
-            Quaternion ease = Quaternion.AngleAxis(give.magnitude, give.normalized);
-            fingers = ease * fingers;
-            thumb = ease * thumb;
+            // The short way round.
+            give.x = rest.Wrist.At.x + Mathf.DeltaAngle(rest.Wrist.At.x, give.x);
+            Yield(rest.Wrist.Step(give, WristSharpness, _stepTime), side1, ref fingers, ref thumb);
 
             if (_lying > 0.5f && side > 0f)
             {
@@ -171,6 +180,116 @@ namespace Deepfall.Player
         }
 
         /// <summary>
+        /// How a hand is bent from the line of its forearm, in degrees: x towards the palm (or its back, below 0), y towards
+        /// the little finger (or the thumb, below 0).
+        /// </summary>
+        private static Vector2 Bent(Vector3 forearm, Vector3 fingers, Vector3 thumb, float side)
+        {
+            Vector3 back = Vector3.Cross(thumb, fingers) * side;
+            return new Vector2(
+                Mathf.Atan2(Vector3.Dot(forearm, back), Vector3.Dot(forearm, fingers)) * Mathf.Rad2Deg,
+                Mathf.Asin(Mathf.Clamp(Vector3.Dot(forearm, thumb), -1f, 1f)) * Mathf.Rad2Deg);
+        }
+
+        /// <summary>
+        /// How a hand best takes hold of something, with the arm where it is (0.14.6): turned round the handle (x), and then
+        /// slantwise across it (y). Two things pull on the fingers: the way of the arm, so the wrist is straight, and the way
+        /// they were meant to go. The elbow then swings to where the forearm is least wrung. The sum of the two moves smoothly
+        /// as the arm does, where picking the best of many ways would jump from one to another.
+        /// </summary>
+        private static Vector2 Give(Vector3 forearm, Vector3 hinge, Vector3 fingers, Vector3 thumb, float side, float say, out float strain)
+        {
+            float aside = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forearm, thumb), -1f, 1f)) * Mathf.Rad2Deg;
+            float slant = Mathf.Clamp(aside > 0f ? Mathf.Max(0f, aside - WristToLittle) : Mathf.Min(0f, aside + WristToThumb), -MostSlant, MostSlant);
+            float over = aside > 0f ? Mathf.Max(0f, aside - 25f) : Mathf.Max(0f, -aside - 12f);
+            float meant = Mathf.Lerp(0.23f, 1.2f, Mathf.InverseLerp(0.6f, 1f, say));
+
+            // With the arm coming from one particular way there is no best way to hold, and just beside it the hand would
+            // spin. There is always one such way: the slight lean puts it where no blow goes, measured over every weapon.
+            Vector3 best = Vector3.ProjectOnPlane(forearm, thumb) + fingers * meant + Vector3.Cross(thumb, fingers) * (side * 0.04f);
+            var give = new Vector2(Vector3.SignedAngle(fingers, best, thumb) * side, slant);
+            Yield(give, side, ref fingers, ref thumb);
+            float bend = Bent(forearm, fingers, thumb, side).x * Mathf.Deg2Rad;
+            float twist = Twist(forearm, hinge, fingers, thumb, side) * Mathf.Deg2Rad;
+            strain = (1f - Mathf.Cos(bend)) * 2f + (1f - Mathf.Cos(twist)) * 1.5f + over / 20f;
+            return give;
+        }
+
+        private static void Yield(Vector2 give, float side, ref Vector3 fingers, ref Vector3 thumb)
+        {
+            fingers = Quaternion.AngleAxis(give.x * side, thumb) * fingers;
+            Quaternion slant = Quaternion.AngleAxis(give.y, Vector3.Cross(fingers, thumb));
+            fingers = slant * fingers;
+            thumb = slant * thumb;
+        }
+
+        /// <summary>How far a hand is turned over from the easy way, thumb on the side the elbow bends to.</summary>
+        private static float Twist(Vector3 forearm, Vector3 hinge, Vector3 fingers, Vector3 thumb, float side) =>
+            Vector3.SignedAngle(Vector3.ProjectOnPlane(hinge, forearm) * side, Vector3.ProjectOnPlane(Vector3.Cross(thumb, fingers) * side, forearm), forearm);
+
+        /// <summary>The line an arm's elbow turns about, however straight the arm.</summary>
+        private static Vector3 HingeOf(Limb arm, ArmRest rest) => arm.Lower.rotation * Quaternion.Inverse(rest.Lower) * Vector3.up;
+
+        /// <summary>
+        /// Where the elbow should be for the wrist to be easy (0.14.6). People bring an elbow out or in to suit how a thing is
+        /// held; left in one place, the wrist had to take up all of the difference. Every place round the arm is weighed, and
+        /// the answer is their balance, so it never jumps from one to another.
+        /// </summary>
+        private Vector3 Spare(Limb arm, float side, Vector3 wrist, Vector3 pole, Vector3 thumb, Vector3 along, float say)
+        {
+            Vector3 shoulder = arm.Upper.position;
+            Vector3 away = wrist - shoulder;
+            if (away.sqrMagnitude < 0.0001f)
+            {
+                return pole;
+            }
+
+            Vector3 way = away.normalized;
+            Vector3 usual = Vector3.ProjectOnPlane(pole, way).normalized;
+            float far = Mathf.Clamp(away.magnitude, Mathf.Abs(arm.UpperLength - arm.LowerLength) + 0.01f, arm.Reach * 0.999f);
+            float cos = Mathf.Clamp((arm.UpperLength * arm.UpperLength + far * far - arm.LowerLength * arm.LowerLength) / (2f * arm.UpperLength * far), -1f, 1f);
+            float sin = Mathf.Sqrt(1f - cos * cos);
+            float all = 0f;
+            float swivel = 0f;
+            float least = float.MaxValue;
+            for (int i = 0; i <= Swivels; i++)
+            {
+                float turn = Mathf.Lerp(-SwivelMost, SwivelMost, i / (float)Swivels);
+                Vector3 to = Quaternion.AngleAxis(turn, way) * usual;
+                Vector3 elbow = (way * cos + to * sin) * arm.UpperLength;
+                Vector3 forearm = (way * far - elbow).normalized;
+                Give(forearm, Vector3.Cross(way, to), Fingers(along, say, forearm, thumb), thumb, side, say, out float strain);
+                float cost = strain + turn * turn / 2000f + InTheWay(shoulder, shoulder + elbow, wrist);
+                _costs[i] = cost;
+                least = Mathf.Min(least, cost);
+            }
+
+            for (int i = 0; i <= Swivels; i++)
+            {
+                float weight = Mathf.Exp((least - _costs[i]) * 0.25f);
+                all += weight;
+                swivel += weight * Mathf.Lerp(-SwivelMost, SwivelMost, i / (float)Swivels);
+            }
+
+            return Quaternion.AngleAxis(swivel / all, way) * usual;
+        }
+
+        /// <summary>The player's own arm is kept from passing across their eyes, as one raised with both hands on a haft would.</summary>
+        private float InTheWay(Vector3 shoulder, Vector3 elbow, Vector3 wrist)
+        {
+            if (!_own)
+            {
+                return 0f;
+            }
+
+            Vector3 eye = _view.position + _view.forward * 0.12f;
+            float near = Mathf.Min(Vector3.Distance(eye, elbow), Mathf.Min(Vector3.Distance(eye, (elbow + wrist) * 0.5f), Vector3.Distance(eye, (shoulder + elbow) * 0.5f)));
+            near = Mathf.Min(near, Vector3.Distance(eye, Vector3.Lerp(elbow, wrist, 0.8f)));
+            float in1 = Mathf.Max(0f, 0.3f - near) / 0.1f;
+            return in1 * 1.5f;
+        }
+
+        /// <summary>
         /// Which way the fingers go about a haft: with the knuckles' own way, turned some of the way towards the arm's. The
         /// turn dies away as the two become opposite, so there is no point at which it changes sides.
         /// </summary>
@@ -181,11 +300,17 @@ namespace Deepfall.Player
                 return Across(arm, thumb);
             }
 
+            if (say > 0.5f)
+            {
+                // The hand itself weighs how far to turn towards the arm: see Give.
+                return Across(along, thumb);
+            }
+
             Vector3 knuckles = Across(along, thumb);
             Vector3 aside = Vector3.Cross(thumb, knuckles);
             float turn = Vector3.Dot(arm, aside) * (1f - say) * 100f;
             Vector3 fingers = Quaternion.AngleAxis(turn, thumb) * knuckles;
-            return say > 0.5f ? fingers : Vector3.Slerp(Across(arm, thumb), fingers, say * 2f).normalized;
+            return Vector3.Slerp(Across(arm, thumb), fingers, say * 2f).normalized;
         }
 
         /// <summary>The part of a direction square to another.</summary>
@@ -193,6 +318,25 @@ namespace Deepfall.Player
         {
             Vector3 across = Vector3.ProjectOnPlane(way, axis);
             return across.sqrMagnitude > 0.0001f ? across.normalized : Vector3.ProjectOnPlane(ArmFrame * new Vector3(0f, -0.5f, 1f), axis).normalized;
+        }
+
+        /// <summary>How far each wrist is bent and each forearm turned from easy, in degrees, for tests: see <see cref="Bent"/>.</summary>
+        public void Wrists(out Vector3 right, out Vector3 left)
+        {
+            right = WristOf(_armR, 1f);
+            left = WristOf(_armL, -1f);
+        }
+
+        private static Vector3 WristOf(Limb arm, float side)
+        {
+            Quaternion open = Quaternion.LookRotation(new Vector3(side, 0f, 0f), Vector3.up);
+            Quaternion hand = arm.End.rotation * Quaternion.Inverse(arm.EndRotationInBody) * open;
+            Vector3 fingers = hand * Vector3.forward, back = hand * Vector3.up;
+            Vector3 thumb = Vector3.Cross(fingers, back) * side;
+            Vector3 forearm = (arm.End.position - arm.Lower.position).normalized;
+            Vector3 hinge = Vector3.Cross(forearm, arm.Lower.position - arm.Upper.position);
+            Vector2 bent = Bent(forearm, fingers, thumb, side);
+            return new Vector3(bent.x, bent.y, Twist(forearm, hinge, fingers, thumb, side));
         }
 
         /// <summary>How the left hand and forearm are turned, for tests.</summary>

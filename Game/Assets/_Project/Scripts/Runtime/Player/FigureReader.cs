@@ -2,6 +2,7 @@ using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Items;
 using Deepfall.Net;
+using Deepfall.World;
 using UnityEngine;
 
 namespace Deepfall.Player
@@ -34,6 +35,7 @@ namespace Deepfall.Player
         private float _airborne;
         private AttackPhase _phase;
         private bool _drawing;
+        private int _stage = -1;
 
         public FigureReader(GameObject player)
         {
@@ -83,7 +85,14 @@ namespace Deepfall.Player
 
         private void OnFired() => Once(_firearm.LastFiredLeft ? FigureAct.FireLeft : FigureAct.Fire, FireTime);
 
-        private void OnUsed() => Once(FigureAct.UseItem, UseTime);
+        private void OnUsed()
+        {
+            _signal.Item = Number(_inventory.LastUsed);
+            Once(FigureAct.UseItem, UseTime);
+        }
+
+        private static ushort Number(ItemDefinition item) =>
+            item != null && DressingCatalogue.Active != null ? (ushort)DressingCatalogue.Active.NumberOf(item.worldModel) : (ushort)0;
 
         private void OnStruck(DamageInfo info)
         {
@@ -141,6 +150,30 @@ namespace Deepfall.Player
             AttackPhase phase = _combat != null && _combat.IsAttacking ? _combat.Timeline.Phase : AttackPhase.None;
             bool again = phase != _phase && phase == AttackPhase.Windup;
             _phase = phase;
+            int stage = -1;
+            if (act == FigureAct.Reload || act == FigureAct.ReloadLeft)
+            {
+                // Each step is begun afresh, so the others see the same one at the same time.
+                ReloadStage[] stages = _firearm.Settings.reloadStages;
+                stage = Mathf.Min(_firearm.Reload.Stage, stages.Length - 1);
+                if (stage >= 0)
+                {
+                    seconds = stages[stage].duration * (1f - _firearm.Reload.StageProgress);
+                    _signal.Step = (byte)stages[stage].action;
+                }
+            }
+
+            again |= stage != _stage;
+            _stage = stage;
+            if (act == FigureAct.ThrowDraw)
+            {
+                _signal.Item = Number(_throwing.Equipped != null ? _throwing.Equipped.Definition : null);
+            }
+            else if (act != FigureAct.UseItem)
+            {
+                _signal.Item = 0;
+            }
+
             if (act != _signal.Act || again)
             {
                 _signal.Swing = _combat != null && _combat.IsAttacking && !_combat.IsHeavyAttack ? _combat.Swing.kind : SwingKind.Usual;

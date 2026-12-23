@@ -135,6 +135,9 @@ namespace Deepfall.Items
         /// <summary>Raised when something is drunk, bound on or used up.</summary>
         public event Action ItemUsed;
 
+        /// <summary>What was last used. Set before <see cref="ItemUsed"/>.</summary>
+        public ItemDefinition LastUsed { get; private set; }
+
         private void OnEnable()
         {
             if (combat != null)
@@ -443,6 +446,7 @@ namespace Deepfall.Items
                 item.Stack.Count--;
                 from.NotifyChanged();
                 GameAudio.Play2D(Sound.Repair, 0.8f);
+                LastUsed = definition;
                 ItemUsed?.Invoke();
                 return true;
             }
@@ -459,6 +463,7 @@ namespace Deepfall.Items
                 item.Stack.Count--;
                 from.NotifyChanged();
                 GameAudio.Play2D(SoundChoice.Item(definition), 0.9f);
+                LastUsed = definition;
                 ItemUsed?.Invoke();
                 return true;
             }

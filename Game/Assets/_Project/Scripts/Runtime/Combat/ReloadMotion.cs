@@ -35,6 +35,10 @@ namespace Deepfall.Combat
         public bool RodShown;
         /// <summary>The end of the ramrod nearest the grip. The rod runs along the barrel from there.</summary>
         public Vector3 Rod;
+        /// <summary>What the flask pours into: the pan or the muzzle (0.14.6).</summary>
+        public Vector3 Mouth;
+        /// <summary>The hand comes along the gun from behind, as on a long gun, and not across it.</summary>
+        public bool Along;
     }
 
     /// <summary>
@@ -43,8 +47,14 @@ namespace Deepfall.Combat
     /// </summary>
     public static class ReloadMotion
     {
-        /// <summary>Where the flint and pan are: just ahead of the grip, further on a long gun.</summary>
-        public static Vector3 LockAt(Vector3 muzzle) => new Vector3(0.02f, 0.06f, muzzle.z > 0.6f ? 0.17f : 0.03f);
+        /// <summary>The top of the cock, which holds the flint, on the painted guns: on the right, by the grip.</summary>
+        public static Vector3 CockAt(Vector3 muzzle) => muzzle.z > 0.6f ? new Vector3(0.032f, 0.06f, 0.027f) : new Vector3(0.022f, 0.0465f, 0.0225f);
+
+        /// <summary>The pan, just ahead of it, which takes a pinch of powder.</summary>
+        public static Vector3 PanAt(Vector3 muzzle) => muzzle.z > 0.6f ? new Vector3(0.0305f, 0.034f, 0.061f) : new Vector3(0.0205f, 0.0275f, 0.047f);
+
+        /// <summary>From the middle of the hand round its neck to the tip of the flask's spout.</summary>
+        public const float SpoutLength = 0.11f;
 
         /// <summary>The ramrod's length for a barrel ending at <paramref name="muzzle"/>.</summary>
         public static float RodLength(Vector3 muzzle) => Mathf.Max(0.15f, muzzle.z * 0.88f);
@@ -117,24 +127,59 @@ namespace Deepfall.Combat
         private static ReloadFrame Cock(float t, Vector3 muzzle, float side) => new ReloadFrame
         {
             AtGun = Between(t, 0f, 0.3f, 0.82f, 1f),
-            Hand = LockAt(muzzle) + new Vector3(side * 0.02f, 0.035f, 0.01f - 0.05f * Smooth(t, 0.38f, 0.6f)),
+            // Over the top of the gun, the cock under the fingers, and drawn back a little.
+            Along = muzzle.z > 0.6f,
+            Hand = CockAt(muzzle) + new Vector3(side * 0.012f, 0.02f, 0.006f - 0.02f * Smooth(t, 0.4f, 0.55f)),
         };
 
         private static ReloadFrame Prime(float t, Vector3 muzzle, float side) => new ReloadFrame
         {
             AtGun = Between(t, 0f, 0.25f, 0.8f, 1f),
-            Hand = LockAt(muzzle) + new Vector3(side * 0.04f, 0.13f, 0.02f),
+            Hand = Pouring(PanAt(muzzle) + Vector3.up * 0.006f, new Vector3(-side * (muzzle.z > 0.6f ? 0.35f : 0.12f), -1f, 0.1f)),
+            Mouth = PanAt(muzzle),
             Prop = ReloadProp.Flask,
             Pour = Between(t, 0.25f, 0.4f, 0.68f, 0.8f),
         };
 
+        /// <summary>Where the hand is for the spout to meet a place, pouring this way.</summary>
+        private static Vector3 Pouring(Vector3 mouth, Vector3 way) => mouth - way.normalized * SpoutLength;
+
         private static ReloadFrame Powder(float t, Vector3 muzzle, float side) => new ReloadFrame
         {
             AtGun = Between(t, 0f, 0.22f, 0.84f, 1f),
-            Hand = muzzle + new Vector3(side * 0.07f, 0.03f, 0.13f + 0.008f * Mathf.Sin(t * 50f) * Between(t, 0.35f, 0.4f, 0.65f, 0.7f)),
+            Hand = Pouring(muzzle, new Vector3(-side * 0.45f, -0.1f, -1f)) + Vector3.forward * (0.004f + 0.004f * Mathf.Sin(t * 50f) * Between(t, 0.35f, 0.4f, 0.65f, 0.7f)),
+            Mouth = muzzle,
             Prop = ReloadProp.Flask,
             Pour = Between(t, 0.22f, 0.36f, 0.7f, 0.82f),
         };
+
+        /// <summary>
+        /// How the working hand is turned and closed for what it is doing: thumb along the rod, along the flask's neck to its
+        /// spout, or back over the cock. <paramref name="gun"/> is the gun's turn, and <paramref name="up"/> and
+        /// <paramref name="across"/> (to the player's right) are for carrying. Shared by the player's own view and what friends see.
+        /// </summary>
+        public static HandHold Working(in ReloadFrame frame, Quaternion gun, Vector3 up, Vector3 across, float side)
+        {
+            switch (frame.Prop)
+            {
+                case ReloadProp.Rod:
+                    return new HandHold { Thumb = gun * Vector3.forward, Fist = 1f };
+                case ReloadProp.Flask:
+                    // Tips inwards, over the top, as a wrist does.
+                    Vector3 down = gun * (frame.Mouth - frame.Hand);
+                    return new HandHold { Thumb = Vector3.Slerp((up - across * (side * 0.45f)).normalized, down.normalized, frame.Pour), Fist = 0.95f };
+                case ReloadProp.Ball:
+                    return new HandHold { Thumb = gun * new Vector3(0f, 1f, -1f), Fist = 0.65f };
+                default:
+                    if (frame.Along)
+                    {
+                        // Palm down on the cock, the fingers ahead.
+                        return new HandHold { Thumb = gun * new Vector3(-side * 0.85f, 0.15f, -0.5f), Along = gun * new Vector3(-side * 0.5f, 0f, 0.85f), Fist = 0.75f };
+                    }
+
+                    return new HandHold { Thumb = gun * new Vector3(0f, 0.25f, -1f), Along = gun * new Vector3(-side, 0f, 0f), Fist = 0.75f };
+            }
+        }
 
         private static ReloadFrame Ram(float t, Vector3 muzzle, bool putBack)
         {

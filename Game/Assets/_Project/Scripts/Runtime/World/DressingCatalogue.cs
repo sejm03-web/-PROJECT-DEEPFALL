@@ -156,6 +156,29 @@ namespace Deepfall.World
             return false;
         }
 
+        [NonSerialized] private Dictionary<string, int> _numbers;
+
+        /// <summary>A key's number, from 1, the same in every copy of a build, so it can be sent to other players. 0 if it is not here.</summary>
+        public int NumberOf(string key)
+        {
+            if (_numbers == null)
+            {
+                _numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+                for (int i = 0; i < entries.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(entries[i].key))
+                    {
+                        _numbers[entries[i].key] = i + 1;
+                    }
+                }
+            }
+
+            return !string.IsNullOrEmpty(key) && _numbers.TryGetValue(key, out int number) ? number : 0;
+        }
+
+        /// <summary>The key with a number, or null.</summary>
+        public string KeyOf(int number) => number > 0 && number <= entries.Length ? entries[number - 1].key : null;
+
         /// <summary>The prefab for <paramref name="key"/>, or null if it is not here or its pack is missing.</summary>
         public GameObject Find(string key)
         {

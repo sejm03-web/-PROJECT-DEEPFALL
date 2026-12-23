@@ -238,7 +238,7 @@ namespace Deepfall.EditorTools
             w.idlePose = new WeaponPose(-15f, -45f, 0f, 0.25f, new Vector3(0.246f, -0.15f, 0.2f), grip);
 
             // Guard: club raised horizontally across the face, support hand slid up near the head.
-            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.1f, new Vector3(0.3f, 0.22f, 0.25f), 0.62f);
+            w.guardPose = new WeaponPose(-88f, -5f, 90f, 0.1f, new Vector3(0.3f, 0.22f, 0.25f), 0.48f);
 
             // Horizontal swing from right to left, both hands on the handle.
             w.light = new AttackDefinition
