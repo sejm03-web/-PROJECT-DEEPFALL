@@ -180,6 +180,51 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void NoTwoPiecesOfArmourForTheSamePlaceLookAlike()
+        {
+            var seen = new System.Collections.Generic.Dictionary<(EquipSlot, byte), string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
+            {
+                var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (item.figureLook != 0)
+                {
+                    Assert.IsTrue(seen.TryAdd((item.equipSlot, item.figureLook), item.displayName), item.displayName);
+                }
+            }
+        }
+
+        [Test]
+        public void WithNothingOnThereIsNothingToSeeButTheBody()
+        {
+            var avatar = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/CoopAvatar.prefab"));
+            try
+            {
+                var figure = avatar.GetComponent<PlayerFigure>();
+                figure.Bind(Deepfall.World.DressingCatalogue.Active);
+                if (!figure.UsesPack)
+                {
+                    Assert.Ignore("The character pack is not here.");
+                }
+
+                int Worn() => System.Linq.Enumerable.Count(avatar.GetComponentsInChildren<SkinnedMeshRenderer>(), s => s.name.Contains("Armor"));
+                figure.Marked = false;
+                figure.Wear(default);
+                Assert.AreEqual(0, Worn(), "nothing on, alone");
+                figure.Marked = true;
+                Assert.AreEqual(1, Worn(), "a sash, so friends can tell who it is");
+                byte look = FigureGear.Look(2, 1);
+                figure.Wear(new FigureGear { Head = look, Chest = look, Hands = look, Legs = look, Boots = look });
+                Assert.AreEqual(6, Worn(), "every piece, and the sash");
+                figure.Wear(default);
+                Assert.AreEqual(1, Worn(), "all taken off again");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(avatar);
+            }
+        }
+
+        [Test]
         public void AttacksAreTold()
         {
             Assert.AreEqual(FigureAct.LightWindUp, FigureReader.ActFor(AttackPhase.Windup, false));

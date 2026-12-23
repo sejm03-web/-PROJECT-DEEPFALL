@@ -88,6 +88,7 @@ namespace Deepfall.UI
                 _worn = gear;
                 _cloth = cloth;
                 _cape = inventory.Cape;
+                figure.Marked = CoopSession.Active;
                 figure.Wear(gear);
                 figure.Colour(cloth, 0);
                 figure.Cape.Show(_cape);

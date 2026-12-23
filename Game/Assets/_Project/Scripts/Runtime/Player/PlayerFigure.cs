@@ -249,6 +249,7 @@ namespace Deepfall.Player
         /// <summary>How far behind the spine each kind of chest armour reaches at its thickest, in metres (measured from the pack).</summary>
         private static float BackOf(int chest) => chest switch
         {
+            0 => 0.165f,
             3 => 0.265f,
             6 => 0.255f,
             2 => 0.215f,
@@ -257,9 +258,31 @@ namespace Deepfall.Player
 
         /// <summary>Lays the cape on top of the shoulders and just clear of the back of whatever is worn.</summary>
         private void FitCape() =>
-            capeShoulders.localPosition = new Vector3(0f, 1.562f, -0.012f - BackOf(_gear.Chest == 0 ? 5 : FigureGear.TypeOf(_gear.Chest)));
+            capeShoulders.localPosition = new Vector3(0f, 1.562f, -0.012f - BackOf(_gear.Chest == 0 ? 0 : FigureGear.TypeOf(_gear.Chest)));
 
         // ------------------------------------------------------------------ Gear
+
+        /// <summary>
+        /// Whether to wear the sash and armbands that tell friends apart. Alone, they only go with armour, so that a player
+        /// with nothing on looks it (0.10.4).
+        /// </summary>
+        public bool Marked
+        {
+            get => _marked;
+            set
+            {
+                if (_marked != value)
+                {
+                    _marked = value;
+                    if (_bound)
+                    {
+                        Dress();
+                    }
+                }
+            }
+        }
+
+        private bool _marked = true;
 
         /// <summary>Puts on what the player wears and gives them their weapon.</summary>
         public void Wear(FigureGear gear)
@@ -312,18 +335,23 @@ namespace Deepfall.Player
             foreach (KeyValuePair<string, GameObject> piece in _pieces)
             {
                 bool on = piece.Key == "Base Character Mesh" || piece.Key.StartsWith("Eyes") || piece.Key.StartsWith("Eyebrow") ||
-                          piece.Key.StartsWith("Nose") || piece.Key.StartsWith("Ears") || piece.Key.StartsWith("Belt");
+                          piece.Key.StartsWith("Nose") || piece.Key.StartsWith("Ears");
                 piece.Value.SetActive(on);
             }
 
             FitCape();
 
-            // Bare slots show plain clothes; bare hands are hands.
-            PutOn("Head", _gear.Head, 0);
-            PutOn("Chest", _gear.Chest, FigureGear.Look(5, 1));
-            PutOn("Arm", _gear.Hands, 0);
-            PutOn("Legs", _gear.Legs, FigureGear.Look(5, 3));
-            PutOn("Feet", _gear.Boots, FigureGear.Look(6, 1));
+            foreach (Renderer cloth in _sash)
+            {
+                cloth.gameObject.SetActive(_marked || _gear.Chest != 0);
+            }
+
+            // An empty slot is bare: under it all is a body in short breeches (0.10.4).
+            PutOn("Head", _gear.Head);
+            PutOn("Chest", _gear.Chest);
+            PutOn("Arm", _gear.Hands);
+            PutOn("Legs", _gear.Legs);
+            PutOn("Feet", _gear.Boots);
             if (_gear.Head == 0)
             {
                 Show($"Hair Type {_face + 1} Color 1");
@@ -336,12 +364,11 @@ namespace Deepfall.Player
             }
         }
 
-        private void PutOn(string part, byte look, byte bare)
+        private void PutOn(string part, byte look)
         {
-            byte shown = look != 0 ? look : bare;
-            if (shown != 0)
+            if (look != 0)
             {
-                Show($"{part} Armor Type {FigureGear.TypeOf(shown)} Color {FigureGear.ColourOf(shown)}");
+                Show($"{part} Armor Type {FigureGear.TypeOf(look)} Color {FigureGear.ColourOf(look)}");
             }
         }
 

@@ -57,7 +57,8 @@ namespace Deepfall.Player
         /// </summary>
         private Vector3 Elbow(ArmRest rest, Vector3 pole, Vector3 way)
         {
-            Vector3 local = Quaternion.Inverse(body.rotation) * Vector3.ProjectOnPlane(pole.normalized, way);
+            Quaternion frame = ArmFrame;
+            Vector3 local = Quaternion.Inverse(frame) * Vector3.ProjectOnPlane(pole.normalized, way);
             if (!rest.Placed)
             {
                 rest.Placed = true;
@@ -65,7 +66,7 @@ namespace Deepfall.Player
             }
 
             Vector3 before = rest.Elbow.At;
-            Vector3 turned = Quaternion.Inverse(body.rotation) * way;
+            Vector3 turned = Quaternion.Inverse(frame) * way;
             Vector3 at = Vector3.ProjectOnPlane(rest.Elbow.Step(local, 13f, _stepTime), turned);
             if (at.sqrMagnitude < 0.0001f)
             {
@@ -75,7 +76,7 @@ namespace Deepfall.Player
             // Always at arm's length from the line of the arm, so it goes round it. Cutting across the middle would spin it.
             rest.Elbow.At = at.normalized;
             rest.Elbow.Velocity = Vector3.ProjectOnPlane(rest.Elbow.Velocity, rest.Elbow.At);
-            return body.rotation * rest.Elbow.At;
+            return frame * rest.Elbow.At;
         }
 
         private void Bend(Limb arm, ArmRest rest, Vector3 wrist, Vector3 pole)
@@ -144,11 +145,12 @@ namespace Deepfall.Player
             Quaternion hand = Quaternion.LookRotation(fingers, back) * Quaternion.Inverse(open) * arm.EndRotationInBody;
 
             // Letting go of a weapon or catching it again, the hand turns over in its own time.
-            Quaternion from = Quaternion.Inverse(body.rotation) * hand;
+            Quaternion frame = ArmFrame;
+            Quaternion from = Quaternion.Inverse(frame) * hand;
             if (!fresh && rest.Loose > 0.001f)
             {
                 from = Quaternion.RotateTowards(rest.Turned, from, Mathf.Lerp(FirmTurn, LooseTurn, Mathf.Sqrt(rest.Loose)) * _stepTime);
-                hand = body.rotation * from;
+                hand = frame * from;
             }
 
             rest.Turned = from;
@@ -190,7 +192,7 @@ namespace Deepfall.Player
         private Vector3 Across(Vector3 way, Vector3 axis)
         {
             Vector3 across = Vector3.ProjectOnPlane(way, axis);
-            return across.sqrMagnitude > 0.0001f ? across.normalized : Vector3.ProjectOnPlane(body.forward - body.up * 0.5f, axis).normalized;
+            return across.sqrMagnitude > 0.0001f ? across.normalized : Vector3.ProjectOnPlane(ArmFrame * new Vector3(0f, -0.5f, 1f), axis).normalized;
         }
 
         /// <summary>How the left hand and forearm are turned, for tests.</summary>

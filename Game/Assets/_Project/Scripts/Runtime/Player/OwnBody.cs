@@ -77,6 +77,7 @@ namespace Deepfall.Player
             }
 
             bool together = CoopSession.Active;
+            figure.Marked = together;
             Color cloth = together ? CoopAvatar.ColourFor(CoopLink.LocalId) : ownCloth;
             if (cloth != _cloth)
             {

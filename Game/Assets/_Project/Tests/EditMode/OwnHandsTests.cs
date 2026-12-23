@@ -235,6 +235,7 @@ namespace Deepfall.Tests
                     Quaternion last = default;
                     Vector3 low = Vector3.positiveInfinity;
                     Vector3 high = Vector3.negativeInfinity;
+                    _eye.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                     for (int i = 0; i <= 48; i++)
                     {
                         // Running through two strides, with the chest thrown from one side to the other.
@@ -256,6 +257,50 @@ namespace Deepfall.Tests
 
                     Assert.Greater((high - low).magnitude, 0.1f, $"{weapon.name}: the hand is not pinned in place");
                 }
+            }
+        }
+
+        /// <summary>The arms go with the eyes, so tilting the view leaves them just as they were in it (0.10.4).</summary>
+        [Test]
+        public void LookingUpAndDownLeavesTheArmsAsTheyWere()
+        {
+            var worst = new List<string>();
+            foreach (WeaponDefinition weapon in Weapons())
+            {
+                _view.Preview(weapon, weapon.idlePose, false, false);
+                _eye.localRotation = Quaternion.identity;
+                Pose();
+                Read(out Quaternion handR, out Quaternion foreR, out Quaternion handL, out Quaternion foreL);
+                float most = 0f;
+                float at = 0f;
+                for (float pitch = -80f; pitch <= 85f; pitch += 5f)
+                {
+                    _eye.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                    _view.Preview(weapon, weapon.idlePose, false, false);
+                    Pose(0, pitch);
+                    Read(out Quaternion hr, out Quaternion fr, out Quaternion hl, out Quaternion fl);
+                    float off = Mathf.Max(Mathf.Max(Quaternion.Angle(handR, hr), Quaternion.Angle(foreR, fr)), Mathf.Max(Quaternion.Angle(handL, hl), Quaternion.Angle(foreL, fl)));
+                    if (off > most)
+                    {
+                        most = off;
+                        at = pitch;
+                    }
+                }
+
+                if (most > 8f)
+                {
+                    worst.Add($"{weapon.name}: {most:0} degrees looking {at:0}");
+                }
+            }
+
+            Assert.IsEmpty(worst, string.Join("; ", worst));
+
+            void Read(out Quaternion handR, out Quaternion foreR, out Quaternion handL, out Quaternion foreL)
+            {
+                Quaternion eye = Quaternion.Inverse(_eye.rotation);
+                _figure.OwnRightArm(out handR, out foreR);
+                _figure.OwnLeftArm(out handL, out foreL);
+                (handR, foreR, handL, foreL) = (eye * handR, eye * foreR, eye * handL, eye * foreL);
             }
         }
 
@@ -370,6 +415,7 @@ namespace Deepfall.Tests
                 _eye.parent.parent.localPosition = new Vector3(0f, low ? 0.95f : 1.65f, 0f);
                 foreach (float pitch in new[] { -60f, 0f, 45f, 80f })
                 {
+                    _eye.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                     Pose(stance, pitch);
                     Vector3 head = _figure.Head.position - _eye.position;
                     Assert.Less(head.y, -0.1f, $"neck below the eyes, {stance} looking {pitch}");

@@ -96,6 +96,19 @@ namespace Deepfall.Combat
                 yield return Film(motor, combat, name);
             }
 
+            foreach (string name in new[] { "Fists", "Cutlass", "Musket" })
+            {
+                inventory.Equipment.Unequip(EquipSlot.Weapon);
+                if (name != "Fists")
+                {
+                    inventory.Equipment.Equip(new ItemStack(catalogues[0].Find(name)), EquipSlot.Weapon);
+                }
+
+                motor.Teleport(new Vector3(8f, 400.05f, -14f), Quaternion.identity);
+                yield return new WaitForSeconds(1f);
+                yield return LookFilm(motor, combat, name);
+            }
+
             yield return Pace(motor, combat, "walking", Key.W);
             yield return Pace(motor, combat, "sprinting", Key.W, Key.LeftShift);
             motor.Teleport(new Vector3(0f, 400.05f, 0f), Quaternion.identity);
@@ -294,6 +307,66 @@ namespace Deepfall.Combat
             Object.Destroy(page);
             Object.Destroy(small);
             Debug.Log($"DEEPFALL: hands: {name} on the move: left hand turned {total:0} degrees in all, at most {quickest:0} a second, and hung still for {still / (columns * rows * every - 6) * 100f:0}% of frames.");
+        }
+
+        /// <summary>Looks down to the feet and up again, standing and then walking, and tells how far the arms turned in view (0.10.4).</summary>
+        private static IEnumerator LookFilm(PlayerMotor motor, PlayerCombat combat, string name)
+        {
+            const int wide = 480;
+            const int high = 270;
+            const int columns = 6;
+            const int rows = 4;
+            const int every = 6;
+            const int frames = columns * rows * every;
+            var page = new Texture2D(wide * columns, high * rows, TextureFormat.RGB24, false);
+            var small = new RenderTexture(wide, high, 0);
+            PlayerFigure body = combat.GetComponentInChildren<OwnBody>().Figure;
+            Transform eye = combat.GetComponentInChildren<Camera>().transform;
+            Quaternion lastR = Quaternion.identity;
+            Quaternion lastL = Quaternion.identity;
+            float quickest = 0f;
+            float lowest = 0f;
+            Time.captureDeltaTime = 1f / 45f;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                bool walking = frame >= frames / 2;
+                InputSystem.QueueStateEvent(s_keys, walking ? new KeyboardState(Key.W) : new KeyboardState());
+                bool down = frame % (frames / 2) < frames / 4;
+                InputSystem.QueueStateEvent(s_mouse, new MouseState { delta = new Vector2(0f, down ? -32f : 32f) });
+                yield return new WaitForEndOfFrame();
+                Quaternion turn = Quaternion.Inverse(eye.rotation);
+                body.OwnRightArm(out _, out Quaternion right);
+                body.OwnLeftArm(out _, out Quaternion left);
+                (right, left) = (turn * right, turn * left);
+                if (frame > 3)
+                {
+                    quickest = Mathf.Max(quickest, Mathf.Max(Quaternion.Angle(lastR, right), Quaternion.Angle(lastL, left)) * 45f);
+                }
+
+                (lastR, lastL) = (right, left);
+                lowest = Mathf.Max(lowest, Mathf.DeltaAngle(0f, motor.ViewPitch));
+                if (frame % every == 0)
+                {
+                    Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
+                    Graphics.Blit(shot, small);
+                    Object.Destroy(shot);
+                    RenderTexture.active = small;
+                    int tile = frame / every;
+                    page.ReadPixels(new Rect(0, 0, wide, high), tile % columns * wide, (rows - 1 - tile / columns) * high);
+                    RenderTexture.active = null;
+                }
+            }
+
+            Time.captureDeltaTime = 0f;
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState());
+            InputSystem.QueueStateEvent(s_mouse, new MouseState());
+            page.Apply();
+            string folder = System.IO.Path.Combine(Application.dataPath, "..", "UiShots");
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"look_{name}.png"), page.EncodeToPNG());
+            Object.Destroy(page);
+            Object.Destroy(small);
+            Debug.Log($"DEEPFALL: hands: looking down to {lowest:0} and back with {name}: forearms turned at most {quickest:0} degrees a second in view.");
         }
 
         /// <summary>The quickest the hand and forearm turn during a combo: a wrist that flips over shows as a huge figure.</summary>

@@ -16,6 +16,7 @@ namespace Deepfall.Player
         private Vector3 _shoulderL;
         private Vector3 _shoulderR;
 
+        private float _setBack;
         private float _steps;
         private bool _stepping;
 
@@ -60,10 +61,30 @@ namespace Deepfall.Player
         {
             Vector3 eye = _view.position;
             Vector3 neck = _neck.Joint.position;
-            float down = Mathf.InverseLerp(15f, 75f, _pitch);
-            Vector3 move = eye - body.forward * (0.14f + 0.2f * down) - neck;
+            // Far enough that a long gun held across the chest is in front of it, not inside it (0.10.4).
+            _setBack = 0.2f * Mathf.InverseLerp(15f, 75f, _pitch) + 0.2f * Mathf.InverseLerp(40f, 75f, ViewPitch);
+            Vector3 move = eye - body.forward * (0.14f + _setBack) - neck;
             move.y = Mathf.Min(0f, eye.y - 0.2f - neck.y);
             _hips.Joint.position += move;
+        }
+
+        /// <summary>How far down the player looks, in degrees.</summary>
+        private float ViewPitch => Mathf.Asin(Mathf.Clamp(Vector3.Dot(_view.forward, Vector3.down), -1f, 1f)) * Mathf.Rad2Deg;
+
+        /// <summary>
+        /// What the arms take their bearings from. A player's own are turned with the view, as the weapon is: left with the
+        /// body, they would be wrung round as the hands went down past the belt (0.10.4).
+        /// </summary>
+        private Quaternion ArmFrame => _own && !_held.Empty
+            ? body.rotation * Quaternion.Euler(ViewPitch, 0f, 0f)
+            : body.rotation;
+
+        /// <summary>Puts a shoulder where it would be looking straight ahead, then brings it round the eyes with the view.</summary>
+        private void Shoulder(Limb arm, Vector3 shoulder)
+        {
+            arm.Upper.localPosition = shoulder;
+            Vector3 level = arm.Upper.position + body.forward * _setBack - _view.position;
+            arm.Upper.position = _view.position + ArmFrame * (Quaternion.Inverse(body.rotation) * level);
         }
 
         /// <summary>Where the palms ended up, for tests.</summary>
@@ -82,8 +103,8 @@ namespace Deepfall.Player
         /// </summary>
         private void HangFreeHand(float stride, float run, float breath)
         {
-            _armL.Upper.localPosition = _shoulderL;
-            Quaternion turn = body.rotation * Quaternion.Euler(_pitch * 0.7f, _hold.Twist * 0.4f, 0f);
+            Shoulder(_armL, _shoulderL);
+            Quaternion turn = ArmFrame * Quaternion.Euler(0f, _hold.Twist * 0.4f, 0f);
             float swing = -Mathf.Sin(ArmPhase * Mathf.PI * 2f + 1.2f) * stride;
             Vector3 at = FreeHand + new Vector3(
                 swing * Mathf.Lerp(0.012f, 0.05f, run),
@@ -106,9 +127,10 @@ namespace Deepfall.Player
 
         private void OwnArm(Limb arm, float side, Vector3 shoulder, in HandHold hold)
         {
-            arm.Upper.localPosition = shoulder;
+            Shoulder(arm, shoulder);
+            Quaternion frame = ArmFrame;
             (side > 0f ? _restR : _restL).Loose = hold.Loose;
-            float high = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.38f, hold.Place.y - _view.position.y));
+            float high = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.38f, Vector3.Dot(hold.Place - _view.position, frame * Vector3.up)));
             arm.Upper.position += body.right * (side * 0.12f * high);
             Vector3 away = hold.Place - arm.Upper.position;
             // The view's hands go a little further than arms do: the shoulder goes with them. It starts before the arm is
@@ -117,7 +139,7 @@ namespace Deepfall.Player
             arm.Upper.position += away.normalized * (0.5f * (past + Mathf.Sqrt(past * past + 0.0016f)));
 
             // With a hand up high the elbow goes out to the side, to leave the middle of the view clear.
-            Vector3 pole = body.rotation * new Vector3(side * Mathf.Lerp(0.6f, 1.7f, high), Mathf.Lerp(-1f, -0.35f, high), -0.3f);
+            Vector3 pole = frame * new Vector3(side * Mathf.Lerp(0.6f, 1.7f, high), Mathf.Lerp(-1f, -0.35f, high), -0.3f);
             Vector3 place = hold.Place;
             float dt = _stepTime;
             for (int i = 0; i < 3; i++)

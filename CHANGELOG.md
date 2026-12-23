@@ -6,6 +6,19 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-23
+
+Your own body: arms that behave when you look down, and a figure that shows exactly what you wear.
+
+### Changed
+- **An empty slot now looks empty.** With nothing equipped you are bare but for short breeches: on a new save, on the inventory screen, looking down, and to friends. Each piece of armour covers its own part. Before, empty slots showed plain clothes.
+- The Padded Jerkin and Leather Gloves have looks of their own, so the lighter pieces no longer look like steel. Their pictures, and the pieces on the ground, match.
+- Playing alone, the sash and armbands only appear with chest armour. In a group everyone keeps them, to tell friends apart.
+
+### Fixed
+- **Arms twisting when looking down or up.** The hands went with the view but the shoulders and elbows stayed with the body, which wrung the arms round by 70 to 130 degrees. The whole arm now goes with the view.
+- A long gun no longer sinks into your chest when you look straight down.
+
 ## [0.10.3] - 2026-12-23
 
 The hideout, part three: the room. Everyone in a group needs this version.

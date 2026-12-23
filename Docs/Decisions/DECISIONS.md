@@ -15,6 +15,12 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-23: Your own body (0.10.4)
+- Decision: an empty armour slot shows the bare body, not plain clothes. The sash and armbands stay on in a group whatever is worn, since they tell friends apart.
+- Decision: in first person the whole arm turns with the view, not only the hand.
+- Reason: gear should be seen to matter from the first piece; and hands tied to the view with shoulders tied to the body twisted the arms.
+- Alternatives considered: plain starting clothes (hides the difference the first pieces make); limiting how far down a player can look.
+
 ### 2026-12-23: The hideout's room (0.10.3)
 - The bays are at the hall's two ends, not along its long sides as first proposed: the gates and boards already fill those walls.
 - After the broken look, each level adds to the one before, so an upgrade never takes anything away.

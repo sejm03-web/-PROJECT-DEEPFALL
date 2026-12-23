@@ -1,8 +1,8 @@
 # Playtest sheet: everything since 0.7.0
 
-One sheet for 0.7.1 to 0.10.3, riskiest things first. It replaces `Playtest_0.8.7.md`. Allow about 90 minutes: 30 together, then an hour alone. If you're short of time, **do parts 1 and 2 only**: a fault there matters most.
+One sheet for 0.7.1 to 0.10.4, riskiest things first. It replaces `Playtest_0.8.7.md`. Allow about 90 minutes: 30 together, then an hour alone. If you're short of time, **do parts 1 and 2 only**: a fault there matters most.
 
-**Everyone needs 0.10.3.** Tick what works. For anything else, note the floor, the room and what happened.
+**Everyone needs 0.10.4.** Tick what works. For anything else, note the floor, the room and what happened.
 
 ## 1. Your save (5 minutes, before anything else)
 
@@ -43,6 +43,7 @@ After floor 1, a run goes to **either** the Sunken Cathedral **or** the Forgotte
 20. - [ ] **Floors:** no flickering. A good mix of small and large rooms, without dragging on.
 21. - [ ] **Minimap:** useful in the corner and on M. Does it make exploring too easy?
 22. - [ ] **Dangers:** cracked floors, blades, fire vents, spike plates and falling stones (Fortress) can all be seen in time.
+22b. - [ ] **Your body:** your arms stay steady when you look down, and you look bare until you put gear on.
 23. - [ ] **Height:** being knocked off an edge feels fair. Dropping onto an enemy and striking says "Drop attack".
 
 **Enemies to look out for**
