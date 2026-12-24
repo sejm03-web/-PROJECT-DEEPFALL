@@ -128,6 +128,11 @@ namespace Deepfall.Audio
         private void ListenForSwings()
         {
             AttackPhase phase = controller.ShownAttackPhase;
+            if (phase == AttackPhase.Windup && _phase != AttackPhase.Windup && controller.ShownAttack != null && controller.ShownAttack.IsHeavy)
+            {
+                // A heavy blow creaks as it is drawn back, so it can be heard coming (0.17.2).
+                GameAudio.PlayAt(controller.Definition != null && controller.Definition.armour > 0f ? Sound.GearMail : Sound.GearLeather, Mouth, 1f, 14f);
+            }
             if (phase == AttackPhase.Active && _phase != AttackPhase.Active)
             {
                 GameAudio.PlayAt(Voice == EnemyVoice.Warden || (controller.ShownMove != null && controller.ShownMove.withShield) ? Sound.SwingHeavy : Sound.Swing, Mouth, 0.7f, 18f);

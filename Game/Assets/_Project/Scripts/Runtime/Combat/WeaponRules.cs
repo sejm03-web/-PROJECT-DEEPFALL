@@ -42,14 +42,19 @@ namespace Deepfall.Combat
 
         /// <summary>
         /// The damage a melee attack does to an enemy: the backstab bonus applies to heavy attacks only,
-        /// and the undead bonus to the undead.
+        /// and the undead bonus to the undead. A blade that glances off armour does less to an enemy covered by it,
+        /// but a backstab finds the gaps.
         /// </summary>
-        public static float DamageAgainst(WeaponDefinition weapon, float baseDamage, bool heavy, bool backstab, bool undead)
+        public static float DamageAgainst(WeaponDefinition weapon, float baseDamage, bool heavy, bool backstab, bool undead, bool armoured = false)
         {
             float damage = baseDamage;
             if (heavy && backstab)
             {
                 damage *= weapon.backstabMultiplier;
+            }
+            else if (armoured)
+            {
+                damage *= weapon.againstArmour;
             }
 
             if (undead)
@@ -60,6 +65,6 @@ namespace Deepfall.Combat
             return damage;
         }
 
-        public static float StaminaCost(WeaponDefinition weapon, AttackDefinition attack) => attack.staminaCost * weapon.staminaCostMultiplier;
+        public static float StaminaCost(WeaponDefinition weapon, AttackDefinition attack) => attack.staminaCost * weapon.staminaCostMultiplier * Deepfall.Progression.Mastered.StaminaFactor(weapon.visual);
     }
 }

@@ -18,6 +18,9 @@ namespace Deepfall.Enemies
         public const float HeavyWear = 1f;
         public const float LightWear = 0.3f;
 
+        /// <summary>A weapon that goes through armour beats a guard down this many times as fast (0.16.2).</summary>
+        public const float BreakerWear = 2f;
+
         /// <summary>Its guard starts to mend this long after the last blow, in seconds.</summary>
         public const float MendDelay = 4f;
         public const float MendPerSecond = 0.5f;
@@ -38,10 +41,10 @@ namespace Deepfall.Enemies
         }
 
         /// <summary>Takes a blow on the shield. Returns true if that breaks the guard, which is whole again afterwards.</summary>
-        public bool Wear(bool heavy)
+        public bool Wear(bool heavy, bool breaker = false)
         {
             _sinceBlow = 0f;
-            Guard -= heavy ? HeavyWear : LightWear;
+            Guard -= (heavy ? HeavyWear : LightWear) * (breaker ? BreakerWear : 1f);
             if (Guard > 0.001f)
             {
                 return false;

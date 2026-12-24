@@ -16,6 +16,7 @@ namespace Deepfall.Dungeon
     /// for the escalating difficulty: more enemies, and more of them already awake and roaming.
     /// Kept free of Unity objects so the rules can be tested directly.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class DungeonPopulation
     {
         public const int MinDanger = 1;
@@ -34,11 +35,16 @@ namespace Deepfall.Dungeon
         /// <summary>From the last danger with ordinary enemies (3) to the highest, 0 to 1.</summary>
         private static float Climb(int danger) => Math.Max(0, ClampDanger(danger) - 3) / (float)(MaxDanger - 3);
 
-        /// <summary>Enemy health: as ever up to danger 3, then rising to 60% more at 10.</summary>
-        public static float HealthMultiplier(int danger) => 1f + 0.6f * Climb(danger);
+        // By danger, 1 to 10 (0.17.11). The first two forgive a new player; 3 to 6 are as they were; from 7, in the Abyss,
+        // enemies keep pace with the best gear, blessings and mastery, so that plain steel is no longer enough.
+        private static readonly float[] Health = { 0.9f, 0.95f, 1f, 1.08f, 1.17f, 1.28f, 1.48f, 1.68f, 1.88f, 2.1f };
+        private static readonly float[] Damage = { 0.8f, 0.9f, 1f, 1.06f, 1.12f, 1.2f, 1.35f, 1.5f, 1.65f, 1.8f };
 
-        /// <summary>Enemy damage: as ever up to danger 3, then rising to 40% more at 10.</summary>
-        public static float DamageMultiplier(int danger) => 1f + 0.4f * Climb(danger);
+        /// <summary>Enemy health, against danger 3.</summary>
+        public static float HealthMultiplier(int danger) => Health[ClampDanger(danger) - 1];
+
+        /// <summary>Enemy damage, against danger 3.</summary>
+        public static float DamageMultiplier(int danger) => Damage[ClampDanger(danger) - 1];
 
         /// <summary>How much sooner enemies notice, and strike again: up to a quarter at danger 10.</summary>
         public static float Quickness(int danger) => 1f + 0.25f * Climb(danger);
@@ -108,6 +114,10 @@ namespace Deepfall.Dungeon
 
         /// <summary>How much tougher enemies are for a group (5.6): 15% more health per player beyond the first (0.5.7; was a quarter).</summary>
         public static float GroupHealthMultiplier(int groupSize) => 1f + GroupHealthShare * Math.Max(0, groupSize - 1);
+
+        /// <summary>The same, with more for each friend the deeper you are (0.17.11): up to 27% each at danger 10.</summary>
+        public static float GroupHealthMultiplier(int groupSize, int danger) =>
+            1f + (GroupHealthShare + 0.02f * Math.Max(0, ClampDanger(danger) - 4)) * Math.Max(0, groupSize - 1);
 
         /// <summary>Reinforcements for a group: one more for each player beyond the first.</summary>
         public static int GroupReinforcements(int count, int groupSize) => count + Math.Max(0, groupSize - 1);

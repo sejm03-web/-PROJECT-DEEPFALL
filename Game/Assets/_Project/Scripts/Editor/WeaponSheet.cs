@@ -17,10 +17,11 @@ namespace Deepfall.EditorTools
             string[] held = PaintedWeapons.Looks.Values.SelectMany(names => names).ToArray();
             Sheet("Weapons_sheet", held, meshes);
             Sheet("Weapons_other", meshes.Keys.Except(held).ToArray(), meshes);
+            Sheet("Weapons_mastered", held, meshes, PaintedSurfaces.Materials()[PaintedSurfaces.Grades - 1], PaintedSurfaces.Mastered());
             Debug.Log("DEEPFALL: weapon sheets saved.");
         }
 
-        private static void Sheet(string file, string[] names, Dictionary<string, Mesh> meshes)
+        private static void Sheet(string file, string[] names, Dictionary<string, Mesh> meshes, Material above = null, Material below = null)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -59,7 +60,7 @@ namespace Deepfall.EditorTools
                 {
                     var one = new GameObject(names[i], typeof(MeshFilter), typeof(MeshRenderer));
                     one.GetComponent<MeshFilter>().sharedMesh = meshes[names[i]];
-                    one.GetComponent<MeshRenderer>().sharedMaterial = grades[g * 3];
+                    one.GetComponent<MeshRenderer>().sharedMaterial = above != null ? (g == 0 ? above : below) : grades[g * 3];
                     one.transform.rotation = turn;
                     float aside = names[i] == "Shield" ? half * 0.7f * (g == 0 ? -1f : 1f) : 0f;
                     one.transform.position = new Vector3(aside, names[i] == "Shield" ? 0f : half * (g == 0 ? 0.48f : -0.48f), 0f) - turn * bounds.center;

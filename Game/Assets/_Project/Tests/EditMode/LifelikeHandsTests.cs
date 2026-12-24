@@ -126,6 +126,54 @@ namespace Deepfall.Tests
             }
         }
 
+        [Test]
+        public void TheHandUnderALongGunHasItsThumbUpOneSideAndItsFingersUpTheOther()
+        {
+            foreach (WeaponDefinition weapon in Weapons().Where(w => w.isFirearm && w.twoHanded))
+            {
+                foreach (int face in new[] { 0, 4 })
+                {
+                    Hold(weapon, face, weapon.Idle);
+                    Transform[] joints = _figure.FingerJoints(true);
+                    Vector3 On(int joint) => _view.Held.InverseTransformPoint(joints[joint].position);
+                    string what = $"{weapon.name}, person {face + 1}";
+                    Assert.Less(On(14).x, 0f, $"{what}: thumb on the near side");
+                    Assert.Greater(On(14).y, On(12).y + 0.02f, $"{what}: thumb goes up, not curled beneath");
+                    for (int finger = 0; finger < 4; finger++)
+                    {
+                        Assert.Greater(On(finger * 3 + 2).x, 0f, $"{what}: finger {finger + 1} on the far side");
+                        Assert.Greater(On(finger * 3 + 2).y, On(finger * 3).y, $"{what}: finger {finger + 1} wraps up");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ACutlassLiesWellIntoAClosedFistWithTheWristNearlyStraight()
+        {
+            foreach (WeaponDefinition weapon in Weapons().Where(w => w.visual == WeaponVisual.Cutlass))
+            {
+                foreach (int face in new[] { 0, 4 })
+                {
+                    Hold(weapon, face, weapon.Idle);
+                    string what = $"{weapon.name}, person {face + 1}";
+                    GripShape grip = _skins.Grips.Find((byte)weapon.visual, (byte)weapon.look, face == 4, false);
+                    for (int finger = 0; finger < 4; finger++)
+                    {
+                        Assert.Greater(grip.bends[finger * 3] + grip.bends[finger * 3 + 1] + grip.bends[finger * 3 + 2], 150f, $"{what}: finger {finger + 1} closed round it");
+                    }
+
+                    _figure.Wrists(out Vector3 right, out _);
+                    Assert.Less(Mathf.Abs(right.x), 25f, $"{what}: wrist to the palm");
+                    // A handle square across the hand bends the wrist to the side; a real one goes 35 or so.
+                    Assert.Less(Mathf.Abs(right.y), 32f, $"{what}: wrist to the side");
+                    Vector3 first = _view.Held.InverseTransformPoint(_figure.FingerJoints(false)[1].position);
+                    Assert.Less(first.z, 0.06f, $"{what}: behind the shell");
+                    Assert.Greater(first.z, 0.005f, $"{what}: close behind the shell");
+                }
+            }
+        }
+
         private Quaternion Straight(Transform joint)
         {
             Quaternion now = joint.localRotation;

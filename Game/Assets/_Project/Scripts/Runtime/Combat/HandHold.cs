@@ -21,10 +21,11 @@ namespace Deepfall.Combat
         /// <summary>Which way the thumb side of the hand faces on a gun: up the slope of the grip, so every finger is on wood.</summary>
         public static Vector3 GunThumb(bool longGun) => longGun ? new Vector3(0.03f, 0.92f, 0.39f) : new Vector3(0.08f, 0.98f, 0.2f);
 
-        /// <summary>The other hand lies under the wood, palm up, and slantwise across it as its forearm comes in from the side.</summary>
-        public static Vector3 UnderAlong => new Vector3(0.63f, 0.11f, 0.77f);
+        /// <summary>The other hand lies under the wood, palm up, its fingers going across and up the far side and only a little slantwise,
+        /// as its forearm comes in from the side (0.16.2).</summary>
+        public static Vector3 UnderAlong => new Vector3(0.74f, 0.13f, 0.66f);
 
-        public static Vector3 UnderThumb => new Vector3(-0.76f, -0.13f, 0.64f);
+        public static Vector3 UnderThumb => new Vector3(-0.67f, -0.08f, 0.74f);
 
         /// <summary>The middle of the closed hand.</summary>
         public Vector3 Place;

@@ -55,6 +55,9 @@ namespace Deepfall.Progression
         /// <summary>The foe trophy for an enemy's quest name, or -1.</summary>
         public static int FoeOf(string enemy) => Array.FindIndex(All, t => t.Foe != null && t.Foe == enemy);
 
+        /// <summary>What is counted towards it, such as "beaten".</summary>
+        public static string Deed(Trophy trophy) => All[(int)trophy].Deed;
+
         public static string Foe(Trophy trophy) => All[(int)trophy].Foe;
 
         public static int Progress(SaveData save, Trophy trophy) => trophy switch

@@ -219,6 +219,31 @@ Asked for after trying 0.14.6 and 0.14.7, outside the plan above:
 
 Postponed: blood and dirt on the hands, with a setting.
 
+## Milestone 16: Fixes and balance (0.16.x)
+
+No new content: what is there made worth choosing between. The group's notes on 0.15.5 go first whenever they arrive.
+
+1. Small faults (sash, elbows, Bram's and Vey's wraps, Vey's corner), and fresh money and balance reports (0.16.1). **Built; awaiting review.**
+2. A job for every weapon (0.16.2). **Built; awaiting review.**
+Money and prices, difficulty by depth, and choices for slower PCs moved to the end of Milestone 17, so that they are tuned once with everything in it.
+
+## Milestone 17: Feel, daring and reward (0.17.x)
+
+Better fights, a reason to go deeper and a reason to go again, from what is already there.
+
+1. Weight on every blow, and bodies that react to where they are struck (0.17.1). **Built; awaiting review.**
+2. A counter after a perfect block, and clearer danger (0.17.2). **Built; awaiting review.**
+3. Wounds and blood that stay (0.17.3). **Built; awaiting review.**
+4. Fortune, better finds the deeper you dare, and chests worth opening (0.17.4). **Built; awaiting review.**
+5. New traps in the game's own style, better hidden, and a tell on walls that hide a secret room (0.17.5). **Built; awaiting review.**
+6. A new inventory screen: your figures, gear laid out as it is worn, and framed item cards (0.17.6). **Built; awaiting review.**
+7. Blessings: an altar on most floors, one of three, until you leave (0.17.7). **Built; awaiting review.**
+8. A proper end to a run, and always a next goal (0.17.8). **Built; awaiting review.**
+9. Weapon mastery: small perks and looks (0.17.9). **Built; awaiting review.**
+10. Money and prices (0.17.10). **Built; awaiting review.**
+11. Difficulty by depth (0.17.11). **Built; awaiting review.**
+12. Graphics choices for slower PCs, and a build for the group (0.17.12). **Built; awaiting review.**
+
 ## Phase 2: World, identity and discovery (proposed direction)
 
 Phase 2 is a design direction, not a fully scheduled production milestone. It strengthens the reasons to descend: wealth, discovery and becoming a legend. See GDD v1.1 and [WORLD_AND_NARRATIVE.md](../GameDesign/WORLD_AND_NARRATIVE.md).

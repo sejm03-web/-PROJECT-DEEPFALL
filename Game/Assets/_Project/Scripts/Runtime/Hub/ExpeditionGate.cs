@@ -86,6 +86,11 @@ namespace Deepfall.Hub
             GUILayout.Label($"<i>{here.Words}</i>", Text);
             GUILayout.Label($"{(here.Floors > 0 ? $"{here.Floors} floors, with a boss on the last." : "No last floor.")} Danger starts where you choose and rises by one with each floor, " +
                 $"but never past <b>{here.Ceiling}</b>. Higher danger means tougher enemies and better loot.", Text);
+            foreach (Goal goal in Hub.Goals)
+            {
+                GUILayout.Label($"<color=#d9b45a>Within reach</color>   {goal.Line}", Text);
+            }
+
             GUILayout.Space(UiTheme.U(10f));
             if (IsOpenHere)
             {

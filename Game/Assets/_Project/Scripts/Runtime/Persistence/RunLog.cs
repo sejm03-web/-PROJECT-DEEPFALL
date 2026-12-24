@@ -32,6 +32,22 @@ namespace Deepfall.Persistence
         public int perfectBlocks;
         public List<RunKill> kills = new List<RunKill>();
 
+        // The records as they stood when it began, so that the end can say which were beaten (0.17.8).
+        public int scoreToBeat;
+        public int floorToBeat;
+        public int haulToBeat;
+        public float[] masteryBefore = new float[0];
+
+        public static RunStats Begin(DateTime now, SaveData save)
+        {
+            RunStats run = Begin(now);
+            run.scoreToBeat = save.bestScore;
+            run.floorToBeat = save.deepestFloor;
+            run.haulToBeat = save.bestHaul;
+            run.masteryBefore = (float[])save.mastery.Clone();
+            return run;
+        }
+
         public static RunStats Begin(DateTime now) => new RunStats { startedAt = now.ToString("yyyy-MM-dd HH:mm") };
 
         public void AddKill(string enemy)

@@ -9,7 +9,7 @@ namespace Deepfall.Traps
     /// A heavy blade swinging from the ceiling on a steady rhythm. It hurts anything it passes
     /// through while moving fast, so the way past is to time the crossing.
     /// </summary>
-    public sealed class SwingingBlade : MonoBehaviour, Deepfall.Core.ICauseOfDamage
+    public sealed class SwingingBlade : MonoBehaviour, Deepfall.Core.ICauseOfDamage, Deepfall.Core.IMoves
     {
         public string CauseName => "a swinging blade";
 

@@ -518,6 +518,9 @@ namespace Deepfall.Net
             float after = applied.Amount;
             Vector3 way = incoming.Direction;
             float impact = incoming.Impact;
+            Vector3 swing = incoming.Swing;
+            float edge = incoming.BleedChance;
+            bool shot = incoming.Unblockable;
             bool blocked = applied.Blocked;
             CoopLink.Send(CoopMessage.Hurt, CoopCodec.Write(writer =>
             {
@@ -528,6 +531,9 @@ namespace Deepfall.Net
                 writer.WriteVector(way);
                 writer.Write(impact);
                 writer.Write(blocked);
+                writer.WriteVector(swing);
+                writer.Write(edge);
+                writer.Write(shot);
             }), reliable: false, except: striker);
         }
 
@@ -541,9 +547,12 @@ namespace Deepfall.Net
             Vector3 way = reader.ReadVector();
             float impact = reader.ReadSingle();
             bool blocked = reader.ReadBoolean();
+            Vector3 swing = reader.ReadVector();
+            float edge = reader.ReadSingle();
+            bool shot = reader.ReadBoolean();
             if (enemy != null)
             {
-                enemy.FeelShared(new DamageInfo(after, null, way, at, impact) { Blocked = blocked });
+                enemy.FeelShared(new DamageInfo(after, null, way, at, impact) { Blocked = blocked, Swing = swing, BleedChance = edge, Unblockable = shot });
                 Deepfall.UI.HitFeedback.ShowCounted(at, before, after);
             }
         }
@@ -569,6 +578,7 @@ namespace Deepfall.Net
                 writer.Write(info.Unblockable);
                 writer.Write(heavy);
                 writer.Write(open);
+                writer.WriteVector(info.Swing);
             }));
         }
 
@@ -591,6 +601,7 @@ namespace Deepfall.Net
             bool unblockable = reader.ReadBoolean();
             bool heavy = reader.ReadBoolean();
             bool open = reader.ReadBoolean();
+            Vector3 swing = reader.ReadVector();
             CoopAvatar striker = CoopAvatar.Of(sender);
             if (enemy == null || striker == null)
             {
@@ -603,6 +614,7 @@ namespace Deepfall.Net
                 ArmourPiercing = piercing,
                 BleedChance = bleed,
                 Unblockable = unblockable,
+                Swing = swing,
             }, heavy, open);
         }
 

@@ -61,6 +61,43 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>Chance of a fire vent or a spike plate in an ordinary room: 17% at danger 1, 45% at danger 5.</summary>
+        /// <summary>How likely a large room is to hide a second danger, next to its first.</summary>
+        public const double SecondHazardShare = 0.45;
+
+        /// <summary>Picks up to so many places, each the furthest there is from those before it, and none nearer than a distance.</summary>
+        public static List<UnityEngine.Vector3> SpreadOut(IReadOnlyList<UnityEngine.Vector3> places, int most, float least)
+        {
+            var chosen = new List<UnityEngine.Vector3>();
+            while (chosen.Count < most && places.Count > 0)
+            {
+                int best = -1;
+                float far = least;
+                for (int i = 0; i < places.Count; i++)
+                {
+                    float nearest = float.MaxValue;
+                    foreach (UnityEngine.Vector3 other in chosen)
+                    {
+                        nearest = Math.Min(nearest, UnityEngine.Vector3.Distance(other, places[i]));
+                    }
+
+                    if (nearest > far)
+                    {
+                        far = nearest;
+                        best = i;
+                    }
+                }
+
+                if (best < 0)
+                {
+                    break;
+                }
+
+                chosen.Add(places[best]);
+            }
+
+            return chosen;
+        }
+
         public static double HazardChance(RoomCategory category, int danger) =>
             category == RoomCategory.Combat || category == RoomCategory.Corridor ? 0.1 + 0.07 * Math.Min(5, DungeonPopulation.ClampDanger(danger)) + 0.03 * Math.Max(0, DungeonPopulation.ClampDanger(danger) - 5) : 0.0;
 

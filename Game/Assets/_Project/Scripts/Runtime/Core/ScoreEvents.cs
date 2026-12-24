@@ -26,6 +26,7 @@ namespace Deepfall.Core
     {
         public const int PerfectBlock = 15;
         public const int DropAttack = 20;
+        public const int Counter = 10;
         public const int NewFloor = 100;
         public const int Extracted = 250;
         public const int Elite = 150;

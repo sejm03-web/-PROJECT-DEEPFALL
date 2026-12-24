@@ -81,6 +81,9 @@ namespace Deepfall.Hub
         {
             // Traders may already have read it, for their reputation, if their Start ran first.
             _save ??= SaveSystem.Load();
+            Deepfall.Combat.BladeStain.Clean();
+            Blessed.Held = 0;
+            Mastered.Use(_save, 0);
             WearTestCape();
             SetTestStations();
 
@@ -109,15 +112,24 @@ namespace Deepfall.Hub
             if (_save.expedition.inExpedition)
             {
                 RunLog.Append(_save, RunOutcome.Closed, null, _inventory.AtRiskValue);
+                _save.lastRun = RunReport.Of(_save, SaveData.TitleAbandoned, "The game was closed below, and the expedition was abandoned.");
+                _save.lastRun.Haul(new List<ItemStack>(), _inventory.AtRiskValue, true, 0);
                 _inventory.ClearCarried(includePouch: false);
                 _save.expedition.inExpedition = false;
                 _save.deaths++;
-                message = "Your last expedition was abandoned. Everything you carried, apart from your pouch, is lost.";
+                message = "Everything you carried is lost, but your pouch was kept.";
                 title = Deepfall.Persistence.SaveData.TitleAbandoned;
             }
 
             _save.lastRunMessage = null;
             _save.lastRunTitle = null;
+            if (_save.lastRun != null && _save.lastRun.Any)
+            {
+                _summary = new Deepfall.UI.RunSummary(_save.lastRun, FindItem(_save.lastRun.bestItem));
+                _summaryTitle = title = _save.lastRun.title;
+            }
+
+            _save.lastRun = new RunReport();
 
             LoadStash(_save.stash, _save.weaponStash);
 
@@ -504,6 +516,14 @@ namespace Deepfall.Hub
             Audio.GameAudio.Play2D(Audio.Sound.UiClick);
         }
 
+        /// <summary>Turns a master's finish on or off (0.17.9).</summary>
+        public void ShowMastery(MasteryKind kind, bool on)
+        {
+            Mastered.Show(kind, on);
+            SaveNow();
+            Audio.GameAudio.Play2D(Audio.Sound.UiClick);
+        }
+
         /// <summary>Gives any capes just earned, with the news in a popup.</summary>
         public void CheckCapes()
         {
@@ -705,8 +725,10 @@ namespace Deepfall.Hub
             _save.expedition.carriedHealth = CurrentHealth;
             _save.expedition.carriedBleeding = false;
             _save.expedition.freed = 0;
+            _save.expedition.fortune = 0;
+            _save.expedition.blessings = 0;
             _save.expeditions++;
-            _save.expedition.run = RunStats.Begin(System.DateTime.Now);
+            _save.expedition.run = RunStats.Begin(System.DateTime.Now, _save);
             SaveSystem.Save(_save);
             SceneManager.LoadScene(dungeonScene);
         }
@@ -733,10 +755,32 @@ namespace Deepfall.Hub
         private float _styledFor;
         private string _resultTitle;
         private string _resultBody;
+        private bool _showsRun;
         private Deepfall.Player.PlayerInputHandler _resultInput;
 
         /// <summary>Whether there is a popup to show: both a title and some text (0.6.5: an empty one appeared after the welcome).</summary>
         public static bool HasResult(string title, string body) => !string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(body);
+
+        // The last run's own screen (0.17.8), shown in place of a popup under its title.
+        private Deepfall.UI.RunSummary _summary;
+        private string _summaryTitle;
+        private List<Goal> _goals;
+        private float _goalsAt = -1f;
+
+        /// <summary>What the player is closest to, worked out afresh now and then.</summary>
+        public IReadOnlyList<Goal> Goals
+        {
+            get
+            {
+                if (_goals == null || Time.unscaledTime >= _goalsAt)
+                {
+                    _goalsAt = Time.unscaledTime + 1f;
+                    _goals = NextGoals.Nearest(_save, _upgrades != null ? _upgrades.Settings : null, id => CountOwned(catalogue.Find(id)), NameOf, 3);
+                }
+
+                return _goals;
+            }
+        }
 
         /// <summary>The welcome shown once each time the game is launched (0.6.4), before anything else.</summary>
         public static string WelcomeText(string version) =>
@@ -754,7 +798,8 @@ namespace Deepfall.Hub
         /// </summary>
         public void ShowResult(string title, string body)
         {
-            if (!HasResult(title, body))
+            bool isRun = _summary != null && title == _summaryTitle;
+            if (!isRun && !HasResult(title, body))
             {
                 return;
             }
@@ -774,6 +819,8 @@ namespace Deepfall.Hub
 
             _resultTitle = title.ToUpperInvariant();
             _resultBody = body;
+            _showsRun = isRun;
+            _summary?.Restart();
             _resultInput = Deepfall.Player.Players.Local != null ? Deepfall.Player.Players.Local.GetComponent<Deepfall.Player.PlayerInputHandler>() : null;
             if (_resultInput != null)
             {
@@ -800,6 +847,12 @@ namespace Deepfall.Hub
         public void CloseResult()
         {
             _resultTitle = null;
+            if (_showsRun)
+            {
+                _showsRun = false;
+                _summary = null;
+            }
+
             if (_resultInput != null)
             {
                 _resultInput.MenuOpen = false;
@@ -811,6 +864,31 @@ namespace Deepfall.Hub
                 _queuedTitle = null;
                 ShowResult(title, _queuedBody);
             }
+        }
+
+        /// <summary>Shows a run's end, as on coming home.</summary>
+        public void ShowRun(RunReport report, string news)
+        {
+            _summary = new Deepfall.UI.RunSummary(report, FindItem(report.bestItem));
+            _summaryTitle = report.title;
+            ShowResult(report.title, news);
+        }
+
+        /// <summary>What to do next, and the two things most nearly within reach.</summary>
+        private List<string> HubGoals()
+        {
+            var lines = new List<string> { "Choose an expedition at the gates" };
+            int accepted = 0;
+            foreach (Goal goal in Goals)
+            {
+                if (accepted < NextGoals.Shown && !goal.IsQuest)
+                {
+                    lines.Add(goal.Short);
+                    accepted++;
+                }
+            }
+
+            return lines;
         }
 
         private void OnGUI()
@@ -838,7 +916,7 @@ namespace Deepfall.Hub
             float U(float v) => Deepfall.UI.UiTheme.U(v);
             if (_resultTitle == null)
             {
-                Deepfall.UI.ObjectiveTracker.Draw(new List<string> { "Choose an expedition at the gates" }, Deepfall.UI.ObjectiveTracker.QuestLines(_save, OwnedFor));
+                Deepfall.UI.ObjectiveTracker.Draw(HubGoals(), Deepfall.UI.ObjectiveTracker.QuestLines(_save, OwnedFor));
             }
 
             float w = U(400f);
@@ -856,7 +934,8 @@ namespace Deepfall.Hub
 
             if (_resultTitle != null)
             {
-                if (Deepfall.UI.UiTheme.Modal(_resultTitle, _resultBody, "OK") || Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+                bool done = _showsRun ? _summary.Draw(_resultBody, _goals ?? new List<Goal>(Goals)) : Deepfall.UI.UiTheme.Modal(_resultTitle, _resultBody, "OK");
+                if (done || Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
                 {
                     CloseResult();
                 }

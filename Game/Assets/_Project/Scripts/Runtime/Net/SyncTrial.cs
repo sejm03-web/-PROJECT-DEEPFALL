@@ -66,6 +66,7 @@ namespace Deepfall.Net
 
                 line.Append($" | captive {(_runner.Prisoner == null ? "none" : $"{_runner.Prisoner.Area} {_runner.Prisoner.transform.position.x:0.0} {_runner.Prisoner.transform.position.z:0.0} {(_runner.Prisoner.IsFree ? "free" : "held")}")}");
                 line.Append($" | shrine {(_runner.Shrine == null ? "none" : _runner.Shrine.IsSpent ? "spent" : "lit")} danger {_runner.DangerLevel}");
+                line.Append(_runner.Altar == null ? " | altar none" : $" | altar {_runner.Altar.transform.position.x:0.0} {_runner.Altar.transform.position.z:0.0}");
                 line.Append($" | friends struck {CoopAvatar.BlowsSeen}");
                 line.Append($" | steps heard {Deepfall.Audio.EnemySteps.Heard} enemies {Deepfall.Audio.FriendSteps.Heard} friends");
                 line.Append($" | music {Deepfall.Audio.MusicDirector.Now} from {(Players.Local != null ? Players.Local.transform.position : Vector3.zero)}");

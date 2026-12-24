@@ -58,6 +58,18 @@ namespace Deepfall.Net
         private readonly NetworkVariable<byte> _character =
             new NetworkVariable<byte>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // The blessings they carry (0.17.7), one bit each.
+        private readonly NetworkVariable<int> _blessed =
+            new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public int Blessings => IsOwner ? Deepfall.Progression.Blessed.Held : _blessed.Value;
+
+        // Their feats so far in this run (0.17.8): score, foes slain and perfect blocks, packed by RunReport.
+        private readonly NetworkVariable<ulong> _feats =
+            new NetworkVariable<ulong>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public ulong Feats => _feats.Value;
+
         private const byte NoSeat = 255;
 
         public const byte StateStanding = 0;
@@ -393,6 +405,16 @@ namespace Deepfall.Net
                 _cape.Value = worn;
             }
 
+            if (_blessed.Value != Deepfall.Progression.Blessed.Held)
+            {
+                _blessed.Value = Deepfall.Progression.Blessed.Held;
+            }
+
+            if (_feats.Value != Deepfall.Persistence.RunReport.Mine)
+            {
+                _feats.Value = Deepfall.Persistence.RunReport.Mine;
+            }
+
             byte character = _inventory != null ? (byte)_inventory.Character : (byte)0;
             if (character != _character.Value)
             {
@@ -490,7 +512,34 @@ namespace Deepfall.Net
             GUI.Label(new Rect(rect.x + UiTheme.U(1f), rect.y + UiTheme.U(1f), rect.width, rect.height), label, _tag);
             GUI.color = Color.Lerp(colour, Color.white, 0.55f);
             GUI.Label(rect, label, _tag);
+            BlessingMarks(new Vector2(screen.x, rect.y - UiTheme.U(6f)), Blessings, true);
             GUI.color = Color.white;
+        }
+
+        /// <summary>A small coloured mark for each blessing, in a row from a point or about it.</summary>
+        public static void BlessingMarks(Vector2 at, int held, bool centred)
+        {
+            if (held == 0 || Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            float size = UiTheme.U(6f), step = UiTheme.U(9f);
+            int count = 0;
+            foreach (Deepfall.Progression.Blessing _ in Deepfall.Progression.BlessingRules.Each(held))
+            {
+                count++;
+            }
+
+            float x = centred ? at.x - (count * step - (step - size)) * 0.5f : at.x;
+            foreach (Deepfall.Progression.Blessing blessing in Deepfall.Progression.BlessingRules.Each(held))
+            {
+                GUI.color = new Color(0f, 0f, 0f, 0.7f);
+                GUI.DrawTexture(new Rect(x - 1f, at.y - 1f, size + 2f, size + 2f), Texture2D.whiteTexture);
+                GUI.color = Deepfall.Progression.BlessingRules.Colour(Deepfall.Progression.BlessingRules.Of(blessing).Kind);
+                GUI.DrawTexture(new Rect(x, at.y, size, size), Texture2D.whiteTexture);
+                x += step;
+            }
         }
 
         /// <summary>Sets the figure's parts; used when the figure is built.</summary>

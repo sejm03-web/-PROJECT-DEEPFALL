@@ -28,6 +28,7 @@ namespace Deepfall.Combat
 
         private void ShowLeft(WeaponDefinition weapon, int grade)
         {
+            grade = Deepfall.Progression.Mastered.Look(weapon.visual, grade);
             if (weapon != _leftShown || grade != _leftGrade)
             {
                 _leftShown = weapon;

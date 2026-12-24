@@ -111,7 +111,7 @@ namespace Deepfall.Hub
 
         public int BuyPrice(ItemDefinition item) => Mathf.Max(1, Mathf.RoundToInt(Money.BuyPrice(item.value, markup) * Deepfall.Progression.ReputationRules.BuyFactor(trader, Level)));
 
-        public int SellPrice(ItemDefinition item) => SellPrice(item.value);
+        public int SellPrice(ItemDefinition item) => SellPrice(Mathf.RoundToInt(item.value * GearRules.Resale(item)));
 
         public int SellPrice(ItemStack stack) => SellPrice(stack.Value);
 

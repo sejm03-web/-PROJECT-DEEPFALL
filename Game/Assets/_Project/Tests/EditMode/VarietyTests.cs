@@ -156,6 +156,28 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void TrapsLieFarApart()
+        {
+            var places = new List<Vector3>();
+            for (int i = 0; i < 40; i++)
+            {
+                places.Add(new Vector3(i % 8 * 1.5f, 0f, i / 8 * 1.5f));
+            }
+
+            List<Vector3> chosen = DungeonVariety.SpreadOut(places, 6, 5f);
+            Assert.That(chosen.Count, Is.InRange(3, 6));
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                for (int j = 0; j < i; j++)
+                {
+                    Assert.That(Vector3.Distance(chosen[i], chosen[j]), Is.GreaterThan(5f));
+                }
+            }
+
+            Assert.That(DungeonVariety.SpreadOut(new List<Vector3>(), 6, 5f), Is.Empty);
+        }
+
+        [Test]
         public void FurnitureFitsThePlacesLeftForIt()
         {
             string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/SetPieces" });

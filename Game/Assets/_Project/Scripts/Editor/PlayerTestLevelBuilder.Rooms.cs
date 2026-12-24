@@ -41,10 +41,8 @@ namespace Deepfall.EditorTools
                 pivot.localPosition = new Vector3(6f, RoomHeight - 0.1f, 6f);
                 // The blade hangs at chest height (centre about 1.15 m above the floor), however tall the room is.
                 float drop = RoomHeight - 0.1f - 1.15f;
-                GameObject rope = Box("Chain", pivot, new Vector3(0f, -(drop - 0.3f) * 0.5f, 0f), new Vector3(0.06f, drop - 0.3f, 0.06f), Quaternion.identity, m.Metal);
-                Object.DestroyImmediate(rope.GetComponent<Collider>());
-                GameObject blade = Box("Blade", pivot, new Vector3(0f, -drop, 0f), new Vector3(0.08f, 0.6f, 1.6f), Quaternion.identity, m.Danger);
-                Object.DestroyImmediate(blade.GetComponent<Collider>());
+                PaintedPlaces.TrapRod(pivot, drop - 0.3f);
+                GameObject blade = PaintedPlaces.TrapBlades(pivot, drop);
                 pivot.gameObject.AddComponent<SwingingBlade>().Configure(blade.transform, 0f);
 
                 // Something worth the risk lies in the middle, and sometimes a guard drives you on.
@@ -62,8 +60,7 @@ namespace Deepfall.EditorTools
             launcher.SetParent(room, false);
             launcher.localPosition = slot + fire * 0.05f;
             launcher.localRotation = Quaternion.LookRotation(fire);
-            GameObject mark = Box("Slot", launcher, new Vector3(0f, 0f, -0.04f), new Vector3(1f, 1.1f, 0.04f), Quaternion.identity, m.Danger);
-            Object.DestroyImmediate(mark.GetComponent<Collider>());
+            PaintedPlaces.TrapDarts(launcher);
             var darts = launcher.gameObject.AddComponent<DartLauncher>();
             darts.Configure(m.Effect);
 
@@ -77,10 +74,9 @@ namespace Deepfall.EditorTools
             var trap = new GameObject($"Spikes_{label}").transform;
             trap.SetParent(room, false);
             trap.SetLocalPositionAndRotation(centre, Quaternion.Euler(0f, yaw, 0f));
-            GameObject spikes = Box("SpikeBed", trap, new Vector3(0f, -0.4f, 0f), new Vector3(2.4f, 0.75f, 3.4f), Quaternion.identity, m.Metal);
-            Object.DestroyImmediate(spikes.GetComponent<Collider>());
+            Transform spikes = PaintedPlaces.TrapSpikes(trap, 2.4f, 3.4f);
             var effect = trap.gameObject.AddComponent<SpikeTrap>();
-            effect.Configure(spikes.transform, new Vector3(3.4f, 1.2f, 2.4f));
+            effect.Configure(spikes, new Vector3(3.4f, 1.2f, 2.4f));
 
             plate.GetComponent<PressurePlate>().Configure(new TrapEffect[] { effect }, plate.Find("Stone"), new Vector3(2.6f, 0.5f, 1.3f));
         }
@@ -91,8 +87,7 @@ namespace Deepfall.EditorTools
             var plate = new GameObject(name).transform;
             plate.SetParent(room, false);
             plate.SetLocalPositionAndRotation(centre + Quaternion.Euler(0f, yaw, 0f) * new Vector3(-0.4f, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
-            GameObject stone = Box("Stone", plate, new Vector3(0f, 0.03f, 0f), new Vector3(2.6f, 0.06f, 1.3f), Quaternion.identity, m.Cracked);
-            Object.DestroyImmediate(stone.GetComponent<Collider>());
+            PaintedPlaces.TrapPlate(plate, 2.6f, 1.3f);
             plate.gameObject.AddComponent<PressurePlate>();
             return plate;
         }
@@ -159,8 +154,12 @@ namespace Deepfall.EditorTools
         private static BreakableWall BuildBreakableWallPrefab(LevelMaterials m)
         {
             var root = new GameObject("BreakableWall");
-            GameObject intact = Block("Cracked", root.transform, new Vector3(-DoorwayWidth * 0.5f - 0.05f, 0f, -WallThickness - 0.02f),
+            var intact = new GameObject("Intact");
+            intact.transform.SetParent(root.transform, false);
+            Block("Cracked", intact.transform, new Vector3(-DoorwayWidth * 0.5f - 0.05f, 0f, -WallThickness - 0.02f),
                 new Vector3(DoorwayWidth * 0.5f + 0.05f, DoorwayHeight + 0.02f, WallThickness + 0.02f), m.Cracked);
+            PaintedPlaces.WallHint(intact.transform, WallThickness + 0.05f, 0);
+            PaintedPlaces.WallHint(intact.transform, WallThickness + 0.05f, 1);
             var rubble = new GameObject("Rubble");
             rubble.transform.SetParent(root.transform, false);
             GameObject pileA = Block("Pile_A", rubble.transform, new Vector3(-1.1f, 0f, -0.9f), new Vector3(-0.2f, 0.35f, -0.2f), m.Cracked);

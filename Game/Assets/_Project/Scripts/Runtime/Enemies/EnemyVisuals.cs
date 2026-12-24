@@ -110,7 +110,11 @@ namespace Deepfall.Enemies
                 Vector3 way = transform.InverseTransformDirection(info.Direction);
                 way.y = 0f;
                 _reel = way.normalized;
-                ImpactSpray.Burst(info, controller.Definition.bony, controller.Health.IsDead);
+                if (!controller.Definition.ghostly)
+                {
+                    bool armoured = Deepfall.Combat.Struck.Of(controller.Definition) == Deepfall.Combat.StruckMatter.Armour;
+                    ImpactSpray.Burst(info, controller.Definition.bony, controller.Health.IsDead, armoured, controller.Definition.undead);
+                }
             }
         }
 
@@ -226,6 +230,12 @@ namespace Deepfall.Enemies
         /// <summary>The eyes among the parts that glow become embers (0.13.1), once a body has put them in place.</summary>
         private void Start()
         {
+            // Whatever body it ended up with shows its wounds (0.17.3).
+            if (!controller.Definition.ghostly)
+            {
+                EnemyWounds.Attach(gameObject, controller, fleshRenderers, controller.Definition.undead);
+            }
+
             Renderer[] eyes = System.Array.FindAll(warningRenderers, Embers.IsEye);
             _embers = eyes.Length > 0 ? new Embers(eyes, controller.Definition != null ? controller.Definition.name : string.Empty) : null;
         }
@@ -262,7 +272,7 @@ namespace Deepfall.Enemies
 
             if (_embers != null)
             {
-                Color flare = open > 0f ? OpenColour * (3f * open) : warningColour * (warningIntensity * (controller.AimSteadied ? 2f : 1f));
+                Color flare = open > 0f ? OpenColour * (3f * open) : warningColour * (warningIntensity * (controller.AimSteadied || (controller.ShownAttack != null && controller.ShownAttack.IsHeavy) ? 2f : 1f));
                 _embers.Burn(controller.State, Time.deltaTime, flare, controller.State == EnemyState.Dead ? 0f : Mathf.Max(warning, open));
             }
 

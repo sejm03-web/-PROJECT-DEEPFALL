@@ -154,6 +154,13 @@ namespace Deepfall.Persistence
         /// <summary>The last run's popup title in the hub, such as "You've escaped" (0.6.3).</summary>
         public string lastRunTitle;
 
+        /// <summary>Points earned towards mastering each sort of weapon (0.17.9), and which master's finishes are turned off. See MasteryRules.</summary>
+        public float[] mastery = new float[6];
+        public bool[] masteryPlain = new bool[6];
+
+        /// <summary>How the last expedition went (0.17.8). Shown once in the hub, then cleared.</summary>
+        public RunReport lastRun = new RunReport();
+
         /// <summary>The ways an expedition ends, as <see cref="lastRunTitle"/> has them.</summary>
         public const string TitleEscaped = "You've escaped";
         public const string TitleHomeSafe = "Home safe";
@@ -347,6 +354,12 @@ namespace Deepfall.Persistence
 
         /// <summary>Someone freed on this expedition: their area's number and one, or 0 (0.11.2).</summary>
         public int freed;
+
+        /// <summary>Built up by exploring floors before going down (0.17.4). Starts at 0 with every expedition.</summary>
+        public int fortune;
+
+        /// <summary>The blessings held (0.17.7), one bit each. None at the start of an expedition.</summary>
+        public int blessings;
 
         /// <summary>What has happened so far in the current expedition, for the run log.</summary>
         public RunStats run = new RunStats();

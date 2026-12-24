@@ -36,7 +36,7 @@ namespace Deepfall.Combat
         [Tooltip("The camera: swings are aimed from here.")]
         [SerializeField] private Transform viewOrigin;
         [SerializeField] private CameraKick cameraKick;
-        [SerializeField] private HitStop hitStop;
+
         [Tooltip("Optional: no attacks while dodging.")]
         [SerializeField] private PlayerDodge dodge;
         [Tooltip("Used when no weapon is equipped.")]
@@ -67,6 +67,13 @@ namespace Deepfall.Combat
         private StaminaModel _guard;
         private State _state;
         private bool _isHeavy;
+        private bool _isCounter;
+        private float _counterUntil = -1f;
+        private float _counterReady;
+        private bool _counterLanded;
+        private float _guardLoweredAt = -10f;
+        private bool _guardRanOut;
+        private float _openHitAt = -10f;
         private float _readyTimer;
         private float _bufferTimer;
         private float _blockBlend;
@@ -77,6 +84,8 @@ namespace Deepfall.Combat
         private AttackPhase _lastPhase;
         private WeaponPose _lastSwingPose;
         private WeaponPose _recoveryFrom;
+        private SwingBite _bite;
+        private Vector3 _swingWay;
         private float _switchTimer;
         private bool _swapQueued;
         private Func<bool> _swapHow;
@@ -97,6 +106,12 @@ namespace Deepfall.Combat
         public AttackTimeline Timeline => _timeline;
 
         public bool IsHeavyAttack => _isHeavy;
+
+        /// <summary>The attack being made is the answer to a perfect block (0.17.2).</summary>
+        public bool IsCounter => _state == State.Attacking && _isCounter;
+
+        /// <summary>A perfect block has just been made, and attacking now answers it.</summary>
+        public bool CounterReady => Time.time < _counterUntil && !CurrentWeapon.isFirearm && (_state == State.Idle || _state == State.Blocking);
 
         /// <summary>The path of the attack being made.</summary>
         public SwingPath Swing => _swing;
@@ -129,6 +144,12 @@ namespace Deepfall.Combat
 
         /// <summary>Raised after each attack that reaches the guard: blocked, perfectly blocked or guard broken.</summary>
         public event System.Action<BlockOutcome> BlockResolved;
+
+        /// <summary>Raised with the reason a block failed, or was not perfect.</summary>
+        public event Action<BlockFault> BlockFailed;
+
+        /// <summary>Raised when a counter lands.</summary>
+        public event Action Countered;
 
         public event Action<WeaponDefinition> WeaponChanged;
 
@@ -170,6 +191,7 @@ namespace Deepfall.Combat
             WeaponGrade = grade;
             ResetState();
             _combo = 0;
+            _counterUntil = -1f;
             ApplyGuardSettings(GuardMeter, CurrentWeapon);
             WeaponChanged?.Invoke(CurrentWeapon);
         }
@@ -233,8 +255,9 @@ namespace Deepfall.Combat
             float raiseRate = 1f / Mathf.Max(0.01f, CurrentWeapon.guardRaiseTime);
             _blockBlend = Mathf.MoveTowards(_blockBlend, guardTarget, raiseRate * dt);
 
+            _counterReady = Mathf.MoveTowards(_counterReady, CounterReady ? 1f : 0f, dt * 9f);
             ApplyMovementLimits();
-            CurrentPose = ComputePose();
+            CurrentPose = _bite.Apply(ComputePose(), dt);
         }
 
         private void UpdateState(float dt)
@@ -252,10 +275,20 @@ namespace Deepfall.Combat
                         _awaitBlockRelease = false;
                     }
 
+                    if (TryCounter())
+                    {
+                        break;
+                    }
+
                     if (input.BlockHeld && !_awaitBlockRelease && TryRaiseGuard())
                     {
                         _state = State.Blocking;
                         _guardRaisedAt = Time.time;
+                        if (Time.time - _openHitAt < CounterRules.Meant)
+                        {
+                            _openHitAt = -10f;
+                            BlockFailed?.Invoke(BlockFault.TooLate);
+                        }
                     }
                     else if (_bufferTimer > 0f)
                     {
@@ -307,9 +340,16 @@ namespace Deepfall.Combat
                     break;
 
                 case State.Blocking:
+                    if (TryCounter())
+                    {
+                        break;
+                    }
+
                     if (!input.BlockHeld)
                     {
                         _state = State.Idle;
+                        _guardLoweredAt = Time.time;
+                        _guardRanOut = false;
                         break;
                     }
 
@@ -320,6 +360,8 @@ namespace Deepfall.Combat
                         // must be pressed again (holding it won't re-raise automatically).
                         _state = State.Idle;
                         _awaitBlockRelease = true;
+                        _guardLoweredAt = Time.time;
+                        _guardRanOut = true;
                         cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
                     }
 
@@ -405,6 +447,7 @@ namespace Deepfall.Combat
             }
 
             _isHeavy = heavy;
+            _isCounter = false;
             _endedEarly = false;
             _flow = 0f;
             bool wasOffHand = _swing.OffHand && Time.time <= _comboUntil;
@@ -424,6 +467,36 @@ namespace Deepfall.Combat
 
             _state = State.Attacking;
             _timeline.Start(attack);
+        }
+
+        /// <summary>Answers a perfect block, if one has just been made and attack is pressed: straight from the guard, with no holding.</summary>
+        private bool TryCounter()
+        {
+            if (!CounterReady || _bufferTimer <= 0f)
+            {
+                return false;
+            }
+
+            AttackDefinition attack = CounterRules.Of(CurrentWeapon);
+            if (!stamina.Model.TrySpend(WeaponRules.StaminaCost(CurrentWeapon, attack)))
+            {
+                return false;
+            }
+
+            _bufferTimer = 0f;
+            _counterUntil = -1f;
+            _counterLanded = false;
+            _isHeavy = false;
+            _isCounter = true;
+            _endedEarly = false;
+            _flow = 0f;
+            _combo = 0;
+            _comboUntil = -1f;
+            _swing = CurrentWeapon.CounterSwing;
+            _readyFrom = CurrentPose;
+            _state = State.Attacking;
+            _timeline.Start(attack);
+            return true;
         }
 
         private void ResetState()
@@ -446,7 +519,7 @@ namespace Deepfall.Combat
                     motor.Push(transform.forward * (attack.lungeDistance / Mathf.Max(0.05f, attack.active)), attack.active);
                 }
 
-                Sound swing = SoundChoice.Swing(CurrentWeapon.visual, _isHeavy);
+                Sound swing = SoundChoice.Swing(CurrentWeapon.visual, _isHeavy || _isCounter);
                 GameAudio.Play2D(swing, 0.7f);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(swing, transform.position, 0.7f);
             }
@@ -469,6 +542,12 @@ namespace Deepfall.Combat
         private void SweepTo(float progress)
         {
             WeaponPose pose = SwingMotion.At(_swing, progress);
+            Vector3 moved = TipAt(pose) - TipAt(_lastSwingPose);
+            if (moved.sqrMagnitude > 0.0001f)
+            {
+                _swingWay = moved.normalized;
+            }
+
             _lastSwingPose = pose;
             if (_tracer.SweepTo(CurrentWeapon.Shape, pose))
             {
@@ -486,6 +565,9 @@ namespace Deepfall.Combat
         /// <summary>How near the crosshair a target must be to count as aimed at, in metres.</summary>
         private const float AimRadius = 0.1f;
 
+        private Vector3 TipAt(in WeaponPose pose) =>
+            viewOrigin.TransformPoint(CurrentWeapon.pivotOffset + pose.Reach + pose.Turn * new Vector3(0f, 0f, CurrentWeapon.Shape.bladeEnd));
+
         private void Strike(IDamageable target, Collider collider, Vector3 point)
         {
             AttackDefinition attack = _timeline.Attack;
@@ -501,7 +583,16 @@ namespace Deepfall.Combat
             if (enemy != null && enemy.Definition != null)
             {
                 backstab = _isHeavy && weapon.backstabMultiplier > 1f && WeaponRules.IsBackstab(enemy.State, enemy.transform.forward, direction);
-                damage = WeaponRules.DamageAgainst(weapon, damage, _isHeavy, backstab, enemy.Definition.undead);
+                bool armoured = enemy.Definition.armour > 0f && enemy.State != EnemyState.Staggered;
+                damage = WeaponRules.DamageAgainst(weapon, damage, _isHeavy, backstab, enemy.Definition.undead, armoured);
+                damage *= Deepfall.Progression.Blessed.BlowFactor(_isCounter, enemy.State == EnemyState.Staggered);
+            }
+
+            if (_isCounter && enemy != null && !_counterLanded)
+            {
+                _counterLanded = true;
+                Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.Counter, "Counter");
+                Countered?.Invoke();
             }
 
             // Dropped onto from above: it lands with all your weight behind it.
@@ -512,26 +603,34 @@ namespace Deepfall.Combat
                 Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.DropAttack, "Drop attack");
             }
 
-            float impact = attack.impact * weapon.impactMultiplier * (drop ? EdgeRules.DropAttackImpact : 1f);
+            float impact = attack.impact * weapon.impactMultiplier * Deepfall.Progression.Mastered.StaggerFactor(weapon.visual) * (drop ? EdgeRules.DropAttackImpact : 1f);
             var info = new DamageInfo(damage, gameObject, direction, point, impact)
             {
                 ArmourPiercing = weapon.armourPiercing,
-                BleedChance = weapon.bleedChance,
+                BleedChance = weapon.bleedChance + Deepfall.Progression.Mastered.BleedBonus(weapon.visual),
+                Swing = _swingWay,
             };
             bool onShield = enemy != null && enemy.ShieldStops(info);
+            float had = enemy != null ? enemy.Health.Model.Current : 0f;
             target.ApplyDamage(info);
+            if (enemy != null && !onShield)
+            {
+                Deepfall.Progression.Mastered.Learn(weapon.visual, Mathf.Min(had, damage), enemy.Definition != null && enemy.Definition.isElite);
+            }
+
             HitLanded?.Invoke();
-            if (_isHeavy && weapon.heavyFire != null)
+            ThrowableDefinition fire = weapon.heavyFire != null ? weapon.heavyFire : enemy != null && Deepfall.Progression.Blessed.With(Deepfall.Progression.Blessing.Embers) ? Deepfall.Progression.Blessed.Ember : null;
+            if (_isHeavy && fire != null)
             {
                 Vector3 feet = ((Component)target).transform.position;
-                FirePatch.Create(weapon.heavyFire, feet, fireMaterial);
-                Deepfall.Net.CoopHooks.FireLit?.Invoke(weapon.heavyFire, feet);
+                FirePatch.Create(fire, feet, fireMaterial);
+                Deepfall.Net.CoopHooks.FireLit?.Invoke(fire, feet);
             }
 
             if (!onShield)
             {
                 // A shield rings for itself.
-                Sound landed = SoundChoice.Hit(weapon.visual, backstab || _isHeavy, Struck.Of(target));
+                Sound landed = SoundChoice.Hit(weapon.visual, backstab || _isHeavy || _isCounter, Struck.Of(target));
                 GameAudio.PlayAt(landed, point);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(landed, point, 0.9f);
             }
@@ -542,10 +641,16 @@ namespace Deepfall.Combat
             }
 
             bool killed = enemy != null && enemy.Health.IsDead;
-            hitStop.Trigger(attack.hitStop + (_isHeavy ? 0.03f : 0f) + (killed ? 0.04f : 0f));
-            float strength = _isHeavy ? 2f : 1f;
+            StruckMatter matter = onShield ? StruckMatter.Armour : Struck.Of(target);
+            if (enemy != null && matter != StruckMatter.Armour && !enemy.Definition.ghostly)
+            {
+                BladeStain.Soil(weapon, enemy.Definition.undead);
+            }
+
+            _bite.Land(_lastSwingPose, weapon.visual, matter, SwingBite.Hold(attack.hitStop, _isHeavy || _isCounter, killed));
+            float strength = (_isHeavy ? 2f : _isCounter ? 1.7f : 1f) * KickOf(weapon.visual);
             cameraKick.Kick(new Vector3(0.8f * strength, Random.Range(-0.5f, 0.5f) * strength, 0f));
-            JoltFrom(_isHeavy, killed);
+            JoltFrom(_isHeavy || _isCounter, killed);
         }
 
         /// <summary>
@@ -567,9 +672,13 @@ namespace Deepfall.Combat
             _timeline.InterruptToRecovery(wallStrikeRecoveryScale);
             GameAudio.Play2D(Sound.HitWall, 0.8f);
             Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.HitWall, transform.position + Vector3.up, 0.7f);
-            hitStop.Trigger(0.04f);
+            _bite.Land(_lastSwingPose, CurrentWeapon.visual, StruckMatter.Stone, 0.03f);
             cameraKick.Kick(new Vector3(1.5f, Random.Range(-1f, 1f), 0f));
         }
+
+        /// <summary>How much of a landed blow is felt in the view: a dagger hardly, a hammer all through.</summary>
+        private static float KickOf(WeaponVisual weapon) =>
+            weapon == WeaponVisual.Hammer ? 1.6f : weapon == WeaponVisual.Club ? 1.3f : weapon == WeaponVisual.Dagger ? 0.8f : 1.1f;
 
         // ------------------------------------------------------------ Blocking
 
@@ -584,8 +693,15 @@ namespace Deepfall.Combat
             // A perfect block counts from the moment block is pressed, even while the guard is still coming up.
             WeaponDefinition weapon = CurrentWeapon;
             bool perfect = _state == State.Blocking && BlockRules.IsPerfectTiming(Time.time - _guardRaisedAt, weapon.perfectBlockWindow);
+            bool blow = info.IsDirectional && info.Amount > 0f && info.Source != null && !weapon.isFirearm;
             if (!IsGuardRaised && !perfect)
             {
+                if (blow && _state != State.Blocking)
+                {
+                    _openHitAt = Time.time;
+                    Tell(CounterRules.Missed(Time.time - _guardLoweredAt, _guardRanOut));
+                }
+
                 return;
             }
 
@@ -594,7 +710,7 @@ namespace Deepfall.Combat
                 transform.forward,
                 blockAngle,
                 weapon.blockDamageReduction,
-                weapon.blockStaminaPerDamage,
+                weapon.blockStaminaPerDamage * Deepfall.Progression.Mastered.BlockFactor(weapon.visual),
                 stamina.Model,
                 perfect);
 
@@ -613,15 +729,17 @@ namespace Deepfall.Combat
                     stamina.Model.Restore(WeaponRules.WardedStaminaRefund);
                 }
 
+                stamina.Model.Restore(Deepfall.Progression.Mastered.BlockRefund(weapon.visual));
+                _counterUntil = Time.time + CounterRules.Window;
                 GameAudio.Play2D(Sound.PerfectBlock);
                 Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.PerfectBlock, "Perfect block");
-                hitStop.Trigger(0.09f);
+                _bite.Jar(0.7f);
                 cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));
             }
             else if (outcome == BlockOutcome.Blocked)
             {
                 GameAudio.Play2D(SoundChoice.Block(weapon.visual), 0.8f);
-                hitStop.Trigger(0.04f);
+                _bite.Jar(1.2f);
                 cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
             }
             else if (outcome == BlockOutcome.GuardBroken)
@@ -635,6 +753,27 @@ namespace Deepfall.Combat
             if (outcome != BlockOutcome.NotBlocked)
             {
                 BlockResolved?.Invoke(outcome);
+            }
+
+            if (outcome == BlockOutcome.GuardBroken)
+            {
+                Tell(BlockFault.NoStamina);
+            }
+            else if (outcome == BlockOutcome.Blocked && Time.time - _guardRaisedAt < CounterRules.NearlyPerfect)
+            {
+                Tell(BlockFault.JustEarly);
+            }
+            else if (outcome == BlockOutcome.NotBlocked && blow)
+            {
+                Tell(CounterRules.Round(transform.forward, info.Direction));
+            }
+        }
+
+        private void Tell(BlockFault fault)
+        {
+            if (fault != BlockFault.None)
+            {
+                BlockFailed?.Invoke(fault);
             }
         }
 
@@ -677,7 +816,7 @@ namespace Deepfall.Combat
             switch (_state)
             {
                 case State.Attacking:
-                    speed = _timeline.Attack.moveSpeedMultiplier;
+                    speed = Mathf.Min(1f, _timeline.Attack.moveSpeedMultiplier * Deepfall.Progression.Mastered.StrikeSpeed(CurrentWeapon.visual));
                     break;
                 case State.Blocking:
                     speed = CurrentWeapon.blockMoveSpeedMultiplier;
@@ -733,6 +872,13 @@ namespace Deepfall.Combat
 
             if (_state != State.Attacking || !_timeline.IsRunning)
             {
+                if (_counterReady > 0f)
+                {
+                    // Coiled to answer: the weapon starts back for the counter by itself.
+                    SwingPath counter = weapon.CounterSwing;
+                    return counter.blow == null ? rest : WeaponPose.Blend(rest, counter.Pose(-0.4f), Ease(_counterReady) * 0.5f);
+                }
+
                 return rest;
             }
 

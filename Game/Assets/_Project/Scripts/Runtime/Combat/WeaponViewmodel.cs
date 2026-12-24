@@ -68,6 +68,9 @@ namespace Deepfall.Combat
         /// <summary>Down or dead: nothing is held.</summary>
         private int _shownGrade;
 
+        /// <summary>Blood on what is held (0.17.3).</summary>
+        private readonly BladeStain _stain = new BladeStain();
+
         public bool Empty { get; private set; }
 
         private void LateUpdate()
@@ -111,12 +114,14 @@ namespace Deepfall.Combat
             SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
             SetActive(blunderbussVisual, weapon.visual == WeaponVisual.Blunderbuss);
-            if (weapon != _tinted || _shownGrade != combat.WeaponGrade)
+            if (weapon != _tinted || _shownGrade != Deepfall.Progression.Mastered.Look(weapon.visual, combat.WeaponGrade))
             {
                 _tinted = weapon;
-                _shownGrade = combat.WeaponGrade;
+                _shownGrade = Deepfall.Progression.Mastered.Look(weapon.visual, combat.WeaponGrade);
                 ShowModels(weapon);
             }
+
+            _stain.Show(MeleeModel(weapon.visual), weapon);
 
             // The other fist keeps its guard while one strikes; both come up together to block.
             WeaponPose right = offHand ? weapon.Idle : target;
@@ -152,6 +157,10 @@ namespace Deepfall.Combat
 
             FollowLeft(weapon, loading, shift, lean, dt);
         }
+
+        /// <summary>The model of a melee weapon in hand, or null.</summary>
+        private GameObject MeleeModel(WeaponVisual visual) => visual == WeaponVisual.Club ? clubVisual : visual == WeaponVisual.Dagger ? daggerVisual
+            : visual == WeaponVisual.Cutlass ? cutlassVisual : visual == WeaponVisual.Hammer ? hammerVisual : null;
 
         /// <summary>Picks the shown weapon's model, and how worn it looks.</summary>
         private void ShowModels(WeaponDefinition weapon)

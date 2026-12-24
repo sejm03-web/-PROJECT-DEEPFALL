@@ -80,6 +80,13 @@ namespace Deepfall.EditorTools
                 }
 
                 blows.Add((weapon.HeavySwing, weapon.heavy, "Heavy", true));
+                if (File.Exists(Folder + "/counter.txt"))
+                {
+                    // Only the answers to a perfect block (0.17.2).
+                    blows.Clear();
+                }
+
+                blows.Add((weapon.CounterSwing, CounterRules.Of(weapon), "Counter", false));
                 var sheet = new Texture2D(Wide * Moments.Length, High * 2 * blows.Count, TextureFormat.RGB24, false);
                 for (int b = 0; b < blows.Count; b++)
                 {

@@ -33,7 +33,7 @@ namespace Deepfall.EditorTools
 
         public static GameObject Find(string name)
         {
-            string source = $"{Source}/{name}.txt", mark = "8/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
+            string source = $"{Source}/{name}.txt", mark = "9/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
             AssetImporter kept = AssetImporter.GetAtPath(path);
             if (kept == null || kept.userData != mark)
             {

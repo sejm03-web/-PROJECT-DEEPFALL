@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Deepfall.Combat;
+using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Traps;
 using UnityEngine;
@@ -17,7 +19,7 @@ namespace Deepfall.Dungeon
         [SerializeField] private SetPiece[] ruinPieces = new SetPiece[0];
         [Tooltip("What is seen above the Fortress's open yards.")]
         [SerializeField] private Deepfall.World.CavernSky cavernSky;
-        [Tooltip("Dangers that may lie in an ordinary room: a fire vent, a spike plate.")]
+        [Tooltip("Dangers that may lie in an ordinary room: a fire vent, a spike plate, a dart plate.")]
         [SerializeField] private GameObject[] hazards = new GameObject[0];
         [Tooltip("Sorts of Hollow and Brigand, in the order of EnemyStrain after Plain.")]
         [SerializeField] private EnemyController[] strains = new EnemyController[0];
@@ -50,6 +52,7 @@ namespace Deepfall.Dungeon
                 themes.Add(piece.Theme);
             }
 
+            _hazardsPlaced = 0;
             foreach (RoomTemplate room in rooms)
             {
                 var theme = (RoomTheme)random.Next((int)RoomTheme.Ruin);
@@ -62,7 +65,7 @@ namespace Deepfall.Dungeon
                     if (here && pick >= 0)
                     {
                         last = pick;
-                        if (spot.transform == _captiveSpot || spot.transform == _shrineSpot)
+                        if (spot.transform == _captiveSpot || spot.transform == _shrineSpot || spot.transform == _altarSpot)
                         {
                             continue;
                         }
@@ -79,13 +82,83 @@ namespace Deepfall.Dungeon
                 if (dangerous && places.Count > 0 && hazards.Length > 0)
                 {
                     Transform spot = places[where].transform;
-                    GameObject hazard = Instantiate(hazards[which], spot.position, spot.rotation, _root);
-                    if (hazard.TryGetComponent(out FlameVent vent))
+                    PlaceHazard(which, spot, offset);
+                    // From its own numbers, so that everything else falls as it did.
+                    var second = new Random(unchecked(Seed * 9091 + _hazardsPlaced * 577));
+                    if (places.Count >= 3 && second.NextDouble() < DungeonVariety.SecondHazardShare)
                     {
-                        vent.Offset = offset;
+                        int there = (where + 1 + second.Next(places.Count - 1)) % places.Count;
+                        PlaceHazard(second.Next(hazards.Length), places[there].transform, (float)second.NextDouble() * 5f);
                     }
                 }
             }
+        }
+
+        private int _hazardsPlaced;
+
+        private void PlaceHazard(int which, Transform spot, float offset)
+        {
+            _hazardsPlaced++;
+            GameObject hazard = Instantiate(hazards[which], spot.position, spot.rotation, _root);
+            var darts = hazard.GetComponentInChildren<DartLauncher>();
+            if (darts != null && !SetInWall(darts.transform, spot.position))
+            {
+                // No wall to hide them in: spikes instead.
+                DestroyImmediate(hazard);
+                hazard = Instantiate(hazards[1], spot.position, spot.rotation, _root);
+            }
+
+            if (hazard.TryGetComponent(out FlameVent vent))
+            {
+                vent.Offset = offset;
+            }
+
+
+        }
+
+        /// <summary>Moves a dart trap's bores to the nearest solid wall with a clear line over its plate.</summary>
+        private static bool SetInWall(Transform bores, Vector3 plate)
+        {
+            Physics.SyncTransforms();
+            Vector3 from = plate + Vector3.up * 1.1f;
+            float nearest = 9f;
+            RaycastHit found = default;
+            foreach (Vector3 way in new[] { Vector3.left, Vector3.right, Vector3.back, Vector3.forward })
+            {
+                if (Physics.Raycast(from, way, out RaycastHit hit, nearest, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.distance > 1.6f && Vector3.Dot(hit.normal, way) < -0.98f && IsWall(hit, way))
+                {
+                    nearest = hit.distance;
+                    found = hit;
+                }
+            }
+
+            if (found.collider == null)
+            {
+                return false;
+            }
+
+            bores.SetPositionAndRotation(found.point + found.normal * 0.05f, Quaternion.LookRotation(found.normal));
+            return true;
+        }
+
+        /// <summary>Solid stone wide and tall enough for the bores, and nothing that breaks or moves.</summary>
+        private static bool IsWall(RaycastHit hit, Vector3 way)
+        {
+            if (hit.collider.GetComponentInParent<IDamageable>() != null || hit.collider.GetComponentInParent<IMoves>() != null)
+            {
+                return false;
+            }
+
+            Vector3 across = Vector3.Cross(Vector3.up, way) * 0.4f;
+            foreach (Vector3 corner in new[] { across + Vector3.up * 0.75f, across - Vector3.up * 0.75f, -across + Vector3.up * 0.75f, -across - Vector3.up * 0.75f })
+            {
+                if (!hit.collider.Raycast(new Ray(hit.point + corner - way * 0.5f, way), out RaycastHit there, 0.6f) || Mathf.Abs(there.distance - 0.5f) > 0.03f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>The prefab for a sort of enemy, or null for the plain one.</summary>

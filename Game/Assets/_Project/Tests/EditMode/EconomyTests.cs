@@ -56,6 +56,57 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void DeeperPlacesHoldLessCoinAndTheShallowsAsMuch()
+        {
+            for (int danger = 1; danger <= 4; danger++)
+            {
+                Assert.That(LootDanger.Coins(40, danger), Is.EqualTo(40));
+                Assert.That(LootDanger.Factor(_copper, danger), Is.EqualTo(1f));
+            }
+
+            Assert.That(LootDanger.Coins(40, 6), Is.LessThan(40));
+            Assert.That(LootDanger.Coins(40, 9), Is.LessThan(LootDanger.Coins(40, 6)));
+            Assert.That(LootDanger.Coins(1, 10), Is.EqualTo(1), "a pile is never empty");
+        }
+
+        [Test]
+        public void FineFindsSellForHalfAndTrinketsForAllOfTheirWorth()
+        {
+            ItemDefinition trinket = _data.Make("Trinket", value: 800), blade = _data.Make("Blade", value: 800), cap = _data.Make("Cap", value: 80);
+            trinket.rarity = blade.rarity = ItemRarity.Epic;
+            blade.protection = cap.protection = 0.1f;
+            Assume.That(blade.HasCondition && cap.HasCondition && !trinket.HasCondition, Is.True);
+            Assert.That(new ItemStack(trinket).Value, Is.EqualTo(800));
+            Assert.That(new ItemStack(blade).Value, Is.EqualTo(400));
+            Assert.That(new ItemStack(cap).Value, Is.EqualTo(80));
+        }
+
+        [Test]
+        public void MendingCostsLittleForPlainThingsAndIsFeltForGoodOnes()
+        {
+            ItemDefinition plain = _data.Make("Plain", value: 40), good = _data.Make("Good", value: 1000);
+            good.rarity = ItemRarity.Rare;
+            Assert.That(GearRules.RepairCost(plain, 0.5f).copper, Is.LessThanOrEqualTo(4));
+            Assert.That(GearRules.RepairCost(good, 0.5f).copper, Is.InRange(150, 200));
+        }
+
+        [Test]
+        public void NothingBoughtCanBeSoldForProfit()
+        {
+            // The best a player can do: every discount, and the best selling cape.
+            const int worth = 1000;
+            float buy = 0f, sell = 0f;
+            foreach (Deepfall.Progression.Trader trader in System.Enum.GetValues(typeof(Deepfall.Progression.Trader)))
+            {
+                float price = Money.BuyPrice(worth) * Deepfall.Progression.ReputationRules.BuyFactor(trader, 5);
+                buy = buy <= 0f ? price : Mathf.Min(buy, price);
+                sell = Mathf.Max(sell, worth * Deepfall.Progression.ReputationRules.SellFactor(trader, 5) * 1.1f);
+            }
+
+            Assert.That(sell, Is.LessThan(buy));
+        }
+
+        [Test]
         public void MerchantsChargeMoreThanTheyPay()
         {
             Assert.That(Money.BuyPrice(100), Is.EqualTo(250));

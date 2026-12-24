@@ -49,9 +49,10 @@ namespace Deepfall.Enemies
             else if (!_laid)
             {
                 _laid = true;
-                if (!_controller.Definition.bony)
+                if (!_controller.Definition.ghostly)
                 {
-                    BloodDrips.Splash(_figure[LimpFigure.Chest], Random.Range(0.6f, 0.9f) * Size, false);
+                    float across = Random.Range(0.6f, 0.9f) * Size * (_controller.Definition.bony ? 0.7f : 1f);
+                    BloodDrips.Splash(_figure[LimpFigure.Chest], across, _controller.Definition.undead ? BloodKind.Dry : BloodKind.Wet);
                 }
             }
 
@@ -92,7 +93,7 @@ namespace Deepfall.Enemies
             Read(_legR, points, LimpFigure.HipR);
 
             // The blow: the whole body is carried, the part it struck most. Big bodies barely move.
-            Vector3 way = blow.IsDirectional ? blow.Direction : -_body.forward;
+            Vector3 way = blow.IsDirectional ? blow.Thrown : -_body.forward;
             way.y = 0f;
             way = way.normalized;
             float heft = Mathf.Max(size, 0.9f);
@@ -124,7 +125,10 @@ namespace Deepfall.Enemies
             if (!_thudded && _figure.HardestLanding > 1.6f && _figure[LimpFigure.Chest].y - _body.position.y < 0.45f * Size)
             {
                 _thudded = true;
-                GameAudio.PlayAt(SoundChoice.Fall(Deepfall.Combat.Struck.Of(_controller.Definition)), _figure[LimpFigure.Chest], 0.7f, 18f);
+                if (_controller != null)
+                {
+                    GameAudio.PlayAt(SoundChoice.Fall(Deepfall.Combat.Struck.Of(_controller.Definition)), _figure[LimpFigure.Chest], 0.7f, 18f);
+                }
             }
 
             _hips.rotation = Frame(LimpFigure.HipL, LimpFigure.HipR) * _hipsHold;

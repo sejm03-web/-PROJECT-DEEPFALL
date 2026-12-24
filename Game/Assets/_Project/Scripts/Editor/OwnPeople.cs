@@ -21,6 +21,8 @@ namespace Deepfall.EditorTools
         private const string Hands = "ArtSource/Hands.txt";
         /// <summary>Gloves, gauntlets and wraps, made over those hands (0.15.3).</summary>
         private const string Gloves = "ArtSource/Gloves.txt";
+        /// <summary>Sashes, armbands and undersleeves, laid over the clothes they go with (0.16.1).</summary>
+        private const string Sashes = "ArtSource/Sashes.txt";
         private const string Folder = "Assets/_Project/Models/People";
         public const string PrefabPath = "Assets/_Project/Resources/" + Deepfall.Player.PlayerFigure.ModelPath + ".prefab";
 
@@ -86,6 +88,7 @@ namespace Deepfall.EditorTools
             // The hands are finer too, with pictures of their own (0.15.1).
             List<Part> hands = Read(Hands, joints);
             hands.AddRange(Read(Gloves, joints));
+            hands.AddRange(Read(Sashes, joints));
             parts.RemoveAll(p => hands.Any(h => h.Name == p.Name));
             parts.AddRange(hands);
             TuckWrists(parts);
@@ -420,7 +423,7 @@ namespace Deepfall.EditorTools
                 void Fan(List<Corner> shape, Func<Corner, Vector2> place)
                 {
                     // A face is all planes; a body is rounder.
-                    float rounding = surface == Surface.Face ? (IsHand(part.Name) ? 1f : 0.95f) : PaintedSurfaces.IsHair(surface) && !part.Name.StartsWith("Face") && Carved(part.Name) ? 0.7f : Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
+                    float rounding = surface == Surface.Face ? (IsHand(part.Name) ? 1f : 0.95f) : PaintedSurfaces.IsHair(surface) && !part.Name.StartsWith("Face") && Carved(part.Name) ? 0.7f : laid && surface == Surface.Linen ? 0.85f : Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
                     for (int i = 1; i < shape.Count - 1; i++)
                     {
                         foreach (Corner c in new[] { shape[0], shape[i], shape[i + 1] })
@@ -507,7 +510,7 @@ namespace Deepfall.EditorTools
 
         /// <summary>The picture for part of someone in the hideout: their face, their hands, or their gloves (0.15.4).</summary>
         private static Material Theirs(string name) =>
-            name.StartsWith("Gloves of ") ? Leather(1) : name.StartsWith("Hands of ") ? Hand(int.Parse(name.Substring(9))) : Face(name);
+            name.StartsWith("Wraps of ") ? Strapping() : name.StartsWith("Gloves of ") ? Leather(1) : name.StartsWith("Hands of ") ? Hand(int.Parse(name.Substring(9))) : Face(name);
 
         /// <summary>
         /// Sleeves fold just as the arm inside them does. They had bends of their own, worked out for a simpler arm, and a bent
@@ -519,7 +522,7 @@ namespace Deepfall.EditorTools
             {
                 int upper = joints.FindIndex(j => j.name == "upperarm" + side), fore = joints.FindIndex(j => j.name == "forearm" + side);
                 bool OnArm(Corner c) => c.Weights.All(w => w.bone == upper || w.bone == fore);
-                foreach (Part part in parts.Where(p => p.Name.StartsWith("Chest ") || IsWrap(p.Name)))
+                foreach (Part part in parts.Where(p => p.Name.StartsWith("Chest ") || p.Name.StartsWith("Undersleeves") || IsWrap(p.Name)))
                 {
                     List<Corner> arm = parts.Single(p => p.Name == (part.Name.EndsWith(" F") ? "Body F" : "Body")).Points.Where(c => OnArm(c) && Mathf.Abs(c.At.x) + part.Narrower > 0.38f).ToList();
                     // The coats beneath plate were cut in the broadest facets: too broad to go round an elbow.
@@ -627,6 +630,14 @@ namespace Deepfall.EditorTools
         private static bool IsGlove(string name) => name.StartsWith("Hands 1") || name.StartsWith("Hands 2");
 
         private static bool IsWrap(string name) => name.StartsWith("Wraps");
+
+        /// <summary>The players' own strips, dyed as dark as leather for those who work or fight in them (0.16.1).</summary>
+        private static Material Strapping()
+        {
+            Material dyed = Pictured("WrapsDyed", "Wraps.jpg", "WrapsRelief.jpg", null, 0.24f);
+            dyed.SetColor("_BaseColor", new Color(0.62f, 0.42f, 0.30f));
+            return dyed;
+        }
 
         private static Material Own(string name) =>
             IsWrap(name) ? Pictured("Wraps", "Wraps.jpg", "WrapsRelief.jpg", null, 0.12f) : IsHand(name) ? Hand(name.EndsWith(" F") ? 5 : 1) : Face(name);

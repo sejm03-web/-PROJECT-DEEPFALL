@@ -29,7 +29,8 @@ namespace Deepfall.World
         {
             Camera eye = Camera.main;
             float far = eye != null ? Vector3.Distance(eye.transform.position, transform.position) : 0f;
-            float seen = Mathf.InverseLerp(FadeTo, FadeFrom, far);
+            float reach = Deepfall.UI.DisplaySettings.FireReach;
+            float seen = Mathf.InverseLerp(FadeTo * reach, FadeFrom * reach, far);
             _light.enabled = seen > 0.01f;
             if (_light.enabled)
             {

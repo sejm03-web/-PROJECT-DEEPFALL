@@ -679,7 +679,7 @@ namespace Deepfall.Player
             GripShape grip = hold.Thing == HeldThing.Item ? null : GripFor(hold.Thing, side < 0f);
             ArmRest rest = side > 0f ? _restR : _restL;
             bool tool = hold.Thing != HeldThing.None && grip != null;
-            rest.At = tool ? new Vector3(grip.at.x * -side, grip.at.y, grip.at.z) * hold.Fitted : Vector3.zero;
+            rest.At = tool ? new Vector3(grip.at.x * -side, grip.at.y, grip.at.z) * hold.Fitted : grip != null ? new Vector3(0f, 0f, -grip.deep) * hold.Fitted : Vector3.zero;
             rest.Seat = grip != null && !tool ? grip.seat * hold.Fitted : 0f;
             rest.Locked = hold.Locked;
             rest.Slant = hold.Slant;

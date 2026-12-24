@@ -27,6 +27,9 @@ namespace Deepfall.UI
         public string Value;
         public string Trade;
 
+        /// <summary>What a weapon's grade, reinforcing and condition make of its damage: the card shows what it really does.</summary>
+        private static float Strength(ItemStack stack) => GearRules.WeaponDamageFactor(stack.Condition, stack.Reinforced, stack.Grade);
+
         public static ItemTooltipText For(ItemStack stack, string trade = null)
         {
             ItemDefinition d = stack.Definition;
@@ -45,7 +48,8 @@ namespace Deepfall.UI
             if (d.weapon != null && d.weapon.isFirearm)
             {
                 int pellets = d.weapon.firearm.pellets;
-                tip.Stats.Add(Row("Damage", pellets > 1 ? $"{pellets} × {d.weapon.firearm.damage:0}" : $"{d.weapon.firearm.damage:0}"));
+                string shot = $"{d.weapon.firearm.damage * Strength(stack):0}";
+                tip.Stats.Add(Row("Damage", pellets > 1 ? $"{pellets} × {shot}" : shot));
                 tip.Stats.Add(Row("Full damage to", $"{d.weapon.firearm.falloffStart:0} m"));
                 if (d.weapon.firearm.barrels > 1)
                 {
@@ -54,8 +58,8 @@ namespace Deepfall.UI
             }
             else if (d.weapon != null)
             {
-                tip.Stats.Add(Row("Light attack", $"{d.weapon.light.damage:0}"));
-                tip.Stats.Add(Row("Heavy attack", $"{d.weapon.heavy.damage:0}"));
+                tip.Stats.Add(Row("Light attack", $"{d.weapon.light.damage * Strength(stack):0}"));
+                tip.Stats.Add(Row("Heavy attack", $"{d.weapon.heavy.damage * Strength(stack):0}"));
             }
 
             if (d.throwable != null && d.throwable.Bursts)
@@ -75,6 +79,11 @@ namespace Deepfall.UI
                 {
                     tip.Stats.Add(Row("Lasts", $"{d.throwable.burstDuration:0} s"));
                 }
+            }
+
+            if (d.weapon != null && !string.IsNullOrEmpty(d.weapon.purpose))
+            {
+                tip.Traits.Add(d.weapon.purpose);
             }
 
             if (d.weapon != null && !string.IsNullOrEmpty(d.weapon.traitDescription))

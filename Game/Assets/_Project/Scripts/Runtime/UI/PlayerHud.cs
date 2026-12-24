@@ -1,3 +1,4 @@
+using Deepfall.Audio;
 using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Interaction;
@@ -112,6 +113,7 @@ namespace Deepfall.UI
         {
             health.DamageTaken += OnDamageTaken;
             combat.BlockResolved += OnBlockResolved;
+            combat.BlockFailed += OnBlockFailed;
             if (inventory != null)
             {
                 inventory.GearBroke += OnGearBroke;
@@ -122,6 +124,7 @@ namespace Deepfall.UI
         {
             health.DamageTaken -= OnDamageTaken;
             combat.BlockResolved -= OnBlockResolved;
+            combat.BlockFailed -= OnBlockFailed;
             if (inventory != null)
             {
                 inventory.GearBroke -= OnGearBroke;
@@ -420,6 +423,15 @@ namespace Deepfall.UI
                 case BlockOutcome.GuardBroken:
                     ShowBlockText("Guard broken", guardBrokenColour, 26);
                     break;
+            }
+        }
+
+        /// <summary>Why a block failed, in a word or two (0.17.2). Comes after what became of the block, and takes its place.</summary>
+        private void OnBlockFailed(BlockFault fault)
+        {
+            if (GameSettings.FightCues)
+            {
+                ShowBlockText(CounterRules.Words(fault), fault == BlockFault.JustEarly ? blockedColour : guardBrokenColour, 24);
             }
         }
 

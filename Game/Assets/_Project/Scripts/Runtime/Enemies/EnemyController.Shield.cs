@@ -48,7 +48,7 @@ namespace Deepfall.Enemies
             info.Amount *= ShieldRules.Leaks;
             info.Impact = 0f;
             info.Blocked = true;
-            _guardBroken = wear && Shield.Rules.Wear(heavy);
+            _guardBroken = wear && Shield.Rules.Wear(heavy, info.ArmourPiercing);
             return true;
         }
 

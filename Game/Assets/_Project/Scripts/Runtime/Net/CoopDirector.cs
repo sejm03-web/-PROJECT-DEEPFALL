@@ -80,13 +80,14 @@ namespace Deepfall.Net
         }
 
         /// <summary>The host is taking the stairs: everyone follows to a floor built from this seed.</summary>
-        public static void HostDescend(int seed, int nextDanger, int captive)
+        public static void HostDescend(int seed, int nextDanger, int captive, int nextFortune)
         {
             CoopLink.Send(CoopMessage.Descend, CoopCodec.Write(writer =>
             {
                 writer.Write(seed);
                 writer.Write(nextDanger);
                 writer.Write(captive);
+                writer.Write(nextFortune);
             }));
         }
 
@@ -175,10 +176,11 @@ namespace Deepfall.Net
             int seed = reader.ReadInt32();
             int danger = reader.ReadInt32();
             int captive = reader.ReadInt32();
+            int fortune = reader.ReadInt32();
             DungeonRunner runner = FindAnyObjectByType<DungeonRunner>();
             if (runner != null)
             {
-                runner.FollowDescent(seed, danger, captive);
+                runner.FollowDescent(seed, danger, captive, fortune);
             }
         }
 

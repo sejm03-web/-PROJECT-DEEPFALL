@@ -18,6 +18,9 @@ namespace Deepfall.Core
 
         public Vector3 Point;
 
+        /// <summary>The way the weapon itself was moving as it landed (0.17.1), for how the body is thrown. Zero if not known.</summary>
+        public Vector3 Swing;
+
         /// <summary>How hard the hit lands (0 to 1 is typical). Drives flinching and, later, stagger.</summary>
         public float Impact;
 
@@ -42,6 +45,7 @@ namespace Deepfall.Core
             Source = source;
             Direction = direction;
             Point = point;
+            Swing = Vector3.zero;
             Impact = impact;
             Blocked = false;
             Unblockable = false;
@@ -53,6 +57,17 @@ namespace Deepfall.Core
 
         /// <summary>Damage with no attacker or direction, such as hazards. Cannot be blocked.</summary>
         public static DamageInfo Environmental(float amount) => new DamageInfo(amount, null, Vector3.zero, Vector3.zero, 0f);
+
+        /// <summary>The way a body goes, level: partly away from the attacker, partly along the swing. Zero if there is neither.</summary>
+        public readonly Vector3 Thrown
+        {
+            get
+            {
+                Vector3 way = Direction + Swing * 0.9f;
+                way.y = 0f;
+                return way.sqrMagnitude > 0.01f ? way.normalized : new Vector3(Direction.x, 0f, Direction.z).normalized;
+            }
+        }
 
         public bool IsDirectional => Direction.sqrMagnitude > 0.0001f;
     }

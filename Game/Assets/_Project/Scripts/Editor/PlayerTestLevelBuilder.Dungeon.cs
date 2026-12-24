@@ -84,6 +84,8 @@ namespace Deepfall.EditorTools
             Assign(runner, "houndPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(HoundPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "crawlerPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(CrawlerPrefabPath).GetComponent<EnemyController>());
             Assign(runner, "shrinePrefab", BuildShrinePrefab(materials));
+            Assign(runner, "altarPrefab", BuildAltarPrefab(materials));
+            Assign(runner, "emberFire", AssetDatabase.LoadAssetAtPath<Deepfall.Combat.WeaponDefinition>($"{Root}/Data/Weapons/Ashfall.asset").heavyFire);
             Assign(runner, "captivePrefab", BuildCaptivePrefab(materials));
             Assign(runner, "mimicPrefab", BuildMimicPrefab(LoadOrCreateEnemy("Mimic", ConfigureMimic), loot.Chest, materials).GetComponent<EnemyController>());
             Assign(runner, "wraithPrefab", BuildWraithPrefab(LoadOrCreateEnemy("Wraith", ConfigureWraith), WraithLoot(items), materials).GetComponent<EnemyController>());

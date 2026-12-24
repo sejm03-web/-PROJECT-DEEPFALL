@@ -48,20 +48,20 @@ namespace Deepfall.EditorTools
                 Engraved(shape, s.Inlay.Value, 9, (0.0044f, -0.002f, 0.13f), (0.0037f, -0.003f, 0.47f), 0.0052f * wide, 3.4f);
             }
 
-            // Collar, then the shell: a shallow bowl facing the hand, deeper below.
-            shape.Sweep(s.Fitting, 6, (V(-0.001f, 0.03f), 0.009f, 0.021f * wide), (V(-0.001f, 0.084f), 0.0075f, 0.0215f * wide));
+            // A short collar, so the hand is close behind the shell (0.16.2), then the shell: a shallow bowl facing the hand, deeper below.
+            shape.Sweep(s.Fitting, 6, (V(-0.001f, 0.054f), 0.009f, 0.021f * wide), (V(-0.001f, 0.084f), 0.0075f, 0.0215f * wide));
             Bowl(shape, s.Fitting, V(-0.006f, 0.066f), 0.043f, 0.056f);
             Gems(shape, s, 0.0072f, -0.001f, 0.093f, 0.0085f);
 
             // The bow curls from the shell, down round the knuckles and in to the pommel.
-            shape.Sweep(s.Fitting, 4, (V(-0.055f, 0.056f), 0.0095f, 0.0028f), (V(-0.074f, 0.028f), 0.0085f, 0.0028f), (V(-0.0815f, -0.018f), 0.007f, 0.0028f),
-                (V(-0.076f, -0.048f), 0.006f, 0.0028f), (V(-0.054f, -0.073f), 0.0055f, 0.0028f), (V(-0.018f, -0.086f), 0.006f, 0.0028f));
+            shape.Sweep(s.Fitting, 4, (V(-0.055f, 0.056f), 0.0095f, 0.0028f), (V(-0.074f, 0.028f), 0.0085f, 0.0028f), (V(-0.0805f, -0.012f), 0.007f, 0.0028f),
+                (V(-0.075f, -0.035f), 0.006f, 0.0028f), (V(-0.054f, -0.056f), 0.0055f, 0.0028f), (V(-0.018f, -0.068f), 0.006f, 0.0028f));
             // A short curled quillon above.
             shape.Sweep(s.Fitting, 4, (V(0.044f, 0.058f), 0.007f, 0.0034f), (V(0.06f, 0.068f), 0.0055f, 0.0032f), (V(0.067f, 0.084f), 0.0045f, 0.003f));
             shape.Sweep(s.Fitting, 6, (V(0.0655f, 0.08f), 0.004f, 0.004f), (V(0.069f, 0.0875f), 0.0068f, 0.0068f), (V(0.0705f, 0.095f), 0.003f, 0.003f));
-            Bound(shape, s, 0.028f, -0.076f, -0.003f, 0.004f, 0.0125f, 0.0028f, 9);
-            shape.Sweep(s.Fitting, 8, (V(-0.007f, -0.074f), 0.0135f * pommel, 0.0165f * pommel), (V(-0.0075f, -0.081f), 0.0175f * pommel, 0.021f * pommel),
-                (V(-0.008f, -0.09f), 0.0165f * pommel, 0.02f * pommel), (V(-0.0085f, -0.097f), 0.008f, 0.01f));
+            Bound(shape, s, 0.052f, -0.058f, -0.003f, 0.004f, 0.0103f, 0.002f, 10);
+            shape.Sweep(s.Fitting, 8, (V(-0.007f, -0.056f), 0.0125f * pommel, 0.0155f * pommel), (V(-0.0075f, -0.063f), 0.0175f * pommel, 0.021f * pommel),
+                (V(-0.008f, -0.072f), 0.0165f * pommel, 0.02f * pommel), (V(-0.0085f, -0.079f), 0.008f, 0.01f));
             return shape.Finish(name);
         }
 
@@ -108,7 +108,7 @@ namespace Deepfall.EditorTools
             // Cross guard, its ends turned towards the blade.
             shape.Sweep(s.Fitting, 6, (V(-0.052f, 0.051f), 0.0045f, 0.0045f), (V(-0.046f, 0.044f), 0.0062f, 0.0068f), (V(0f, 0.04f), 0.0095f, 0.0088f), (V(0.046f, 0.044f), 0.0062f, 0.0068f), (V(0.052f, 0.051f), 0.0045f, 0.0045f));
             Gems(shape, s, 0.0085f, 0f, 0.041f, 0.0055f);
-            Bound(shape, s, 0.034f, -0.078f, 0f, 0f, 0.0125f, 0.0026f, 9);
+            Bound(shape, s, 0.034f, -0.078f, 0f, 0f, 0.0103f, 0.002f, 9);
             Turned(shape, s.Fitting, 8, 0f, (0.0125f, -0.074f), (0.0172f, -0.082f), (0.0205f, -0.093f), (0.0165f, -0.104f), (0.007f, -0.111f));
             return shape.Finish(name);
         }

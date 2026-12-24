@@ -20,9 +20,8 @@ namespace Deepfall.UI
     public sealed partial class InventoryScreen : MonoBehaviour
     {
         private const float Cell = 52f;
-        private const float SlotSize = 100f;
-        private const float PanelTop = 250f;
-        private const float ContainerLeft = 320f;
+
+        private const float PanelTop = 372f;
         /// <summary>The most the screen is enlarged by to fill the monitor.</summary>
         private const float MaxScale = 1.35f;
 
@@ -64,7 +63,7 @@ namespace Deepfall.UI
         private GridView _backpackView;
         private GridView _containerView;
         private GridView _pouchView;
-        private RectTransform _equipmentPanel;
+
         private RectTransform _actionButton;
         private RectTransform _stashAllButton;
         private RectTransform _stackButton;
@@ -157,6 +156,19 @@ namespace Deepfall.UI
 
             Keyboard keyboard = Keyboard.current;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            if (Revealing && ((input.InteractPressedInMenu && Time.frameCount != _openedFrame) || (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+                || (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame))))
+            {
+                // In a hurry: everything at once. Only R goes on to take it.
+                EndReveal();
+                if (keyboard == null || !keyboard.rKey.wasPressedThisFrame)
+                {
+                    Refresh();
+                    return;
+                }
+            }
+
+            StepReveal();
             if (escape || (input.InteractPressedInMenu && Time.frameCount != _openedFrame))
             {
                 Close();

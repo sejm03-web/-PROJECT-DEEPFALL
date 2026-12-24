@@ -81,22 +81,26 @@ namespace Deepfall.EditorTools
                 return;
             }
 
-            int found = 0;
-            for (float x = 3f; x <= width * Cell - 3f && found < 4; x += 1.5f)
+            // Everywhere a trap would fit, then a few of them as far from each other as they go (0.17.5).
+            var fits = new List<Vector3>();
+            for (float x = 3f; x <= width * Cell - 3f; x += 1.5f)
             {
-                for (float z = 3f; z <= depth * Cell - 3f && found < 4; z += 1.5f)
+                for (float z = 3f; z <= depth * Cell - 3f; z += 1.5f)
                 {
                     var spot = new Vector3(x, 0f, z);
                     if (Far(spot, taken, 2.7f) && Far(spot, doors, 3.2f) &&
                         Empty(root, spot + Vector3.up * 1.2f, new Vector3(1.9f, 1.1f, 1.9f), Quaternion.identity) &&
                         Level(root, spot + Vector3.forward * 1.7f, Vector3.right, 1.7f) && Level(root, spot - Vector3.forward * 1.7f, Vector3.right, 1.7f))
                     {
-                        Marker(interior, MarkerKind.Hazard, spot, 0f);
-                        taken.Add(spot);
-                        found++;
-                        z += 6f;
+                        fits.Add(spot);
                     }
                 }
+            }
+
+            foreach (Vector3 spot in DungeonVariety.SpreadOut(fits, 6, 5f))
+            {
+                Marker(interior, MarkerKind.Hazard, spot, 0f);
+                taken.Add(spot);
             }
         }
 
@@ -380,7 +384,10 @@ namespace Deepfall.EditorTools
 
             var spikes = new GameObject("SpikePlate");
             SpikeArm(spikes.transform, "Floor", Vector3.zero, 0f, m);
-            return new Object[] { SaveHazard(vent), SaveHazard(spikes) };
+            // Its bores are set into whichever wall is nearest, where it comes to lie.
+            var darts = new GameObject("DartPlate");
+            DartArm(darts.transform, "Floor", Vector3.zero, new Vector3(-3f, 1.1f, 0f), Vector3.right, m);
+            return new Object[] { SaveHazard(vent), SaveHazard(spikes), SaveHazard(darts) };
         }
 
         private static GameObject SaveHazard(GameObject root)

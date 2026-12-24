@@ -52,6 +52,14 @@ namespace Deepfall.Enemies
             ShowMouth(false);
         }
 
+        private void Start()
+        {
+            // Its flesh is all in its mouth: the rest is a chest, and wood doesn't bleed (0.17.5).
+            var flesh = new System.Collections.Generic.List<Renderer>(mouth.GetComponentsInChildren<Renderer>(true));
+            flesh.AddRange(upperTeeth.GetComponentsInChildren<Renderer>(true));
+            EnemyWounds.Attach(gameObject, controller, flesh.ToArray(), false);
+        }
+
         private void OnEnable() => controller.Struck += OnStruck;
 
         private void OnDisable() => controller.Struck -= OnStruck;

@@ -70,6 +70,30 @@ namespace Deepfall.Tests
             Assert.That(Vector3.Distance(grip.position, hand.position), Is.LessThan(0.001f), "the weapon is carried in the hand");
         }
 
+        [Test]
+        public void ABodyAnswersWithThePartThatWasStruck()
+        {
+            GameObject host = Make("Enemy");
+            Transform body = Make("Body").transform;
+            Transform model = BuildRig(body);
+            EnemyRig rig = EnemyRig.Attach(null, body, null, model, host);
+            rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
+            foreach (EnemyRig.StruckPart part in System.Enum.GetValues(typeof(EnemyRig.StruckPart)))
+            {
+                Assert.That(rig.PartAt(rig.PointOf(part)), Is.EqualTo(part));
+            }
+
+            float Hips() => model.Find("spine").position.y;
+            float stood = Hips();
+            rig.OnStruck(new Deepfall.Core.DamageInfo(10f, null, Vector3.back, rig.PointOf(EnemyRig.StruckPart.LegL), 0.6f));
+            rig.StepBlow(0.12f);
+            rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
+            Assert.That(Hips(), Is.LessThan(stood - 0.03f), "a struck leg gives way");
+            rig.StepBlow(2f);
+            rig.Preview(EnemyState.Idle, AttackPhase.None, 0f, 0f, 0f);
+            Assert.That(Hips(), Is.EqualTo(stood).Within(0.005f), "and it stands up again");
+        }
+
         [TestCase("BarrowKnight", 2.05f, 1.86f)]
         [TestCase("GraveWarden", 2.32f, 2.02f)]
         [TestCase("CarrionAbbot", 2.62f, 2.28f)]

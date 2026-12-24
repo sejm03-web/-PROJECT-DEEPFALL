@@ -11,3 +11,12 @@
 | 9, hub | A walkable hub with stash, traders, quest board and gates | "A round plaza in a cavern, ringed by ruins. New saves begin with the Merchant and Medical Wing. The Smithy, Training Ground, Crafting Wing, Library and Trophy Hall are restored over time, each with three levels and its own decorations." |
 | 9, reputation | Merchant, blacksmith and armourer | "Merchant, medic, blacksmith, armourer and alchemist" |
 | 14, priorities | Playtest 0.6.x, then choose a small Phase 2 slice | "1. Playtest 0.11 as a whole. 2. Tune the early pace, danger 4 to 10 and loot. 3. Smooth motion at 60 frames a second. 4. Then choose between the Garden, arena trials and the journal." |
+
+# Proposed GDD changes for 0.17
+
+**Not applied.** Approve, change or reject each one.
+
+| Section | Now says | Proposed |
+|---|---|---|
+| 7, modes | Nothing about powers gained during a run | "Most floors hold an altar offering one of three blessings. They add up, and are lost on leaving or dying, so a long run grows powerful and going home gives that up." |
+| 7, modes | Nothing about growing skilled with a weapon | "Each of six weapon types has five ranks, earned by fighting with it and kept after death. The middle ranks bring small perks, never plain damage, and the last a finish that friends can see." |

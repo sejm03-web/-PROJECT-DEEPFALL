@@ -100,11 +100,11 @@ namespace Deepfall.Tests
 
             cap.Condition = 0f;
             (int copper, int materials) = GearRules.RepairCost(_cap, 0f);
-            Assert.That(copper, Is.EqualTo(12), "a tenth of its value from broken");
+            Assert.That(copper, Is.EqualTo(Mathf.CeilToInt(120 * GearRules.RepairShare(_cap))), "a share of its value from broken");
             Assert.That(materials, Is.EqualTo(3));
             Assert.That(Workshop.RepairBlocker(cap, 1000, 2), Does.StartWith("Needs 3"));
             Assert.That(Workshop.RepairBlocker(cap, 5, 3), Is.EqualTo("Not enough money"));
-            Assert.That(Workshop.RepairBlocker(cap, 12, 3), Is.Null);
+            Assert.That(Workshop.RepairBlocker(cap, copper, 3), Is.Null);
 
             Assert.That(Workshop.ReinforceBlocker(cap, 1, 10000, 10), Is.Null);
             cap.Reinforced = 1;

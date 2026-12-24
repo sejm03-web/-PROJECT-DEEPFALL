@@ -36,6 +36,82 @@ namespace Deepfall.UI
             DontDestroyOnLoad(shots.gameObject);
         }
 
+        /// <summary>The inventory's pages, geared and with what is in the hub open beside them (0.17.6).</summary>
+        private IEnumerator Pages()
+        {
+            var screen = FindAnyObjectByType<InventoryScreen>();
+            var bag = Players.Local.GetComponent<Deepfall.Items.PlayerInventory>();
+            Deepfall.Items.ItemCatalogue known = Resources.FindObjectsOfTypeAll<Deepfall.Items.ItemCatalogue>()[0];
+            bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(known.Find("HealthPotion")));
+            foreach (string name in new[] { "Musket", "GoldRing", "SilverChalice", "Whetstone", "WardedCutlass" })
+            {
+                bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(known.Find(name)));
+            }
+
+            screen.Open();
+            yield return Shot("5r_pages_empty");
+            screen.Close();
+            foreach (string name in new[] { "Cutlass", "IronHelm", "MailShirt", "PlatedGauntlets", "PowderGrenade", "GoldRing" })
+            {
+                Deepfall.Items.ItemDefinition item = known.Find(name);
+                if (item != null && item.equipSlot != Deepfall.Items.EquipSlot.None)
+                {
+                    bag.Equipment.Equip(new Deepfall.Items.ItemStack(item) { Grade = item.weapon != null ? 2 : 0 }, item.equipSlot);
+                }
+            }
+
+            bag.Equipment.Equip(new Deepfall.Items.ItemStack(known.Find("FlintlockPistol")), Deepfall.Items.EquipSlot.Sidearm);
+            bag.ApplyGear();
+            screen.Open();
+            yield return Shot("5r_pages_worn");
+            screen.PreviewTooltip();
+            yield return Shot("5r_pages_card");
+            screen.Close();
+            foreach (Deepfall.Items.LootContainer container in FindObjectsByType<Deepfall.Items.LootContainer>())
+            {
+                bool merchant = container.GetComponent<Deepfall.Items.IMerchant>() != null;
+                if (merchant || container.IsStash)
+                {
+                    bag.OpenContainer(container);
+                    yield return Shot($"5r_pages_{(merchant ? container.DisplayName : "stash")}");
+                    screen.Close();
+                }
+            }
+
+            yield return RunEnds();
+        }
+
+        /// <summary>The end of a good run with a friend, and of a bad one (0.17.8).</summary>
+        private IEnumerator RunEnds()
+        {
+            var hub = FindAnyObjectByType<Deepfall.Hub.HubController>();
+            hub.CloseResult();
+            var good = new Deepfall.Persistence.RunReport
+            {
+                title = Deepfall.Persistence.SaveData.TitleEscaped, words = "You escaped with everything you carried.", expedition = "The Deep", floor = 3, danger = 6, seconds = 1874f,
+                score = 1460, perfectBlocks = 9, slain = 23, foes = "Hollow × 11, Tunnel Hound × 6, Brigand × 4, Grave Warden...", value = 28450, bestItem = "SilverChalice", bestName = "Silver Chalice", bestRarity = 2, bestWorth = 4200, fortune = 2,
+            };
+            good.blessings.AddRange(new[] { "Embers", "Stoneskin" });
+            good.records.AddRange(new[] { "Highest score, past 1120", "Richest haul yet" });
+            good.mastery.Add("Cutlass: now rank 3, 8% to rank 4");
+            good.friends.Add("Tom: 19 slain, 4 perfect blocks, score 1180");
+            hub.ShowRun(good, "Hild the Blacksmith got out too, and is waiting by the ruined Smithy. A chest of spoils waits beside your stash.");
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Shot("5s_run_escaped");
+            hub.CloseResult();
+            var bad = new Deepfall.Persistence.RunReport
+            {
+                title = Deepfall.Persistence.SaveData.TitleDied, words = "You were killed by a Barrow Knight on floor 2.", expedition = "The Shallows", floor = 2, danger = 2, seconds = 611f,
+                score = 240, perfectBlocks = 1, slain = 5, foes = "Hollow × 4, Bloated Crawler", value = 6120, lost = true, bestItem = "Cutlass", bestName = "Fine Cutlass", bestRarity = 1, bestWorth = 390, fortune = 1,
+            };
+            hub.ShowRun(bad, "Everything you carried is lost, but your pouch was kept.");
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Shot("5s_run_died");
+            hub.CloseResult();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("5s_hub_goals");
+        }
+
         private IEnumerator Start()
         {
             _folder = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "UiShots");
@@ -69,6 +145,16 @@ namespace Deepfall.UI
             if (hub != null && Wants("gear"))
             {
                 yield return Deepfall.Combat.GearTrial.Run(Snap, "hub");
+            }
+
+            if (hub != null && Wants("pages"))
+            {
+                yield return Pages();
+                if (!Wants("hub"))
+                {
+                    Application.Quit();
+                    yield break;
+                }
             }
 
             if (hub != null && !Wants("hub"))
@@ -447,6 +533,12 @@ namespace Deepfall.UI
                     records.Interact(interactor);
                     records.ShowCapes(true);
                     yield return Shot("5f_capes");
+                    var known = FindAnyObjectByType<Deepfall.Hub.HubController>().Data;
+                    float[] learnt = (float[])known.mastery.Clone();
+                    new[] { 5200f, 640f, 1800f, 90f, 2900f, 0f }.CopyTo(known.mastery, 0);
+                    records.ShowMastery();
+                    yield return Shot("5t_mastery");
+                    learnt.CopyTo(known.mastery, 0);
                     records.ShowCharacters();
                     yield return null;
                     yield return Shot("5g_character");
@@ -580,6 +672,23 @@ namespace Deepfall.UI
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot("6e_shrine_woken");
             }
+
+            var runner = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>();
+            if (runner.Altar != null)
+            {
+                Transform altar = runner.Altar.transform;
+                motor.Teleport(altar.position + altar.forward * 3.2f, Quaternion.LookRotation(-altar.forward));
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot("6f_altar");
+                Deepfall.Progression.Blessed.Held = Deepfall.Progression.BlessingRules.With(Deepfall.Progression.BlessingRules.With(0, Deepfall.Progression.Blessing.Embers), Deepfall.Progression.Blessing.Stoneskin);
+                runner.Altar.Open();
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Shot("6g_altar_choice");
+                if (runner.TryGetComponent(out BlessingPanel panel))
+                {
+                    panel.Close();
+                }
+            }
         }
 
         /// <summary>The corner map as you set out, then both maps with half the floor found (0.8.11).</summary>
@@ -606,6 +715,37 @@ namespace Deepfall.UI
             map.Open(true);
             yield return Shot("6_map_whole");
             map.Open(false);
+            yield return ChestShots();
+        }
+
+        /// <summary>A good chest as its contents come to light, and once they all have (0.17.4).</summary>
+        private IEnumerator ChestShots()
+        {
+            var carried = Players.Local != null ? Players.Local.GetComponent<Deepfall.Items.PlayerInventory>() : null;
+            Deepfall.Items.LootContainer best = null;
+            Deepfall.Items.LootDanger.Fortune = 5;
+            foreach (Deepfall.Items.LootContainer chest in FindObjectsByType<Deepfall.Items.LootContainer>())
+            {
+                if (chest.Reveals && !chest.HasBeenOpened && chest.DisplayName.Contains("Chest"))
+                {
+                    chest.ExtraRolls += 4;
+                    best = chest;
+                    break;
+                }
+            }
+
+            if (carried == null || best == null)
+            {
+                Debug.LogWarning("DEEPFALL: no chest to open for its picture.");
+                yield break;
+            }
+
+            carried.OpenContainer(best);
+            yield return new WaitForSecondsRealtime(0.55f);
+            yield return Shot("6_chest_part");
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("6_chest_whole");
+            carried.CloseContainer();
         }
 
         /// <summary>-deepfallPart hub,height: only those parts, so two copies can share the work. Everything by default.</summary>

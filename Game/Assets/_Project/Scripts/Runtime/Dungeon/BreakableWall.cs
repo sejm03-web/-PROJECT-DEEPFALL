@@ -10,7 +10,7 @@ namespace Deepfall.Dungeon
     /// around it and sounds hollow when struck. A few melee hits, a pistol shot or a firebomb
     /// bring it down.
     /// </summary>
-    public sealed class BreakableWall : MonoBehaviour, IDamageable, IIgnoredByTraps
+    public sealed class BreakableWall : MonoBehaviour, IDamageable, IIgnoredByTraps, Deepfall.Core.IMoves
     {
         [SerializeField, Min(1f)] private float strength = 60f;
         [Tooltip("Shown while standing; hidden when it breaks.")]

@@ -115,7 +115,7 @@ namespace Deepfall.Items
         public string Name => Grade > Grades.Plain ? $"{Grades.Name(Grade)} {definition.displayName}" : definition.displayName;
 
         /// <summary>What one is worth, in copper.</summary>
-        public int Value => Grade > Grades.Plain ? Mathf.RoundToInt(definition.value * Grades.Worth(Grade)) : definition.value;
+        public int Value => Mathf.RoundToInt(definition.value * (Grade > Grades.Plain ? Grades.Worth(Grade) : 1f) * GearRules.Resale(definition));
 
         /// <summary>Copies what makes this one item different from another of its kind: loaded, condition and reinforcement.</summary>
         public void CopyStateFrom(ItemStack other)

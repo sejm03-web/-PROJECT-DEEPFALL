@@ -12,7 +12,7 @@ namespace Deepfall.Enemies
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ImpactSpray : MonoBehaviour
     {
-        private enum Kind { Blood, Chip, Dust }
+        private enum Kind { Blood, Chip, Dust, Spark, Plate }
 
         private struct Piece
         {
@@ -27,6 +27,8 @@ namespace Deepfall.Enemies
             public float Floor;
             public bool Marks;
             public bool Landed;
+            /// <summary>Of the undead: dark and dry (0.17.3).</summary>
+            public bool Dry;
         }
 
         private const int MaxPieces = 220;
@@ -35,6 +37,9 @@ namespace Deepfall.Enemies
         private static ImpactSpray _instance;
         private static Material _blood;
         private static Material _bone;
+        private static Material _dry;
+        private static Material _spark;
+        private static Material _plate;
         private static Mesh _shard;
 
         private readonly List<Piece> _pieces = new List<Piece>();
@@ -42,9 +47,9 @@ namespace Deepfall.Enemies
         /// <summary>How many pieces a blow of this strength throws.</summary>
         public static int PiecesFor(float impact, bool killed) => Mathf.RoundToInt(Mathf.Lerp(7f, 20f, Mathf.Clamp01(impact)) * (killed ? 1.5f : 1f));
 
-        public static void Burst(DamageInfo info, bool bony, bool killed)
+        public static void Burst(DamageInfo info, bool bony, bool killed, bool armoured = false, bool dry = false)
         {
-            if (!bony && !GameSettings.Blood)
+            if (!bony && !armoured && !GameSettings.Blood)
             {
                 return;
             }
@@ -54,17 +59,30 @@ namespace Deepfall.Enemies
                 _instance = new GameObject("ImpactSpray").AddComponent<ImpactSpray>();
             }
 
-            _instance.Throw(info, bony, killed);
+            if (bony || GameSettings.Blood)
+            {
+                _instance.Throw(info, bony, killed, dry);
+                if (killed || info.Impact >= 0.3f)
+                {
+                    float across = Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(info.Impact)) * (killed ? 1.2f : 1f) * (bony ? 0.6f : 1f);
+                    BloodDrips.Throw(info.Point, (info.Thrown + Vector3.up * info.Swing.y * 0.4f).normalized, across, dry ? BloodKind.Dry : BloodKind.Wet);
+                }
+            }
+
+            if (armoured)
+            {
+                _instance.ThrowMetal(info, killed);
+            }
         }
 
-        private void Throw(DamageInfo info, bool bony, bool killed)
+        private void Throw(DamageInfo info, bool bony, bool killed, bool dry)
         {
-            Vector3 way = info.Direction.normalized;
+            Vector3 way = info.Thrown;
             float force = Mathf.Lerp(1.6f, 4.2f, Mathf.Clamp01(info.Impact));
             float floor = Physics.Raycast(info.Point + Vector3.up * 0.1f, Vector3.down, out RaycastHit ground, 4f, 1, QueryTriggerInteraction.Ignore)
                 ? ground.point.y
                 : info.Point.y - 1.5f;
-            int count = PiecesFor(info.Impact, killed);
+            int count = Mathf.CeilToInt(PiecesFor(info.Impact, killed) * Deepfall.UI.DisplaySettings.Spray);
             for (int i = 0; i < count && _pieces.Count < MaxPieces; i++)
             {
                 Kind kind = !bony ? Kind.Blood : i % 3 == 0 ? Kind.Dust : Kind.Chip;
@@ -79,10 +97,41 @@ namespace Deepfall.Enemies
                     Size = kind == Kind.Dust ? Random.Range(0.012f, 0.03f) : kind == Kind.Chip ? Random.Range(0.02f, 0.055f) : Random.Range(0.012f, 0.035f),
                     Life = kind == Kind.Dust ? Random.Range(0.35f, 0.6f) : kind == Kind.Chip ? Random.Range(3f, 6f) : 2f,
                     Floor = floor,
+                    Dry = dry,
                     Marks = i % 5 == 0,
                 });
             }
         }
+
+        /// <summary>Sparks off armour, and bits of it broken loose by a great blow or the last one (0.17.1).</summary>
+        private void ThrowMetal(DamageInfo info, bool killed)
+        {
+            Vector3 way = info.Thrown;
+            float floor = Physics.Raycast(info.Point + Vector3.up * 0.1f, Vector3.down, out RaycastHit ground, 4f, 1, QueryTriggerInteraction.Ignore)
+                ? ground.point.y
+                : info.Point.y - 1.5f;
+            int sparks = Mathf.RoundToInt(Mathf.Lerp(6f, 16f, Mathf.Clamp01(info.Impact)));
+            int plates = PlatesFor(info.Impact, killed);
+            for (int i = 0; i < sparks + plates && _pieces.Count < MaxPieces; i++)
+            {
+                bool spark = i < sparks;
+                Vector3 out_ = (spark ? -way * 0.4f + info.Swing * 0.7f : way * 0.7f) + Random.insideUnitSphere * 0.8f + Vector3.up * 0.5f;
+                _pieces.Add(new Piece
+                {
+                    Kind = spark ? Kind.Spark : Kind.Plate,
+                    At = info.Point + Random.insideUnitSphere * 0.04f,
+                    Velocity = out_ * (spark ? Random.Range(2f, 5.5f) : Random.Range(1.2f, 2.6f)),
+                    Turn = Random.rotation,
+                    Spin = Random.insideUnitSphere * 900f,
+                    Size = spark ? Random.Range(0.005f, 0.011f) : Random.Range(0.045f, 0.09f),
+                    Life = spark ? Random.Range(0.12f, 0.38f) : Random.Range(7f, 11f),
+                    Floor = floor,
+                });
+            }
+        }
+
+        /// <summary>How many bits of armour a blow breaks off.</summary>
+        public static int PlatesFor(float impact, bool killed) => killed ? 4 : impact >= 0.9f ? 2 : impact >= 0.6f ? 1 : 0;
 
         private void Update()
         {
@@ -108,10 +157,10 @@ namespace Deepfall.Enemies
                         piece.At.y = piece.Floor + 0.01f;
                         if (piece.Marks)
                         {
-                            BloodDrips.Splash(piece.At, piece.Kind == Kind.Blood ? Random.Range(0.1f, 0.28f) : Random.Range(0.08f, 0.16f), piece.Kind == Kind.Chip);
+                            BloodDrips.Splash(piece.At, piece.Kind == Kind.Blood ? Random.Range(0.1f, 0.28f) : Random.Range(0.08f, 0.16f), piece.Kind == Kind.Blood && !piece.Dry ? BloodKind.Wet : piece.Kind == Kind.Blood || Random.value < 0.6f ? BloodKind.Dry : BloodKind.Dust);
                         }
 
-                        if (piece.Kind == Kind.Blood)
+                        if (piece.Kind == Kind.Blood || piece.Kind == Kind.Spark)
                         {
                             _pieces.RemoveAt(i);
                             continue;
@@ -141,6 +190,17 @@ namespace Deepfall.Enemies
 
                     scale = new Vector3(piece.Size, piece.Size, piece.Size * (1f + piece.Velocity.magnitude * 0.6f));
                     break;
+                case Kind.Spark:
+                    if (piece.Velocity.sqrMagnitude > 0.01f)
+                    {
+                        turn = Quaternion.LookRotation(piece.Velocity);
+                    }
+
+                    scale = new Vector3(piece.Size, piece.Size, piece.Size * (3f + piece.Velocity.magnitude * 1.6f)) * (1f - piece.Age / piece.Life);
+                    break;
+                case Kind.Plate:
+                    scale = new Vector3(piece.Size, piece.Size * 0.14f, piece.Size * 1.2f) * Mathf.Clamp01((piece.Life - piece.Age) * 2f);
+                    break;
                 case Kind.Chip:
                     scale = new Vector3(piece.Size, piece.Size * 0.45f, piece.Size * 1.7f) * Mathf.Clamp01((piece.Life - piece.Age) * 2f);
                     break;
@@ -150,7 +210,7 @@ namespace Deepfall.Enemies
                     break;
             }
 
-            Graphics.DrawMesh(ShardMesh(), Matrix4x4.TRS(piece.At, turn, scale), piece.Kind == Kind.Blood ? Blood() : Bone(), 0, null, 0, null, false, true);
+            Graphics.DrawMesh(ShardMesh(), Matrix4x4.TRS(piece.At, turn, scale), piece.Kind == Kind.Blood ? piece.Dry ? Dry() : Blood() : piece.Kind == Kind.Spark ? Spark() : piece.Kind == Kind.Plate ? Plate() : Bone(), 0, null, 0, null, false, true);
         }
 
         private static Material Blood()
@@ -163,6 +223,16 @@ namespace Deepfall.Enemies
             return _blood;
         }
 
+        private static Material Dry()
+        {
+            if (_dry == null)
+            {
+                _dry = Make("DrySpray", new Color(0.07f, 0.045f, 0.035f), 0.2f);
+            }
+
+            return _dry;
+        }
+
         private static Material Bone()
         {
             if (_bone == null)
@@ -171,6 +241,29 @@ namespace Deepfall.Enemies
             }
 
             return _bone;
+        }
+
+        private static Material Spark()
+        {
+            if (_spark == null)
+            {
+                _spark = Make("Sparks", new Color(1f, 0.72f, 0.32f), 0f);
+                _spark.EnableKeyword("_EMISSION");
+                _spark.SetColor("_EmissionColor", new Color(1f, 0.5f, 0.14f) * 6f);
+            }
+
+            return _spark;
+        }
+
+        private static Material Plate()
+        {
+            if (_plate == null)
+            {
+                _plate = Make("ArmourPieces", new Color(0.2f, 0.19f, 0.18f), 0.55f);
+                _plate.SetFloat("_Metallic", 0.75f);
+            }
+
+            return _plate;
         }
 
         private static Material Make(string name, Color colour, float smoothness)

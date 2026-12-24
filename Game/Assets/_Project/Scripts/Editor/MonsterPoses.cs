@@ -209,6 +209,69 @@ namespace Deepfall.EditorTools
         /// <summary>Framing grows with the monster: a 1.8 m monster is framed as is.</summary>
         private static float _frame = 1f;
 
+        /// <summary>A Hollow and a Brigand, whole and then ever worse hurt (0.17.3): Builds/Poses/*_wounds.png.</summary>
+        public static void RenderWounds()
+        {
+            const string data = "Assets/_Project/Data/Enemies/";
+            _wounds = true;
+            Render("Hollow", data + "Hollow.asset", 1.8f, 1.62f);
+            Render("Brigand", data + "Brigand.asset", 1.93f, 1.66f);
+            _wounds = false;
+        }
+
+        private static bool _wounds;
+
+        /// <summary>Whole, after one cut, below two thirds and below one third of its health: from in front, and close to.</summary>
+        private static void Wounded(string monster, string folder, EnemyRig rig, Camera camera, EnemyDefinition definition, Transform model)
+        {
+            const int size = 520;
+            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            camera.targetTexture = target;
+            var sheet = new Texture2D(size * 4, size * 2, TextureFormat.RGB24, false);
+            Object.FindAnyObjectByType<Light>().transform.rotation = Quaternion.Euler(30f, 205f, 0f);
+            rig.Preview(EnemyState.Chasing, AttackPhase.None, 0f, 0f, 0f);
+            EnemyWounds wounds = EnemyWounds.Attach(rig.gameObject, null, model.GetComponentsInChildren<Renderer>(), definition.undead);
+            float tall = _frame * 1.8f;
+            for (int i = 0; i < 4; i++)
+            {
+                void Cut(float up, float across, Vector3 swing, float health) => wounds.Mark(new Deepfall.Core.DamageInfo(20f, null, Vector3.back, new Vector3(across, tall * up, 0.25f), 0.5f) { Swing = swing, BleedChance = 0.2f }, health);
+                if (i == 1)
+                {
+                    Cut(0.72f, 0.02f, new Vector3(1f, -0.5f, 0f), 0.8f);
+                }
+                else if (i == 2)
+                {
+                    wounds.Mark(new Deepfall.Core.DamageInfo(20f, null, Vector3.back, new Vector3(-0.08f, tall * 0.62f, 0.25f), 0.7f) { Unblockable = true }, 0.6f);
+                    Cut(0.42f, 0.1f, Vector3.right, 0.6f);
+                }
+                else if (i == 3)
+                {
+                    wounds.Mark(new Deepfall.Core.DamageInfo(20f, null, Vector3.back, new Vector3(0.02f, tall * 0.91f, 0.25f), 0.8f), 0.3f);
+                    Cut(0.66f, -0.1f, new Vector3(-1f, -0.9f, 0f), 0.25f);
+                    Cut(0.55f, 0.12f, Vector3.left, 0.2f);
+                }
+
+                foreach (SkinnedMeshRenderer skinned in rig.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    skinned.forceMatrixRecalculationPerRender = true;
+                }
+
+                for (int near = 0; near < 2; near++)
+                {
+                    camera.transform.position = near == 0 ? new Vector3(0.9f, tall * 0.62f, 3.1f) : new Vector3(0.35f, tall * 0.8f, 1.35f);
+                    camera.transform.LookAt(new Vector3(0f, tall * (near == 0 ? 0.52f : 0.74f), 0f));
+                    camera.Render();
+                    RenderTexture.active = target;
+                    sheet.ReadPixels(new Rect(0, 0, size, size), i * size, (1 - near) * size);
+                    RenderTexture.active = null;
+                }
+            }
+
+            sheet.Apply();
+            File.WriteAllBytes(Path.Combine(folder, $"{monster}_wounds.png"), sheet.EncodeToPNG());
+            Debug.Log($"DEEPFALL: {monster} carries {wounds.Count} marks, stage {wounds.Stage}.");
+        }
+
         private static readonly Vector3 SideView = new Vector3(3.4f, 1.5f, 2.2f);
         private static Vector3 _view = SideView;
 
@@ -341,6 +404,12 @@ namespace Deepfall.EditorTools
 
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Poses"));
             Directory.CreateDirectory(folder);
+            if (_wounds)
+            {
+                Wounded(monster, folder, rig, camera, definition, model);
+                return;
+            }
+
             EnemyAttack attack = definition.attacks.Length > 0 ? definition.attacks[0] : null;
 
             _sheet = new Texture2D(Size * Columns, Size * Rows, TextureFormat.RGB24, false);
@@ -450,6 +519,31 @@ namespace Deepfall.EditorTools
                 Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.1f);
                 Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.3f);
                 Motion(EnemyState.Staggered, 0f, 0f, 0f, 0.8f);
+            }
+
+            // Struck in the head, the free arm, the weapon arm and a leg, each swung from its left to its right (0.17.1).
+            if (!prowl)
+            {
+                Texture2D motion = _sheet;
+                int tile = _tile;
+                _sheet = new Texture2D(Size * Columns, Size * Rows, TextureFormat.RGB24, false);
+                _tile = 0;
+                foreach (EnemyRig.StruckPart part in new[] { EnemyRig.StruckPart.Head, EnemyRig.StruckPart.FreeArm, EnemyRig.StruckPart.WeaponArm, EnemyRig.StruckPart.LegL })
+                {
+                    Motion(EnemyState.Chasing, 0f, 0f, 0f, 0.8f);
+                    rig.OnStruck(new Deepfall.Core.DamageInfo(20f, null, Vector3.back, rig.PointOf(part), 0.6f) { Swing = Vector3.right });
+                    for (int i = 0; i < 5; i++)
+                    {
+                        rig.StepBlow(i == 4 ? 0.6f : 0.05f);
+                        Motion(EnemyState.Chasing, 0f, 0f, 0f, 0.8f);
+                    }
+                }
+
+                _sheet.Apply();
+                File.WriteAllBytes(Path.Combine(folder, $"{monster}_struck.png"), _sheet.EncodeToPNG());
+                Object.DestroyImmediate(_sheet);
+                _sheet = motion;
+                _tile = tile;
             }
 
             foreach ((Vector3 way, float impact) in new[] { (Vector3.back, 0.3f), (Vector3.back, 1f), (Vector3.right, 0.8f) })

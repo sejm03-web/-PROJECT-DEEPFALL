@@ -24,6 +24,7 @@ namespace Deepfall.Hub
             Records,
             Capes,
             Character,
+            Mastery,
         }
 
         private Page _page;
@@ -56,6 +57,9 @@ namespace Deepfall.Hub
 
         /// <summary>Turns to who you play (0.12.3).</summary>
         public void ShowCharacters() => Turn(Page.Character);
+
+        /// <summary>Turns to weapon mastery (0.17.9).</summary>
+        public void ShowMastery() => Turn(Page.Mastery);
 
         private void Turn(Page page)
         {
@@ -146,7 +150,7 @@ namespace Deepfall.Hub
 
             float width = UiTheme.U(_page == Page.Records ? 640f : 900f);
             UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.08f, width, Screen.height * 0.86f));
-            GUILayout.Label(_page == Page.Capes ? "CAPES" : _page == Page.Character ? "WHO YOU ARE" : "RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
+            GUILayout.Label(_page == Page.Capes ? "CAPES" : _page == Page.Mastery ? "WEAPON MASTERY" : _page == Page.Character ? "WHO YOU ARE" : "RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
             UiTheme.LayoutDivider();
             GUILayout.Space(UiTheme.U(8f));
             GUILayout.BeginHorizontal();
@@ -158,6 +162,11 @@ namespace Deepfall.Hub
             if (Tab("Records", _page == Page.Records))
             {
                 ShowCapes(false);
+            }
+
+            if (Tab("Mastery", _page == Page.Mastery))
+            {
+                ShowMastery();
             }
 
             if (Tab("Capes", _page == Page.Capes))
@@ -174,6 +183,10 @@ namespace Deepfall.Hub
             else if (_page == Page.Character)
             {
                 DrawCharacters();
+            }
+            else if (_page == Page.Mastery)
+            {
+                DrawMastery();
             }
             else
             {
@@ -304,6 +317,40 @@ namespace Deepfall.Hub
             return needed <= 1 ? cape.Feat
                 : cape.SellBonus > 0f ? $"{cape.Feat}: {Money.Rich(done)}"
                 : $"{cape.Feat}: {done} of {needed}";
+        }
+
+        private void DrawMastery()
+        {
+            GUILayout.Label("<color=#9a9188>Fight with a weapon to learn it. Harder foes and higher danger teach more, and what you learn is kept even if you die.</color>", _wrapped);
+            for (int i = 0; i < MasteryRules.Kinds; i += 2)
+            {
+                GUILayout.BeginHorizontal();
+                DrawMastery((MasteryKind)i);
+                DrawMastery((MasteryKind)(i + 1));
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        private void DrawMastery(MasteryKind kind)
+        {
+            int rank = Mastered.Rank(kind);
+            float points = Mastered.Points(kind);
+            GUILayout.BeginVertical(UiTheme.Box, GUILayout.Width(UiTheme.U(415f)), GUILayout.Height(UiTheme.U(212f)));
+            GUILayout.Label($"<color=#d9b45a>{MasteryRules.Name(kind)}</color>   rank {rank} of {MasteryRules.MaxRank}", _label);
+            Rect bar = GUILayoutUtility.GetRect(UiTheme.U(380f), UiTheme.U(14f));
+            UiTheme.Bar(bar, MasteryRules.Share(points), UiTheme.Hex(0xa8823c), null);
+            GUILayout.Label(rank >= MasteryRules.MaxRank ? "<color=#b8aea2>Mastered</color>" : $"<color=#9a9188>{(int)points} of {MasteryRules.For(rank + 1)} towards rank {rank + 1}</color>", _wrapped);
+            for (int r = 2; r <= MasteryRules.MaxRank; r++)
+            {
+                GUILayout.Label($"<color={(rank >= r ? "#f0e6d4" : "#a89f94")}>{r}  {MasteryRules.Perk(kind, r)}</color>", _wrapped);
+            }
+
+            if (rank >= MasteryRules.MaxRank && GUILayout.Button(Mastered.Shows(kind) ? "Finish shown" : "Finish hidden", _button, GUILayout.Height(UiTheme.U(32f))))
+            {
+                hub.ShowMastery(kind, !Mastered.Shows(kind));
+            }
+
+            GUILayout.EndVertical();
         }
 
         private void DrawRecords()

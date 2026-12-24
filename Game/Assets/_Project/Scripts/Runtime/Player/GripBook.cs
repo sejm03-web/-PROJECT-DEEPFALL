@@ -19,6 +19,8 @@ namespace Deepfall.Player
         public float seat;
         [Tooltip("How far the hand is moved along the handle, towards the blade or barrel, in metres.")]
         public float slide;
+        [Tooltip("How far the handle is moved in from the roots of the fingers, towards the wrist, in metres (0.16.2).")]
+        public float deep;
         [Tooltip("How far each joint bends, in degrees: index, middle, ring and little finger, knuckle first.")]
         public float[] bends = new float[12];
         [Tooltip("How far the first finger leans towards the others, in degrees.")]

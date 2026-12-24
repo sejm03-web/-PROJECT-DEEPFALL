@@ -76,7 +76,9 @@ namespace Deepfall.Dungeon
 
             PlaceCaptive(rooms);
             PlaceShrine(rooms);
+            PlaceAltar(rooms);
             LootDanger.Current = dangerLevel;
+            LootDanger.Fortune = Fortune;
             PlaceVariety(rooms);
             LootContainer falseChest = TakeChestForMimic();
 
@@ -428,8 +430,8 @@ namespace Deepfall.Dungeon
 
             // Tougher for a bigger group (5.6) and at higher danger (0.11.3); the same on every player's game, so health
             // reads alike everywhere. Set as it appears: nobody grows stronger in the middle of a fight.
-            float tougher = DungeonPopulation.GroupHealthMultiplier(Deepfall.Net.CoopRun.GroupSize) * DungeonPopulation.HealthMultiplier(dangerLevel);
-            if (tougher > 1f)
+            float tougher = DungeonPopulation.GroupHealthMultiplier(Deepfall.Net.CoopRun.GroupSize, dangerLevel) * DungeonPopulation.HealthMultiplier(dangerLevel);
+            if (!Mathf.Approximately(tougher, 1f))
             {
                 Deepfall.Core.HealthModel model = enemy.Health.Model;
                 model.SetMax(model.Max * tougher, true);
@@ -448,6 +450,10 @@ namespace Deepfall.Dungeon
                 : ScoreRules.Kill(enemy.Health.Model.Max);
             enemy.Health.Model.Died += () =>
             {
+                if (_blessedBody != null && enemy != null)
+                {
+                    _blessedBody.OnFoeFell(enemy.transform.position);
+                }
                 if (_save != null && id != null)
                 {
                     Deepfall.Progression.QuestRules.RecordKill(_save, id);
@@ -487,10 +493,10 @@ namespace Deepfall.Dungeon
             }
 
             _save.bestScore = Math.Max(_save.bestScore, _save.expedition.run.score);
+            RunReport.Mine = RunReport.Pack(_save.expedition.run);
         }
 
-        private string ScoreLine() =>
-            _save.expedition.run == null ? string.Empty : $" Score {_save.expedition.run.score} (best {_save.bestScore}).";
+
 
         private float ChestRelicChance(LootContainer chest)
         {
@@ -519,6 +525,11 @@ namespace Deepfall.Dungeon
             elite.MakeDormant(lying: false);
             elite.WakeRange = eliteWakeRange;
             LootContainer body = elite.GetComponentInChildren<LootContainer>(true);
+            if (body != null)
+            {
+                body.AlwaysWorthy = true;
+            }
+
             if (body != null && relic != null)
             {
                 body.BonusItem = relic;
@@ -904,7 +915,7 @@ namespace Deepfall.Dungeon
             {
                 _styledFor = unit;
                 _plaqueTitle = UiTheme.Variant(UiTheme.Heading, 23, UiTheme.Parchment, TextAnchor.MiddleCenter);
-                _plaqueLine = UiTheme.Variant(UiTheme.Small, 16, UiTheme.Grey, TextAnchor.MiddleCenter);
+                _plaqueLine = UiTheme.Variant(UiTheme.Small, 16, UiTheme.Hex(0xd8cfc0), TextAnchor.MiddleCenter);
                 _centre = UiTheme.Variant(UiTheme.Heading, 24, UiTheme.Parchment, TextAnchor.MiddleCenter);
             }
 
@@ -924,12 +935,13 @@ namespace Deepfall.Dungeon
 
                 UiTheme.Strength(CornerLevel);
                 float w = UiTheme.U(300f);
-                var plaque = new Rect(Screen.width - m - w, m, w, UiTheme.U(84f));
+                var plaque = new Rect(Screen.width - m - w, m, w, UiTheme.U(110f));
                 UiTheme.Plate(plaque);
                 GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(8f), w, UiTheme.U(34f)), Descent.FloorLabel(_floor, _maxFloors), _plaqueTitle);
                 UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + UiTheme.U(44f), w * 0.5f, UiTheme.U(6f)));
                 string rise = atMax ? "as high as it goes here" : $"up to {DangerCeiling} here";
                 GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(52f), w, UiTheme.U(24f)), $"Danger {dangerLevel}  •  {rise}", _plaqueLine);
+                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(76f), w, UiTheme.U(24f)), FortuneLine, _plaqueLine);
                 GUI.color = full;
 
                 if (Debug.isDebugBuild)
@@ -944,7 +956,12 @@ namespace Deepfall.Dungeon
                 CentrePlate(Screen.height * 0.34f, $"Extracting...  {_extraction.Remaining:0.0}", new Color(0.62f, 0.92f, 0.66f));
             }
 
-            if (!string.IsNullOrEmpty(_notice) && Time.time < _noticeTime)
+            if (Deepfall.UI.InventoryScreen.AnyOpen || TryGetComponent(out Deepfall.UI.BlessingPanel choosing) && choosing.IsOpen)
+            {
+                // It waits until the inventory is shut, not to lie across it (0.17.6).
+                _noticeTime += Event.current.type == EventType.Repaint && Time.time < _noticeTime ? Time.deltaTime : 0f;
+            }
+            else if (!string.IsNullOrEmpty(_notice) && Time.time < _noticeTime)
             {
                 CentrePlate(Screen.height * 0.27f, _notice, UiTheme.Parchment);
             }
@@ -953,7 +970,7 @@ namespace Deepfall.Dungeon
         /// <summary>How strongly the top-right corner (floor, danger and score) shows (0.6.13).</summary>
         public float CornerLevel => _corner.Level;
 
-        private const float CornerRest = 0.55f;
+        private const float CornerRest = 0.75f;
         private UiFade _corner;
         private (int floor, int danger, int score) _cornerShown = (-1, -1, -1);
 

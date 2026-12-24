@@ -92,6 +92,8 @@ namespace Deepfall.Combat
         FromLeft,
         Down,
         OffHand,
+        /// <summary>The answer to a perfect block (0.17.2).</summary>
+        Counter,
     }
 
     /// <summary>One path through the air (0.6.11). What is drawn is what hits.</summary>
@@ -148,10 +150,15 @@ namespace Deepfall.Combat
         [Header("Feel")]
         [Tooltip("Movement speed while attacking, as a fraction of normal.")]
         [Range(0f, 1f)] public float moveSpeedMultiplier = 0.6f;
-        [Tooltip("Brief freeze on impact, in seconds.")]
+        [Tooltip("How long the weapon sticks in what it hits, in seconds. Only how it looks: it doesn't slow the attack.")]
         [Min(0f)] public float hitStop = 0.05f;
         [Tooltip("Steps the attacker this far forward during the swing (a lunge). 0 for none.")]
         [Min(0f)] public float lungeDistance;
+
+        /// <summary>From here up, an enemy's blow is a heavy one: it is drawn back further, creaks, and glows brighter (0.17.2).</summary>
+        public const float HeavyImpact = 0.7f;
+
+        public bool IsHeavy => impact >= HeavyImpact;
 
         [Header("Swing path")]
         public WeaponPose startPose;
@@ -227,6 +234,9 @@ namespace Deepfall.Combat
 
         public SwingPath HeavySwing => Drawn(new SwingPath(SwingKind.Usual, heavy.startPose, heavy.endPose), true);
 
+        /// <summary>The path of the answer to a perfect block, from the guard (0.17.2).</summary>
+        public SwingPath CounterSwing => Drawn(new SwingPath(SwingKind.Counter, heavy.startPose, heavy.endPose), false);
+
         /// <summary>The same pose on the other side of the body.</summary>
         public static WeaponPose Mirror(WeaponPose pose, Vector3 pivotOffset)
         {
@@ -241,12 +251,16 @@ namespace Deepfall.Combat
         public SwingShape Shape => new SwingShape(pivotOffset, bladeStart, bladeEnd, traceRadius);
 
         [Header("Special rules and traits")]
+        [Tooltip("What it is for, in one line, shown first in the item details.")]
+        public string purpose;
         [Tooltip("Shown in the item details, such as \"Serrated: bleeding is twice as likely\".")]
         public string traitDescription;
         [Tooltip("Chance (0 to 1) that a hit starts an enemy bleeding, if it can bleed.")]
         [Range(0f, 1f)] public float bleedChance;
         [Tooltip("Hits go straight through armour.")]
         public bool armourPiercing;
+        [Tooltip("Damage against an enemy in armour is multiplied by this, unless it is staggered or struck a backstab.")]
+        [Range(0f, 1f)] public float againstArmour = 1f;
         [Tooltip("Heavy attacks on an enemy that is unaware, staggered or facing away do this many times the damage.")]
         [Min(1f)] public float backstabMultiplier = 1f;
         [Tooltip("Attacks cost this fraction of their stamina.")]

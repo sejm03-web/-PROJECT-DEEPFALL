@@ -46,11 +46,11 @@ namespace Deepfall.Progression
         }
 
         /// <summary>A weapon, a piece of armour, and something else. In perfect condition, and the better of two grades.</summary>
-        public static SavedReward Roll(IReadOnlyList<ItemDefinition> items, int danger, Func<float> random)
+        public static SavedReward Roll(IReadOnlyList<ItemDefinition> items, int danger, Func<float> random, int fortune = 0)
         {
             var reward = new SavedReward { danger = danger };
-            Offer(reward, Gear(items, danger, weapons: true), danger, random);
-            Offer(reward, Gear(items, danger, weapons: false), danger, random);
+            Offer(reward, Gear(items, danger, weapons: true), danger, random, fortune);
+            Offer(reward, Gear(items, danger, weapons: false), danger, random, fortune);
 
             var others = Others.Where(o => danger >= o.Lowest && danger <= o.Highest).ToList();
             var other = others[Math.Min(others.Count - 1, (int)(random() * others.Count))];
@@ -65,14 +65,14 @@ namespace Deepfall.Progression
             items.Where(i => i != null && i.HasCondition && i.weapon != null == weapons && i.rarity < ItemRarity.Legendary && i.rarity >= Least(danger)
                 && Array.IndexOf(QuestOnly, i.name) < 0 && LootDanger.Factor(i, danger) > 0f).ToList();
 
-        private static void Offer(SavedReward reward, List<ItemDefinition> from, int danger, Func<float> random)
+        private static void Offer(SavedReward reward, List<ItemDefinition> from, int danger, Func<float> random, int fortune)
         {
             if (from.Count == 0)
             {
                 return;
             }
 
-            float Weight(ItemDefinition item) => Rarity.DropFactor(item.rarity) * LootDanger.Factor(item, danger);
+            float Weight(ItemDefinition item) => Rarity.DropFactor(item.rarity) * LootDanger.Factor(item, danger, fortune);
             float pick = random() * from.Sum(Weight);
             ItemDefinition chosen = from[from.Count - 1];
             foreach (ItemDefinition item in from)
@@ -85,7 +85,7 @@ namespace Deepfall.Progression
                 }
             }
 
-            int grade = Math.Max(Grades.Roll(danger, random()), Grades.Roll(danger, random()));
+            int grade = Math.Max(Grades.Roll(danger, FortuneRules.Grade(random(), fortune)), Grades.Roll(danger, FortuneRules.Grade(random(), fortune)));
             reward.choices.Add(new SavedItem { id = chosen.name, count = 1, condition = 1f, grade = grade });
         }
     }

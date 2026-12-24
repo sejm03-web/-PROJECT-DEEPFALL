@@ -78,7 +78,7 @@ namespace Deepfall.Hub
             SaveNow();
             string title = _titleAfterSlots, message = _messageAfterSlots;
             _titleAfterSlots = _messageAfterSlots = null;
-            if (title != null || message != null)
+            if (title != null || message != null || _summary != null)
             {
                 Greet(title, message);
             }
@@ -87,7 +87,7 @@ namespace Deepfall.Hub
         /// <summary>The last run's result as a popup, or a passing message.</summary>
         private void Greet(string title, string message)
         {
-            if (HasResult(title, message))
+            if (HasResult(title, message) || _summary != null && title == _summaryTitle)
             {
                 ShowResult(title, message);
             }

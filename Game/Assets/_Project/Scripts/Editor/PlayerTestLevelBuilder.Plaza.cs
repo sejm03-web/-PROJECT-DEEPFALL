@@ -474,7 +474,9 @@ namespace Deepfall.EditorTools
             var trainer = post.AddComponent<Trainer>();
             Assign(trainer, "hub", controller);
             Assign(trainer, "settings", LoadOrCreateUpgradeSettings(items.Relic));
-            CreatePointLight("TrainerLight", area, new Vector3(17.6f, 2.6f, 0.6f), 5f, 1.8f).color = new Color(0.55f, 0.8f, 1f);
+            // A fire of his own, and a warm light on his face (0.16.1): the blue one left him in the dark.
+            Brazier(area, new Vector3(18.4f, 0f, -2.4f), m);
+            CreatePointLight("TrainerLight", area, new Vector3(16.3f, 2.5f, 0.5f), 6f, 2.6f).color = new Color(1f, 0.80f, 0.56f);
             PlaceRing(area, controller, m);
             Npc(area, "Captain Vey", "Training: permanent upgrades", trainer, new Vector3(18f, 0f, -0.3f), -90f, m.TrainerBlue, m.Metal, m);
             SettleArea(area.parent, 1f, bearing);

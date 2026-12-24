@@ -119,7 +119,7 @@ namespace Deepfall.EditorTools
             }
 
             var figure = root.AddComponent<PlayerFigure>();
-            figure.Configure(body, bones, clothes.ToArray(), grip, weapons, cape, body.Find("Cape"), m.Cloth);
+            figure.Configure(body, bones, clothes.ToArray(), grip, weapons, cape, body.Find("Cape"));
             GameObject pistol = armed ? weapons[(int)WeaponVisual.Pistol] : null;
             if (pistol != null)
             {

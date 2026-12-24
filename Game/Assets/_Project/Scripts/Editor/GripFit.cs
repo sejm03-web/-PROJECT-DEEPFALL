@@ -122,7 +122,19 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>Raised when the way of fitting changes, so that everything is fitted afresh.</summary>
-        private const int Method = 5;
+        private const int Method = 17;
+
+        /// <summary>
+        /// How far in from the roots of the fingers a one-handed handle may lie; the best of these is kept. Further in, the
+        /// ball of the thumb holds it off the palm and the fingers close behind it instead of round it (0.17.11).
+        /// </summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly float[] InHand = { 0.001f, 0.006f, 0.011f };
+
+        private const float Soft = 0.0035f;
+
+        /// <summary>How far round a handle the fingers of a fist go, in degrees, from their roots to their ends.</summary>
+        private const float RightRound = 215f;
 
         /// <summary>All that a grip depends on: the shape of what is held, how it is held up, and the shape of the hand.</summary>
         private static string Key(Transform held, WeaponDefinition weapon, PlayerFigure figure)
@@ -130,7 +142,7 @@ namespace Deepfall.EditorTools
             var hash = new Hash128();
             void Add(Vector3 v) => hash.Append(Mathf.RoundToInt(v.x * 4000f) * 73856093 ^ Mathf.RoundToInt(v.y * 4000f) * 19349663 ^ Mathf.RoundToInt(v.z * 4000f) * 83492791);
             hash.Append(Method);
-            hash.Append(JsonUtility.ToJson(weapon.idlePose) + weapon.pivotOffset + weapon.idlePose.supportHand + HandHold.GunPalm(true) + HandHold.GunPalm(false) + HandHold.GunAlong(true) + HandHold.GunAlong(false) + PlayerFigure.FistBends);
+            hash.Append(JsonUtility.ToJson(weapon.idlePose) + weapon.pivotOffset + weapon.idlePose.supportHand + HandHold.GunPalm(true) + HandHold.GunPalm(false) + HandHold.GunAlong(true) + HandHold.GunAlong(false) + PlayerFigure.FistBends + (BlowBook.Stance(weapon.visual)?.slant ?? 0f) + HandHold.UnderAlong);
             foreach (Triangle t in Near(held, held.position, 5f))
             {
                 Vector3 middle = held.InverseTransformPoint(t.Middle);
@@ -183,6 +195,7 @@ namespace Deepfall.EditorTools
             float side = support ? -1f : 1f;
             Ball[][] pads = Enumerable.Range(0, 5).Select(f => Balls(skin, joints, f, false)).ToArray();
             Ball[][] whole = Enumerable.Range(0, 5).Select(f => Balls(skin, joints, f, true)).ToArray();
+            bool fist = !support && !weapon.isFirearm && !weapon.twoHanded;
             string note = "";
             if (weapon.visual == WeaponVisual.Fists)
             {
@@ -198,10 +211,12 @@ namespace Deepfall.EditorTools
             {
                 // Along the handle to where the fingers are clear of any guard.
                 float least = float.MaxValue;
-                foreach (float slide in support ? new[] { 0f } : weapon.isFirearm ? new[] { 0f, 0.007f, 0.014f, -0.007f } : new[] { 0f, -0.008f, -0.016f, -0.024f, -0.032f })
+                foreach (float deep in fist ? InHand : new[] { 0f })
+                foreach (float slide in support ? new[] { 0f } : weapon.isFirearm ? new[] { 0f, 0.007f, 0.014f, -0.007f } : weapon.visual == WeaponVisual.Cutlass ? new[] { 0f, -0.008f } : new[] { 0f, -0.008f, -0.016f, -0.024f })
                 {
                     var tried = JsonUtility.FromJson<GripShape>(JsonUtility.ToJson(grip));
                     tried.slide = slide;
+                    tried.deep = deep;
                     float cost = Mathf.Abs(slide) * 0.06f + Fit(figure, view, weapon, support ? right : tried, support ? tried : left, support, skin, hand, side, pads, whole, out string said);
                     if (cost < least)
                     {
@@ -224,13 +239,17 @@ namespace Deepfall.EditorTools
             {
                 Pose(figure, right, left);
                 float gap = PalmGap(skin, hand, side, Near(view.Held, hand.position, 0.2f));
-                grip.seat = Mathf.Clamp(grip.seat + gap, -0.03f, 0.03f);
+                // A tight fist presses its handle into the soft of the palm.
+                grip.seat = Mathf.Clamp(grip.seat + gap + (grip.deep > 0f ? Soft : 0f), -0.03f, 0.03f);
             }
 
             Pose(figure, right, left);
             Triangle[] around = Near(view.Held, hand.TransformPoint(side * 0.09f, -0.03f, 0f), 0.14f);
             // Fingers go behind a blade's guard, never over it.
             Transform guard = !weapon.isFirearm && !weapon.twoHanded ? view.Held : null;
+            _behind = weapon.visual == WeaponVisual.Cutlass ? 0.052f : 0.036f;
+            _over = grip.deep > 0f ? whole[0].First(b => b.Part == 2) : default;
+            _under = support && weapon.isFirearm ? view.Held : null;
             float cost = 0f;
             said = "off";
             foreach (int f in new[] { 1, 2, 3, 0 })
@@ -244,7 +263,7 @@ namespace Deepfall.EditorTools
                     continue;
                 }
 
-                float off = Wrap(figure, grip, support, f, pads[f], around, guard, weapon.isFirearm && !support);
+                float off = Wrap(figure, grip, support, f, pads[f], around, guard, (weapon.isFirearm && !support) || grip.deep > 0f);
                 said += $" {off * 1000f:0.0}/{Depth(pads[f], around, null) * 1000f:0.0}";
                 cost += off;
             }
@@ -277,9 +296,15 @@ namespace Deepfall.EditorTools
                     cost += 0.0004f * Mathf.Max(0f, 32f - a[0]) + 0.0002f * Mathf.Max(0f, 40f - a[1]);
                 }
 
+                if (grip.deep > 0f)
+                {
+                    // A fist, the first finger too: right round the handle, so that the ends come back to the palm (0.17.11).
+                    cost += 0.0003f * Mathf.Max(0f, RightRound - Round(guard, pads, left));
+                }
+
                 if (beside >= 0)
                 {
-                    cost += 0.0001f * (Mathf.Abs(a[0] - grip.bends[beside]) + Mathf.Abs(a[1] - grip.bends[beside + 1]));
+                    cost += (_under != null ? 0.0002f : 0.0001f) * (Mathf.Abs(a[0] - grip.bends[beside]) + Mathf.Abs(a[1] - grip.bends[beside + 1]));
                 }
 
                 cost += 3f * Mathf.Max(0f, Depth(pads, around, null) - Give * 1.2f);
@@ -305,9 +330,41 @@ namespace Deepfall.EditorTools
             return Search(Cost, tries, new[] { 7f, 7f, 7f }, new[] { 0f, 0f, 4f }, new[] { Furthest.x, Furthest.y, Furthest.z });
         }
 
+        /// <summary>How far round a handle a finger goes, in degrees. Curled up beside it, it goes hardly any way at all.</summary>
+        private static float Round(Transform held, Ball[] pads, bool left)
+        {
+            Transform hand = pads[0].Bone.parent;
+            Vector3 along = held.forward;
+            Vector3 From(Vector3 at) => Vector3.ProjectOnPlane(at - held.position, along);
+            Vector3 last = From(pads[0].Bone.position);
+            float round = 0f;
+            foreach (Ball pad in pads)
+            {
+                Vector3 now = From(pad.Bone.TransformPoint(pad.At));
+                round += Vector3.SignedAngle(last, now, along);
+                last = now;
+            }
+
+            // The way a finger closes: from the back of the hand towards the palm.
+            Vector3 fingers = hand.right * (left ? -1f : 1f);
+            return round * Mathf.Sign(Vector3.Dot(Vector3.Cross(fingers, -hand.up), along));
+        }
+
         /// <summary>How far past the guard of a blade this is.</summary>
         private static float Over(Transform guard, Ball ball) =>
-            guard == null ? 0f : 2f * Mathf.Max(0f, guard.InverseTransformPoint(ball.Bone.TransformPoint(ball.At)).z + ball.Radius - 0.036f);
+            guard == null ? 0f : 2f * Mathf.Max(0f, guard.InverseTransformPoint(ball.Bone.TransformPoint(ball.At)).z + ball.Radius - _behind);
+
+        /// <summary>How far along a handle its guard begins.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static float _behind = 0.036f;
+
+        /// <summary>The gun, while the hand under its barrel is fitted.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static Transform _under;
+
+        /// <summary>Where the end of the thumb lies in a fist round a one-handed handle: over the end of the first finger.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static Ball _over;
 
         /// <summary>Tries each, then feels its way to the best near the best of them. Leaves that one in place, and gives its cost.</summary>
         private static float Search(System.Func<float[], float> cost, List<float[]> tries, float[] step, float[] low, float[] high)
@@ -392,6 +449,19 @@ namespace Deepfall.EditorTools
                 foreach (Ball ball in resting)
                 {
                     off += (Mathf.Min(0.03f, Mathf.Max(0f, -Depth(new[] { ball }, around, others))) + Over(guard, ball)) / resting.Length;
+                }
+
+                if (_under != null)
+                {
+                    // Up along the near side of the wood, never curled away beneath it.
+                    Ball end = balls.Last();
+                    off += 0.5f * Mathf.Max(0f, 0.004f - _under.InverseTransformPoint(end.Bone.TransformPoint(end.At)).y);
+                }
+
+                if (_over.Bone != null)
+                {
+                    Ball end = balls.Last();
+                    off += 0.4f * Vector3.Distance(end.Bone.TransformPoint(end.At), _over.Bone.TransformPoint(_over.At) + _over.Bone.up * (_over.Radius + end.Radius));
                 }
 
                 return off + 5f * Mathf.Max(0f, Depth(balls, around, others) - Give) + 0.00007f * (Mathf.Abs(a[0]) + Mathf.Abs(a[1])) + 0.001f * (Mathf.Abs(a[2] - 1.2f) + Mathf.Abs(a[3] - 1.2f) + Mathf.Abs(a[4] - 1.2f));

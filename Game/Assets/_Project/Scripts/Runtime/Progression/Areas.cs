@@ -43,37 +43,37 @@ namespace Deepfall.Progression
         /// <summary>By area, then by the level it brings: the first is level 1.</summary>
         private static readonly AreaCost[][] Costs =
         {
-            new[] { default, new AreaCost(25, ("Cloth", 6), ("Blackwood", 4)), new AreaCost(90, ("Cloth", 12), ("Blackwood", 8), ("AncientRelic", 1)) },
-            new[] { default, new AreaCost(20, ("Bitterroot", 8), ("Blackwood", 4)), new AreaCost(80, ("Bitterroot", 15), ("Blackwood", 8), ("AncientRelic", 1)) },
+            new[] { default, new AreaCost(45, ("Cloth", 6), ("Blackwood", 4)), new AreaCost(240, ("Cloth", 12), ("Blackwood", 8), ("AncientRelic", 1)) },
+            new[] { default, new AreaCost(35, ("Bitterroot", 8), ("Blackwood", 4)), new AreaCost(220, ("Bitterroot", 15), ("Blackwood", 8), ("AncientRelic", 1)) },
             new[]
             {
                 new AreaCost(10, ("IronIngot", 4), ("Blackwood", 4)),
-                new AreaCost(35, ("IronIngot", 6), ("TannedHide", 6), ("Blackwood", 6)),
-                new AreaCost(140, ("IronIngot", 14), ("TannedHide", 10), ("Blackwood", 12), ("AncientRelic", 2)),
+                new AreaCost(60, ("IronIngot", 6), ("TannedHide", 6), ("Blackwood", 6)),
+                new AreaCost(380, ("IronIngot", 14), ("TannedHide", 10), ("Blackwood", 12), ("AncientRelic", 2)),
             },
             new[]
             {
                 new AreaCost(15, ("TannedHide", 4), ("Blackwood", 4)),
-                new AreaCost(30, ("TannedHide", 6), ("Blackwood", 6)),
-                new AreaCost(100, ("IronIngot", 8), ("Blackwood", 10), ("AncientRelic", 1)),
+                new AreaCost(50, ("TannedHide", 6), ("Blackwood", 6)),
+                new AreaCost(270, ("IronIngot", 8), ("Blackwood", 10), ("AncientRelic", 1)),
             },
             new[]
             {
                 new AreaCost(25, ("EmptyBottle", 4), ("Blackwood", 6)),
-                new AreaCost(35, ("Saltpetre", 6), ("GraveDust", 6), ("Blackwood", 6)),
-                new AreaCost(90, ("Saltpetre", 12), ("GraveDust", 12), ("Blackwood", 8), ("AncientRelic", 1)),
+                new AreaCost(60, ("Saltpetre", 6), ("GraveDust", 6), ("Blackwood", 6)),
+                new AreaCost(240, ("Saltpetre", 12), ("GraveDust", 12), ("Blackwood", 8), ("AncientRelic", 1)),
             },
             new[]
             {
                 new AreaCost(60, ("Cloth", 6), ("Blackwood", 8)),
-                new AreaCost(80, ("Cloth", 10), ("Blackwood", 8), ("AncientRelic", 1)),
-                new AreaCost(120, ("Cloth", 12), ("Blackwood", 12), ("AncientRelic", 2)),
+                new AreaCost(135, ("Cloth", 10), ("Blackwood", 8), ("AncientRelic", 1)),
+                new AreaCost(320, ("Cloth", 12), ("Blackwood", 12), ("AncientRelic", 2)),
             },
             new[]
             {
                 new AreaCost(40, ("Blackwood", 8)),
-                new AreaCost(60, ("IronIngot", 6), ("Blackwood", 8)),
-                new AreaCost(120, ("IronIngot", 10), ("Blackwood", 12), ("AncientRelic", 1)),
+                new AreaCost(100, ("IronIngot", 6), ("Blackwood", 8)),
+                new AreaCost(320, ("IronIngot", 10), ("Blackwood", 12), ("AncientRelic", 1)),
             },
             new AreaCost[0],
         };

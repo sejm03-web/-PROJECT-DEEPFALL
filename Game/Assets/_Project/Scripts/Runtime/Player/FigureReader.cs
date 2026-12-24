@@ -292,13 +292,13 @@ namespace Deepfall.Player
 
             gear.Model = (byte)(weapon != null ? weapon.look : 0);
             ItemStack held = inventory != null ? inventory.Equipment.Held : null;
-            gear.Grade = (byte)(held != null && held.Definition.weapon == weapon ? held.Grade : 0);
+            gear.Grade = (byte)(held != null && held.Definition.weapon == weapon ? Deepfall.Progression.Mastered.Look(weapon.visual, held.Grade) : 0);
             ItemStack left = weapon != null && inventory != null ? inventory.Equipment.LeftHand : null;
             if (left != null)
             {
                 gear.Pair = 1;
                 gear.LeftModel = (byte)left.Definition.weapon.look;
-                gear.LeftGrade = (byte)left.Grade;
+                gear.LeftGrade = (byte)Deepfall.Progression.Mastered.Look(left.Definition.weapon.visual, left.Grade);
             }
 
             return gear;

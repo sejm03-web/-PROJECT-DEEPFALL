@@ -101,6 +101,18 @@ namespace Deepfall.EditorTools
             var made = new Material[Grades];
             for (int grade = 0; grade < Grades; grade++)
             {
+                made[grade] = Sheeted(grade);
+            }
+
+            return made;
+        }
+
+        /// <summary>The master's finish (0.17.9): watered steel, gilt edges, ebony and oxblood. For weapons alone.</summary>
+        public static Material Mastered() => Sheeted(Grades);
+
+        private static Material Sheeted(int grade)
+        {
+            {
                 string colour = $"{Folder}/Painted_{grade}.jpg", metal = $"{Folder}/Painted_{grade}_Metal.png", path = $"{Folder}/Painted_{grade}.mat";
                 var importer = AssetImporter.GetAtPath(colour) as TextureImporter;
                 if (importer == null || importer.userData != Edition || !File.Exists(metal))
@@ -121,10 +133,8 @@ namespace Deepfall.EditorTools
                 material.SetColor("_BaseColor", Color.white);
                 material.SetFloat("_Smoothness", 1f);
                 EditorUtility.SetDirty(material);
-                made[grade] = material;
+                return material;
             }
-
-            return made;
         }
 
         /// <summary>The plain sheet, able to glow.</summary>
@@ -150,13 +160,13 @@ namespace Deepfall.EditorTools
         {
             var colours = new Color32[Size * Tall];
             var metals = new Color32[Size / 2 * Tall / 2];
-            float wear = new[] { 1f, 0.55f, 0.25f, 0f }[grade];
+            float wear = new[] { 1f, 0.55f, 0.25f, 0f, 0f }[grade];
             Parallel.For(0, Tall, y =>
             {
                 int band = y / BandHeight, row = y % BandHeight;
                 for (int x = 0; x < Size; x++)
                 {
-                    (Color colour, float metal, float smooth) = Pixel(Painted(band, x), x, row, wear);
+                    (Color colour, float metal, float smooth) = Pixel(Painted(band, x), x, row, wear, grade == Grades);
                     colours[y * Size + x] = colour;
                     if ((x & 1) == 0 && (y & 1) == 0)
                     {
@@ -196,7 +206,7 @@ namespace Deepfall.EditorTools
 
         private static Color Rgb(int hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
 
-        private static (Color colour, float metal, float smooth) Pixel(Surface surface, int x, int row, float wear)
+        private static (Color colour, float metal, float smooth) Pixel(Surface surface, int x, int row, float wear, bool master = false)
         {
             Color colour = default;
             bool edge = row >= (FaceTo + EdgeFrom) / 2;
@@ -343,8 +353,51 @@ namespace Deepfall.EditorTools
                 WornEdge();
             }
 
+            if (master)
+            {
+                Finish();
+            }
+
             colour.a = 1f;
             return (colour, metal, smooth);
+
+            // Layers of steel folded together and etched, with gold wherever there is brass or a worn edge.
+            void Finish()
+            {
+                float bare = edge ? 1f - Smooth(0.3f, 0.75f, across) : 0f;
+                switch (surface)
+                {
+                    case Surface.Steel: case Surface.Honed: case Surface.DarkIron: case Surface.Silver:
+                    {
+                        float flow = y * 0.085f + Fbm(x, y, 150f, 44f, seed + 71, 3) * 7f + Fbm(x, y, 46f, 18f, seed + 73, 3) * 2.2f;
+                        float layer = Smooth(0.2f, 0.8f, Mathf.Abs(flow - Mathf.Floor(flow) - 0.5f) * 2f);
+                        bool blade = surface == Surface.Honed || surface == Surface.Silver;
+                        colour = Color.Lerp(Rgb(blade ? 0x2c333d : 0x14181f), Rgb(blade ? 0xb4bfca : 0x66727f), layer * 0.85f + 0.15f * fine);
+                        metal = 0.72f;
+                        smooth = 0.5f + 0.16f * layer;
+                        break;
+                    }
+
+                    case Surface.Brass:
+                        Metal(0x6b4a14, 0xa87a26, 0xd9ab4a, 0.7f, 0.64f, 0f);
+                        return;
+                    case Surface.Walnut: case Surface.DarkWood:
+                        colour = Color.Lerp(colour * 0.5f, Rgb(0x32100d), 0.3f);
+                        smooth = 0.6f;
+                        break;
+                    case Surface.Leather: case Surface.Cord:
+                        colour = Color.Lerp(colour, Rgb(0x541713), 0.55f);
+                        break;
+                    default:
+                        return;
+                }
+
+                if (edge && surface != Surface.Honed && surface != Surface.Leather)
+                {
+                    colour = Color.Lerp(colour, Rgb(0xcf9f45), bare * 0.85f);
+                    metal = Mathf.Lerp(metal, 0.75f, bare);
+                }
+            }
 
             // Clean at the foot of the band, grimy at its head: the mesh says how dirty each place is.
             void Flesh(int clean, int worn, int dirt, int flush)

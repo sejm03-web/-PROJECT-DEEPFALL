@@ -49,6 +49,15 @@ namespace Deepfall.Items
         /// <summary>Sealed containers can't be opened (the boss's reliquary, until he is dead).</summary>
         public bool Sealed { get; set; }
 
+        /// <summary>Always holds something worth having (0.17.4: elites).</summary>
+        public bool AlwaysWorthy { get; set; }
+
+        /// <summary>This player has already watched its contents come to light (0.17.4).</summary>
+        public bool Revealed { get; set; }
+
+        /// <summary>Its contents come to light one by one the first time: a chest, crate or body, not a store or a counter.</summary>
+        public bool Reveals => !Revealed && !IsStash && lootTable != null;
+
         private readonly System.Collections.Generic.List<ItemStack> _guaranteed = new System.Collections.Generic.List<ItemStack>();
 
         /// <summary>Adds items that are always in it when first opened, on top of what it rolls (a boss's relics).</summary>
@@ -230,7 +239,14 @@ namespace Deepfall.Items
             }
 
             // Anything that doesn't fit is lost; tables and containers are sized so it always fits (tested).
-            _contents.TryAddAll(lootTable.Roll(ExtraRolls, Deepfall.Dungeon.PlaceLook.Current, LootDanger.Current));
+            var place = Deepfall.Dungeon.PlaceLook.Current;
+            System.Collections.Generic.List<ItemStack> rolled = lootTable.Roll(ExtraRolls, place, LootDanger.Current, LootDanger.Fortune);
+            if (AlwaysWorthy)
+            {
+                lootTable.MakeWorthy(rolled, () => Random.value * 0.99999f, place, LootDanger.Current, LootDanger.Fortune);
+            }
+
+            _contents.TryAddAll(rolled);
             if (BonusItem != null && Random.value < BonusChance)
             {
                 _contents.TryAdd(new ItemStack(BonusItem));

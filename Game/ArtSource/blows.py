@@ -22,7 +22,7 @@ BACK = [0.08, 0.17, 0.28, 0.42, 0.58, 0.76]
 D = math.pi / 180
 
 # How the hand sits on each kind of handle: turned about it (right, left) and slantwise across the palm, in degrees.
-LOCK = {"Cutlass": (0, 0, 22), "Dagger": (0, 0, 22), "Club": (-12, 34, 22), "WarHammer": (-12, 34, 22), "Fists": (0, 0, 0)}
+LOCK = {"Cutlass": (0, 0, 15), "Dagger": (0, 0, 27), "Club": (-12, 34, 22), "WarHammer": (-12, 34, 22), "Fists": (0, 0, 0)}
 
 
 def lerp_keys(keys, t):
@@ -299,14 +299,14 @@ HOOK = dict(elbow=[(-1, 92), (0, 84), (0.6, 96), (1, 108), (1.3, 104), (2, 92)],
 
 
 def manner(weapon, kind, start, end):
-    stab = kind in (0, 9) and abs(start["yaw"]) < 30 and abs(start["pitch"]) < 45
+    stab = kind in (0, 5, 9) and abs(start["yaw"]) < 30 and abs(start["pitch"]) < 45
     if weapon.fists:
         far = 26 if stab else 34
         trunk = [(-1, 0), (-0.3, far * 0.6), (0, far * 0.7), (0.7, -far * 0.9), (1, -far), (1.4, -far * 0.6), (2, 0)]
         return dict(JAB if stab else HOOK, trunk=trunk, stab=True, aside=[(0, 0)], flex=[(0, 0)])
     if stab:
         trunk = [(-1, 0), (-0.3, 22), (0, 24), (0.7, -24), (1, -27), (1.4, -20), (2, 0)]
-    elif kind == 2:
+    elif kind in (2, 5):
         trunk = [(-1, 0), (-0.3, -29), (0, -31), (0.7, 22), (1, 27), (1.4, 18), (2, 0)]
     elif kind in (3, 9):
         trunk = [(-1, 0), (-0.3, 13), (0, 14), (0.7, -14), (1, -17), (1.4, -12), (2, 0)]
@@ -511,6 +511,8 @@ def main():
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     FIND = "find" in asked
     names = [n for n in asked if n in LOCK] or list(LOCK)
+    # "counter" solves only the answers to a perfect block (0.17.2), and leaves every other blow as it is.
+    only = 5 if "counter" in asked else None
     for name in names:
         clock = time.time()
         weapon = Weapon(name)
@@ -520,12 +522,24 @@ def main():
         report(weapon, "at rest, and on guard", np.array([0.0, 1.0]), np.stack([idle[0], guard[0]]), np.stack([idle[1], guard[1]]), np.zeros((2, 3)))
         out, locks = [], []
         for kind, length, start, end in weapon.blows:
+            if only is not None and kind != only:
+                continue
             stage, x, base, cost, tips, lock = blow(weapon, kind, length, start, end, idle)
-            report(weapon, {0: "Usual", 1: "FromRight", 2: "FromLeft", 3: "Down", 9: "Heavy"}[kind] + f" (cost {cost:.0f}, lock {lock.round()})", stage, x, base, tips, lock)
+            report(weapon, {0: "Usual", 1: "FromRight", 2: "FromLeft", 3: "Down", 5: "Counter", 9: "Heavy"}[kind] + f" (cost {cost:.0f}, lock {lock.round()})", stage, x, base, tips, lock)
             out.append((kind, x, base))
             locks.append(lock)
         if FIND:
             print(f"BLOWS {name}: best hold {np.mean(locks, 0).round()} from {[tuple(l.round().astype(int).tolist()) for l in locks]}")
+            continue
+        if only is not None:
+            path = os.path.join(HERE, "Blows", name + ".txt")
+            kept = open(path).read().split(f"blow {only}\n")[0].rstrip("\n") + "\n"
+            length = next(b[1] for b in weapon.blows if b[0] == only)
+            with open(path, "w", newline="\n") as f:
+                f.write(kept + f"blow {only}\n")
+                for hand, m, rest in played(length, out[0][1], out[0][2], idle):
+                    f.write("at " + " ".join(f"{q:.4f}" for q in (*hand, *quaternion(m), *rest)) + "\n")
+            print(f"BLOWS {name} counter solved in {time.time() - clock:.0f} s")
             continue
         with open(os.path.join(HERE, "Blows", name + ".txt"), "w", newline="\n") as f:
             f.write("hold " + " ".join(str(v) for v in LOCK[name]) + "\n")

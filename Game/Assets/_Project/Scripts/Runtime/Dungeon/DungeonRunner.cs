@@ -214,6 +214,7 @@ namespace Deepfall.Dungeon
             HandleTestingKeys();
 
             UpdateExtraction();
+            StepFortune();
         }
     }
 }

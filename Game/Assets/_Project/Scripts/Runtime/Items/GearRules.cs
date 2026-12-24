@@ -51,7 +51,16 @@ namespace Deepfall.Items
             return condition < 0.5f ? 0.05f : 0f;
         }
 
-        /// <summary>Coin and material to repair fully: a tenth of the item's value and up to three materials, both scaled by how worn it is.</summary>
+        /// <summary>
+        /// What traders pay for used weapons and armour, as a share of their worth (0.17.10): half for rare gear and better.
+        /// Most of what the deepest floors paid came from selling such finds, not from coin.
+        /// </summary>
+        public static float Resale(ItemDefinition item) => item.HasCondition && item.rarity >= ItemRarity.Rare ? 0.5f : 1f;
+
+        /// <summary>What mending something from broken costs, as a share of its worth.</summary>
+        public static float RepairShare(ItemDefinition item) => item.rarity == ItemRarity.Common ? 0.15f : 0.35f;
+
+        /// <summary>Coin and material to repair fully: a share of the item's value and up to three materials, both scaled by how worn it is. Common things cost little (0.17.10).</summary>
         public static (int copper, int materials) RepairCost(ItemDefinition item, float condition)
         {
             float wear = 1f - Mathf.Clamp01(condition);
@@ -60,7 +69,7 @@ namespace Deepfall.Items
                 return (0, 0);
             }
 
-            int copper = Mathf.Max(1, Mathf.CeilToInt(item.value * 0.1f * wear));
+            int copper = Mathf.Max(1, Mathf.CeilToInt(item.value * RepairShare(item) * wear));
             int materials = Mathf.Max(1, Mathf.CeilToInt(wear * 3f));
             return (copper, materials);
         }

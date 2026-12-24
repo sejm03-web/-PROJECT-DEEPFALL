@@ -99,7 +99,7 @@ def fitted(piece, her):
     return piece
 
 
-def person(name, number, dress, build, her=False, gloved=False):
+def person(name, number, dress, build, her=False, gloved=False, wound=False):
     """Dresses someone, cut to a woman's shape if need be, and gives them their own head. Returns all their pieces in our own rig, and their build."""
     # Hands in keeping with their height: ours are made large, to be seen holding a weapon (0.14.10).
     build.size.setdefault("hand", (0.90, 0.88, 0.88))
@@ -126,6 +126,11 @@ def person(name, number, dress, build, her=False, gloved=False):
     q[:, 1], q[:, 2] = 1.385 + (q[:, 1] - 1.385) * thin, -0.04 + (q[:, 2] + 0.04) * thin
     arms.points = q.tolist()
     put(clothes, arms, None, lambda p: np.abs(p[:, 0]) < 0.40)
+    extra = []
+    if wound:
+        # The strips the players wear (0.16.1).
+        extra = [ready_made("Gloves.txt", "Wraps")]
+        extra[0].name = f"Wraps of {number}"
     hands = ready_made("Gloves.txt", "Hands 2" + " F" * her) if gloved else ready_made("Hands.txt", "Hands" + " F" * her)
     hands.name = ("Gloves of " if gloved else "Hands of ") + str(number)
     head = H.made(number, os.path.join(HERE, "..", "Assets", "_Project", "Models", "People"))
@@ -136,7 +141,7 @@ def person(name, number, dress, build, her=False, gloved=False):
         put(clothes, hat)
     clothes.name = name
     clothes.faces = [(f, H.PEOPLE[number]["skin"] if s == "Skin" else s) for f, s in clothes.faces]
-    return [clothes, hands] + head, build
+    return [clothes, hands] + extra + head, build
 
 
 def write_person(pieces, build):
@@ -398,8 +403,7 @@ def bram():
         # A small hammer in a loop.
         piece.add(*G.tube([(0.218, 1.060, 0.0), (0.232, 0.830, 0.012)], 0.011, 6), "Walnut", "spine_01")
         piece.add(*box(np.array((0.217, 1.075, 0.0)), (0.10, 0.038, 0.038), (1, 0, 0)), "DarkIron", "spine_01")
-        put(piece, worn("Wraps"), {"Linen": "Leather"})
-    return person("Bram", 12, dress, Build({"spine_01": (1.10, 1, 1.16), "spine_02": (1.12, 1, 1.20), "spine_03": (1.08, 1, 1.10), "upperarm": (1.0, 1.08, 1.08), "neck": (1.08, 0.94, 1.08)}, {"spine_04": 5, "neck": 4}, 1.84))
+    return person("Bram", 12, dress, Build({"spine_01": (1.10, 1, 1.16), "spine_02": (1.12, 1, 1.20), "spine_03": (1.08, 1, 1.10), "upperarm": (1.0, 1.08, 1.08), "neck": (1.08, 0.94, 1.08)}, {"spine_04": 5, "neck": 4}, 1.84), wound=True)
 
 
 def odo():
@@ -456,8 +460,7 @@ def vey():
         rag(piece, 1.040, 0.66, 82, 0.045, "RedWool", 4, out=0.205)
         rag(piece, 1.040, 0.60, 100, 0.040, "RedWool", 6, out=0.205)
         A.belt(piece, 1.020, 0.040)
-        put(piece, worn("Wraps"), {"Linen": "Leather"})
-    return person("Vey", 16, dress, Build({"spine_04": (1.05, 1, 1.03)}, {"spine_04": -2, "neck": -2}, 1.86))
+    return person("Vey", 16, dress, Build({"spine_04": (1.05, 1, 1.03)}, {"spine_04": -2, "neck": -2}, 1.86), wound=True)
 
 
 def ansel():

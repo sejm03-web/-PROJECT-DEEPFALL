@@ -41,12 +41,15 @@ namespace Deepfall.Dungeon
                 _save.expedition.carriedHealth = -1f;
                 _save.expedition.carriedBleeding = false;
                 _save.expedition.freed = 0;
+                _save.expedition.fortune = 0;
+                _save.expedition.blessings = 0;
                 Array.Clear(_save.expedition.trophyKills, 0, _save.expedition.trophyKills.Length);
                 _save.expeditions++;
-                _save.expedition.run = RunStats.Begin(DateTime.Now);
+                _save.expedition.run = RunStats.Begin(DateTime.Now, _save);
             }
 
             _save.expedition.run.NoteDanger(dangerLevel);
+            RunReport.Mine = RunReport.Pack(_save.expedition.run);
             _floor = Math.Max(1, _save.expedition.floor);
             _maxFloors = Math.Max(0, _save.expedition.maxFloors);
             _save.deepestFloor = Math.Max(_save.deepestFloor, _floor);
@@ -77,6 +80,7 @@ namespace Deepfall.Dungeon
                 }
 
                 InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);
+                WearBlessings();
 
                 // Wounds carry down the stairs: no free heal between floors.
                 if (_save.expedition.carriedHealth > 0f)
@@ -178,6 +182,7 @@ namespace Deepfall.Dungeon
         {
             _runOver = true;
             int value = _inventory.AtRiskValue + _inventory.Pouch.TotalValue;
+            List<ItemStack> haul = Carried(withPouch: true);
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.inExpedition = false;
             _save.extractions++;
@@ -188,7 +193,9 @@ namespace Deepfall.Dungeon
 
             Deepfall.Progression.TrophyRules.Credit(_save);
             _save.valueExtracted += value;
-            _save.coinExtracted += CoinCarried();
+            int gilded = Deepfall.Progression.Blessed.ExtraCoin(CoinCarried());
+            _save.copper += gilded;
+            _save.coinExtracted += CoinCarried() + gilded;
             _save.bestHaul = Math.Max(_save.bestHaul, value);
             NoteTimeBelow();
             // You come home as hurt as you left; bleeding stops once you are out.
@@ -207,10 +214,11 @@ namespace Deepfall.Dungeon
             GameAudio.Play2D(Sound.Extracted);
             ScoreEvents.Award(ScoreRules.ExtractBonus(value), "Escaped");
             _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleEscaped;
-            _save.lastRunMessage = $"You escaped from floor {_floor} with {Money.Rich(value)} worth of goods.{ScoreLine()}";
+            Report(SaveData.TitleEscaped, "You escaped with everything you carried.", haul, value, lost: false);
+            _save.lastRunMessage = gilded > 0 ? $"Your coin was gilded: {Money.Rich(gilded)} more." : string.Empty;
             if (Deepfall.Progression.Rewards.Earned(_floor))
             {
-                Deepfall.Progression.Rewards.Add(_save, Deepfall.Progression.Rewards.Roll(catalogue.Items, dangerLevel, () => UnityEngine.Random.value * 0.99999f));
+                Deepfall.Progression.Rewards.Add(_save, Deepfall.Progression.Rewards.Roll(catalogue.Items, dangerLevel, () => UnityEngine.Random.value * 0.99999f, Fortune));
                 portals += " A chest of spoils waits beside your stash.";
             }
             else
@@ -218,7 +226,7 @@ namespace Deepfall.Dungeon
                 portals += " " + Deepfall.Progression.Rewards.TooShallow;
             }
 
-            _save.lastRunMessage = WithRescue(_save.lastRunMessage + portals);
+            _save.lastRunMessage = WithRescue(_save.lastRunMessage + portals).Trim();
             if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)
             {
                 _save.lastRunMessage += " Rest by the hearth to recover.";
@@ -232,6 +240,53 @@ namespace Deepfall.Dungeon
             }
 
             SceneManager.LoadScene(hubScene);
+        }
+
+        /// <summary>Everything the player has on them.</summary>
+        private List<ItemStack> Carried(bool withPouch)
+        {
+            var carried = new List<ItemStack>();
+            foreach (GridItem placed in _inventory.Backpack.Items)
+            {
+                carried.Add(placed.Stack);
+            }
+
+            if (withPouch)
+            {
+                foreach (GridItem placed in _inventory.Pouch.Items)
+                {
+                    carried.Add(placed.Stack);
+                }
+            }
+
+            foreach (EquipSlot slot in Equipment.Slots)
+            {
+                carried.Add(_inventory.Equipment.Get(slot));
+            }
+
+            return carried;
+        }
+
+        /// <summary>Writes down how the run went, for the hub to show (0.17.8).</summary>
+        private void Report(string title, string words, List<ItemStack> carried, int value, bool lost)
+        {
+            RunReport report = RunReport.Of(_save, title, words);
+            report.Haul(carried, value, lost, _save.expedition.run != null ? _save.expedition.run.haulToBeat : 0);
+            foreach (Deepfall.Progression.Blessing held in Deepfall.Progression.BlessingRules.Each(_save.expedition.blessings))
+            {
+                report.blessings.Add(Deepfall.Progression.BlessingRules.Of(held).Name);
+            }
+
+            foreach (CoopAvatar friend in CoopAvatar.All)
+            {
+                string feats = friend != null && !friend.IsOwner ? RunReport.Feats(friend.PlayerName, friend.Feats) : null;
+                if (feats != null)
+                {
+                    report.friends.Add(feats);
+                }
+            }
+
+            _save.lastRun = report;
         }
 
         /// <summary>Credits whoever was freed, now that the player is safe, and adds the news to the run's result.</summary>
@@ -313,6 +368,7 @@ namespace Deepfall.Dungeon
             _runOver = true;
             _extraction.Interrupt();
             int lost = _inventory.AtRiskValue;
+            List<ItemStack> gone = Carried(withPouch: false);
             _inventory.ClearCarried(includePouch: false);
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
             _save.expedition.inExpedition = false;
@@ -320,7 +376,8 @@ namespace Deepfall.Dungeon
             NoteTimeBelow();
             _save.homeHealth = -1f;
             _save.lastRunTitle = outcome == RunOutcome.Abandoned ? Deepfall.Persistence.SaveData.TitleAbandoned : Deepfall.Persistence.SaveData.TitleDied;
-            _save.lastRunMessage = $"{what} and lost {Money.Rich(lost)} worth of gear. Your pouch was kept.{ScoreLine()}";
+            Report(_save.lastRunTitle, what + ".", gone, lost, lost: true);
+            _save.lastRunMessage = "Everything you carried is lost, but your pouch was kept.";
             RunLog.Append(_save, outcome, cause, lost);
             SaveSystem.Save(_save);
         }
@@ -354,13 +411,13 @@ namespace Deepfall.Dungeon
                 int seed = CoopRun.NewSeed();
                 int captive = ChooseCaptive(_save, _floor + 1, _save.expeditions, _save.expedition.freed > 0);
                 CoopRun.NextFloor(seed, captive);
-                CoopDirector.HostDescend(seed, nextDanger, captive);
+                CoopDirector.HostDescend(seed, nextDanger, captive, NextFortune);
             }
 
-            GoDown(nextDanger);
+            GoDown(nextDanger, NextFortune);
         }
 
-        private void GoDown(int nextDanger)
+        private void GoDown(int nextDanger, int nextFortune)
         {
             _runOver = true;
             _save.loadout = InventorySaver.WriteLoadout(_inventory);
@@ -369,6 +426,7 @@ namespace Deepfall.Dungeon
             ScoreEvents.Award(ScoreRules.NewFloor, "Deeper");
             _save.expedition.floor = _floor + 1;
             _save.expedition.expeditionDanger = nextDanger;
+            _save.expedition.fortune = nextFortune;
             _save.deepestFloor = Math.Max(_save.deepestFloor, _save.expedition.floor);
             SaveSystem.Save(_save);
             GameAudio.Play2D(Sound.DangerRise);

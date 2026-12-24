@@ -6,6 +6,173 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.17.12] - 2026-12-24
+
+### Added
+- Graphics choices for slower PCs. Low, Medium and High set everything at once, or choose for yourself: sharpness, shadows, shading in corners, surfaces, and lights and blood. High looks as before.
+
+## [0.17.11] - 2026-12-24
+
+### Changed
+- Difficulty by depth. Danger 1 and 2 are gentler: enemies there hit a little less hard and fall a little sooner. Danger 3 is as it was, and 4 to 6 nearly so. From 7, in the Abyss, enemies are much tougher and hit much harder, up to about twice the health and 80% more damage at danger 10.
+- In the deepest places enemies gain more health for each friend with you.
+- Cutlasses and daggers are held in a proper fist: the handle lies across the palm, all four fingers go right round it with their ends back at the palm, and the thumb closes over them, tight up under the guard. Before, the fingers closed beside the handle and the hand hung off it. Their handles are a little slimmer, and the cutlass's is shorter. Arms and wrists move to suit through every blow, which land where and when they did.
+
+## [0.17.10] - 2026-12-24
+
+### Changed
+- The hideout grows more slowly later on. Opening an area and the first rank of training cost what they did; second levels cost about half as much again, third levels more than twice as much, and the higher ranks a third to two thirds more. Everything you have already bought stays yours.
+- Mending costs more for good gear, about a sixth of its worth from half condition. Common gear stays cheap to mend.
+- From danger 5 down there is less coin, and fewer things that are only good for selling. The Shallows pay nearly as they did.
+- Traders give half its worth for used weapons and armour that are rare or better. What an item card says it is worth is what they pay.
+- The danger and Fortune in the corner, and ranks still to come on the Mastery page, are easier to read.
+
+## [0.17.9] - 2026-12-24
+
+### Added
+- Weapon mastery: daggers, cutlasses, clubs, war hammers, pistols and long guns each have five ranks, earned by fighting with them. Harder foes and higher danger teach more, and what you learn is kept even if you die.
+- Ranks two to four each bring a small perk that suits the weapon, such as blows that tire you less, or quicker loading. None adds plain damage. Everyone starts at the first rank.
+- The fifth rank brings the master's finish: watered steel, gold and dark wood, which friends see too. Turn it on or off on the new Mastery page of the records board.
+- The end of a run says what you learnt.
+
+## [0.17.8] - 2026-12-24
+
+### Added
+- A proper end to every expedition: what you brought home or lost, counted up, with your finest find, foes slain, perfect blocks, score, Fortune and blessings. It names any record you broke, and in co-op what each friend did.
+- "Within reach": the things you are closest to, what is missing and where to look. They are on that screen and at each portal, and in brief in the corner of the hub.
+
+## [0.17.7] - 2026-12-24
+
+### Added
+- Altars of blessings. Most floors have one, in pale stone with a golden flame. Kneel and choose one of three; there are fifteen in all. They add up, and last until you leave the dungeon or die.
+- In co-op everyone is offered their own three. Coloured marks beside a friend's name show what they carry.
+- Your blessings are listed under the inventory.
+
+### Changed
+- An item card shows a weapon's true damage, with its grade, reinforcing and condition counted, as your page of figures does.
+- Chests, the stash and traders have a framed board to match the inventory.
+
+## [0.17.6] - 2026-12-24
+
+### Changed
+- A new inventory screen, on iron-bound boards drawn for this game. Gear lies as it is worn, with a tall place for each weapon and the backpack and pouch beneath it. Your character stays on the right, and can still be turned.
+- Item cards carry the item's name on a band of its rarity's colour.
+- An occupied slot shows a larger picture and no name; the name is on its card.
+- Notices wait until the inventory is shut, not to lie across it.
+
+### Fixed
+- In co-op, a wounded foe's clothes soak on everyone's screen, not only the host's.
+
+### Added
+- A page of your own figures: health, stamina, protection, speed, recovery, loading, noise, and what each weapon does in your hands. What helps is green, what hinders is red.
+
+## [0.17.5] - 2026-12-24
+
+### Changed
+- Traps are made of the same stone, iron and timber as the rooms they hide in: flagstones that sit slightly proud over a dark hollow, small bores in the wall for darts, iron spikes under rows of holes, and crescent blades on iron rods. What they do is unchanged.
+- Traps lie all over a room, not mostly at one end, and larger rooms may hide a second.
+- Walls that hide a secret room have a tell: a few stones worked loose, one split across, and grit at the foot.
+
+### Added
+- Dart plates in ordinary rooms, their bores set into the nearest wall.
+
+### Fixed
+- The Mimic shows its wounds, as every other foe of flesh does.
+- Marks on a struck body are made in a mesh that is not being drawn. A precaution after one crash of 0.17.3 in testing, whose cause is not known.
+
+## [0.17.4] - 2026-12-24
+
+Going deeper now builds something up, and leaving gives it away.
+
+### Added
+
+- **Fortune:** explore at least half of a floor's rooms, then take the stairs, and the group's Fortune rises by one, up to five. Each step makes rare things, better grades and better spoils likelier. It ends when you leave or die.
+- The corner of the screen shows your Fortune and how many more rooms would raise it. The stairs say what you will gain, and the exit says what you give up.
+- **Chests, crates and bodies reveal what they hold one thing at a time,** the best last, with a light and sound to match. It takes about a second at most. A click or E shows everything at once, and R takes it all.
+
+### Changed
+
+- Elites always carry something Rare or better, or a graded piece.
+- Containers hold fewer copies of the same thing.
+
+## [0.17.3] - 2026-12-24
+
+Fights now leave their mark: on enemies, on the room and on your weapon.
+
+### Added
+
+- **Wounds:** enemies show a mark where each blow lands: a cut from a blade, a hole from a shot, a bruise and split skin from a club or hammer. Their clothes soak through below two thirds of their health, and again below one third.
+- **Blood on floors and walls:** blows leave splashes, and running marks on a wall close behind. They stay for three minutes.
+- **Stained weapons:** daggers, cutlasses, clubs and hammers get bloodier as you use them, and are clean again at the hub.
+- The undead leave dark, dry stains and pale torn edges in place of fresh blood. The Wraith leaves nothing.
+
+### Changed
+
+- All floor marks of a kind are now drawn together, with a fixed limit, so a long fight costs no more than a short one.
+- **The Blood setting** also hides wounds, wall marks and stains.
+
+## [0.17.2] - 2026-12-24
+
+A perfect block now has an answer of its own, and it is easier to see and hear what is coming.
+
+### Added
+
+- **Counter:** press attack within 0.8 seconds of a perfect block for a fast riposte from the guard, different for each melee weapon and for fists. Against the enemy you blocked it hits about as hard as a heavy blow, for a light blow's stamina. Your weapon starts back by itself while it can be used.
+- **Danger marks:** a faint glow at the edge of the screen for a blow or shot coming from out of view.
+- **Block advice:** a failed block says why, such as "Too late", "From behind" or "Guard broken: no stamina". A block that was nearly perfect says "a little early".
+- A setting that hides the marks and advice.
+
+### Changed
+
+- **Heavy enemy attacks are easier to tell from quick ones:** they are drawn back further, creak, and glow brighter. Their timing is unchanged.
+
+## [0.17.1] - 2026-12-24
+
+Every blow has weight, alone or with friends, and bodies answer to where they are struck. How long swings take, what they reach and what they do are unchanged.
+
+### Changed
+
+- **Your weapon bites into what it hits,** drags and pulls free. A dagger snaps in and out, a cutlass drags through, a club bounces and a hammer thuds and stays. Blades glance off plate. Blocking drives your weapon back into your hands.
+- **The brief freeze of the world on a hit is gone.** It never worked in co-op, where blows felt lighter; now they feel the same.
+- **Enemies react to the part struck:** heads snap round, a free arm is flung aside, a shoulder is wrenched, and a struck leg buckles.
+- **Bodies are thrown the way you swung,** and friends see them fall the same way.
+
+### Added
+
+- **Sparks off armour,** and pieces of it broken loose by heavy and killing blows.
+
+## [0.16.2] - 2026-12-24
+
+A job for every weapon, and better grips on the long guns and blades. Swings, timing, reloads and gun damage are unchanged.
+
+### Changed
+
+- **Dagger:** quick blows do 11, down from 13, and it does a quarter less to enemies in armour from the front. Its backstab is unchanged and finds the gaps in armour.
+- **Cutlass:** blocking costs a third less stamina, and the moment for a perfect block is longer (0.32 s, up from 0.25).
+- **Club:** staggers far sooner. Two quick blows or one heavy send an ordinary Hollow reeling, where it took three or two.
+- **War hammer:** heavy blows hit about 11% harder and quick ones 7%, and beats down the Barrow Knight's shield twice as fast. It still ignores armour.
+- **Named weapons** follow the plain ones and stay a step above them. The Weighted Club's bonus is 40%, down from 50%, so that it can't hold an elite helpless.
+- **Quick-loading Pistol** is worth more than the double-barrel, as it fires more often than any other gun.
+- **Item details** say in one line what each weapon is for.
+- **Left hand on the blunderbuss and musket:** it lies across under the wood, with the fingers wrapped together up the far side and the thumb up the near side. The thumb used to curl beneath, and the first finger pointed along the barrel.
+- **Cutlass grip:** the handle runs slantwise through a closed fist close behind the shell, with the thumb over the fingers and the wrist nearly straight. The brass collar is shorter to make room. The dagger and club sit deeper in the hand too.
+
+## [0.16.1] - 2026-12-24
+
+Known small faults put right, and fresh figures to balance the game by. No numbers have changed yet.
+
+### Added
+
+- **Balance report** (`Docs/Balance/Balance.md`): how long each weapon takes to kill each enemy at dangers 1, 3, 6 and 10, what each shot costs, and how many blows a player survives in each class of armour.
+
+### Changed
+
+- **Sashes and armbands are tied cloth,** with a knot and loose ends, each made to lie on the outfit beneath it. They used to stand off the body like hoops.
+- **No more bare elbows.** With rags, a jerkin or a mail shirt, linen runs from the sleeve down to the wraps.
+- **Bram and Vey wear the same wound strips as players,** dyed dark, in place of their blocky ones.
+- **Vey has a brazier and a warm light,** so you can see who you are talking to.
+- **The economy report** counts sacks, oil barrels, strongboxes, urns, coffins and Barrow Knights, which it used to leave out.
+
 ## [0.15.5] - 2026-12-24
 
 Less lag for joining players. Everyone in a group needs this version: it can't play with earlier ones.

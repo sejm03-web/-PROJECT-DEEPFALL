@@ -11,7 +11,7 @@ namespace Deepfall.Traps
     /// the others.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public abstract class Contraption : TrapEffect
+    public abstract class Contraption : TrapEffect, Deepfall.Core.IMoves
     {
         [Tooltip("Cuts the hole or the gate out of where enemies can walk.")]
         [SerializeField, Optional] protected NavMeshObstacle block;

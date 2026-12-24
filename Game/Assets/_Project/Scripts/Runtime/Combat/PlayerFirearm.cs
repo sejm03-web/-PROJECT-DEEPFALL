@@ -62,6 +62,8 @@ namespace Deepfall.Combat
             public readonly ItemStack Stack;
             public readonly ReloadModel Reload;
             public float FireTimer = -1f;
+            /// <summary>When it was last made ready, for the blessing of Fresh Powder.</summary>
+            public float LoadedAt = -100f;
             /// <summary>Seconds since it went off.</summary>
             public float Fired = RecoilMotion.Over;
             /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
@@ -159,7 +161,7 @@ namespace Deepfall.Combat
         public float EquipmentReloadSpeed { get; set; } = 1f;
 
         /// <summary>How fast the gun in hand is being loaded, all told.</summary>
-        public float ReloadPace => ReloadSpeed * EquipmentReloadSpeed * (Paired ? PairPace : 1f);
+        public float ReloadPace => ReloadSpeed * EquipmentReloadSpeed * (Paired ? PairPace : 1f) * (_right != null ? Deepfall.Progression.Mastered.LoadFactor(_right.Stack.Definition.weapon.visual) : 1f);
 
         private void OnEnable()
         {
@@ -189,7 +191,7 @@ namespace Deepfall.Combat
 
             // Aiming. With a pistol in each hand there is no aiming: that button fires the right one.
             bool aiming = controls && input.BlockHeld && !IsReloading && !Paired;
-            _aim = Mathf.MoveTowards(_aim, aiming ? 1f : 0f, dt / settings.aimTime);
+            _aim = Mathf.MoveTowards(_aim, aiming ? 1f : 0f, dt / settings.aimTime * Deepfall.Progression.Mastered.AimFactor(_right.Stack.Definition.weapon.visual));
             combat.FirearmAiming = aiming;
 
             if (Paired)
@@ -208,7 +210,7 @@ namespace Deepfall.Combat
             float speed = 1f;
             if (IsReloading)
             {
-                speed = settings.reloadMoveSpeedMultiplier;
+                speed = Mathf.Min(1f, settings.reloadMoveSpeedMultiplier * Deepfall.Progression.Mastered.LoadWalkFactor(_right.Stack.Definition.weapon.visual));
             }
             else if (_aim > 0f)
             {
@@ -358,6 +360,7 @@ namespace Deepfall.Combat
                 GameAudio.Play2D(Sound.ReloadDone, 0.8f);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadDone, transform.position, 0.8f);
                 gun.Stack.Loaded = true;
+                gun.LoadedAt = Time.time;
                 gun.Stack.ExtraRounds = gun.PendingExtra;
                 gun.PendingExtra = 0;
                 bool more = Paired && !Working.Stack.Loaded && (Working.Reload.AmmunitionCommitted || AmmunitionCarried > 0);
@@ -416,6 +419,7 @@ namespace Deepfall.Combat
             Vector3 from = barrel != null ? barrel.position : origin;
             Quaternion aim = Quaternion.LookRotation(direction, viewOrigin.up);
             float turn = Random.Range(0f, 360f);
+            float fresh = Deepfall.Progression.Blessed.ShotFactor(Time.time - gun.LoadedAt);
             for (int i = 0; i < settings.pellets; i++)
             {
                 Vector2 stray = PelletRules.Stray(i, settings.pellets, settings.pelletCone, turn);
@@ -427,7 +431,7 @@ namespace Deepfall.Combat
                     IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                     if (target != null)
                     {
-                        _tally.Add(target, settings.DamageAt(hit.distance), hit.point, way);
+                        _tally.Add(target, settings.DamageAt(hit.distance) * fresh, hit.point, way);
                     }
 
                     ShotEffects.Impact(hit.point, hit.normal, effectMaterial, settings.pellets > 1 ? 1 : 5);
@@ -436,7 +440,7 @@ namespace Deepfall.Combat
                 ShotEffects.Tracer(from, end, effectMaterial);
             }
 
-            (bool hurt, bool killed) = _tally.Land(gameObject, settings.impact, settings.pellets);
+            (bool hurt, bool killed) = _tally.Land(gameObject, settings.impact, settings.pellets, visual);
             if (hurt)
             {
                 combat.JoltFrom(false, killed);
@@ -444,7 +448,7 @@ namespace Deepfall.Combat
 
             ShotEffects.MuzzleBlast(from, direction, effectMaterial);
 
-            cameraKick.Kick(new Vector3(-settings.recoil, Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
+            cameraKick.Kick(new Vector3(-settings.recoil * Deepfall.Progression.Mastered.KickFactor(visual), Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
             Sound shot = SoundChoice.Shot(visual);
             GameAudio.Play2D(shot);

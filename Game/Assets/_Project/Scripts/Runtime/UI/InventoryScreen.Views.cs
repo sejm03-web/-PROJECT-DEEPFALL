@@ -59,6 +59,9 @@ namespace Deepfall.UI
                 SetGrid(grid);
             }
 
+            /// <summary>Where it will be drawn from now on.</summary>
+            public void At(Vector2 topLeft) => _topLeft = topLeft;
+
             public void SetGrid(InventoryGrid grid)
             {
                 if (Grid == grid)
@@ -119,6 +122,20 @@ namespace Deepfall.UI
 
             public void MarkDirty() => _dirty = true;
 
+            /// <summary>What is there, but has yet to come to light (0.17.4).</summary>
+            public HashSet<ItemStack> Hidden { get; } = new HashSet<ItemStack>();
+
+            private ItemStack _justShown;
+
+            public void Show(ItemStack stack)
+            {
+                if (Hidden.Remove(stack))
+                {
+                    _justShown = stack;
+                    _dirty = true;
+                }
+            }
+
             public bool TryGetCell(Vector2 pointer, out int x, out int y)
             {
                 x = y = -1;
@@ -149,6 +166,11 @@ namespace Deepfall.UI
                 _itemViews.Clear();
                 foreach (GridItem item in Grid.Items)
                 {
+                    if (Hidden.Contains(item.Stack))
+                    {
+                        continue;
+                    }
+
                     RectTransform rect = NewRect("Item", Panel);
                     Box(rect, item.X * Cell + 2f, item.Y * Cell + 2f, item.Width * Cell - 4f, item.Height * Cell - 4f);
                     var image = rect.gameObject.AddComponent<Image>();
@@ -165,6 +187,11 @@ namespace Deepfall.UI
                     }
 
                     Tile(rect, UiTheme.Frame.Edge, ItemArt.Edge(definition.rarity));
+                    if (item.Stack == _justShown)
+                    {
+                        RevealFlash.On(rect, definition.rarity);
+                    }
+
                     if (icon != null && item.Stack.Count <= 1)
                     {
                         // The picture says what it is; its name is in the tooltip.
@@ -192,6 +219,8 @@ namespace Deepfall.UI
 
                     _itemViews.Add(rect.gameObject);
                 }
+
+                _justShown = null;
             }
 
             private static void Tile(RectTransform parent, UiTheme.Frame part, Color colour) => InventoryScreen.Tile(parent, part, colour);
@@ -209,7 +238,7 @@ namespace Deepfall.UI
         /// <summary>One equipment slot: a labelled square showing what's in it.</summary>
         private sealed class SlotView
         {
-            private const float NameHeight = 26f;
+
 
             private readonly Image _fill;
             private readonly Image _glow;
@@ -218,18 +247,17 @@ namespace Deepfall.UI
             private readonly Text _label;
             private readonly Text _count;
             private readonly string _slotName;
-            private readonly string _key;
+            private readonly Vector2 _size;
             private ItemStack _shown;
 
-            public SlotView(RectTransform parent, string id, string slotName, Vector2 topLeft, Font font, string key = null)
+            public SlotView(RectTransform parent, string id, string slotName, Vector2 size, Font font, string key = null)
             {
-                _key = key;
+                _size = size;
                 _slotName = slotName;
                 Panel = NewRect($"Slot_{id}", parent);
                 Panel.anchorMin = Panel.anchorMax = new Vector2(0.5f, 0.5f);
                 Panel.pivot = new Vector2(0f, 1f);
-                Panel.anchoredPosition = topLeft;
-                Panel.sizeDelta = new Vector2(SlotSize, SlotSize);
+                Panel.sizeDelta = size;
                 var background = Panel.gameObject.AddComponent<Image>();
                 background.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
                 background.type = Image.Type.Sliced;
@@ -245,18 +273,14 @@ namespace Deepfall.UI
 
                 RectTransform iconRect = NewRect("Icon", Panel);
                 Stretch(iconRect, 6f);
-                iconRect.offsetMin = new Vector2(6f, NameHeight + 6f);
+
                 _icon = iconRect.gameObject.AddComponent<Image>();
                 _icon.raycastTarget = false;
                 _icon.enabled = false;
 
-                // The name has a strip of its own under the picture, so neither covers the other.
+                // Its name, only while it is empty: what is in it says so itself, and its card gives the name.
                 RectTransform label = NewRect("Label", Panel);
-                label.anchorMin = Vector2.zero;
-                label.anchorMax = new Vector2(1f, 0f);
-                label.pivot = new Vector2(0.5f, 0f);
-                label.offsetMin = new Vector2(7f, 6f);
-                label.offsetMax = new Vector2(-7f, 6f + NameHeight);
+                Stretch(label, 7f);
                 _label = label.gameObject.AddComponent<Text>();
                 _label.font = font;
                 _label.fontSize = 15;
@@ -271,7 +295,7 @@ namespace Deepfall.UI
 
                 RectTransform count = NewRect("Count", Panel);
                 Stretch(count, 8f);
-                count.offsetMin = new Vector2(8f, NameHeight + 5f);
+
                 _count = count.gameObject.AddComponent<Text>();
                 _count.font = font;
                 _count.fontSize = 20;
@@ -280,6 +304,19 @@ namespace Deepfall.UI
                 _count.color = UiTheme.Parchment;
                 _count.raycastTarget = false;
                 Outlined(_count);
+                if (key != null)
+                {
+                    RectTransform corner = NewRect("Key", Panel);
+                    Stretch(corner, 8f);
+                    var mark = corner.gameObject.AddComponent<Text>();
+                    mark.font = font;
+                    mark.fontSize = 16;
+                    mark.text = key;
+                    mark.color = UiTheme.Gold;
+                    mark.raycastTarget = false;
+                    Outlined(mark);
+                }
+
                 Dirty = true;
             }
 
@@ -303,12 +340,11 @@ namespace Deepfall.UI
                 _fill.color = colour;
                 _glow.color = stack != null && icon != null ? ItemArt.Glow(stack.Definition.rarity) : Color.clear;
                 _border.color = stack != null ? ItemArt.Edge(stack.Definition.rarity) : Color.clear;
-                ItemArt.Fit(_icon, icon, new Vector2(SlotSize - 16f, SlotSize - NameHeight - 14f), false, true);
-                _label.text = stack != null ? stack.Name : _slotName;
-                if (stack != null && _key != null)
-                {
-                    _label.text = $"<color=#d9b45a>{_key}</color>  {_label.text}";
-                }
+                // Long weapons stand upright in their tall slots.
+                bool tall = _size.y > _size.x * 1.5f;
+                ItemArt.Fit(_icon, icon, _size - new Vector2(16f, 16f), tall && icon != null && icon.rect.width > icon.rect.height, !tall);
+                _label.text = stack == null || icon == null ? (stack != null ? stack.Name : _slotName) : string.Empty;
+
 
                 _label.color = stack == null ? UiTheme.Grey : UiTheme.Parchment;
                 count = Mathf.Max(count, stack != null ? stack.Count : 0);

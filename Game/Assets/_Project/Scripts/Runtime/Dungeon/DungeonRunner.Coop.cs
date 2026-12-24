@@ -404,7 +404,7 @@ namespace Deepfall.Dungeon
         /// The host took the stairs: this player follows to the floor built from <paramref name="seed"/>, carrying
         /// everything, wounds included, wherever they stood.
         /// </summary>
-        public void FollowDescent(int seed, int nextDanger, int captive)
+        public void FollowDescent(int seed, int nextDanger, int captive, int nextFortune)
         {
             if (_dead)
             {
@@ -418,7 +418,7 @@ namespace Deepfall.Dungeon
             }
 
             CoopRun.NextFloor(seed, captive);
-            GoDown(nextDanger);
+            GoDown(nextDanger, nextFortune);
         }
 
         /// <summary>
@@ -501,7 +501,8 @@ namespace Deepfall.Dungeon
             NoteTimeBelow();
             _save.homeHealth = _playerHealth != null ? _playerHealth.Model.Current : -1f;
             _save.lastRunTitle = Deepfall.Persistence.SaveData.TitleHomeSafe;
-            _save.lastRunMessage = WithRescue(message);
+            Report(SaveData.TitleHomeSafe, message, Carried(withPouch: true), _inventory.AtRiskValue + _inventory.Pouch.TotalValue, lost: false);
+            _save.lastRunMessage = WithRescue(string.Empty).Trim();
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.
             SceneManager.LoadScene(hubScene);

@@ -32,7 +32,7 @@ namespace Deepfall.Items
 
         /// <summary>Rolls the table. <paramref name="random"/> returns numbers from 0 (inclusive) to 1 (exclusive).
         /// <paramref name="extraRolls"/> adds rolls on top, for deeper or more dangerous places.</summary>
-        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1)
+        public List<ItemStack> Roll(Func<float> random, int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1, int fortune = 0)
         {
             var result = new List<ItemStack>();
             float total = 0f;
@@ -40,7 +40,7 @@ namespace Deepfall.Items
             {
                 if (entry.item != null)
                 {
-                    total += Weight(entry, place, danger);
+                    total += Weight(entry, place, danger, fortune);
                 }
             }
 
@@ -53,42 +53,95 @@ namespace Deepfall.Items
             rolls += Mathf.Max(0, extraRolls);
             for (int i = 0; i < rolls; i++)
             {
-                LootEntry entry = Pick(total, random(), place, danger);
+                LootEntry entry = Pick(total, random(), place, danger, fortune);
+                if (entry != null && result.Exists(found => found.Definition == entry.item))
+                {
+                    // The same again: one more try for something else (0.17.4), so finds are less alike.
+                    entry = Pick(total, random(), place, danger, fortune);
+                }
+
                 if (entry != null)
                 {
-                    int count = RandomRange(entry.minCount, Mathf.Max(entry.minCount, entry.maxCount), random);
-                    var stack = new ItemStack(entry.item, Mathf.Min(count, entry.item.maxStack));
-                    if (stack.Definition.HasCondition)
-                    {
-                        stack.Condition = GearRules.FoundCondition(random());
-                        if (danger >= Grades.MinDanger(Grades.Fine))
-                        {
-                            stack.Grade = Grades.Roll(danger, random());
-                        }
-                    }
-
-                    result.Add(stack);
+                    result.Add(Make(entry, random, danger, fortune));
                 }
             }
 
             return result;
         }
 
-        public List<ItemStack> Roll(int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls, place, danger);
+        public List<ItemStack> Roll(int extraRolls = 0, Deepfall.Dungeon.DungeonPlace place = Deepfall.Dungeon.DungeonPlace.Any, int danger = 1, int fortune = 0) => Roll(() => UnityEngine.Random.value * 0.99999f, extraRolls, place, danger, fortune);
 
-        private LootEntry Pick(float total, float roll, Deepfall.Dungeon.DungeonPlace place, int danger)
+        /// <summary>As many of an entry as it comes in, in some condition and of some grade.</summary>
+        private static ItemStack Make(LootEntry entry, Func<float> random, int danger, int fortune)
+        {
+            int count = RandomRange(entry.minCount, Mathf.Max(entry.minCount, entry.maxCount), random);
+            count = entry.item.isCoin ? LootDanger.Coins(count, danger) : count;
+            var stack = new ItemStack(entry.item, Mathf.Min(count, entry.item.maxStack));
+            if (stack.Definition.HasCondition)
+            {
+                stack.Condition = GearRules.FoundCondition(random());
+                if (danger >= Grades.MinDanger(Grades.Fine))
+                {
+                    stack.Grade = Grades.Roll(danger, Deepfall.Progression.FortuneRules.Grade(random(), fortune));
+                }
+            }
+
+            return stack;
+        }
+
+        /// <summary>Rare or better, or a graded piece: worth having beaten something for.</summary>
+        public static bool IsWorthy(ItemStack stack) => stack.Definition.rarity >= ItemRarity.Rare || stack.Grade > Grades.Plain;
+
+        /// <summary>
+        /// Makes sure that something among what was rolled is worth having (0.17.4: elites). If nothing is, the plainest
+        /// of it gives way to something Rare or better from this table, if it holds any.
+        /// </summary>
+        public void MakeWorthy(List<ItemStack> rolled, Func<float> random, Deepfall.Dungeon.DungeonPlace place, int danger, int fortune)
+        {
+            if (rolled.Exists(IsWorthy))
+            {
+                return;
+            }
+
+            float total = 0f;
+            LootEntry chosen = null;
+            foreach (LootEntry entry in entries)
+            {
+                float weight = entry.item != null && entry.item.rarity >= ItemRarity.Rare ? Weight(entry, place, danger, fortune) : 0f;
+                total += weight;
+                if (weight > 0f && random() * total < weight)
+                {
+                    chosen = entry;
+                }
+            }
+
+            if (chosen == null)
+            {
+                return;
+            }
+
+            if (rolled.Count > 0)
+            {
+                rolled.Sort((a, b) => b.Definition.rarity.CompareTo(a.Definition.rarity));
+                rolled.RemoveAt(rolled.Count - 1);
+            }
+
+            rolled.Add(Make(chosen, random, danger, fortune));
+        }
+
+        private LootEntry Pick(float total, float roll, Deepfall.Dungeon.DungeonPlace place, int danger, int fortune)
         {
             float pick = Mathf.Clamp01(roll) * total;
             LootEntry last = null;
             foreach (LootEntry entry in entries)
             {
-                if (entry.item == null || Weight(entry, place, danger) <= 0f)
+                if (entry.item == null || Weight(entry, place, danger, fortune) <= 0f)
                 {
                     continue;
                 }
 
                 last = entry;
-                pick -= Weight(entry, place, danger);
+                pick -= Weight(entry, place, danger, fortune);
                 if (pick < 0f)
                 {
                     return entry;
@@ -109,8 +162,8 @@ namespace Deepfall.Items
             Weight(entry) * (entry.home == Deepfall.Dungeon.DungeonPlace.Any || place == Deepfall.Dungeon.DungeonPlace.Any || entry.home == place ? 1f : AwayFactor);
 
         /// <summary>An entry's chance in one place at a danger (0.11.4).</summary>
-        public static float Weight(LootEntry entry, Deepfall.Dungeon.DungeonPlace place, int danger) =>
-            entry.item == null ? 0f : Weight(entry, place) * LootDanger.Factor(entry.item, danger);
+        public static float Weight(LootEntry entry, Deepfall.Dungeon.DungeonPlace place, int danger, int fortune = 0) =>
+            entry.item == null ? 0f : Weight(entry, place) * LootDanger.Factor(entry.item, danger, fortune);
 
         /// <summary>A whole number from min to max inclusive.</summary>
         private static int RandomRange(int min, int max, Func<float> random) => Mathf.Min(max, min + Mathf.FloorToInt(random() * (max - min + 1)));

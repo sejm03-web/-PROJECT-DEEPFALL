@@ -21,19 +21,21 @@ namespace Deepfall.UI
             Stretch(_root);
             _root.SetAsLastSibling();
             Image dim = _root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.02f, 0.018f, 0.02f, 0.76f);
+            dim.color = new Color(0.02f, 0.018f, 0.02f, 0.8f);
             dim.raycastTarget = false;
 
+            BuildPages();
             _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, PanelTop), CellColour);
             _backpackView.SetGrid(inventory.Backpack);
-            Title(_root, "Backpack", new Vector2(0f, 280f));
+            _backpackTitle = Title(_root, "Backpack", new Vector2(0f, 280f));
 
             _pouchView = new GridView(_root, "Pouch", new Vector2(-240f, -185f), new Color(0.12f, 0.1f, 0.05f, 0.9f));
             _pouchView.SetGrid(inventory.Pouch);
-            _pouchTitle = Title(_root, "Pouch  <size=16>(kept if you die)</size>", new Vector2(0f, -155f));
+            _pouchTitle = Title(_root, "Pouch", new Vector2(0f, -155f));
+            _pouchTitle.alignment = TextAnchor.LowerCenter;
 
-            _containerView = new GridView(_root, "Container", new Vector2(ContainerLeft, PanelTop), CellColour);
-            _containerTitle = Title(_root, string.Empty, new Vector2(ContainerLeft + 240f, 280f));
+            _containerView = new GridView(_root, "Container", new Vector2(_containerLeft, PanelTop), CellColour);
+            _containerTitle = Title(_root, string.Empty, new Vector2(0f, 280f));
 
             _actionButton = NewRect("ActionButton", _root);
             Image actionFrame = _actionButton.gameObject.AddComponent<Image>();
@@ -52,26 +54,13 @@ namespace Deepfall.UI
             _purse.color = UiTheme.Gold;
             _purse.gameObject.SetActive(false);
 
-            Title(_root, "Equipment", new Vector2(-420f, 280f));
-            // One frame behind the slots, as the grids have.
-            int slotRows = (Equipment.Slots.Length + 1) / 2;
-            var worn = new Vector2(SlotSize * 2f + 10f, slotRows * (SlotSize + 10f) - 10f);
-            _equipmentPanel = NewRect("EquipmentPanel", _root);
-            Place(_equipmentPanel, new Vector2(-660f + worn.x * 0.5f, PanelTop - worn.y * 0.5f), worn + new Vector2(20f, 20f));
-            Image equipmentFrame = _equipmentPanel.gameObject.AddComponent<Image>();
-            equipmentFrame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
-            equipmentFrame.type = Image.Type.Sliced;
-            equipmentFrame.raycastTarget = false;
-            for (int i = 0; i < Equipment.Slots.Length; i++)
+            foreach (EquipSlot slot in Equipment.Slots)
             {
-                EquipSlot slot = Equipment.Slots[i];
-                var position = new Vector2(-660f + i % 2 * (SlotSize + 10f), PanelTop - (i / 2) * (SlotSize + 10f));
-                _slots[slot] = new SlotView(_root, slot.ToString(), SlotName(slot), position, font);
+                _slots[slot] = new SlotView(_root, slot.ToString(), SlotName(slot), SlotPlace(slot).size, font);
             }
 
-            // Beside the last: which healing item the 3 key uses (0.7.1).
-            _healSlot = new SlotView(_root, "QuickHeal", "Healing (3)",
-                new Vector2(-660f + Equipment.Slots.Length % 2 * (SlotSize + 10f), PanelTop - (Equipment.Slots.Length / 2) * (SlotSize + 10f)), font, "3");
+            // Which healing item the 3 key uses (0.7.1).
+            _healSlot = new SlotView(_root, "QuickHeal", "Healing", SlotPlace(EquipSlot.None).size, font, "3");
             BuildFigure();
 
             _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
@@ -109,18 +98,17 @@ namespace Deepfall.UI
         private void BuildFigure()
         {
             _figurePanel = NewRect("Figure", _root);
-            Place(_figurePanel, new Vector2(ContainerLeft + 160f, PanelTop - 270f), new Vector2(332f, 560f));
             Image frame = _figurePanel.gameObject.AddComponent<Image>();
-            frame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+            frame.sprite = BoardArt.Board;
             frame.type = Image.Type.Sliced;
             frame.raycastTarget = false;
             RectTransform picture = NewRect("Picture", _figurePanel);
-            Stretch(picture, 10f);
+            Stretch(picture, 14f);
             picture.gameObject.AddComponent<RawImage>().raycastTarget = false;
-            Text note = MakeText(_figurePanel, "Note", 15, TextAnchor.LowerCenter);
+            Text note = MakeText(_figurePanel, "Note", 15, TextAnchor.UpperCenter);
             note.color = UiTheme.Hex(0xb8ae9f);
             note.text = "Drag to turn";
-            Stretch(note.rectTransform, 16f);
+            Stretch(note.rectTransform, 24f);
             _figurePanel.gameObject.SetActive(false);
         }
 
@@ -139,12 +127,7 @@ namespace Deepfall.UI
         /// <summary>Places the backpack, then the pouch and the value line below it, for their current sizes.</summary>
         private void LayoutPlayerGrids()
         {
-            _backpackView.MoveAndRebuild(new Vector2(-240f, PanelTop));
-            float pouchTop = PanelTop - inventory.Backpack.Height * Cell - 74f;
-            _pouchView.MoveAndRebuild(new Vector2(-240f, pouchTop));
-            Place(_pouchTitle.rectTransform, new Vector2(0f, pouchTop + 36f), new Vector2(480f, 34f));
-            float pouchBottom = pouchTop - inventory.Pouch.Height * Cell;
-            Place(_valueText.rectTransform, new Vector2(0f, pouchBottom - 34f), new Vector2(1000f, 30f));
+            Arrange(inventory.OpenContainerTarget != null);
             FitToScreen();
         }
 
@@ -180,21 +163,14 @@ namespace Deepfall.UI
             }
 
             // Grids carry a title above them.
-            Include(_equipmentPanel, 40f);
-            Include(_backpackView.Panel, 50f);
-            Include(_pouchView.Panel, 50f);
+            Include(_gearBoard, 0f);
+            Include(_statsBoard, 0f);
             Include(_containerView.Panel, 50f);
             Include(_figurePanel, 0f);
             Include(_actionButton, 0f);
             Include(_stashAllButton, 0f);
             Include(_stackButton, 0f);
             Include(_standing.rectTransform, 0f);
-            Include(_valueText.rectTransform, 0f);
-            foreach (SlotView slot in _slots.Values)
-            {
-                Include(slot.Panel, 50f);
-            }
-
             const float top = 60f;     // kept clear of the screen's top edge (webcams sit there)
             const float bottom = 70f;  // hints
             const float side = 30f;
@@ -205,7 +181,8 @@ namespace Deepfall.UI
             if (min.y < 0f) scale = Mathf.Min(scale, (halfHeight - bottom) / -min.y);
             if (max.x > 0f) scale = Mathf.Min(scale, (halfWidth - side) / max.x);
             if (min.x < 0f) scale = Mathf.Min(scale, (halfWidth - side) / -min.x);
-            scale = Mathf.Max(1f, scale);
+            // A backpack with every row bought makes a tall page.
+            scale = Mathf.Max(0.78f, scale);
 
             _root.localScale = new Vector3(scale, scale, 1f);
             // The hints stay at the screen's bottom edge.

@@ -706,7 +706,7 @@ namespace Deepfall.Items
 
             if (stamina != null)
             {
-                stamina.SetRegenMultiplier(equipment.StaminaRegenMultiplier * (Cape != null ? 1f + Cape.StaminaRecovery : 1f));
+                stamina.SetRegenMultiplier(equipment.StaminaRegenMultiplier * (Cape != null ? 1f + Cape.StaminaRecovery : 1f) * Deepfall.Progression.Blessed.RegenFactor);
             }
 
             if (bleeding != null)
@@ -717,7 +717,7 @@ namespace Deepfall.Items
 
             if (firearm != null)
             {
-                firearm.EquipmentReloadSpeed = equipment.HasEffect(AccessoryEffect.FasterReload) ? 1.1f : 1f;
+                firearm.EquipmentReloadSpeed = (equipment.HasEffect(AccessoryEffect.FasterReload) ? 1.1f : 1f) * Deepfall.Progression.Blessed.ReloadFactor;
             }
         }
 

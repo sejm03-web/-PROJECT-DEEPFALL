@@ -217,6 +217,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureClub(WeaponDefinition w)
         {
             w.displayName = "Club";
+            w.purpose = "Staggers: a few quick blows send an enemy reeling.";
             w.visual = WeaponVisual.Club;
             w.twoHanded = true;
             w.pivotOffset = new Vector3(0.1f, -0.32f, 0.05f);
@@ -244,7 +245,7 @@ namespace Deepfall.EditorTools
             // Horizontal swing from right to left, both hands on the handle.
             w.light = new AttackDefinition
             {
-                damage = 20f, staminaCost = 12f, impact = 0.4f,
+                damage = 20f, staminaCost = 12f, impact = 0.6f,
                 windup = 0.32f, active = 0.22f, recovery = 0.36f,
                 moveSpeedMultiplier = 0.6f, hitStop = 0.05f,
                 startPose = new WeaponPose(75f, -20f, -90f, 0.22f, new Vector3(0.05f, 0.16f, 0f), grip),
@@ -254,7 +255,7 @@ namespace Deepfall.EditorTools
             // Overhead smash: raised high behind the head, brought straight down.
             w.heavy = new AttackDefinition
             {
-                damage = 42f, staminaCost = 24f, impact = 1f,
+                damage = 42f, staminaCost = 24f, impact = 1.55f,
                 windup = 0.62f, active = 0.24f, recovery = 0.59f,
                 moveSpeedMultiplier = 0.4f, hitStop = 0.09f,
                 startPose = new WeaponPose(6f, -82f, 0f, 0.18f, new Vector3(0f, 0.35f, -0.05f), grip),
@@ -427,6 +428,7 @@ namespace Deepfall.EditorTools
             CreateStoryItems(set);
             CreateThrowing(set);
             MakeSoftPuff();
+            MakeBloodLooks();
             MakeGroundGlow();
             PriceItems(set);
             return set;
@@ -875,7 +877,7 @@ namespace Deepfall.EditorTools
             var motor = root.AddComponent<PlayerMotor>();
             var interactor = root.AddComponent<PlayerInteractor>();
             var death = root.AddComponent<PlayerDeath>();
-            var hitStop = root.AddComponent<HitStop>();
+
             var combat = root.AddComponent<PlayerCombat>();
 
             Assign(input, "actions", inputAsset);
@@ -899,7 +901,7 @@ namespace Deepfall.EditorTools
             Assign(combat, "health", health);
             Assign(combat, "viewOrigin", cameraObject.transform);
             Assign(combat, "cameraKick", cameraKick);
-            Assign(combat, "hitStop", hitStop);
+
             Assign(combat, "unarmed", unarmed);
             Assign(combat, "fireMaterial", materials.Effect);
             var dodge = root.AddComponent<PlayerDodge>();

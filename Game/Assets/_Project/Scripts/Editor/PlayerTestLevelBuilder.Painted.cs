@@ -14,7 +14,7 @@ namespace Deepfall.EditorTools
             Transform visual = new GameObject(name).transform;
             visual.SetParent(hand, false);
             Dictionary<string, Mesh> meshes = PaintedWeapons.Make();
-            Material[] grades = PaintedSurfaces.Materials();
+            var grades = new List<Material>(PaintedSurfaces.Materials()) { PaintedSurfaces.Mastered() }.ToArray();
             Mesh[] looks = System.Array.ConvertAll(PaintedWeapons.Looks[kind], look => meshes[look]);
             GameObject part = ViewPart("Model", visual, Vector3.zero, Vector3.one, grades[0]);
             part.GetComponent<MeshFilter>().sharedMesh = looks[0];

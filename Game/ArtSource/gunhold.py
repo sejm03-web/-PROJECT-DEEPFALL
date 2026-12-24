@@ -24,7 +24,7 @@ from blows import D, Arm, basis, norm, over  # noqa: E402
 PISTOL = (-.17, -.19, .97), (.08, .98, .20), (0, -.022, -.0435)
 STOCK = (-.14, -.38, .91), (.03, .92, .39), (0, -.024, -.042)
 # Under the wood, palm up, and slantwise across it as the forearm comes in from the side.
-UNDER = (.63, .11, .77), (-.76, -.13, .64), (0, -.02, 0)
+UNDER = (.74, .13, .66), (-.67, -.08, .74), (0, -.02, 0)
 
 # Name, then for rest and for the eye: where the line of the gun starts, how it is turned, how far out it is held.
 GUNS = {

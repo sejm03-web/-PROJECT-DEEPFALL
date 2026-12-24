@@ -78,6 +78,7 @@ namespace Deepfall.Net
                     GUI.DrawTexture(new Rect(x + UiTheme.U(12f), y + UiTheme.U(21f), (UiTheme.U(Width) - UiTheme.U(12f)) * share, UiTheme.U(6f)), Texture2D.whiteTexture);
                 }
 
+                CoopAvatar.BlessingMarks(new Vector2(x + UiTheme.U(Width) + UiTheme.U(14f), y + UiTheme.U(12f)), avatar.Blessings, false);
                 y += UiTheme.U(RowHeight);
             }
 

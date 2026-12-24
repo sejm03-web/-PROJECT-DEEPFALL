@@ -100,21 +100,21 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void EnemiesAreAsEverUpToThreeAndThenGrow()
+        public void EnemiesForgiveANewPlayerAndThenGrow()
         {
-            for (int danger = 1; danger <= 3; danger++)
-            {
-                Assert.That((DungeonPopulation.HealthMultiplier(danger), DungeonPopulation.DamageMultiplier(danger), DungeonPopulation.Quickness(danger)), Is.EqualTo((1f, 1f, 1f)));
-            }
-
-            for (int danger = 4; danger <= 10; danger++)
+            Assert.That((DungeonPopulation.HealthMultiplier(3), DungeonPopulation.DamageMultiplier(3), DungeonPopulation.Quickness(3)), Is.EqualTo((1f, 1f, 1f)));
+            Assert.That(DungeonPopulation.DamageMultiplier(1), Is.InRange(0.75f, 0.9f));
+            for (int danger = 2; danger <= 10; danger++)
             {
                 Assert.That(DungeonPopulation.HealthMultiplier(danger), Is.GreaterThan(DungeonPopulation.HealthMultiplier(danger - 1)));
                 Assert.That(DungeonPopulation.DamageMultiplier(danger), Is.GreaterThan(DungeonPopulation.DamageMultiplier(danger - 1)));
             }
 
-            Assert.That(DungeonPopulation.HealthMultiplier(10), Is.EqualTo(1.6f).Within(0.001f));
-            Assert.That(DungeonPopulation.DamageMultiplier(10), Is.EqualTo(1.4f).Within(0.001f));
+            Assert.That(DungeonPopulation.HealthMultiplier(10), Is.InRange(1.9f, 2.3f), "the best gear does about twice what plain gear does");
+            Assert.That(DungeonPopulation.DamageMultiplier(10), Is.InRange(1.7f, 1.9f));
+            Assert.That(DungeonPopulation.GroupHealthMultiplier(1, 10), Is.EqualTo(1f), "nothing changes for one player");
+            Assert.That(DungeonPopulation.GroupHealthMultiplier(4, 3), Is.EqualTo(DungeonPopulation.GroupHealthMultiplier(4)));
+            Assert.That(DungeonPopulation.GroupHealthMultiplier(4, 10), Is.GreaterThan(DungeonPopulation.GroupHealthMultiplier(4, 6)));
         }
 
         [Test]

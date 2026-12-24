@@ -1,12 +1,26 @@
 using System.Collections.Generic;
+using Deepfall.Combat;
 using UnityEngine;
 
 namespace Deepfall.Core
 {
+    /// <summary>What a mark is made of.</summary>
+    public enum BloodKind
+    {
+        /// <summary>Fresh blood, of the living.</summary>
+        Wet,
+
+        /// <summary>What is left in the undead: dark, and long dry.</summary>
+        Dry,
+
+        /// <summary>Crumbled bone.</summary>
+        Dust,
+    }
+
     /// <summary>
-    /// Drops of blood on the floor under anything that is bleeding, so you can see a wound you opened and
-    /// follow a bleeding enemy. Each drop is a small flat dark-red disc that fades after a while; only a
-    /// limited number exist at once, the oldest going first.
+    /// Marks on floors and walls: drops under anything that is bleeding, so you can see a wound you opened and follow it,
+    /// and what a blow throws about (0.17.3). They stay for minutes. Each kind is one mesh with a fixed number of places,
+    /// the oldest giving way, so a long fight costs no more to draw than a short one.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class BloodDrips
@@ -14,170 +28,99 @@ namespace Deepfall.Core
         /// <summary>Seconds between drops while bleeding.</summary>
         public const float Interval = 0.45f;
 
-        private const int MaxDrops = 80;
-        private const float Life = 25f;
-        private const float FadeTime = 5f;
+        /// <summary>Places for each kind of mark.</summary>
+        public const int Places = 128;
 
-        private static readonly Queue<(Transform drop, float born)> Drops = new Queue<(Transform, float)>();
-        private static Material _material;
-        private static Material _dust;
-        private static readonly RaycastHit[] Below = new RaycastHit[8];
-        private static Mesh _mesh;
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        /// <summary>How far away a wall may be to be marked by a blow, in metres.</summary>
+        public const float WallReach = 2.2f;
+
+        private static readonly Material[] Looks = new Material[3];
+        private static readonly BloodPool[] Pools = new BloodPool[3];
+        private static readonly RaycastHit[] Found = new RaycastHit[8];
 
         /// <summary>Drops one splash of blood on the ground below a point. Returns false if there is no ground close below.</summary>
-        public static bool Drop(Vector3 from) => Splash(from, Random.Range(0.12f, 0.3f), false);
+        public static bool Drop(Vector3 from) => Splash(from, Random.Range(0.12f, 0.3f), BloodKind.Wet);
 
-        /// <summary>
-        /// A mark on the ground below a point: blood, or the dust of old bones. Returns false if there is no ground
-        /// close below, or blood is turned off.
-        /// </summary>
-        public static bool Splash(Vector3 from, float size, bool dust)
+        /// <summary>A mark on the ground below a point. Returns false if there is no ground close below, or blood is turned off.</summary>
+        public static bool Splash(Vector3 from, float size, BloodKind kind)
         {
-            if (!dust && !Deepfall.Audio.GameSettings.Blood)
+            if (Hidden(kind) || !Find(from + Vector3.up * 0.3f, Vector3.down, 3f, out RaycastHit hit))
             {
                 return false;
             }
 
-            if (!FindGround(from + Vector3.up * 0.3f, out RaycastHit hit))
-            {
-                return false;
-            }
-
-            Prune();
-            if (Drops.Count >= MaxDrops)
-            {
-                Transform oldest = Drops.Dequeue().drop;
-                if (oldest != null)
-                {
-                    Object.Destroy(oldest.gameObject);
-                }
-            }
-
-            var drop = new GameObject("BloodDrop");
-            drop.AddComponent<MeshFilter>().sharedMesh = DiscMesh();
-            var renderer = drop.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = dust ? DustMaterial() : BloodMaterial();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = true;
-
-            drop.transform.SetPositionAndRotation(hit.point + hit.normal * 0.01f, Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-            drop.transform.localScale = new Vector3(size, 1f, size * Random.Range(0.7f, 1.1f));
-            drop.AddComponent<BloodDropFade>().Begin(Life, FadeTime);
-            Drops.Enqueue((drop.transform, Time.time));
+            Vector3 along = Quaternion.AngleAxis(Random.Range(0f, 360f), hit.normal) * Vector3.ProjectOnPlane(Vector3.forward, hit.normal);
+            // The picture has room round it for stray drops, so it is laid larger than the splash itself.
+            Pool(kind).Add(hit.point, hit.normal, along, size * 1.7f, size < 0.16f ? BloodMark.Spatter : BloodMark.Splash);
             return true;
         }
 
-        /// <summary>The floor below, seen past anyone standing or lying on it.</summary>
-        private static bool FindGround(Vector3 from, out RaycastHit ground)
+        /// <summary>What a blow throws against a wall behind the one struck, running down it. False if none is close.</summary>
+        public static bool Throw(Vector3 from, Vector3 way, float size, BloodKind kind)
         {
-            ground = default;
+            if (Hidden(kind) || !Find(from, way, WallReach, out RaycastHit hit) || Mathf.Abs(hit.normal.y) > 0.35f)
+            {
+                return false;
+            }
+
+            Pool(kind).Add(hit.point, hit.normal, Vector3.Cross(Vector3.up, hit.normal), size * (1f - 0.35f * hit.distance / WallReach), BloodMark.Wall);
+            return true;
+        }
+
+        /// <summary>How a kind of mark looks, on floors, bodies and blades alike.</summary>
+        public static Material Look(BloodKind kind)
+        {
+            Material look = Looks[(int)kind];
+            if (look == null)
+            {
+                look = Resources.Load<Material>("Effects/Blood" + kind);
+                Looks[(int)kind] = look;
+            }
+
+            return look;
+        }
+
+        /// <summary>Marks of one kind to be seen now.</summary>
+        public static int Shown(BloodKind kind) => Pools[(int)kind] != null ? Pools[(int)kind].Shown : 0;
+
+        private static bool Hidden(BloodKind kind) => kind != BloodKind.Dust && !Deepfall.Audio.GameSettings.Blood;
+
+        private static BloodPool Pool(BloodKind kind)
+        {
+            BloodPool pool = Pools[(int)kind];
+            if (pool == null)
+            {
+                // It goes with the floor it was made on, and so do its marks.
+                pool = new GameObject("Marks " + kind).AddComponent<BloodPool>();
+                pool.Begin(Places, Look(kind));
+                Pools[(int)kind] = pool;
+            }
+
+            return pool;
+        }
+
+        /// <summary>The nearest thing that stays put, seen past anyone standing or lying in the way.</summary>
+        private static bool Find(Vector3 from, Vector3 way, float reach, out RaycastHit nearest)
+        {
+            nearest = default;
             float best = float.MaxValue;
-            int count = Physics.RaycastNonAlloc(from, Vector3.down, Below, 3f, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(from, way, Found, reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (Below[i].distance < best && Below[i].collider.GetComponentInParent<Health>() == null)
+                if (Found[i].distance < best && Found[i].collider.GetComponentInParent<Health>() == null)
                 {
-                    best = Below[i].distance;
-                    ground = Below[i];
+                    best = Found[i].distance;
+                    nearest = Found[i];
                 }
             }
 
-            return best < float.MaxValue;
-        }
-
-        private static void Prune()
-        {
-            while (Drops.Count > 0 && Drops.Peek().drop == null)
-            {
-                Drops.Dequeue();
-            }
-        }
-
-        private static Material BloodMaterial()
-        {
-            if (_material == null)
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-                if (shader == null)
-                {
-                    shader = Shader.Find("Standard");
-                }
-                _material = new Material(shader) { name = "Blood" };
-                _material.SetColor(BaseColorId, new Color(0.28f, 0.02f, 0.02f));
-                _material.SetFloat("_Smoothness", 0.3f);
-            }
-
-            return _material;
-        }
-
-        private static Material DustMaterial()
-        {
-            if (_dust == null)
-            {
-                _dust = new Material(BloodMaterial()) { name = "BoneDust" };
-                _dust.SetColor(BaseColorId, new Color(0.5f, 0.47f, 0.4f));
-                _dust.SetFloat("_Smoothness", 0.05f);
-            }
-
-            return _dust;
-        }
-
-        /// <summary>A flat disc, one unit across, facing up.</summary>
-        private static Mesh DiscMesh()
-        {
-            if (_mesh != null)
-            {
-                return _mesh;
-            }
-
-            const int sides = 12;
-            var vertices = new Vector3[sides + 1];
-            var triangles = new int[sides * 3];
-            for (int i = 0; i < sides; i++)
-            {
-                float angle = i * Mathf.PI * 2f / sides;
-                float wobble = 0.4f + 0.1f * Mathf.Sin(i * 2.7f);
-                vertices[i + 1] = new Vector3(Mathf.Cos(angle) * wobble, 0f, Mathf.Sin(angle) * wobble);
-                triangles[i * 3] = 0;
-                triangles[i * 3 + 1] = i == sides - 1 ? 1 : i + 2;
-                triangles[i * 3 + 2] = i + 1;
-            }
-
-            _mesh = new Mesh { name = "BloodDisc", vertices = vertices, triangles = triangles };
-            _mesh.RecalculateNormals();
-            _mesh.RecalculateBounds();
-            return _mesh;
+            // Never on what moves: the mark would be left hanging in the air.
+            return best < float.MaxValue && nearest.rigidbody == null && nearest.collider.GetComponentInParent<IMoves>() == null;
         }
     }
 
-    /// <summary>Shrinks a blood drop away at the end of its life, then removes it.</summary>
-    public sealed class BloodDropFade : MonoBehaviour
+    /// <summary>Something that moves or gives way, such as a door or a crumbling floor, so marks aren't left on it.</summary>
+    public interface IMoves
     {
-        private float _dieAt;
-        private float _fade;
-        private Vector3 _scale;
-
-        public void Begin(float life, float fade)
-        {
-            _dieAt = Time.time + life;
-            _fade = fade;
-            _scale = transform.localScale;
-        }
-
-        private void Update()
-        {
-            float left = _dieAt - Time.time;
-            if (left <= 0f)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            if (left < _fade)
-            {
-                transform.localScale = _scale * (left / _fade);
-            }
-        }
     }
 }

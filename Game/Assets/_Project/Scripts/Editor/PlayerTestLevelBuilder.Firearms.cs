@@ -25,6 +25,7 @@ namespace Deepfall.EditorTools
         private static void ConfigurePistol(WeaponDefinition w)
         {
             w.displayName = "Flintlock Pistol";
+            w.purpose = "A deadly shot, held in one hand.";
             w.visual = WeaponVisual.Pistol;
             w.twoHanded = false;
             w.pivotOffset = new Vector3(0.18f, -0.22f, 0f);

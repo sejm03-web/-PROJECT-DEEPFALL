@@ -44,12 +44,11 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void OnlyPlayingAloneCanStopOrSlowTheWorld()
+        public void OnlyPlayingAloneCanStopTheWorld()
         {
-            Assert.That(GameClock.Scale(online: false, paused: false, slowMotion: 1f), Is.EqualTo(1f));
-            Assert.That(GameClock.Scale(online: false, paused: true, slowMotion: 1f), Is.EqualTo(0f));
-            Assert.That(GameClock.Scale(online: false, paused: false, slowMotion: 0.05f), Is.EqualTo(0.05f));
-            Assert.That(GameClock.Scale(online: true, paused: true, slowMotion: 0.05f), Is.EqualTo(1f), "online the world never stops");
+            Assert.That(GameClock.Scale(online: false, paused: false), Is.EqualTo(1f));
+            Assert.That(GameClock.Scale(online: false, paused: true), Is.EqualTo(0f));
+            Assert.That(GameClock.Scale(online: true, paused: true), Is.EqualTo(1f), "online the world never stops");
         }
 
         [Test]

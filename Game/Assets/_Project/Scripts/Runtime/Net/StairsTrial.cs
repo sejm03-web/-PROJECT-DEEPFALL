@@ -46,6 +46,7 @@ namespace Deepfall.Net
         {
             if (_runner.Floor > 1)
             {
+                Say($"fortune after the stairs: {_runner.Fortune}{_runner.FortuneAtExit}");
                 yield return Watch(8);
                 Say("done");
                 yield return new WaitForSeconds(CoopSession.IsHost ? 3f : 1f);
@@ -65,6 +66,15 @@ namespace Deepfall.Net
             if (!CoopSession.IsHost)
             {
                 _pile.Interact(null);
+            }
+
+            if (CoopSession.IsHost)
+            {
+                // The host has seen the whole floor, so the stairs raise the group's Fortune (0.17.4).
+                foreach (PlacedRoom seen in _runner.Layout.Rooms)
+                {
+                    _runner.Map.Find(seen);
+                }
             }
 
             StartCoroutine(Watch(12));
@@ -148,7 +158,7 @@ namespace Deepfall.Net
 
             yield return new WaitForSeconds(3f);
             Say($"wraith at the end: {(ghost != null ? ghost.State.ToString() : "gone")}");
-            Say($"mimic at the end: {(mimic != null ? mimic.Controller.State.ToString() : "gone")}");
+            Say($"mimic at the end: {(mimic != null ? mimic.Controller.State.ToString() : "gone")}, wounds {(mimic != null && mimic.Controller.TryGetComponent(out EnemyWounds marked) ? marked.Count : 0)}");
             motor.Teleport(_runner.StairsPosition + Vector3.right * (CoopSession.IsHost ? 1.9f : -1.9f) + Vector3.up * 0.4f, Quaternion.identity);
             yield return new WaitForSeconds(2f);
             Say($"at the stairs:{_runner.GatheredText(true)}; may go down {_runner.CanDescend}");

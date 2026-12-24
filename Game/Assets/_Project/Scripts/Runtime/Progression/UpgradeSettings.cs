@@ -28,7 +28,7 @@ namespace Deepfall.Progression
 
         [Header("Cost of each rank (rank 1 first)")]
         [Tooltip("In copper: 10000 copper = 1 gold.")]
-        public int[] rankCost = { Money.CopperPerGold, 3 * Money.CopperPerGold, 6 * Money.CopperPerGold };
+        public int[] rankCost = { Money.CopperPerGold, 4 * Money.CopperPerGold, 10 * Money.CopperPerGold };
         public int[] rankRelics = { 1, 2, 3 };
         [Tooltip("The item spent as relics.")]
         public ItemDefinition relic;

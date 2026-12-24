@@ -21,6 +21,7 @@ namespace Deepfall.UI
 
             private readonly RectTransform _panel;
             private readonly Image _accent;
+            private readonly Image _band;
             private readonly Image _icon;
             private readonly Text _name;
             private readonly Text _kind;
@@ -42,6 +43,7 @@ namespace Deepfall.UI
                 _panel.pivot = new Vector2(0f, 1f);
                 Image back = _panel.gameObject.AddComponent<Image>();
                 back.sprite = UiTheme.FrameSprite(UiTheme.Frame.Panel);
+                back.pixelsPerUnitMultiplier = 1f;
                 back.type = Image.Type.Sliced;
                 back.raycastTarget = false;
 
@@ -53,7 +55,7 @@ namespace Deepfall.UI
                 backing.offsetMax = new Vector2(-5f, -5f);
 
                 _accent = Fill(_panel, "Accent", Color.white);
-                Place(_accent.rectTransform, Pad, Pad - 9f, Width - Pad * 2f, 2f);
+                _band = Fill(_panel, "BandEdge", Color.white);
 
                 RectTransform frame = NewChild("IconFrame", _panel);
                 Image slot = frame.gameObject.AddComponent<Image>();
@@ -67,8 +69,8 @@ namespace Deepfall.UI
                 _icon.raycastTarget = false;
 
                 float textLeft = Pad + IconSize + 14f;
-                _name = Label(_panel, UiTheme.TitleFont, 23, UiTheme.Parchment, TextAnchor.UpperLeft);
-                Place(_name.rectTransform, textLeft, Pad, Width - textLeft - Pad, 60f);
+                _name = Label(_panel, UiTheme.TitleFont, 24, UiTheme.Parchment, TextAnchor.UpperCenter);
+                Outlined(_name);
                 _kind = Label(_panel, UiTheme.Font, 17, UiTheme.Grey, TextAnchor.UpperLeft);
                 Place(_kind.rectTransform, textLeft, Pad + 30f, Width - textLeft - Pad, 24f);
 
@@ -136,19 +138,26 @@ namespace Deepfall.UI
 
             private void Layout(ItemTooltipText tip, Sprite icon, Color colour)
             {
-                _accent.color = tip.NameColour;
+
                 ItemArt.Fit(_icon, icon, new Vector2(IconSize - 14f, IconSize - 14f), false, true);
                 _icon.enabled = true;
                 _icon.color = icon != null ? Color.white : colour;
                 _name.text = tip.Name;
-                _name.color = tip.NameColour;
+                _name.color = Color.Lerp(tip.NameColour, Color.white, 0.55f);
                 _kind.text = tip.Kind;
 
-                float textWidth = Width - (Pad + IconSize + 14f) - Pad;
-                _name.rectTransform.sizeDelta = new Vector2(textWidth, 60f);
-                float nameHeight = Mathf.Max(28f, _name.preferredHeight);
-                SetTop(_kind.rectTransform, Pad + nameHeight);
-                float y = Mathf.Max(Pad + IconSize, Pad + nameHeight + 24f) + 12f;
+                // The name lies across the top on a band of the item's own colour (0.17.6).
+                Place(_name.rectTransform, Pad, 13f, Width - Pad * 2f, 60f);
+                float band = Mathf.Max(28f, _name.preferredHeight) + 16f;
+                Color dark = Color.Lerp(tip.NameColour, Color.black, 0.68f);
+                _accent.color = new Color(dark.r, dark.g, dark.b, 1f);
+                Place(_accent.rectTransform, 5f, 5f, Width - 10f, band);
+                _band.color = Color.Lerp(tip.NameColour, Color.black, 0.2f);
+                Place(_band.rectTransform, 5f, 5f + band, Width - 10f, 2f);
+                float under = band + 19f;
+                SetTop((RectTransform)_icon.transform.parent, under);
+                SetTop(_kind.rectTransform, under + 4f);
+                float y = under + IconSize + 12f;
 
                 Place(_rule, Pad, y, Width - Pad * 2f, 1f);
                 y += 12f;

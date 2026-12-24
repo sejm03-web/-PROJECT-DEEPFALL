@@ -11,7 +11,7 @@ namespace Deepfall.Interaction
     /// but can't keep it out for long. A broken door is gone for good: its panel and art are hidden and
     /// enemies can walk through.
     /// </summary>
-    public sealed class Door : MonoBehaviour, IInteractable, IDamageable
+    public sealed class Door : MonoBehaviour, IInteractable, IDamageable, Deepfall.Core.IMoves
     {
         /// <summary>How much damage breaks a door: a few blows from a Hollow.</summary>
         public const float DefaultStrength = 40f;

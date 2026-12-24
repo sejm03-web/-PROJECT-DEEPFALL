@@ -80,6 +80,7 @@ namespace Deepfall.Combat
 
                 yield return new WaitForSeconds(0.8f);
                 yield return Combo(combat, name ?? "Fists", snap);
+                yield return Counter(combat, name ?? "Fists", wall, snap);
             }
 
             // Attacking on the move, filmed.
@@ -123,6 +124,10 @@ namespace Deepfall.Combat
             }
 
             yield return Pair(inventory, firearm, catalogues[0], snap);
+
+            // The blows struck so far may have left a wound, and nobody can load a musket while bleeding to death.
+            player.GetComponent<Deepfall.Core.Bleeding>().Model.Stop();
+            player.GetComponent<Deepfall.Core.Health>().Heal(100f);
 
             // Again, walking to the left the whole way through.
             motor.Teleport(new Vector3(12f, 400.05f, 0f), Quaternion.identity);
@@ -200,6 +205,59 @@ namespace Deepfall.Combat
 
             Debug.Log($"DEEPFALL: hands: {name} combo:{made}.");
             yield return new WaitForSeconds(1.2f);
+        }
+
+        /// <summary>A blow blocked perfectly and answered at once, then one answered too late: only the first may be a counter (0.17.2).</summary>
+        private static IEnumerator Counter(PlayerCombat combat, string name, GameObject striker, Func<string, IEnumerator> snap)
+        {
+            var health = combat.GetComponentInParent<Deepfall.Core.Health>();
+            string told = string.Empty;
+            void Tell(BlockFault fault) => told += $" {fault}";
+            combat.BlockFailed += Tell;
+            string made = string.Empty;
+            foreach (float wait in new[] { 0.25f, 1.1f })
+            {
+                float before = health.Model.Current;
+                InputSystem.QueueStateEvent(s_mouse, new MouseState().WithButton(MouseButton.Right));
+                yield return new WaitForSeconds(0.1f);
+                health.ApplyDamage(new Deepfall.Core.DamageInfo(5f, striker, -combat.transform.forward, combat.transform.position + Vector3.up, 0.3f));
+                bool ready = combat.CounterReady;
+                yield return new WaitForSeconds(wait);
+                if (wait < 0.5f)
+                {
+                    yield return snap($"hands_{name}_ready");
+                }
+
+                // Block is let go of as attack is pressed, or a late blow would still be a guard.
+                InputSystem.QueueStateEvent(s_mouse, new MouseState().WithButton(MouseButton.Left));
+                yield return null;
+                yield return null;
+                InputSystem.QueueStateEvent(s_mouse, new MouseState());
+                float until = Time.time + 1f;
+                while (combat.Phase != AttackPhase.Active && Time.time < until)
+                {
+                    yield return null;
+                }
+
+                made += $" after {wait:0.00} s: ready {ready}, {(combat.IsAttacking ? combat.Swing.kind.ToString() : "nothing")}, counter {combat.IsCounter}, hurt {before - health.Model.Current:0};";
+                if (combat.IsCounter != wait < CounterRules.Window)
+                {
+                    Debug.LogError($"DEEPFALL: hands: {name} counter after {wait:0.00} s was {combat.IsCounter}.");
+                }
+
+                yield return new WaitForSeconds(1.5f);
+            }
+
+            // Guard down: the blow lands, and a guard raised just after it is too late.
+            health.ApplyDamage(new Deepfall.Core.DamageInfo(1f, striker, -combat.transform.forward, combat.transform.position + Vector3.up, 0.1f));
+            yield return null;
+            InputSystem.QueueStateEvent(s_mouse, new MouseState().WithButton(MouseButton.Right));
+            yield return new WaitForSeconds(0.2f);
+            InputSystem.QueueStateEvent(s_mouse, new MouseState());
+            combat.BlockFailed -= Tell;
+            health.Heal(100f);
+            Debug.Log($"DEEPFALL: hands: {name}{made} told:{told}.");
+            yield return new WaitForSeconds(0.6f);
         }
 
         /// <summary>Counts how often the free hand swings against the footsteps: one swing should take two steps.</summary>

@@ -39,6 +39,9 @@ namespace Deepfall.EditorTools
             public LootTable Brigand;
             public LootTable Hound;
             public LootTable Warden;
+            public LootTable Knight;
+            /// <summary>What stands on a crate spot in place of a barrel, in the order the dungeon picks from.</summary>
+            public LootTable[] Small = new LootTable[0];
             public LootTable Abbot;
             public ItemDefinition Relic;
             public ItemCatalogue Catalogue;
@@ -84,6 +87,8 @@ namespace Deepfall.EditorTools
                 Brigand = AssetDatabase.LoadAssetAtPath<LootTable>(Data + "Loot/Brigand.asset"),
                 Hound = AssetDatabase.LoadAssetAtPath<LootTable>(Data + "Loot/TunnelHound.asset"),
                 Warden = AssetDatabase.LoadAssetAtPath<LootTable>(Data + "Loot/GraveWarden.asset"),
+                Knight = AssetDatabase.LoadAssetAtPath<LootTable>(Data + "Loot/BarrowKnight.asset"),
+                Small = new[] { "Sack", "OilBarrel", "Strongbox", "Urn", "Coffin" }.Select(n => AssetDatabase.LoadAssetAtPath<LootTable>($"{Data}Loot/{n}.asset")).ToArray(),
                 Abbot = AssetDatabase.LoadAssetAtPath<LootTable>(Data + "Loot/CarrionAbbot.asset"),
                 Catalogue = AssetDatabase.LoadAssetAtPath<ItemCatalogue>(Data + "ItemCatalogue.asset"),
                 Upgrades = AssetDatabase.LoadAssetAtPath<UpgradeSettings>(Data + "UpgradeSettings.asset"),
@@ -152,7 +157,8 @@ namespace Deepfall.EditorTools
                     {
                         if (random.NextDouble() < crateChance)
                         {
-                            containers += RollValue(s.Crate, random, DungeonPopulation.ExtraLootRolls(danger, chest: false) + depth, danger);
+                            int small = DungeonPopulation.PickSmallContainer(random.NextDouble(), s.Small.Length);
+                            containers += RollValue(small < 0 || s.Small[small] == null ? s.Crate : s.Small[small], random, DungeonPopulation.ExtraLootRolls(danger, chest: false) + depth, danger);
                         }
                     }
 
@@ -192,7 +198,7 @@ namespace Deepfall.EditorTools
                     int spots = room.Markers(MarkerKind.Enemy).Count;
                     if (category == RoomCategory.Elite && spots > 0)
                     {
-                        enemies += RollValue(s.Warden, random, 0, danger);
+                        enemies += RollValue(s.Knight != null && DungeonPopulation.IsKnight(random.NextDouble()) ? s.Knight : s.Warden, random, 0, danger);
                         relics += DungeonPopulation.EliteRelicChance(danger);
                         continue;
                     }

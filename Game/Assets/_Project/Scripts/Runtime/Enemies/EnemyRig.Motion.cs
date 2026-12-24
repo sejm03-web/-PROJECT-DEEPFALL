@@ -102,6 +102,8 @@ namespace Deepfall.Enemies
         private Spring _headJolt;
         private Spring _shove;
         private Spring _freeHand;
+        /// <summary>A leg struck from under it: x to the side that gave way, y down, in metres for a man-sized body.</summary>
+        private Spring _buckle;
         private bool _freeHandPlaced;
         private Foot _footL;
         private Foot _footR;
@@ -150,7 +152,7 @@ namespace Deepfall.Enemies
         /// <summary>Jolts the body away from a blow, turning about the part it struck.</summary>
         public void OnStruck(DamageInfo info)
         {
-            Vector3 way = _body.InverseTransformDirection(info.IsDirectional ? info.Direction : -_body.forward);
+            Vector3 way = _body.InverseTransformDirection(info.IsDirectional ? info.Thrown : -_body.forward);
             way.y = 0f;
             way.Normalize();
 
@@ -164,11 +166,97 @@ namespace Deepfall.Enemies
             }
 
             Vector3 topple = Vector3.Cross(Vector3.up, way);
-            _jolt.Velocity += (topple + Vector3.Cross(arm, way) * 1.8f) * (400f * strength);
-            _headJolt.Velocity += topple * ((arm.y > 0.15f ? 760f : 430f) * strength);
+            StruckPart part = info.Point != Vector3.zero && !Prowl ? PartAt(info.Point) : StruckPart.Trunk;
+
+            // A blow to the head mostly moves the head: the trunk only follows it.
+            _jolt.Velocity += (topple + Vector3.Cross(arm, way) * 1.8f) * ((part == StruckPart.Head ? 150f : 400f) * strength);
+            _headJolt.Velocity += topple * ((part == StruckPart.Head ? 820f : arm.y > 0.15f ? 760f : 430f) * strength);
             _shove.Velocity += way * (1.1f * strength);
             _freeHand.Velocity += _body.TransformDirection(way) * (3f * strength);
             _reel = way;
+            switch (part)
+            {
+                case StruckPart.Head:
+                    // Snapped round as well as back.
+                    _headJolt.Velocity += Vector3.up * (way.x * 620f * strength);
+                    break;
+                case StruckPart.FreeArm:
+                    _freeHand.Velocity += _body.TransformDirection(way + Vector3.up * 0.4f) * (17f * strength);
+                    _jolt.Velocity += Vector3.up * (-560f * strength);
+                    break;
+                case StruckPart.WeaponArm:
+                    // The hand stays with its weapon, so the shoulder is what gives.
+                    _jolt.Velocity += Vector3.up * (620f * strength);
+                    break;
+                case StruckPart.LegL:
+                case StruckPart.LegR:
+                    _buckle.Velocity += new Vector3(part == StruckPart.LegL ? -1f : 1f, -1f, 0f) * (3.2f * strength);
+                    break;
+            }
+        }
+
+        /// <summary>What a blow landed on (0.17.1).</summary>
+        public enum StruckPart
+        {
+            Trunk,
+            Head,
+            FreeArm,
+            WeaponArm,
+            LegL,
+            LegR,
+        }
+
+        /// <summary>The part of the body nearest a point. The trunk is broad, so a limb must be clearly nearer.</summary>
+        public StruckPart PartAt(Vector3 point)
+        {
+            float size = Size;
+            StruckPart part = StruckPart.Trunk;
+            float best = Mathf.Max(0f, FromLine(point, _hips.position, _chest.position + (_chest.position - _hips.position) * 0.4f) - 0.15f * size);
+            void Try(StruckPart other, Vector3 a, Vector3 b, float thick)
+            {
+                float distance = Mathf.Max(0f, FromLine(point, a, b) - thick * size);
+                if (distance < best - 0.01f)
+                {
+                    best = distance;
+                    part = other;
+                }
+            }
+
+            if (_head != null)
+            {
+                Try(StruckPart.Head, _head.position, _head.position + _body.up * (0.16f * size), 0.11f);
+            }
+
+            Try(StruckPart.WeaponArm, _armR.Upper.position, _armR.Lower.position, 0.05f);
+            Try(StruckPart.WeaponArm, _armR.Lower.position, _armR.End.position, 0.05f);
+            Try(StruckPart.FreeArm, _armL.Upper.position, _armL.Lower.position, 0.05f);
+            Try(StruckPart.FreeArm, _armL.Lower.position, _armL.End.position, 0.05f);
+            Try(StruckPart.LegL, _legL.Upper.position, _legL.Lower.position, 0.07f);
+            Try(StruckPart.LegL, _legL.Lower.position, _legL.End.position, 0.07f);
+            Try(StruckPart.LegR, _legR.Upper.position, _legR.Lower.position, 0.07f);
+            Try(StruckPart.LegR, _legR.Lower.position, _legR.End.position, 0.07f);
+            return part;
+        }
+
+        /// <summary>The middle of a part of the body, for pictures and tests.</summary>
+        public Vector3 PointOf(StruckPart part)
+        {
+            switch (part)
+            {
+                case StruckPart.Head: return _head.position + _body.up * (0.1f * Size);
+                case StruckPart.FreeArm: return _armL.Lower.position;
+                case StruckPart.WeaponArm: return _armR.Lower.position;
+                case StruckPart.LegL: return _legL.Lower.position;
+                case StruckPart.LegR: return _legR.Lower.position;
+                default: return _chest.position;
+            }
+        }
+
+        private static float FromLine(Vector3 point, Vector3 a, Vector3 b)
+        {
+            Vector3 along = b - a;
+            float t = Mathf.Clamp01(Vector3.Dot(point - a, along) / Mathf.Max(0.0001f, along.sqrMagnitude));
+            return Vector3.Distance(point, a + along * t);
         }
 
         /// <summary>Stumbled into a wall: the body slams to a stop and rebounds.</summary>
@@ -241,6 +329,19 @@ namespace Deepfall.Enemies
             Debug.Log($"DEEPFALL: pose {label}: head {_head.position} chest {_chest.position} handR {_armR.End.position} grip {(_grip != null ? _grip.position : Vector3.zero)} handL {_armL.End.position} footL {_legL.End.position} upperR {_armR.Upper.position} reachR {_armR.Reach:F2} forward {_body.forward}");
         }
 
+        /// <summary>Moves on the body's answer to a blow. The free hand moves with the arms, so only a picture needs it here.</summary>
+        public void StepBlow(float dt)
+        {
+            for (float left = dt; left > 0f; left -= 0.05f)
+            {
+                float h = Mathf.Min(left, 0.05f);
+                _jolt.Step(Vector3.zero, 15f, 0.42f, h);
+                _headJolt.Step(Vector3.zero, 11f, 0.38f, h);
+                _shove.Step(Vector3.zero, 12f, 0.6f, h);
+                _buckle.Step(Vector3.zero, 9f, 0.6f, h);
+            }
+        }
+
         private void Pose(float dt, bool advance)
         {
             for (int i = 0; i < _bones.Count; i++)
@@ -255,9 +356,7 @@ namespace Deepfall.Enemies
             if (advance)
             {
                 _gait = Mathf.Repeat(_gait + dt * StrideCycles(_speed) * Mathf.PI * 2f * (pace > 0.02f ? 1f : 0f), Mathf.PI * 2f);
-                _jolt.Step(Vector3.zero, 15f, 0.42f, dt);
-                _headJolt.Step(Vector3.zero, 11f, 0.38f, dt);
-                _shove.Step(Vector3.zero, 12f, 0.6f, dt);
+                StepBlow(dt);
             }
 
             if (Prowl)
@@ -323,10 +422,10 @@ namespace Deepfall.Enemies
             float bounce = Mathf.Cos(_gait * 2f) * 0.022f * pace;
             float limping = _wounded * pace * Mathf.Max(0f, Mathf.Sin(_gait));
             float shift = Mathf.Sin(_breath * 0.8f) * 0.018f * (1f - pace);
-            Vector3 hips = right * (sway * 0.025f + shift + c.Aside) + up * (bounce - 0.025f - c.Drop - 0.06f * limping) + forward * c.Ahead;
+            Vector3 hips = right * (sway * 0.025f + shift + c.Aside) + up * (bounce - 0.025f - c.Drop - 0.06f * limping + Mathf.Clamp(_buckle.At.y, -0.2f, 0f)) + right * Mathf.Clamp(_buckle.At.x * 0.35f, -0.06f, 0.06f) + forward * c.Ahead;
             _hips.position += (hips + _body.TransformDirection(_shove.At)) * size;
 
-            float roll = c.Roll + sway * 3f - 9f * limping;
+            float roll = c.Roll + sway * 3f - 9f * limping - Mathf.Clamp(_buckle.At.x * 90f, -16f, 16f);
             _hips.rotation = Turn(c.Twist * 0.4f - sway * 7f, c.Lean * 0.2f, roll * 0.35f - sway * 2.5f) * _hips.rotation;
             bool bends = _waist != null && _waist != _chest;
             if (bends)
@@ -425,6 +524,17 @@ namespace Deepfall.Enemies
 
             float raised = attack != null ? Mathf.InverseLerp(10f, -75f, attack.startPose.pitch) : 0.5f;
             var coil = new Carriage { Lean = Mathf.Lerp(-7f, -19f, raised), Twist = coilTwist, Drop = 0.05f, Ahead = -0.1f, Raise = 0.5f, Roll = -coilTwist * 0.12f };
+            bool heavy = attack != null && attack.IsHeavy;
+            if (heavy)
+            {
+                // A heavy blow is drawn from the whole body, so it can be told from a quick one (0.17.2).
+                coil.Lean -= 6f;
+                coil.Twist *= 1.2f;
+                coil.Drop += 0.05f;
+                coil.Ahead -= 0.05f;
+                coil.Raise += 0.3f;
+            }
+
             var through = new Carriage { Lean = Mathf.Lerp(17f, 32f, raised), Twist = throwTwist, Drop = 0.11f, Ahead = 0.17f, Raise = 0.15f, Roll = -throwTwist * 0.12f, Spread = 0.6f };
             switch (phase)
             {
@@ -433,7 +543,7 @@ namespace Deepfall.Enemies
                     // Draws back fast, then slows into the top of the swing, trembling with the strain.
                     float drawn = 1f - Mathf.Pow(1f - t, 2.4f);
                     Carriage c = Carriage.Lerp(default, coil, drawn);
-                    c.Twist += Mathf.Sin(t * 60f) * 0.7f * t;
+                    c.Twist += Mathf.Sin(t * 60f) * (heavy ? 1.6f : 0.7f) * t;
                     return c;
                 }
 

@@ -46,6 +46,20 @@ namespace Deepfall.Enemies
                 yield return new WaitForSeconds(0.3f);
                 Debug.Log($"DEEPFALL: enemy motion: {name} stumbled {Vector3.Distance(from, body.position):0.00} m of {enemy.Definition.staggerKnockback:0.00}{(slammed ? ", stopped by a wall" : "")}.");
 
+                // Two cuts first, for the wounds to be seen (0.17.3).
+                foreach (float share in new[] { 0.4f, 0.35f })
+                {
+                    var cut = new DamageInfo(enemy.Health.Model.Max * share, striker, way, chest + body.right * (share - 0.38f) * 4f, 0.5f) { ArmourPiercing = true, BleedChance = 0.01f, Swing = body.right * (share > 0.38f ? 1f : -1f) };
+                    enemy.Health.ApplyDamage(cut);
+                }
+
+                yield return new WaitForSeconds(0.35f);
+                Vector3 front = body.position + Vector3.up * (chest.y - from.y);
+                camera.transform.position = front + body.right * 0.6f + Vector3.up * 0.2f + body.forward * 1.5f;
+                camera.transform.LookAt(front);
+                yield return picture($"7_{name}_wounds");
+                camera.transform.position = body.position + body.right * 2.6f + Vector3.up * 1.7f + body.forward * 0.8f;
+                camera.transform.LookAt(body.position + way * 0.6f + Vector3.up * 0.7f);
                 enemy.Health.ApplyDamage(new DamageInfo(100000f, striker, way, chest + Vector3.up * 0.1f, 1f) { ArmourPiercing = true });
                 float died = Time.time;
                 var rig = enemy.GetComponent<EnemyRig>();
@@ -64,6 +78,8 @@ namespace Deepfall.Enemies
 
                 camera.transform.LookAt(rig.Resting);
                 yield return picture($"7_{name}_dead");
+                EnemyWounds wounds = enemy.GetComponent<EnemyWounds>();
+                Debug.Log($"DEEPFALL: enemy motion: {name} carries {(wounds != null ? wounds.Count : 0)} wounds, stage {(wounds != null ? wounds.Stage : 0)}; marks about: {BloodDrips.Shown(BloodKind.Wet)} wet, {BloodDrips.Shown(BloodKind.Dry)} dry, {BloodDrips.Shown(BloodKind.Dust)} dust.");
                 Debug.Log($"DEEPFALL: enemy motion: {name} settled {rig.HasSettled} in {settled:0.0}s, {Vector3.Distance(from, rig.Resting):0.0} m from where it was struck, hips {rig.Resting.y - body.position.y:0.00} m up.");
             }
 

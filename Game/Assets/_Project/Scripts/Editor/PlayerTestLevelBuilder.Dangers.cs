@@ -86,9 +86,8 @@ namespace Deepfall.EditorTools
             pivot.SetParent(room, false);
             pivot.localPosition = new Vector3(floor.x, high, floor.z);
             float drop = high - floor.y - 1.1f;
-            NoCollider(Box("Chain", pivot, new Vector3(0f, -(drop - 0.3f) * 0.5f, 0f), new Vector3(0.07f, drop - 0.3f, 0.07f), Quaternion.identity, m.Metal));
-            GameObject blade = NoCollider(Box("Blade", pivot, new Vector3(0f, -drop, 0f), new Vector3(0.9f, 0.55f, 0.07f), Quaternion.identity, m.Metal));
-            NoCollider(Box("Edge", pivot, new Vector3(0f, -drop - 0.32f, 0f), new Vector3(1.1f, 0.14f, 0.05f), Quaternion.identity, m.Danger));
+            PaintedPlaces.TrapRod(pivot, drop - 0.3f);
+            GameObject blade = PaintedPlaces.TrapBlade(pivot, drop);
             pivot.gameObject.AddComponent<SwingingBlade>().Configure(blade.transform, phase, 46f, 2.6f, new Vector3(1f, 0.9f, 0.3f));
         }
 
@@ -167,13 +166,13 @@ namespace Deepfall.EditorTools
                 launcher.SetParent(room, false);
                 launcher.localPosition = new Vector3(19.95f, 1.2f, 13f);
                 launcher.localRotation = Quaternion.LookRotation(Vector3.left);
-                NoCollider(Box("Slot", launcher, new Vector3(0f, 0f, -0.02f), new Vector3(1.4f, 1.2f, 0.06f), Quaternion.identity, m.Danger));
+                PaintedPlaces.TrapDarts(launcher);
                 var darts = launcher.gameObject.AddComponent<DartLauncher>();
                 darts.Configure(m.Effect);
                 var plate = new GameObject("Plate_Grate").transform;
                 plate.SetParent(room, false);
                 plate.localPosition = new Vector3(15f, 0f, 11f);
-                Transform stone = NoCollider(Box("Stone", plate, new Vector3(0f, 0.03f, 0f), new Vector3(1.4f, 0.06f, 1.2f), Quaternion.identity, m.Cracked)).transform;
+                Transform stone = PaintedPlaces.TrapPlate(plate, 1.4f, 1.2f);
                 plate.gameObject.AddComponent<PressurePlate>().Configure(new TrapEffect[] { darts, grate }, stone, new Vector3(1.4f, 0.5f, 1.2f));
 
                 void Rim(float from, float to, float z) => Railing(room, new Vector3(from, 0f, z), new Vector3(to, 0f, z), m);

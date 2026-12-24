@@ -160,10 +160,29 @@ namespace Deepfall.UI
                 GameSettings.ShowFrameRate = !GameSettings.ShowFrameRate;
             }
 
-            if (Button($"Graphics detail: {DetailNames[GameSettings.Detail]}"))
+            Gap();
+            int detail = GameSettings.Detail;
+            if (Button($"Graphics: {(detail < 0 ? "your own" : DetailNames[detail])}"))
             {
-                GameSettings.Detail = (GameSettings.Detail + 1) % DetailNames.Length;
+                GameSettings.Detail = detail <= 0 ? 2 : detail - 1;
                 DisplaySettings.Apply();
+            }
+
+            for (int i = 0; i < DisplaySettings.Parts; i += 2)
+            {
+                GUILayout.BeginHorizontal();
+                for (int k = i; k < Mathf.Min(i + 2, DisplaySettings.Parts); k++)
+                {
+                    var part = (GraphicsPart)k;
+                    int now = GameSettings.Graphics(part);
+                    if (Button($"{DisplaySettings.Name(part)}: {DetailNames[now]}"))
+                    {
+                        GameSettings.SetGraphics(part, now == 0 ? 2 : now - 1);
+                        DisplaySettings.Apply();
+                    }
+                }
+
+                GUILayout.EndHorizontal();
             }
 
             Gap();
@@ -275,6 +294,11 @@ namespace Deepfall.UI
             if (Button(GameSettings.DamageNumbers ? "Damage numbers: shown" : "Damage numbers: hidden"))
             {
                 GameSettings.DamageNumbers = !GameSettings.DamageNumbers;
+            }
+
+            if (Button(GameSettings.FightCues ? "Danger marks and block advice: shown" : "Danger marks and block advice: hidden"))
+            {
+                GameSettings.FightCues = !GameSettings.FightCues;
             }
 
             if (Button(GameSettings.Blood ? "Blood: shown" : "Blood: hidden"))

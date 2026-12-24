@@ -64,8 +64,37 @@ namespace Deepfall.Audio
 
         private const string ShowFrameRateKey = "deepfall.showFrameRate";
 
-        /// <summary>Graphics detail: 0 low, 1 medium, 2 high (the usual).</summary>
-        public static int Detail { get => Mathf.Clamp(PlayerPrefs.GetInt(DetailKey, 2), 0, 2); set => PlayerPrefs.SetInt(DetailKey, Mathf.Clamp(value, 0, 2)); }
+        /// <summary>One part of the graphics: 0 low, 1 medium, 2 high. Until chosen, it follows what the detail was before 0.17.12.</summary>
+        public static int Graphics(Deepfall.UI.GraphicsPart part) =>
+            Mathf.Clamp(PlayerPrefs.GetInt(DetailKey + "." + part, PlayerPrefs.GetInt(DetailKey, 2)), 0, 2);
+
+        public static void SetGraphics(Deepfall.UI.GraphicsPart part, int value) => PlayerPrefs.SetInt(DetailKey + "." + part, Mathf.Clamp(value, 0, 2));
+
+        /// <summary>Graphics detail: 0 low, 1 medium, 2 high (the usual), or -1 where the parts differ. Setting it sets them all.</summary>
+        public static int Detail
+        {
+            get
+            {
+                int first = Graphics(0);
+                for (int i = 1; i < Deepfall.UI.DisplaySettings.Parts; i++)
+                {
+                    if (Graphics((Deepfall.UI.GraphicsPart)i) != first)
+                    {
+                        return -1;
+                    }
+                }
+
+                return first;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(DetailKey, Mathf.Clamp(value, 0, 2));
+                for (int i = 0; i < Deepfall.UI.DisplaySettings.Parts; i++)
+                {
+                    SetGraphics((Deepfall.UI.GraphicsPart)i, value);
+                }
+            }
+        }
 
         /// <summary>Keys the player has changed, as the Input System saves them; empty for the usual ones.</summary>
         public static string Bindings { get => PlayerPrefs.GetString(BindingsKey, string.Empty); set => PlayerPrefs.SetString(BindingsKey, value ?? string.Empty); }
@@ -114,6 +143,15 @@ namespace Deepfall.Audio
             get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;
             set => PlayerPrefs.SetInt(DamageNumbersKey, value ? 1 : 0);
         }
+
+        /// <summary>Whether a blow from out of view glows at the screen's edge, and a failed block says why (0.17.2). On by default.</summary>
+        public static bool FightCues
+        {
+            get => PlayerPrefs.GetInt(FightCuesKey, 1) != 0;
+            set => PlayerPrefs.SetInt(FightCuesKey, value ? 1 : 0);
+        }
+
+        private const string FightCuesKey = "deepfall.fightcues";
 
         /// <summary>Whether blood is shown: spray from wounds, and stains on the floor. On by default.</summary>
         public static bool Blood

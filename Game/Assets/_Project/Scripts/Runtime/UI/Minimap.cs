@@ -189,6 +189,14 @@ namespace Deepfall.UI
                 }
             }
 
+            if (Deepfall.Progression.Blessed.With(Deepfall.Progression.Blessing.Dowsing) && Players.Local != null)
+            {
+                foreach (Vector3 chest in _runner.ChestsNear(Players.Local.transform.position, Deepfall.Progression.BlessingRules.DowsingReach))
+                {
+                    drawing.Mark(_runner.ToMap(chest), Deepfall.Progression.BlessingRules.Colour(Deepfall.Progression.BlessingKind.Finding), null, 9f, 0f);
+                }
+            }
+
             foreach (CoopAvatar friend in CoopAvatar.All)
             {
                 if (friend != null && !friend.IsOwner && (friend.IsStanding || friend.IsDowned))
@@ -216,7 +224,7 @@ namespace Deepfall.UI
             _arrow = Shape("MapArrow", (x, y) => y < -0.8f || y > 0.92f ? 0f : Mathf.Clamp01((0.68f * (0.92f - y) / 1.72f - Mathf.Abs(x)) * 14f) * (Mathf.Abs(x) < (-0.35f - y) * 1.1f ? 0f : 1f));
 
             RectTransform corner = Panel("Corner", canvas.transform, new Vector2(1f, 1f), 0.62f);
-            corner.anchoredPosition = new Vector2(-UiTheme.EdgeMargin, -UiTheme.EdgeMargin - 142f);
+            corner.anchoredPosition = new Vector2(-UiTheme.EdgeMargin, -UiTheme.EdgeMargin - 168f);
             _corner = new Drawing(corner, _arrow, 6f);
 
             _wholePanel = Panel("Whole", canvas.transform, new Vector2(0.5f, 0.5f), 0.93f);

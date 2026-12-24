@@ -194,7 +194,7 @@ namespace Deepfall.Tests
                 var figure = avatar.GetComponent<PlayerFigure>();
                 figure.Bind(PlayerFigure.Person);
                 Assert.IsTrue(figure.IsPerson, "the game's own person is always there");
-                int Worn() => System.Linq.Enumerable.Count(avatar.GetComponentsInChildren<SkinnedMeshRenderer>(), s => s.name.EndsWith(" 4") || s.name.EndsWith("s 1") || s.name.StartsWith("Belt"));
+                int Worn() => System.Linq.Enumerable.Count(avatar.GetComponentsInChildren<SkinnedMeshRenderer>(), s => (s.name.EndsWith(" 4") && !s.name.StartsWith("Band")) || s.name.EndsWith("s 1") || s.name.StartsWith("Belt"));
                 figure.Marked = false;
                 figure.Wear(default);
                 Assert.AreEqual(0, Worn(), "nothing on, alone");

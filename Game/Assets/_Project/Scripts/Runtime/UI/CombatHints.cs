@@ -52,6 +52,8 @@ namespace Deepfall.UI
                 PlayerCombat combat = _player != null ? _player.GetComponentInChildren<PlayerCombat>() : null;
                 if (combat != null)
                 {
+                    combat.Countered += () => HitFeedback.ShowWord(
+                        combat.transform.position + Vector3.up * 1.75f + combat.transform.forward * 1.2f, "Counter", UiTheme.Gold);
                     combat.Backstabbed += () => HitFeedback.ShowWord(
                         combat.transform.position + Vector3.up * 1.75f + combat.transform.forward * 1.2f, "Backstab", UiTheme.Gold);
                 }

@@ -34,7 +34,7 @@ namespace Deepfall.Player
         [SerializeField] private CapeFigure cape;
         [Tooltip("Where the cape hangs from; follows the chest.")]
         [SerializeField] private Transform capeShoulders;
-        [SerializeField] private Material sashMaterial;
+
 
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
@@ -102,7 +102,7 @@ namespace Deepfall.Player
             }
         }
 
-        public void Configure(Transform body, Transform greybox, Renderer[] clothes, Transform grip, GameObject[] weapons, CapeFigure cape, Transform capeShoulders, Material sash)
+        public void Configure(Transform body, Transform greybox, Renderer[] clothes, Transform grip, GameObject[] weapons, CapeFigure cape, Transform capeShoulders)
         {
             this.body = body;
             this.greybox = greybox;
@@ -111,7 +111,7 @@ namespace Deepfall.Player
             this.weapons = weapons;
             this.cape = cape;
             this.capeShoulders = capeShoulders;
-            sashMaterial = sash;
+
         }
 
         /// <summary>Gives the figure its body: this person (see <see cref="Person"/>), or the greybox one for null.</summary>
@@ -401,6 +401,12 @@ namespace Deepfall.Player
                 Show("Sleeves");
             }
 
+            // Linen shows below a short sleeve, on past the elbow, and in under what is wound round the arm (0.16.1).
+            if (!armoured || _gear.Chest <= LastShortSleeved)
+            {
+                Show("Undersleeves");
+            }
+
             if (PutOn(FigurePart.Hands, _gear.Hands))
             {
                 // The linen goes on up the arm from inside the cuff, so no bare skin shows below a short sleeve (0.15.3).
@@ -441,11 +447,11 @@ namespace Deepfall.Player
                 Show($"Hair {_face + 1}");
             }
 
+            // Each is made to lie on what is under it (0.16.1).
+            string sash = Cut($"Belt {(armoured ? _gear.Chest : 0)}"), band = Cut($"Band {(armoured ? _gear.Chest : 0)}");
             foreach (Renderer cloth in _sash)
             {
-                bool other = cloth.name.StartsWith(armoured ? "Belt 0" : "Belt 1") ||
-                             (cloth.name.StartsWith("Belt") && cloth.name != Cut(cloth.name.Substring(0, 6)));
-                cloth.gameObject.SetActive((_marked || armoured) && !other);
+                cloth.gameObject.SetActive((_marked || armoured) && (cloth.name == sash || cloth.name == band));
             }
         }
 
@@ -455,6 +461,8 @@ namespace Deepfall.Player
         public const string ShortGauntlets = "Hands 1 Short";
         /// <summary>The coat, whose sleeves reach the wrist.</summary>
         private const byte LongSleeved = 3;
+        /// <summary>The jerkin and the mail shirt stop above the elbow.</summary>
+        private const byte LastShortSleeved = 2;
 
         /// <summary>Puts on a piece of armour as well made as it is, and says whether there is one to show.</summary>
         private bool PutOn(FigurePart part, byte look)
@@ -540,33 +548,10 @@ namespace Deepfall.Player
         {
             foreach (KeyValuePair<string, GameObject> piece in _pieces)
             {
-                if (piece.Key.StartsWith("Belt"))
+                if (piece.Key.StartsWith("Belt") || piece.Key.StartsWith("Band"))
                 {
                     _sash.Add(piece.Value.GetComponent<Renderer>());
                 }
-            }
-
-            foreach (Limb arm in new[] { _armL, _armR })
-            {
-                GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                band.name = "Armband";
-                Collider solid = band.GetComponent<Collider>();
-                if (Application.isPlaying)
-                {
-                    Destroy(solid);
-                }
-                else
-                {
-                    DestroyImmediate(solid);
-                }
-
-                Vector3 along = arm.Lower.position - arm.Upper.position;
-                band.transform.SetPositionAndRotation(arm.Upper.position + along * 0.66f, Quaternion.FromToRotation(Vector3.up, along));
-                band.transform.localScale = new Vector3(0.142f, 0.03f, 0.142f);
-                band.transform.SetParent(arm.Upper, true);
-                var cloth = band.GetComponent<Renderer>();
-                cloth.sharedMaterial = sashMaterial;
-                _sash.Add(cloth);
             }
         }
     }

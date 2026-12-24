@@ -16,6 +16,7 @@ namespace Deepfall.UI
 
         private void Refresh()
         {
+            RefreshStats();
             _backpackView.Refresh(font);
             _pouchView.Refresh(font);
             _containerView.Refresh(font);
@@ -31,14 +32,14 @@ namespace Deepfall.UI
             _healShown = carried;
             _healSlot.Refresh(ready, carried);
 
-            float protection = inventory.Equipment.TotalProtection;
+
             _purse.gameObject.SetActive(_merchant != null);
             if (_merchant != null)
             {
                 _purse.text = $"Your purse: <b>{Money.Rich(_merchant.Purse)}</b>";
             }
 
-            _valueText.text = $"At risk if you die: {Money.Rich(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
+            _valueText.text = $"At risk if you die: {Money.Rich(inventory.AtRiskValue)}";
             if (_action != null)
             {
                 _actionLabel.text = _action.ActionLabel;
@@ -106,6 +107,7 @@ namespace Deepfall.UI
                 if (view.TryGetCell(pointer, out int x, out int y))
                 {
                     stack = view.Grid.GetItemAt(x, y)?.Stack;
+                    stack = stack != null && view.Hidden.Contains(stack) ? null : stack;
                     ware = IsWares(view.Grid);
                 }
             }

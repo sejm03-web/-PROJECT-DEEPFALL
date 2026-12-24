@@ -132,6 +132,65 @@ namespace Deepfall.EditorTools
             return prefab.GetComponent<DangerShrine>();
         }
 
+        /// <summary>
+        /// An altar of blessings (0.17.7): a niche of pale stone with a brazier burning gold, candles and old offerings.
+        /// Nothing like the horned red shrine that raises danger, so the two can't be mistaken for each other.
+        /// </summary>
+        private static BlessingAltar BuildAltarPrefab(LevelMaterials m)
+        {
+            var root = new GameObject("BlessingAltar");
+            Transform altar = root.transform;
+            Block("Step", altar, new Vector3(-0.95f, 0f, 0f), new Vector3(0.95f, 0.12f, 1.2f), m.Wall);
+            Block("Step2", altar, new Vector3(-0.75f, 0.12f, 0f), new Vector3(0.75f, 0.24f, 0.98f), m.Wall);
+            Block("Plinth", altar, new Vector3(-0.42f, 0.24f, 0.3f), new Vector3(0.42f, 0.86f, 0.78f), m.Wall);
+            NoCollider(Block("Slab", altar, new Vector3(-0.52f, 0.86f, 0.22f), new Vector3(0.52f, 0.95f, 0.86f), m.Wall));
+            Block("Back", altar, new Vector3(-0.5f, 0.24f, 0f), new Vector3(0.5f, 2.3f, 0.12f), m.Wall);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Block("Pillar", altar, new Vector3(side * 0.62f - 0.11f, 0.24f, 0f), new Vector3(side * 0.62f + 0.11f, 2.15f, 0.26f), m.Wall);
+                NoCollider(Block("Capital", altar, new Vector3(side * 0.62f - 0.15f, 2.15f, 0f), new Vector3(side * 0.62f + 0.15f, 2.28f, 0.31f), m.Wall));
+                NoCollider(Box("Arch", altar, new Vector3(side * 0.36f, 2.5f, 0.13f), new Vector3(0.74f, 0.17f, 0.26f), Quaternion.Euler(0f, 0f, side * -32f), m.Wall));
+                for (int i = 0; i < 2; i++)
+                {
+                    float high = i == 0 ? 0.2f : 0.13f;
+                    var foot = new Vector3(side * (0.6f + i * 0.13f), 0.12f, 1.02f - i * 0.1f);
+                    NoCollider(Block("Candle", altar, foot - new Vector3(0.03f, 0f, 0.03f), foot + new Vector3(0.03f, high, 0.03f), m.Paper));
+                }
+            }
+
+            // A sun of old brass, hung in the niche: a disc and eight rays.
+            for (int i = 0; i < 8; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, 0f, i * 45f);
+                NoCollider(Box("Ray", altar, new Vector3(0f, 1.82f, 0.15f) + turn * new Vector3(0f, 0.25f, 0f), new Vector3(0.045f, i % 2 == 0 ? 0.2f : 0.12f, 0.025f), turn, m.Brass));
+                NoCollider(Box("Disc", altar, new Vector3(0f, 1.82f, 0.15f), new Vector3(0.11f, 0.27f, 0.03f), turn, m.Brass));
+            }
+
+            // The bowl, and what others left.
+            NoCollider(Block("Bowl", altar, new Vector3(-0.2f, 0.95f, 0.36f), new Vector3(0.2f, 1.04f, 0.72f), m.Brass));
+            NoCollider(Box("Coin", altar, new Vector3(-0.36f, 0.96f, 0.72f), new Vector3(0.05f, 0.012f, 0.05f), Quaternion.Euler(0f, 20f, 0f), m.Brass));
+            NoCollider(Box("Coin", altar, new Vector3(-0.32f, 0.965f, 0.64f), new Vector3(0.05f, 0.012f, 0.05f), Quaternion.Euler(8f, 50f, 0f), m.Brass));
+            NoCollider(Box("Offering", altar, new Vector3(0.37f, 0.99f, 0.66f), new Vector3(0.1f, 0.07f, 0.12f), Quaternion.Euler(0f, 24f, 0f), m.Rag));
+
+            Transform flame = Group("Flame", altar);
+            // Tongues that taper, the bright heart within the orange.
+            Mesh lick = Turned("Altar_Flame", 6, new Vector2(0.03f, 0f), new Vector2(0.075f, 0.09f), new Vector2(0.045f, 0.2f), new Vector2(0f, 0.36f));
+            Material outer = Glow("Altar_Flame", new Color(1f, 0.45f, 0.12f)), heart = Glow("Altar_Heart", new Color(1f, 0.82f, 0.42f));
+            foreach ((float x, float z, float size, float lean) in new[] { (0f, 0.52f, 1f, 0f), (-0.09f, 0.56f, 0.66f, 9f), (0.09f, 0.55f, 0.72f, -8f), (0.02f, 0.63f, 0.5f, 3f) })
+            {
+                Quaternion turn = Quaternion.Euler(0f, x * 400f, lean);
+                Shape("Tongue", flame, lick, new Vector3(x, 1.02f, z), turn, size, outer);
+                Shape("Heart", flame, lick, new Vector3(x, 1.02f, z + 0.045f * size), turn, size * 0.6f, heart);
+            }
+
+            CreatePointLight("Glow", flame, new Vector3(0f, 1.5f, 0.9f), 7f, 2.8f).color = new Color(1f, 0.84f, 0.5f);
+            var use = root.AddComponent<BlessingAltar>();
+            Assign(use, "flame", flame.gameObject);
+            GameObject prefab = SaveCarved(root, $"{Root}/Prefabs/BlessingAltar.prefab");
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<BlessingAltar>();
+        }
+
         /// <summary>A cage against a wall, facing out from it, with everyone who may be found inside; the runner shows one.</summary>
         private static Captive BuildCaptivePrefab(LevelMaterials m)
         {

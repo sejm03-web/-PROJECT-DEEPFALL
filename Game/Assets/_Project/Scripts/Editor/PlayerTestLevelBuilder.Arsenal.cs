@@ -26,8 +26,10 @@ namespace Deepfall.EditorTools
             w.bladeStart = 0.04f;
             w.bladeEnd = 0.42f;
             w.traceRadius = 0.08f;
+            w.purpose = "Quick blows, and deadly from behind. Poor against armour.";
             w.bleedChance = 0.25f;
             w.backstabMultiplier = 2.5f;
+            w.againstArmour = 0.75f;
             w.traitDescription = "Heavy attacks on an enemy that is unaware, staggered or facing away do 2.5 times the damage. Can cause bleeding.";
 
             w.blockDamageReduction = 0.35f;
@@ -49,7 +51,7 @@ namespace Deepfall.EditorTools
             // Jab: a quick straight stab.
             w.light = new AttackDefinition
             {
-                damage = 13f, staminaCost = 7f, impact = 0.2f,
+                damage = 11f, staminaCost = 7f, impact = 0.2f,
                 windup = 0.18f, active = 0.11f, recovery = 0.19f,
                 moveSpeedMultiplier = 0.85f, hitStop = 0.03f,
                 startPose = new WeaponPose(12f, 12f, 0f, 0.18f),
@@ -105,11 +107,13 @@ namespace Deepfall.EditorTools
             w.bladeStart = 0.1f;
             w.bladeEnd = 0.85f;
             w.traceRadius = 0.06f;
+            w.purpose = "An all-rounder, and the best at blocking.";
             w.bleedChance = 0.15f;
             w.traitDescription = "The heavy attack lunges forward. Can cause bleeding.";
 
             w.blockDamageReduction = 0.6f;
-            w.blockStaminaPerDamage = 1.2f;
+            w.blockStaminaPerDamage = 0.8f;
+            w.perfectBlockWindow = 0.32f;
             w.blockMoveSpeedMultiplier = 0.55f;
             w.guardRaiseTime = 0.12f;
             w.guardDuration = 2.2f;
@@ -151,8 +155,9 @@ namespace Deepfall.EditorTools
             w.bladeStart = 0.6f;
             w.bladeEnd = 1.08f;
             w.traceRadius = 0.09f;
+            w.purpose = "Slow and heavy. Breaks armour and guards.";
             w.armourPiercing = true;
-            w.traitDescription = "Ignores armour.";
+            w.traitDescription = "Ignores armour, and beats down a shield twice as fast.";
 
             w.blockDamageReduction = 0.85f;
             w.blockStaminaPerDamage = 1f;
@@ -170,7 +175,7 @@ namespace Deepfall.EditorTools
 
             w.light = new AttackDefinition
             {
-                damage = 30f, staminaCost = 18f, impact = 0.8f,
+                damage = 32f, staminaCost = 18f, impact = 0.8f,
                 windup = 0.55f, active = 0.27f, recovery = 0.53f,
                 moveSpeedMultiplier = 0.45f, hitStop = 0.07f,
                 startPose = new WeaponPose(75f, -20f, -90f, 0.2f, new Vector3(0.05f, 0.16f, 0f), grip),
@@ -179,7 +184,7 @@ namespace Deepfall.EditorTools
 
             w.heavy = new AttackDefinition
             {
-                damage = 70f, staminaCost = 32f, impact = 2.2f,
+                damage = 78f, staminaCost = 32f, impact = 2.2f,
                 windup = 0.95f, active = 0.27f, recovery = 0.78f,
                 moveSpeedMultiplier = 0.3f, hitStop = 0.12f,
                 startPose = new WeaponPose(6f, -85f, 0f, 0.16f, new Vector3(0f, 0.38f, -0.05f), grip),
@@ -191,6 +196,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureMusket(WeaponDefinition w)
         {
             w.displayName = "Musket";
+            w.purpose = "The hardest single shot, from far away.";
             w.visual = WeaponVisual.Musket;
             w.twoHanded = true;
             w.isFirearm = true;
@@ -229,6 +235,7 @@ namespace Deepfall.EditorTools
         private static void ConfigureBlunderbuss(WeaponDefinition w)
         {
             w.displayName = "Blunderbuss";
+            w.purpose = "Clears a crowd at close quarters.";
             w.visual = WeaponVisual.Blunderbuss;
             w.twoHanded = true;
             w.isFirearm = true;
@@ -297,7 +304,7 @@ namespace Deepfall.EditorTools
                 Traited("Balanced Cutlass", ConfigureCutlass, 1, 3, ItemRarity.Uncommon, 290,
                     w => { w.staminaCostMultiplier = 0.75f; w.traitDescription = "Balanced: attacks cost a quarter less stamina. " + w.traitDescription; }),
                 Traited("Weighted Club", ConfigureClub, 1, 3, ItemRarity.Uncommon, 150,
-                    w => { w.impactMultiplier = 1.5f; w.bleedChance = 0f; w.traitDescription = "Weighted: hits break an enemy's poise half as fast again."; }),
+                    w => { w.impactMultiplier = 1.4f; w.bleedChance = 0f; w.traitDescription = "Weighted: hits send an enemy reeling sooner still."; }),
                 Traited("Warded Cutlass", ConfigureCutlass, 1, 3, ItemRarity.Rare, 700,
                     w => { w.perfectBlockRestores = true; w.traitDescription = "Warded: a perfect block refills your guard and gives back stamina. " + w.traitDescription; }),
                 Traited("Hallowed War Hammer", ConfigureHammer, 2, 4, ItemRarity.Epic, 3200,
@@ -311,7 +318,7 @@ namespace Deepfall.EditorTools
                     w => { w.light.damage *= 1.2f; w.heavy.damage *= 1.2f; w.impactMultiplier = 1.6f; w.traitDescription = "Siegebreaker: hits break an enemy's poise far faster. " + w.traitDescription; }),
                 Traited("Marksman's Musket", ConfigureMusket, 5, 1, ItemRarity.Epic, 5200,
                     w => { w.firearm.damage *= 1.25f; w.firearm.falloffStart *= 1.5f; w.firearm.aimTime *= 0.7f; w.traitDescription = "Marksman's: hits harder and further, and is quicker to aim."; }),
-                Traited("Quick-loading Pistol", ConfigurePistol, 2, 1, ItemRarity.Rare, 1100,
+                Traited("Quick-loading Pistol", ConfigurePistol, 2, 1, ItemRarity.Rare, 1600,
                     w =>
                     {
                         w.traitDescription = "Quick-loading: reloads in half the usual time.";

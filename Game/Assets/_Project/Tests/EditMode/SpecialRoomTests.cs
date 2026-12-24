@@ -158,11 +158,21 @@ namespace Deepfall.Tests
             Assert.That(prefab, Is.Not.Null, "trap crossing room prefab");
             SwingingBlade trap = prefab.GetComponentInChildren<SwingingBlade>(true);
             Assert.That(trap, Is.Not.Null, "the crossing has a swinging blade");
-            Transform blade = trap.transform.Find("Blade");
-            float bottom = blade.position.y - blade.lossyScale.y * 0.5f - prefab.transform.position.y;
-            float top = blade.position.y + blade.lossyScale.y * 0.5f - prefab.transform.position.y;
+            float bottom = float.MaxValue;
+            float top = float.MinValue;
+            foreach (MeshFilter part in trap.GetComponentsInChildren<MeshFilter>(true))
+            {
+                // Measured in the mesh itself: a prefab that isn't standing anywhere has no bounds to ask for.
+                foreach (Vector3 vertex in part.sharedMesh.vertices)
+                {
+                    float height = part.transform.TransformPoint(vertex).y - prefab.transform.position.y;
+                    bottom = Mathf.Min(bottom, height);
+                    top = Mathf.Max(top, height);
+                }
+            }
             Assert.That(bottom, Is.LessThan(1.2f), "the blade passes through a standing player's body, not over their head");
             Assert.That(top, Is.GreaterThan(1f), "and isn't buried in the floor");
+            Assert.That(bottom, Is.GreaterThan(0.05f), "nor scrapes along it");
         }
     }
 }

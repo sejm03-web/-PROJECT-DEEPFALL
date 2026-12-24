@@ -43,7 +43,7 @@ namespace Deepfall.UI
                 if (stack != null)
                 {
                     _tooltip.Show(stack, ItemArt.For(stack.Definition), null);
-                    Vector2 corner = pair.Value.Panel.anchoredPosition + new Vector2(SlotSize, -SlotSize * 0.5f);
+                    Vector2 corner = pair.Value.Panel.anchoredPosition + new Vector2(pair.Value.Panel.sizeDelta.x, -20f);
                     float scale = Mathf.Max(0.01f, _root.localScale.x);
                     _tooltip.MoveTo(corner, ((RectTransform)_root.parent).rect.size * 0.5f / scale);
                     return true;
@@ -53,7 +53,7 @@ namespace Deepfall.UI
             foreach (GridItem item in inventory.Backpack.Items)
             {
                 _tooltip.Show(item.Stack, ItemArt.For(item.Stack.Definition), null);
-                _tooltip.MoveTo(new Vector2(-240f + (item.X + item.Width) * Cell, PanelTop - item.Y * Cell),
+                _tooltip.MoveTo(_backpackView.Panel.anchoredPosition + new Vector2((item.X + item.Width) * Cell, -item.Y * Cell),
                     ((RectTransform)_root.parent).rect.size * 0.5f / Mathf.Max(0.01f, _root.localScale.x));
                 return true;
             }
@@ -66,6 +66,7 @@ namespace Deepfall.UI
             _previewTooltip = false;
             AnyOpen = false;
             CancelDrag();
+            EndReveal();
             ShowFigure(false);
             IsOpen = false;
             _root.gameObject.SetActive(false);
@@ -123,7 +124,12 @@ namespace Deepfall.UI
 
         private void ShowContainer(LootContainer container)
         {
+            Arrange(container != null);
+            _containerView.SetGrid(null);
+            _containerView.At(new Vector2(_containerLeft, PanelTop));
             _containerView.SetGrid(container != null ? container.Contents : null);
+            Place(_containerTitle.rectTransform, new Vector2(_containerLeft + 240f, PanelTop + 36f), new Vector2(480f, 34f));
+            BeginReveal(container);
             _containerTitle.text = container != null ? container.DisplayName : string.Empty;
             ShowFigure(container == null);
 
@@ -134,7 +140,7 @@ namespace Deepfall.UI
             if (_action != null)
             {
                 InventoryGrid grid = container.Contents;
-                Place(_actionButton, new Vector2(ContainerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
+                Place(_actionButton, new Vector2(_containerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
             }
 
             // The stash has its two buttons there; a trader, how well they think of you.
@@ -148,11 +154,12 @@ namespace Deepfall.UI
             if (container != null)
             {
                 InventoryGrid grid = container.Contents;
-                float middle = ContainerLeft + grid.Width * Cell * 0.5f;
+                float middle = _containerLeft + grid.Width * Cell * 0.5f;
+                FrameContainer(grid, isStash || reputed != null || _action != null);
                 float under = PanelTop - grid.Height * Cell - (_action != null ? 85f : 35f);
                 Place(_stashAllButton, new Vector2(middle - 115f, under), new Vector2(220f, 44f));
                 Place(_stackButton, new Vector2(middle + 115f, under), new Vector2(220f, 44f));
-                float right = ContainerLeft + grid.Width * Cell;
+                float right = _containerLeft + grid.Width * Cell;
                 Place(_itemsTab, new Vector2(right - 217f, PanelTop + 36f), new Vector2(136f, 40f));
                 Place(_weaponsTab, new Vector2(right - 71f, PanelTop + 36f), new Vector2(142f, 40f));
                 Label(_itemsTab, !container.ShowsWeapons);

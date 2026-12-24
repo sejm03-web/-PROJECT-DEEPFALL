@@ -15,6 +15,89 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-24: Graphics choices, and what they leave alone (0.17.12)
+
+Low, Medium and High set five parts at once: sharpness, shadows, shading in corners, surfaces, and lights and blood. Each can also be set alone. Low turns shadows off, as they cost the most. Fires fade nearer to the player but the light in a room, enemies and warnings are untouched, so nobody sees less danger on Low. High is exactly the look before this version.
+
+### 2026-12-24: A handle lies across the hand, not along it (0.17.11)
+
+In 0.16.2 one-handed handles lay 40 degrees slantwise and 2 cm in from the finger roots, to keep the wrist straight. There the ball of the thumb holds the handle off the palm, so the fingers curl up beside it and the owner saw a loose, low hand. The slant is now 15 degrees for the cutlass and 27 for the dagger (at 15 its counter wrung the forearm), the depth is chosen by fitting, and the fit measures how far round the handle each finger goes, since bends alone can add up to a fist beside the handle. The price is a little more bend at the wrist.
+
+### 2026-12-24: Difficulty by depth (0.17.11)
+
+- **A table by danger, not one straight line,** so each step can be tuned without moving the others.
+- **The Abyss is measured against good gear.** The best weapons, grades and reinforcing do about twice what plain ones do, so enemies there have up to twice the health.
+- **Numbers of enemies are unchanged.** More would crowd the rooms and cost frame rate.
+- **Friends count for more health deeper down,** as each brings blessings and mastery of their own. One player alone sees no difference.
+
+### 2026-12-24: Money and prices (0.17.10)
+
+- **The first steps stay cheap; the last cost.** Areas opened for the first time and the first rank of training are unchanged. Second levels cost about half as much again to twice as much, third levels about two and a half times, and the last training rank 10 gold instead of 6.
+- **Cutting coin alone did nothing.** With less coin and fewer trinkets from danger 5, a cleared Abyss still paid about 10 gold, as gear took their place. More than half of it was rare and epic gear to sell. So used gear that is rare or better now sells for half.
+- **Mending costs a share of what a thing is worth:** 35% from broken, 15% for common gear, so good gear has a price to keep and starting gear hardly any.
+
+### 2026-12-24: Weapon mastery (0.17.9)
+
+- **Learnt from health taken, not kills,** so in a group everyone who fights learns, and nobody has to land the last blow. Overkill, shields, dummies and the sparring ring teach nothing.
+- **Perks never add damage.** The weapon jobs of 0.16.2 stand, and a new player beside a master is not left behind.
+- **The finish is a fifth grade of the painted sheet.** Friends already receive the grade, so nothing new is sent. It hides how well made the weapon is, which its name still says; it can be turned off.
+- **First figures:** 300, 1000, 2400 and 5000 points, where a point is ten health taken at danger 1. A cleared Shallows is worth roughly 300 to 400.
+
+### 2026-12-24: The end of a run, and next goals (0.17.8)
+
+- **The report is written below and shown in the hub,** through the save, so nothing is lost between the two, even if the game is closed.
+- **Records are judged against how things stood when the run began.** A first run breaks none, as everything would be one.
+- **Goals are worked out, never set.** They come from the same rules as the prices and quests themselves, so they can't name something already owned. Coin and each material count equally towards how near one is. Finding a lost person can't be counted, so it shows no share.
+- **Where to look is named only where it is true:** bitterroot in the Cathedral, saltpetre in the Fortress, relics from danger 3.
+
+### 2026-12-24: Blessings (0.17.7)
+
+- **An altar on about four floors in five,** placed by the seed so it is in the same spot for everyone. What it offers is each player's own, and never something they hold.
+- **Three kinds at a time.** The three on offer come from different kinds (blades, firearms, staying alive, moving, finding), so a choice is a real one and a player with no gun is not offered three for guns.
+- **Kneeling does not pause the game,** and being hurt closes the choice. An altar in a dangerous room is worth clearing first.
+- **Fire, thunder and the tithe use what the game already sends between players,** so friends see their effects. The rest touch only the player who holds them.
+- All the figures are in one table (`BlessingRules`), to be tuned with difficulty in 0.17.11.
+
+### 2026-12-24: The inventory shows what the game uses (0.17.6)
+
+- **Layout.** The owner's reference has figures on the left, worn gear as a body, and the pack beneath. The character stays on the right, as asked. With a chest or a trader open, that takes the place of the figures and the character, so the grids keep their size.
+- **Own frames.** The boards, brackets and rules are drawn in code for this game, not taken from the reference.
+- **Figures come from the same rules the fighting uses,** so the page can't drift from what happens.
+
+### 2026-12-24: Traps hide by matching, not by darkness (0.17.5)
+
+Each keeps one fair tell (a raised flag, a small bore, a row of holes), so a careful player can always spot it. A large room has a 45% chance of a second trap once it has a first. A dart plate with no solid wall within 9 m becomes a spike plate.
+
+### 2026-12-24: Fortune (0.17.4)
+
+- **It rises at the stairs, and only after half the floor's rooms.** Rising with time or kills would reward waiting about; rising with every staircase would reward running past everything.
+- **It changes what is found, never how much.** Common things become up to 30% rarer, Rare up to 60% likelier, and Epic or better up to twice as likely. It can't bring anything out before its danger.
+- **The host decides it** and sends it with the stairs, as it does danger.
+- **Chests reveal once for each player,** and any click ends it, so it never holds anyone up in a fight.
+- **An elite's better find takes the place of its plainest one,** so elites don't pay more coin than before.
+
+### 2026-12-24: Wounds cut from the enemy's own shape (0.17.3)
+
+- **A wound is a small piece of the enemy's own surface,** lifted a few millimetres, with a picture laid over it. It hangs on the same bones, so it bends with the body and falls with it. Unity's projected decals would also have marked whatever stood close by, and cost more to draw.
+- **Each screen draws its own wounds** from the blows it is told of. The message about a blow now also says whether it had an edge or was a shot.
+- **No marks on doors, trap plates or anything else that moves,** as they would be left hanging in the air.
+- **Friends don't see your stained blade yet.** It would need sending, and they rarely see it close to.
+
+### 2026-12-24: The answer to a perfect block (0.17.2)
+
+- **A counter's own damage is 70% of a heavy blow.** The enemy it blocked is already left open and takes half as much again, so the two together come to about one heavy blow. Making the counter itself that strong would have doubled the reward.
+- **It fires on the press, with no holding for a heavy one,** because the moment is short.
+- **It can be made while block is still held,** so there is no need to let go first.
+- **A "heavy" enemy attack is one with an impact of 0.7 or more,** taken from the attacks as they were, so none had to be marked by hand and no timing changed.
+
+### 2026-12-24: Weight without stopping the world (0.17.1)
+
+Blows got their weight from a short freeze of the game's clock, which can't be used online, so co-op felt lighter. The freeze is removed for everyone. What is drawn of the weapon is held where it struck and then catches up with the real swing (`SwingBite`), so timing, reach and damage don't change. Blows now also carry the way the weapon was moving, which the host shares, so that a body is thrown the same way on every screen.
+
+### 2026-12-24: A job for every weapon (0.16.2)
+
+The balance report showed the dagger beating dearer weapons at everything, armoured enemies included. Each weapon now leads at one thing: the dagger from behind, the cutlass at blocking, the club at staggering with quick blows, and the war hammer against armour and shields. Damage and rules change, but no swing, timing or gun damage does, as those were approved by feel. The price of powder waits for 0.16.3, so that money is balanced once and not twice.
+
 ### 2026-12-24: Less lag for joining players (0.15.5)
 
 - **The struck player's own game has the last word on an enemy's blow.** The host only knows where they were a moment ago, so it struck people who had already dodged. It can only turn a hit into a miss, never the reverse, with 0.35 m of leeway. The price is that a friend may see a blow land that did nothing.

@@ -39,7 +39,7 @@ namespace Deepfall.Tests
         private static WeaponDefinition Weapon(string name) => AssetDatabase.LoadAssetAtPath<WeaponDefinition>($"Assets/_Project/Data/Weapons/{name}.asset");
 
         private static IEnumerable<SwingPath> Blows(WeaponDefinition weapon) =>
-            Enumerable.Range(0, 3).Select(weapon.LightSwing).Append(weapon.HeavySwing).Where(s => !s.OffHand);
+            Enumerable.Range(0, 3).Select(weapon.LightSwing).Append(weapon.HeavySwing).Append(weapon.CounterSwing).Where(s => !s.OffHand);
 
         private struct Moment
         {
@@ -110,7 +110,9 @@ namespace Deepfall.Tests
                 float most = Enumerable.Range(4, 7).Max(i => At(weapon, SwingMotion.At(swing, i / 10f)).Elbow);
                 // A hook goes round with the elbow still bent, and so does the heavy punch.
                 bool hook = name == "Fists" && (swing.kind == SwingKind.FromRight || swing.blow == weapon.HeavySwing.blow);
-                Assert.Greater(most, drawn + (hook ? 10f : 20f), $"{name} {swing.kind}: from {drawn:0} degrees");
+                // The answer to a block is shorter still: a tight hook, thrown from the shoulder.
+                float opens = name == "Fists" && swing.kind == SwingKind.Counter ? 4f : hook ? 10f : 20f;
+                Assert.Greater(most, drawn + opens, $"{name} {swing.kind}: from {drawn:0} degrees");
             }
         }
 

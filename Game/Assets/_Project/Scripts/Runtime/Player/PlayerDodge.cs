@@ -28,7 +28,7 @@ namespace Deepfall.Player
         private float _since = float.MaxValue;
 
         /// <summary>True while dodging or recovering from it: no attacks.</summary>
-        public bool Busy => _since < duration + recoveryTime;
+        public bool Busy => _since < duration + recoveryTime * Deepfall.Progression.Blessed.DodgeWaitFactor;
 
         /// <summary>True while the dodge itself carries the player.</summary>
         public bool IsDashing => _since < duration;
