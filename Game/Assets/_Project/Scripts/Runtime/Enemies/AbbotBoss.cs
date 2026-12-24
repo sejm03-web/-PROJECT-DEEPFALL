@@ -58,6 +58,8 @@ namespace Deepfall.Enemies
 
         [Header("Toll (phase one)")]
         [SerializeField, Min(1f)] private float tollRadius = 6f;
+
+        public float TollRadius => tollRadius;
         [SerializeField, Min(0f)] private float tollDamage = 20f;
         [SerializeField, Min(1f)] private float tollInterval = 9f;
         [SerializeField, Min(0f)] private float tollShove = 7f;

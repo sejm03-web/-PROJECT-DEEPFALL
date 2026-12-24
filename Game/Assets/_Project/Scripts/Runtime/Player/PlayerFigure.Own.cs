@@ -53,6 +53,8 @@ namespace Deepfall.Player
             foreach (Renderer part in GetComponentsInChildren<Renderer>(true))
             {
                 part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // One's own hands are always whole, never the lighter ones for seeing from afar (0.15.4).
+                part.forceMeshLod = 0;
             }
         }
 
@@ -94,6 +96,13 @@ namespace Deepfall.Player
             left = _armL.Lower.position;
         }
 
+        /// <summary>Where the shoulders ended up, for tests.</summary>
+        public void OwnShoulders(out Vector3 right, out Vector3 left)
+        {
+            right = _armR.Upper.position;
+            left = _armL.Upper.position;
+        }
+
         /// <summary>Where the palms ended up, for tests.</summary>
         public void OwnPalms(out Vector3 right, out Vector3 left)
         {
@@ -126,11 +135,35 @@ namespace Deepfall.Player
         {
             HangFreeHand(stride, run, breath);
             _held.Hands(out HandHold right, out HandHold left);
+            TakeItem();
+            bool armed = _gear.Weapon != (byte)WeaponVisual.Fists;
+            bool attending = Attend(out _, BusyPlace(armed));
+            if (_busyBoth > 0f)
+            {
+                right = HandHold.Lerp(right, UseMotion.Arm(BusyPlace(armed)), _busyBoth);
+            }
+
+            _held.PutBy = _busyBoth;
+            _held.Lain = _busyAcross;
+            _held.LeftBusy = attending;
             OwnArm(_armR, 1f, _shoulderR, right);
+            if (attending)
+            {
+                // Now that the other forearm is where it will be.
+                Attend(out HandHold busy, BusyPlace(armed));
+                left = HandHold.Lerp(left, busy, _busy);
+            }
+
             OwnArm(_armL, -1f, _shoulderL, left);
-            Curl(_fingersR, right.Fist, false);
-            Curl(_fingersL, left.Fist, false);
-            HoldItem();
+            Curl(false, right);
+            Curl(true, left);
+            if (right.Thing == HeldThing.Flask || left.Thing == HeldThing.Flask)
+            {
+                bool leftHas = left.Thing == HeldThing.Flask;
+                _held.TurnFlask(FlaskTurn(leftHas ? _armL : _armR, leftHas ? -1f : 1f, (leftHas ? left : right).Thumb));
+            }
+
+            PlaceItem();
         }
 
         private void OwnArm(Limb arm, float side, Vector3 shoulder, in HandHold hold)
@@ -138,13 +171,21 @@ namespace Deepfall.Player
             Shoulder(arm, shoulder);
             Quaternion frame = ArmFrame;
             (side > 0f ? _restR : _restL).Loose = hold.Loose;
-            float high = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.38f, Vector3.Dot(hold.Place - _view.position, frame * Vector3.up)));
+            if (hold.Sure > 0f)
+            {
+                // The shoulder goes with the hand, as it did where this was worked out (0.15.1).
+                arm.Upper.position += frame * hold.Brace * hold.Sure;
+                Vector3 moved = Girdle(arm.Upper.position, hold.Wrist, frame, side, arm.Reach) - arm.Upper.position;
+                arm.Upper.position += moved * hold.Sure;
+            }
+
+            float high = (1f - hold.Sure) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.38f, Vector3.Dot(hold.Place - _view.position, frame * Vector3.up)));
             arm.Upper.position += body.right * (side * 0.12f * high);
             Vector3 away = hold.Place - arm.Upper.position;
             // The view's hands go a little further than arms do: the shoulder goes with them. It starts before the arm is
             // straight, since an elbow locking out jumps several degrees over the last few millimetres.
-            float past = away.magnitude - (arm.Reach * 0.9f + 0.05f);
-            arm.Upper.position += away.normalized * (0.5f * (past + Mathf.Sqrt(past * past + 0.0016f)));
+            float past = away.magnitude - (arm.Reach * Mathf.Lerp(0.9f, 0.985f, hold.Sure) + Mathf.Lerp(0.05f, 0.08f, hold.Sure));
+            arm.Upper.position += away.normalized * (0.5f * (past + Mathf.Sqrt(past * past + Mathf.Lerp(0.0016f, 0.0001f, hold.Sure))));
 
             // With a hand up high the elbow goes out to the side, to leave the middle of the view clear.
             Vector3 pole = frame * new Vector3(side * Mathf.Lerp(0.6f, 1.7f, high), Mathf.Lerp(-1f, -0.35f, high), -0.3f);

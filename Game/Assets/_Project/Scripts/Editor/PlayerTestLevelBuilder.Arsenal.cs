@@ -92,6 +92,7 @@ namespace Deepfall.EditorTools
             }
 
             AssetDatabase.SaveAssets();
+            BlowBaker.Run();
         }
 
         /// <summary>A one-handed all-rounder: a wide slash, and a lunging thrust that closes a gap.</summary>
@@ -313,12 +314,12 @@ namespace Deepfall.EditorTools
                 Traited("Quick-loading Pistol", ConfigurePistol, 2, 1, ItemRarity.Rare, 1100,
                     w =>
                     {
-                        w.traitDescription = "Quick-loading: one reload step fewer.";
+                        w.traitDescription = "Quick-loading: reloads in half the usual time.";
                         w.firearm.reloadStages = new[]
                         {
-                            new ReloadStage { name = "Half-cocking", duration = 0.9f },
-                            new ReloadStage { name = "Pouring and ramming", duration = 3.7f },
-                            new ReloadStage { name = "Priming and cocking", duration = 1.5f },
+                            new ReloadStage { name = "Half-cocking", duration = 0.6f },
+                            new ReloadStage { name = "Pouring and ramming", duration = 2.1f },
+                            new ReloadStage { name = "Priming and cocking", duration = 1f },
                         };
                     }),
             };

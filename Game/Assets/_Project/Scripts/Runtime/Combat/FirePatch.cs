@@ -16,6 +16,7 @@ namespace Deepfall.Combat
         private float _radius;
         private float _duration;
         private float _damagePerSecond;
+        private float _power = 1f;
         private float _age;
         private bool _copy;
         private AudioSource _crackle;
@@ -86,6 +87,7 @@ namespace Deepfall.Combat
             _radius = definition.fireRadius;
             _duration = definition.fireDuration;
             _damagePerSecond = definition.damagePerSecond;
+            _power = definition.Power;
         }
 
         private static void Paint(GameObject target, Material material, Color colour, float glow)
@@ -144,7 +146,7 @@ namespace Deepfall.Combat
                 IDamageable target = _overlaps[i].GetComponentInParent<IDamageable>();
                 if (target != null && Burns(_copy, _overlaps[i]) && _burnt.Add(target))
                 {
-                    DamageInfo burn = DamageInfo.Environmental(amount);
+                    DamageInfo burn = DamageInfo.Environmental(Deepfall.Player.Players.IsPlayer(_overlaps[i].gameObject) ? amount : amount * _power);
                     burn.Cause = "fire";
                     target.ApplyDamage(burn);
                 }

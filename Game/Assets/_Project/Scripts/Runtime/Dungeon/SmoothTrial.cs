@@ -83,6 +83,7 @@ namespace Deepfall.Dungeon
             SmoothWatch.Current.Tell($"walking {PlaceLook.Name(runner.Place)}");
             yield return ShotInParts(motor.transform);
             SmoothWatch.Current.Tell("a shot in parts");
+            yield return Friends(motor);
 
             // A fight with ten, struck now and then so that they flinch, stagger and fall.
             var foes = new List<EnemyController>();
@@ -119,6 +120,117 @@ namespace Deepfall.Dungeon
             SmoothWatch.Current.Tell("a big fight");
             Debug.Log($"DEEPFALL: smooth fight: {blows} blows; still in the dungeon {runner != null}; foes left {foes.FindAll(f => f != null && !f.Health.IsDead).Count} of {foes.Count}.");
             QualitySettings.vSyncCount = vsync;
+            Application.targetFrameRate = target;
+        }
+
+        /// <summary>
+        /// Three friends close by in full steel, each striking away: as fast as the game will go, first with nobody there, then
+        /// with them, and then with their hands whole however far off they are (0.15.4).
+        /// </summary>
+        private static IEnumerator Friends(PlayerMotor motor)
+        {
+            PlayerFigure pattern = null;
+            foreach (PlayerFigure each in Object.FindObjectsByType<PlayerFigure>(FindObjectsInactive.Include))
+            {
+                pattern = each.IsBound ? pattern : each;
+            }
+
+            if (pattern == null)
+            {
+                Debug.Log("DEEPFALL: smooth friends: nobody to copy.");
+                yield break;
+            }
+
+            // Looking the way with the most room, and kept there whatever comes to bother them.
+            Vector3 stand = motor.transform.position;
+            float clear = 0f, yaw = 0f;
+            for (int turn = 0; turn < 360; turn += 15)
+            {
+                float far = Physics.SphereCast(stand + Vector3.up * 1.2f, 0.4f, Quaternion.Euler(0f, turn, 0f) * Vector3.forward, out RaycastHit wall, 12f, ~0, QueryTriggerInteraction.Ignore) ? wall.distance : 12f;
+                (clear, yaw) = far > clear ? (far, turn) : (clear, yaw);
+            }
+
+            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+            void Stay()
+            {
+                motor.Teleport(stand, facing);
+                Mend();
+            }
+
+            int target = Application.targetFrameRate;
+            Application.targetFrameRate = -1;
+            float until = Time.time + 5f;
+            while (Time.time < until)
+            {
+                Stay();
+                yield return null;
+            }
+
+            SmoothWatch.Current.Tell("no friends");
+            var friends = new List<PlayerFigure>();
+            Camera eye = Camera.main;
+            Vector3 ahead = facing * Vector3.forward;
+            for (int i = 0; i < 3; i++)
+            {
+                PlayerFigure friend = Object.Instantiate(pattern, stand + ahead * (2f + i % 2 * 0.6f) + Vector3.Cross(Vector3.up, ahead) * (i - 1) * 1.1f, Quaternion.LookRotation(-ahead));
+                friend.gameObject.SetActive(true);
+                friend.transform.localScale = Vector3.one;
+                friend.Bind(PlayerFigure.Person);
+                foreach (Transform part in friend.GetComponentsInChildren<Transform>(true))
+                {
+                    part.gameObject.layer = 0;
+                }
+
+                friend.Wear(new FigureGear { Head = 1, Chest = (byte)(4 + i % 2), Hands = 1, Legs = 1, Boots = 1, Weapon = (byte)WeaponVisual.Cutlass });
+                friend.Colour(Color.red, i + 1);
+                friends.Add(friend);
+            }
+
+            // Not the frame in which they are made.
+            yield return new WaitForSeconds(0.5f);
+            SmoothWatch.Current.Tell("friends arriving");
+            foreach (string how in new[] { "three friends", "three friends, hands whole" })
+            {
+                foreach (PlayerFigure friend in friends)
+                {
+                    foreach (Renderer part in friend.GetComponentsInChildren<Renderer>(true))
+                    {
+                        part.forceMeshLod = (short)(how == "three friends" ? -1 : 0);
+                    }
+                }
+
+                var doing = new FigureSignal[friends.Count];
+                until = Time.time + 6f;
+                while (Time.time < until)
+                {
+                    Stay();
+                    for (int i = 0; i < friends.Count; i++)
+                    {
+                        FigureAct act = Mathf.Repeat(Time.time + i * 0.3f, 1f) < 0.35f ? FigureAct.LightWindUp : Mathf.Repeat(Time.time + i * 0.3f, 1f) < 0.55f ? FigureAct.LightStrike : FigureAct.LightRecover;
+                        if (doing[i].Act != act)
+                        {
+                            doing[i].Begin(act, act == FigureAct.LightWindUp ? 0.35f : act == FigureAct.LightStrike ? 0.2f : 0.45f);
+                        }
+
+                        friends[i].Signal(doing[i], 0f, false, false);
+                    }
+
+                    yield return null;
+                }
+
+                int seen = 0;
+                foreach (PlayerFigure friend in friends)
+                {
+                    Vector3 on = eye.WorldToViewportPoint(friend.transform.position + Vector3.up * 1.2f);
+                    seen += on.z > 0f && on.x > 0f && on.x < 1f && on.y > 0f && on.y < 1f ? 1 : 0;
+                }
+
+                SmoothWatch.Current.Tell($"{how} ({seen} on screen, {clear:0.0} m clear)");
+            }
+
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "UiShots", "Friends.png"));
+            yield return new WaitForSeconds(0.3f);
+            friends.ForEach(f => Object.Destroy(f.gameObject));
             Application.targetFrameRate = target;
         }
 

@@ -104,13 +104,28 @@ namespace Deepfall.Combat
 
         public SwingPath(SwingKind kind, WeaponPose startPose, WeaponPose endPose)
         {
+            this = default;
             this.kind = kind;
             this.startPose = startPose;
             this.endPose = endPose;
         }
 
+        /// <summary>The blow as an arm really carries it, where that has been worked out (0.15.1). Without one it goes straight from start to end.</summary>
+        [NonSerialized] public Blow blow;
+        [NonSerialized] public Vector3 pivot;
+        [NonSerialized] public float extension;
+        [NonSerialized] public float supportHand;
+
         /// <summary>A punch with the left hand.</summary>
-        public bool OffHand => kind == SwingKind.OffHand;
+        public readonly bool OffHand => kind == SwingKind.OffHand;
+
+        /// <summary>A moment of the blow: -1 to 0 drawing back, 0 to 1 the blow, 1 to 2 coming back.</summary>
+        public readonly WeaponPose Pose(float stage)
+        {
+            BlowMoment moment = blow.At(stage);
+            moment = OffHand ? moment.Mirrored : moment;
+            return WeaponPose.From(moment.hand - pivot, moment.turn, extension, supportHand, moment.arm);
+        }
     }
 
     /// <summary>One attack: how long each part of the swing lasts, what it costs and how hard it hits.</summary>
@@ -173,17 +188,51 @@ namespace Deepfall.Combat
         [Tooltip("Thickness of the traced swing.")]
         [Min(0.01f)] public float traceRadius = 0.08f;
 
+        [Tooltip("Its blows and stances are the ones worked out for its kind, in the BlowBook (0.15.1).")]
+        public bool workedOut;
+
+        /// <summary>How it is held at rest and in a block, with the arms behind it where they are known.</summary>
+        public WeaponPose Idle => Stand(false);
+
+        public WeaponPose Guard => Stand(true);
+
+        private WeaponPose Stand(bool guarding)
+        {
+            WeaponPose pose = guarding ? guardPose : idlePose;
+            BlowStance stance = workedOut ? BlowBook.Stance(visual) : null;
+            if (stance != null)
+            {
+                pose.arm = guarding ? stance.guard.arm : stance.idle.arm;
+            }
+
+            return pose;
+        }
+
+        private SwingPath Drawn(SwingPath path, bool hard)
+        {
+            if (workedOut)
+            {
+                path.blow = BlowBook.Find(visual, path.kind, hard);
+                path.pivot = pivotOffset;
+                path.extension = idlePose.extension;
+                path.supportHand = idlePose.supportHand;
+            }
+
+            return path;
+        }
+
         /// <summary>The path of the quick attack at a place in the run of them.</summary>
         public SwingPath LightSwing(int step) =>
-            lightCombo.Length > 0 ? lightCombo[step % lightCombo.Length] : new SwingPath(SwingKind.Usual, light.startPose, light.endPose);
+            Drawn(lightCombo.Length > 0 ? lightCombo[step % lightCombo.Length] : new SwingPath(SwingKind.Usual, light.startPose, light.endPose), false);
 
-        public SwingPath HeavySwing => new SwingPath(SwingKind.Usual, heavy.startPose, heavy.endPose);
+        public SwingPath HeavySwing => Drawn(new SwingPath(SwingKind.Usual, heavy.startPose, heavy.endPose), true);
 
         /// <summary>The same pose on the other side of the body.</summary>
         public static WeaponPose Mirror(WeaponPose pose, Vector3 pivotOffset)
         {
             pose.yaw = -pose.yaw;
             pose.roll = -pose.roll;
+            pose.arm = pose.arm.Mirrored;
             pose.offset.x = -pose.offset.x - 2f * pivotOffset.x;
             return pose;
         }

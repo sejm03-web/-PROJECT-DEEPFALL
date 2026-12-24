@@ -71,6 +71,7 @@ namespace Deepfall.UI
         private RectTransform _itemsTab;
         private RectTransform _weaponsTab;
         private Text _standing;
+        private Text _purse;
         private bool _openedForContainer;
         private Text _actionLabel;
         private IContainerAction _action;

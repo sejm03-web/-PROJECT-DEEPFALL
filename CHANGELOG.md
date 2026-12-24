@@ -6,6 +6,122 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.15.5] - 2026-12-24
+
+Less lag for joining players. Everyone in a group needs this version: it can't play with earlier ones.
+
+### Added
+
+- **Each connection's delay, beside the frame counter.** Turn on "Frame rate and connection" in Settings. It shows how long a message takes to reach the host and come back, for every joined player. A high figure is the network, not the game.
+
+### Changed
+
+- **Friends are shown sooner.** Their movement is sent 60 times a second instead of 30 and played back in its own rhythm, only as late as the connection needs. A lost update is skipped rather than waited for.
+- **Enemies keep up with the host's.** They are sent 30 times a second instead of 20, carry on at their own speed between updates, and their attacks move every frame rather than in steps.
+- **A dodge on your screen counts.** When the host says an enemy struck a joined player, that player's own game checks the blow reaches them where they stand. A friend may now and then see a blow seem to land and do no harm.
+- **Chests and pickups respond at once** for joined players: the lid and its sound, and the item leaving the floor. The host still decides what is inside and who gets it, so nothing can be doubled. An item someone else reached first comes back or stays gone, as the host says.
+
+## [0.15.4] - 2026-12-24
+
+The new hands on the hideout's people, and lighter ones for seeing from afar. Blood and dirt are next.
+
+### Changed
+
+- **All seven of the hideout's people have sculpted hands,** in proportion to their bodies, with a joint for every knuckle. Bram, Odo, Maud, Vey and Ansel each have a painted skin of their own; Hild and the alchemist wear the new leather gloves.
+- **They hold their tools.** Each finger closes until it touches the hammer, awl, pestle or phial, and the thumb comes round to meet it. Ansel's quill is a feather, held as a pen. Empty hands hang loosely curled and are never quite still.
+- **Hands and gloves get simpler with distance,** so friends and traders across a room cost less to draw. Your own are always shown in full.
+
+### Fixed
+
+- Open wrists on the hideout's people, where the arm showed through the end of the hand.
+- Tools that floated beside the hand holding them.
+
+## [0.15.3] - 2026-12-24
+
+Gloves, gauntlets, wraps and sleeves to go with the new hands. Friends and traders are next.
+
+### Changed
+
+- **Leather gloves** are made over the new hands, so they bend and grip just as bare ones do. They have stitched seams along the fingers, a quilted pad over the knuckles, a sewn palm, creases where the hand folds, and a turned-back cuff with a strap and a brass buckle.
+- **Steel gauntlets** are plates over a leather glove: one for each finger bone, lapping over the back of the hand to the knuckles, with a belled cuff. As a finger closes, more steel slides out from beneath the plate before, so the knuckles stay covered.
+- **Better grades look better made.** Plain gloves are scuffed, stained and pale at the knuckles, with rust on the steel. Exquisite ones are dark, clean leather and bright steel.
+- **Linen wraps are one long strip**, wound up the forearm with each turn over the last, with a woven texture and torn edges.
+- **No bare skin between glove and sleeve:** with gloves on, the linen goes on up the arm from inside the cuff.
+- **Steel cuffs go inside the coat's sleeves** instead of cutting through them.
+- Gloves on the ground and in the inventory have the same new look.
+
+Protection, price and weight are as they were.
+
+### Fixed
+
+- The arm came through the sleeves of cuirasses, mail and the coat when the elbow was bent.
+- The coat's sleeves stopped short of their cuffs, leaving a ring of bare arm.
+
+## [0.15.2] - 2026-12-24
+
+Hands on everything smaller than a weapon. Gloves and sleeves are next.
+
+### Changed
+
+- **Everything you throw is held as it should be:** firebombs, flasks and rocks in the fingers with the thumb over, knives and axes in a hammer grip, a broken bottle by the neck, spears over the shoulder. The arm draws back, whips through and follows on, and the fingers fly open as the thing leaves them.
+- **Potions are drunk.** You see the hand bring the bottle up and tip it back.
+- **Bandages and cloths are wound round your forearm,** and patches are pressed on. The weapon is put down out of the way meanwhile, and comes back at once if you strike.
+- **Whetstones and cleaning kits** are worked along the weapon, which you bring across in front of you.
+- **Loading:** the flask, the ball and the ramrod each have their own grip, and the hammer is drawn back between finger and thumb. The hand lets go of one thing before it takes the next.
+- **Small signs of life:** an empty hand hangs loosely curled, idle fingers settle now and then, and the grip tightens before a blow and eases after.
+- **The sellsword's, exile's and outcast's skins are finished:** freckles and ruddy knuckles, dry weathered backs with paler palms, and old healed burns.
+- Friends see all of it.
+
+Items still work at the moment you use them, and loading takes as long as it did.
+
+## [0.15.1] - 2026-12-24
+
+A sample for approval. Gloves, sleeves, throwables, potions and loading tools follow once the hands are right.
+
+### Changed
+
+- **New hands**, sculpted instead of built from tubes: real proportions, nails, knuckles, tendons, veins and palm lines, with no seam at the wrist.
+- **Every character has their own skin:** the old soldier's is spotted and scarred, the sellsword's freckled, the exile's weathered, the outcast's burnt and the huntress's finer.
+- **Every weapon is held as it should be.** The hand is seated on the handle, each finger wraps round until it meets the wood or metal, and neighbours lie together. This was fitted separately to all 22 weapons, for the men and the woman, and friends see it too.
+- **Guns:** the hand sits high on a pistol's grip and round the narrow of a long gun's stock. The first finger goes through the guard to the trigger, and the wrist no longer turns across the gun.
+- **Daggers and cutlasses:** the whole hand is behind the guard, with the thumb folded over the fingers.
+- **Fists:** the thumb lies across the outside of the fingers, and both are raised in a boxer's guard.
+- **Swings rebuilt from how people really strike.** The trunk turns first, then the elbow opens, and the wrist snaps through last. The hand no longer slides round the handle, and the forearm no longer turns further than a real one can. The last fingers ease as a blow is drawn back and close just before it lands. Damage and timing are as they were, and blows reach within 15 cm of as far, along nearly the same path. Blows carry through and slow down instead of stopping dead.
+- **Guns are held from the shoulder.** You stand side on, with the forearm in line behind the gun and the wrist nearly straight. Long guns are carried across the body, muzzle a little up, and come level when you aim.
+- **Recoil runs up the arm:** the muzzle climbs, the elbow folds, then the shoulder and trunk give. The first finger squeezes the trigger and eases off.
+- **Friends' blows and blocks come from the same movements as your own,** so their weapon is where it really is.
+
+### Fixed
+
+- A friend's shoulders crept away from their body with each blow (new in this version, caught by a test).
+
+## [0.14.10] - 2026-12-24
+
+### Added
+
+- **Rock, paper, scissors** for two players. Look at a friend, hold V and move the mouse down and to the right. They accept or decline, both choose a hand, and everyone sees the count of three and who won. A draw is played again.
+- **Throwing** can be trained: each of three ranks gives 15% more damage to enemies and one more to a stack of throwables. Friends' screens and the host's count of damage agree. You and your friends are hurt no more than before.
+- **Splitting stacks:** Ctrl + drag takes one, Shift + drag takes half.
+- **Repair by dragging:** drop a whetstone, cleaning kit or armour patches onto the piece to mend, worn or stored.
+- **Your purse** shows above a trader's goods.
+- **A frame counter**, with the slowest recent frame, in Settings under Display. Off by default.
+
+### Changed
+
+- **Bloated Crawlers burst into toxic gas:** a rolling green cloud at breathing height in place of a flat green pool. Breathing it poisons you for about 5 seconds after you get out. A bandage or potion cures it. It still harms enemies.
+- **Quick-loading pistols** reload in half the time of an ordinary one (3.7 seconds, was 6.1).
+- **Nothing wears out in the hub.**
+
+### Fixed
+
+- **Footsteps match the feet.** Figures took about twice as many steps as their player heard. They now take the same longer strides, friends' step sounds slow down with them, and your own feet land on the steps you hear.
+- **The chest of spoils** says why it is empty after an escape from floor 1: it only pays from floor 2 down.
+- **Bloated Crawlers can be hit along their whole body**, not only in the middle.
+- **Pistols and long guns:** the first finger rests on the trigger instead of wrapping round the grip.
+- **Clothes no longer stick out behind:** they were still cut for the older, fuller body.
+- **The hideout's people** have hands in proportion.
+- **Smoke, blasts and gas** no longer show faint squares round each puff.
+
 ## [0.14.9] - 2026-12-23
 
 ### Changed

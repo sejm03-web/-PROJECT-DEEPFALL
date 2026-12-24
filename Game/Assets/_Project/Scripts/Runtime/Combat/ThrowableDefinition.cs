@@ -58,6 +58,38 @@ namespace Deepfall.Combat
         /// <summary>Whether it bursts where it lands, rather than burning, striking or breaking.</summary>
         public bool Bursts => kind == ThrowableKind.Smoke || kind == ThrowableKind.Grenade || kind == ThrowableKind.HolyWater;
 
+        /// <summary>How much harder than usual it hits enemies: 1 unless whoever threw it has trained (0.14.10). Players are hurt as ever.</summary>
+        public float Power { get; private set; } = 1f;
+
+        [System.NonSerialized] private ThrowableDefinition _plain;
+
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static readonly System.Collections.Generic.Dictionary<(ThrowableDefinition, float), ThrowableDefinition> Trained =
+            new System.Collections.Generic.Dictionary<(ThrowableDefinition, float), ThrowableDefinition>();
+
+        /// <summary>The same thing thrown by someone with this much training. One copy is made for each, and kept.</summary>
+        public ThrowableDefinition With(float power)
+        {
+            ThrowableDefinition plain = _plain != null ? _plain : this;
+            power = Mathf.Clamp(Mathf.Round(power * 100f) / 100f, 1f, 3f);
+            if (power <= 1f)
+            {
+                return plain;
+            }
+
+            if (!Trained.TryGetValue((plain, power), out ThrowableDefinition trained) || trained == null)
+            {
+                trained = Instantiate(plain);
+                trained.name = plain.name;
+                trained.hideFlags = HideFlags.DontSave;
+                trained._plain = plain;
+                trained.Power = power;
+                Trained[(plain, power)] = trained;
+            }
+
+            return trained;
+        }
+
         [Header("Fire")]
         [Min(0.1f)] public float fireRadius = 2.5f;
         [Min(0f)] public float fireDuration = 6f;

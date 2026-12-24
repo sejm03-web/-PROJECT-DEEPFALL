@@ -102,6 +102,9 @@ namespace Deepfall.EditorTools
             soft.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(picture));
             soft.SetFloat("_Surface", 1f);
             soft.SetFloat("_Blend", 0f);
+            // Left on, it covers even the empty corners a little, and every puff shows as a faint square (0.14.10).
+            soft.SetFloat("_BlendModePreserveSpecular", 0f);
+            soft.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             soft.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             soft.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             soft.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);

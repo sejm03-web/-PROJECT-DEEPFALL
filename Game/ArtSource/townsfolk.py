@@ -52,6 +52,28 @@ H.PEOPLE.update({
              skin="SkinPale", hair="HairGrey", hairs=WHITE, shade=0x857f77, style="back", beard="long", brow_tall=10.5, brow_wild=1.5, grime=0.5, creases=H.OLD_LINES, iris=(0x7c8f9c, 0x35454f), red=0x8f5a4e, rouge=0.5, flush=0.8, socket=0.55, spots=0.12),
 })
 HAT = Piece("Head")
+# The players' own hands (0.15.4), with every finger free, where the monsters' close as one.
+for _e, _E in (("_l", ".L"), ("_r", ".R")):
+    for _f in P.FINGERS:
+        for _i in (1, 2, 3):
+            NAMES[f"{_f}_0{_i}{_e}"] = f"{_f}_0{_i}{_E}"
+
+
+def ready_made(source, wanted):
+    """One piece of what the players wear, as it was written for the game: it already stands as it should."""
+    piece, on = Piece(wanted), False
+    piece.places = []
+    for line in open(os.path.join(HERE, source)):
+        k = line.split()
+        if k[0] == "piece":
+            on = k[1] == wanted.replace(" ", "_")
+        elif on and k[0] == "v":
+            piece.points.append([float(q) for q in k[1:4]])
+            piece.weights.append({n: float(s) for n, s in (w.split(":") for w in k[4:] if w[0] != "@")})
+            piece.places.append([float(q) for q in k[-1][1:].split(",")] if k[-1][0] == "@" else None)
+        elif on and k[0] == "f":
+            piece.faces.append((tuple(int(i) for i in k[2:]), k[1]))
+    return piece
 
 
 class HerBuild(Build):
@@ -77,14 +99,15 @@ def fitted(piece, her):
     return piece
 
 
-def person(name, number, dress, build, her=False, hands=True):
+def person(name, number, dress, build, her=False, gloved=False):
     """Dresses someone, cut to a woman's shape if need be, and gives them their own head. Returns all their pieces in our own rig, and their build."""
+    # Hands in keeping with their height: ours are made large, to be seen holding a weapon (0.14.10).
+    build.size.setdefault("hand", (0.90, 0.88, 0.88))
     clothes = Piece("Shirt " + name)
     HAT.__init__("Head")
     APRONS.clear()
     dress(clothes)
-    if hands:
-        put(clothes, next(p for p in P.body_pieces() if p.name == "Hands"))
+
     if her:
         clothes, hat = W.hers(clothes, 0.030), W.hers(HAT) if HAT.points else copy.deepcopy(HAT)
     else:
@@ -96,7 +119,15 @@ def person(name, number, dress, build, her=False, hands=True):
     for each in APRONS:
         tie_on(clothes, her, **each)
     # Bare forearms, wherever a sleeve stops short: these already stand as they should.
-    put(clothes, next(p for p in H.bodies() if p.name == ("Body F" if her else "Body")), None, lambda p: np.abs(p[:, 0]) < 0.40)
+    arms = next(p for p in H.bodies() if p.name == ("Body F" if her else "Body"))
+    # Their ends go in under the skin of the hand, as the players' do.
+    q = np.array(arms.points)
+    thin = 1 - 0.18 * np.clip((np.abs(q[:, 0]) - (0.664 if her else 0.700)) / 0.02, 0, 1)
+    q[:, 1], q[:, 2] = 1.385 + (q[:, 1] - 1.385) * thin, -0.04 + (q[:, 2] + 0.04) * thin
+    arms.points = q.tolist()
+    put(clothes, arms, None, lambda p: np.abs(p[:, 0]) < 0.40)
+    hands = ready_made("Gloves.txt", "Hands 2" + " F" * her) if gloved else ready_made("Hands.txt", "Hands" + " F" * her)
+    hands.name = ("Gloves of " if gloved else "Hands of ") + str(number)
     head = H.made(number, os.path.join(HERE, "..", "Assets", "_Project", "Models", "People"))
     if hat.points:
         fitted(hat, her)
@@ -105,7 +136,7 @@ def person(name, number, dress, build, her=False, hands=True):
         put(clothes, hat)
     clothes.name = name
     clothes.faces = [(f, H.PEOPLE[number]["skin"] if s == "Skin" else s) for f, s in clothes.faces]
-    return [clothes] + head, build
+    return [clothes, hands] + head, build
 
 
 def write_person(pieces, build):
@@ -124,10 +155,7 @@ def write_person(pieces, build):
     for name, (parent, _) in P.JOINTS.items():
         if NAMES[name] not in keep:
             keep[NAMES[name]] = (NAMES[parent] if parent else None, joints[name])
-    for _, end in SIDES:
-        E = end[-1].upper()
-        for i in (1, 2):
-            keep[f"hand.{E}.00{i}"] = (keep[f"hand.{E}.00{i}"][0], (joints[f"middle_0{i}{end}"] + joints[f"ring_0{i}{end}"]) / 2)
+
     done = []
     for piece, q in zip(pieces, points):
         out = Piece(piece.name)
@@ -346,12 +374,12 @@ def hild():
         G.trousers(piece, "Cloth", 0.10, 0.009)
         G.boot(piece, "Leather", 0.36, 0.011)
         apron(piece, "Leather", 1.385, 0.46, 66, "Leather", 0.02, 3)
-        G.glove(piece, "Leather", 0.0050, 0.66, 900)
+
         pouch(piece, 74)
         # Tongs through the belt.
         for d in (0.0, 0.022):
             piece.add(*G.tube([(-0.205 - d, 1.10, 0.010), (-0.212 - d * 0.4, 0.98, 0.018), (-0.222 + d, 0.80, 0.030), (-0.226 + d * 1.2, 0.74, 0.034)], 0.006, 4), "DarkIron", weigh=lambda p: [{"spine_01": 1.0}] * len(p))
-    return person("Hild", 11, dress, HerBuild({"upperarm": (1.0, 1.10, 1.10), "forearm": (1.0, 1.06, 1.06), "spine_04": (1.05, 1.0, 1.03)}, {"spine_04": 3, "neck": 4}, 1.76), her=True, hands=False)
+    return person("Hild", 11, dress, HerBuild({"upperarm": (1.0, 1.10, 1.10), "forearm": (1.0, 1.06, 1.06), "spine_04": (1.05, 1.0, 1.03)}, {"spine_04": 3, "neck": 4}, 1.76), her=True, gloved=True)
 
 
 def bram():
@@ -411,8 +439,8 @@ def alchemist():
         put(HAT, worn("Head 3"), {"Wool": "Cloth", "Silver": "Brass", "BlueGem": "GreenGem"})
         for turn, y, glass, size in ((40, 0.985, "GreenGlass", 1.0), (62, 0.980, "AmberGem", 0.85), (-42, 0.985, "BlueGlass", 0.95), (-64, 0.978, "RedGem", 0.8)):
             flask(piece, turn, y, glass, size)
-        G.glove(piece, "Leather", 0.0035, 0.70, 800)
-    return person("Alchemist", 15, dress, Build({"spine_01": (0.94, 1, 0.94), "spine_02": (0.94, 1, 0.94)}, {"spine_03": 7, "spine_04": 12, "neck": 16}, 1.80), hands=False)
+
+    return person("Alchemist", 15, dress, Build({"spine_01": (0.94, 1, 0.94), "spine_02": (0.94, 1, 0.94)}, {"spine_03": 7, "spine_04": 12, "neck": 16}, 1.80), gloved=True)
 
 
 def vey():

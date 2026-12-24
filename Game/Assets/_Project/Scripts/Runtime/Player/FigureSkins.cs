@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Deepfall.Player
 {
     /// <summary>
-    /// The colouring of each person you can be (0.12.3). Heads are each their own; a body, hands and feet are shared, and
-    /// take their skin from elsewhere on the painted sheet.
+    /// The colouring of each person you can be (0.12.3). Heads are each their own; a body and feet are shared, and take their
+    /// skin from elsewhere on the painted sheet. Hands are shared too, with a picture for each person (0.15.1).
     /// </summary>
     public class FigureSkins : MonoBehaviour
     {
@@ -19,18 +20,39 @@ namespace Deepfall.Player
         [Tooltip("How much nearer the middle a woman's arms begin, in metres.")]
         [SerializeField] private float narrower;
 
+        [Tooltip("The skin of each person's hands.")]
+        [SerializeField] private Material[] hands = new Material[0];
+
+        [Tooltip("How each weapon is held.")]
+        [SerializeField] private GripBook grips;
+
+        public IReadOnlyList<Material> Hands => hands;
+
+        public GripBook Grips => grips;
+
         public int Count => shifts.Length;
 
-        public void Configure(float[] skins, bool[] women, float narrower)
+        public void Configure(float[] skins, bool[] women, float narrower, Material[] hands, GripBook grips)
         {
             shifts = skins;
             this.women = women;
             this.narrower = narrower;
+            this.hands = hands;
+            this.grips = grips;
         }
 
         public bool IsWoman(int person) => person < women.Length && women[person];
 
         public float Narrower(int person) => IsWoman(person) ? narrower : 0f;
+
+        /// <summary>Gives a pair of hands to someone. One from a newer version has the first person's.</summary>
+        public void ShowHands(int person, GameObject pair)
+        {
+            var model = pair.GetComponent<Renderer>();
+            Material[] worn = model.sharedMaterials;
+            worn[worn.Length - 1] = hands[person < hands.Length ? person : 0];
+            model.sharedMaterials = worn;
+        }
 
         public void Show(int person, params GameObject[] pieces)
         {

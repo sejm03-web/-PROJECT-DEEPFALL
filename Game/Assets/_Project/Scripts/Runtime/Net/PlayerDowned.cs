@@ -136,6 +136,7 @@ namespace Deepfall.Net
                 _inventory.CloseContainer();
             }
 
+            Poisoned.Cure(this);
             if (TryGetComponent(out Bleeding bleeding))
             {
                 bleeding.Stop();

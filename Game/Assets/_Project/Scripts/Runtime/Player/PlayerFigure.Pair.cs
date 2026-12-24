@@ -81,20 +81,20 @@ namespace Deepfall.Player
                     hold.Right = new Vector3(0.17f, 0.04f, 0.5f);
                     hold.Left = Across(hold.Right);
                     hold.LeftPoint = Vector3.zero;
-                    float kick = Mathf.Exp(-Mathf.Max(0f, time - 0.05f) * 9f);
-                    var jump = new Vector3(0f, 0.07f, -0.1f) * kick;
+                    float climb = RecoilMotion.Climb(time, false) * 1.3f;
+                    Vector3 jump = RecoilMotion.Hand(time, false);
                     if (act == FigureAct.Fire)
                     {
-                        hold.Point.x -= 34f * kick;
+                        hold.Point.x -= climb;
                         hold.Right += jump;
                     }
                     else
                     {
-                        hold.LeftPoint.x -= 34f * kick;
+                        hold.LeftPoint.x -= climb;
                         hold.Left += jump;
                     }
 
-                    hold.Lean -= 6f * kick;
+                    hold.Lean -= RecoilMotion.Trunk(time, false);
                     return hold;
                 default:
                     hold.Left = Across(hold.Right);

@@ -86,7 +86,7 @@ namespace Deepfall.Combat
                     Vector3 away = part.bounds.center - point;
                     away.y = 0f;
                     // A player is hurt by the blast itself, not by whoever threw it.
-                    found.Key.ApplyDamage(new DamageInfo(BlastRules.DamageAt(found.Value.distance, kind.burstRadius, kind.burstDamage), player ? null : thrower,
+                    found.Key.ApplyDamage(new DamageInfo(BlastRules.DamageAt(found.Value.distance, kind.burstRadius, kind.burstDamage) * (player ? 1f : kind.Power), player ? null : thrower,
                         away.sqrMagnitude > 0.001f ? away.normalized : Vector3.forward, part.bounds.ClosestPoint(point), kind.impact)
                     {
                         Unblockable = true,

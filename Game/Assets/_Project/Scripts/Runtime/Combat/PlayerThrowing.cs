@@ -93,9 +93,13 @@ namespace Deepfall.Combat
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;
             Vector3 start = viewOrigin.position + viewOrigin.forward * 0.4f + viewOrigin.right * 0.15f - viewOrigin.up * 0.1f;
-            Launch(throwable, transform.root.gameObject, start, direction * throwable.throwSpeed, transform.root.GetComponentsInChildren<Collider>(), effectMaterial);
+            Launch(throwable.With(Power), transform.root.gameObject, start, direction * throwable.throwSpeed, transform.root.GetComponentsInChildren<Collider>(), effectMaterial);
             cameraKick.Kick(new Vector3(1.2f, -1f, 0f));
         }
+
+        /// <summary>How much harder than usual this player's throws hit enemies, from the trainer (0.14.10).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static float Power { get; set; } = 1f;
 
         /// <summary>Sends a throw on its way, and tells the other players in co-op.</summary>
         public static void Launch(ThrowableDefinition throwable, GameObject thrower, Vector3 start, Vector3 velocity, Collider[] ignore, Material material)

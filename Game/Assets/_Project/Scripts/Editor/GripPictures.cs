@@ -177,15 +177,21 @@ namespace Deepfall.EditorTools
             eyes.backgroundColor = new Color(0.2f, 0.21f, 0.24f);
             Camera near = Eye("Near", 40f);
 
-            void Take(Page page, string label, WeaponDefinition weapon, System.Action set, bool attacking = false, FigureStance stance = 0, float speed = 0f, bool pair = false, string item = null)
+            void Take(Page page, string label, WeaponDefinition weapon, System.Action set, bool attacking = false, FigureStance stance = 0, float speed = 0f, bool pair = false, string item = null, FigureAct act = FigureAct.ThrowDraw, float time = 1f)
             {
                 page.Moment(label);
                 figure.Wear(new FigureGear { Weapon = (byte)weapon.visual, Model = (byte)weapon.look, Pair = (byte)(pair ? 1 : 0), LeftModel = (byte)weapon.look });
                 set();
                 var signal = new FigureSignal { Stance = stance };
                 signal.Item = (ushort)DressingCatalogue.Active.NumberOf(item);
-                signal.Begin(item != null ? FigureAct.ThrowDraw : attacking ? FigureAct.LightStrike : FigureAct.None, 0.2f);
-                figure.Preview(signal, FigureAct.None, 1f, Vector3.forward * speed, 0.15f);
+                signal.Begin(item != null ? act : attacking ? FigureAct.LightStrike : FigureAct.None, item != null ? 1f : 0.2f);
+                figure.Preview(signal, FigureAct.None, time, Vector3.forward * speed, 0.15f);
+                if (item != null)
+                {
+                    // The weapon is moved aside by the body, and the body then follows it.
+                    set();
+                    figure.Preview(signal, FigureAct.None, time, Vector3.forward * speed, 0.15f);
+                }
 
                 Measure(page, figure);
                 near.CopyFrom(eyes);
@@ -210,14 +216,14 @@ namespace Deepfall.EditorTools
             {
                 WeaponDefinition w = Weapon(name);
                 var page = new Page($"1_own_{name}", near, 4 + w.lightCombo.Length * 2, 3);
-                Take(page, "At rest", w, () => view.Preview(w, w.idlePose, false, false));
-                Take(page, "Running", w, () => view.Preview(w, w.idlePose, false, false), false, FigureStance.Sprinting, 5.6f);
-                Take(page, "Blocking", w, () => view.Preview(w, w.guardPose, false, false));
+                Take(page, "At rest", w, () => view.Preview(w, w.Idle, false, false));
+                Take(page, "Running", w, () => view.Preview(w, w.Idle, false, false), false, FigureStance.Sprinting, 5.6f);
+                Take(page, "Blocking", w, () => view.Preview(w, w.Guard, false, false));
                 int blow = 1;
                 foreach (SwingPath swing in w.lightCombo)
                 {
                     Take(page, $"Blow {blow}: drawn back", w, () => view.Preview(w, swing.startPose, swing.OffHand, true), true);
-                    Take(page, $"Blow {blow}: half way", w, () => view.Preview(w, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.5f), swing.OffHand, true), true);
+                    Take(page, $"Blow {blow}: half way", w, () => view.Preview(w, SwingMotion.At(swing, 0.5f), swing.OffHand, true), true);
                     blow++;
                 }
 
@@ -229,9 +235,9 @@ namespace Deepfall.EditorTools
             {
                 WeaponDefinition w = Weapon(name);
                 var page = new Page($"2_own_{name}", near, 3 + w.firearm.reloadStages.Length * 2, 3);
-                Take(page, "At rest", w, () => view.Preview(w, w.idlePose, false, false));
-                Take(page, "Running", w, () => view.Preview(w, w.idlePose, false, false), false, FigureStance.Sprinting, 5.6f);
-                Take(page, "Aiming", w, () => view.Preview(w, w.guardPose, false, false));
+                Take(page, "At rest", w, () => view.Preview(w, w.Idle, false, false));
+                Take(page, "Running", w, () => view.Preview(w, w.Idle, false, false), false, FigureStance.Sprinting, 5.6f);
+                Take(page, "Aiming", w, () => view.Preview(w, w.Guard, false, false));
                 foreach (ReloadStage stage in w.firearm.reloadStages)
                 {
                     foreach (float t in new[] { 0.35f, 0.65f })
@@ -244,20 +250,42 @@ namespace Deepfall.EditorTools
             }
 
             WeaponDefinition pistol = Weapon("FlintlockPistol");
-            string[] thrown = { "Firebomb", "ThrowingKnife", "SmokeBomb", "PowderGrenade", "HolyWater" };
+            string[] thrown = { "Firebomb", "ThrowingKnife", "SmokeBomb", "PowderGrenade", "HolyWater", "Rock", "ThrowingAxe", "EmptyBottle", "Javelin", "HuntingSpear" };
             WeaponDefinition blade = Weapon("Cutlass");
-            var throwing = new Page("3_own_Throwing", near, thrown.Length, 3);
+            var throwing = new Page("3_own_Throwing", near, thrown.Length + 5, 3);
             foreach (string name in thrown)
             {
-                Take(throwing, name, blade, () =>
-                {
-                    view.PreviewThrow(1f);
-                    view.Preview(blade, blade.idlePose, false, false);
-                }, item: "Model/" + name);
+                Take(throwing, name, blade, () => view.Preview(blade, blade.Idle, false, false), item: "Model/" + name);
             }
 
-            view.PreviewThrow(0f);
+            foreach ((FigureAct act, float t) in new[] { (FigureAct.ThrowDraw, 0.3f), (FigureAct.ThrowDraw, 0.55f), (FigureAct.ThrowLoose, 0.1f), (FigureAct.ThrowLoose, 0.26f), (FigureAct.ThrowLoose, 0.5f) })
+            {
+                Take(throwing, $"Firebomb: {act} {t * 100f:0}%", blade, () => view.Preview(blade, blade.Idle, false, false), item: "Model/Firebomb", act: act, time: t);
+            }
+
             throwing.Save();
+
+            // Drinking, winding and pressing, and the tools of the inventory for good measure (0.15.2).
+            string[] used = { "HealthPotion", "StrongPotion", "Bandage", "Cloth", "ArmourPatches", "CleaningKit", "Whetstone" };
+            var using_ = new Page("3_own_Using", near, 5 + 5 + used.Length - 2, 3);
+            foreach (string name in used)
+            {
+                foreach (float t in name == "HealthPotion" || name == "Bandage" ? new[] { 0.16f, 0.24f, 0.34f, 0.5f, 0.7f } : new[] { 0.45f })
+                {
+                    Take(using_, $"{name} {t * 100f:0}%", blade, () => view.Preview(blade, blade.Idle, false, false), item: "Model/" + name, act: FigureAct.UseItem, time: t);
+                }
+            }
+
+            using_.Save();
+
+            var mending = new Page("3_own_Mending", near, 8, 3);
+            foreach ((string held, string with, float t) in new[] { ("Cutlass", "Whetstone", 0.33f), ("Cutlass", "Whetstone", 0.45f), ("Dagger", "Whetstone", 0.4f), ("WarHammer", "CleaningKit", 0.4f), ("FlintlockPistol", "CleaningKit", 0.4f), ("Musket", "CleaningKit", 0.33f), ("Musket", "CleaningKit", 0.45f), ("Musket", "Bandage", 0.4f) })
+            {
+                WeaponDefinition w = Weapon(held);
+                Take(mending, $"{held}, {with} {t * 100f:0}%", w, () => view.Preview(w, w.Idle, false, false), item: "Model/" + with, act: FigureAct.UseItem, time: t);
+            }
+
+            mending.Save();
 
             var both = new Page("3_own_TwoPistols", near, 1 + pistol.firearm.reloadStages.Length * 2, 3);
             Take(both, "At rest", pistol, () => view.PreviewPair(pistol), pair: true);
@@ -279,7 +307,7 @@ namespace Deepfall.EditorTools
             foreach (string name in others)
             {
                 WeaponDefinition w = Weapon(name);
-                Take(rest, name, w, () => view.Preview(w, w.idlePose, false, false));
+                Take(rest, name, w, () => view.Preview(w, w.Idle, false, false));
             }
 
             rest.Save();
@@ -326,6 +354,23 @@ namespace Deepfall.EditorTools
                 camera.transform.position = from;
                 camera.transform.LookAt(to);
             }
+
+            var others = new Page("5_friend_Using", camera, 10, 4);
+            figure.Colour(CoopAvatar.Colours[1], Man);
+            figure.Cape.Show(null);
+            foreach ((string held, string with, FigureAct act, float t) in new[]
+                     {
+                         ("Cutlass", "HealthPotion", FigureAct.UseItem, 0.24f), ("Cutlass", "HealthPotion", FigureAct.UseItem, 0.48f), ("Cutlass", "Bandage", FigureAct.UseItem, 0.34f), ("Cutlass", "ArmourPatches", FigureAct.UseItem, 0.45f),
+                         ("Cutlass", "Whetstone", FigureAct.UseItem, 0.4f), ("Musket", "CleaningKit", FigureAct.UseItem, 0.4f), ("FlintlockPistol", "CleaningKit", FigureAct.UseItem, 0.4f),
+                         ("Cutlass", "ThrowingAxe", FigureAct.ThrowDraw, 1f), ("Cutlass", "Javelin", FigureAct.ThrowDraw, 1f), ("Cutlass", "Rock", FigureAct.ThrowLoose, 0.15f),
+                     })
+            {
+                WeaponDefinition w = Weapon(held);
+                figure.Wear(new FigureGear { Weapon = (byte)w.visual, Model = (byte)w.look });
+                Take(others, $"{held}, {with} {act} {t * 100f:0}%", act, t, item: "Model/" + with);
+            }
+
+            others.Save();
 
             foreach ((int face, string build) in new[] { (Man, "man"), (Woman, "woman") })
             {

@@ -439,8 +439,8 @@ namespace Deepfall.Combat
 
             if (phase == AttackPhase.Active)
             {
-                _lastSwingPose = _swing.startPose;
-                _tracer.Begin(CurrentWeapon.Shape, _swing.startPose);
+                _lastSwingPose = SwingMotion.At(_swing, 0f);
+                _tracer.Begin(CurrentWeapon.Shape, _lastSwingPose);
                 if (attack.lungeDistance > 0f)
                 {
                     motor.Push(transform.forward * (attack.lungeDistance / Mathf.Max(0.05f, attack.active)), attack.active);
@@ -458,7 +458,7 @@ namespace Deepfall.Combat
                     SweepTo(1f);
                 }
 
-                _recoveryFrom = _endedEarly ? _lastSwingPose : _swing.endPose;
+                _recoveryFrom = _endedEarly ? _lastSwingPose : SwingMotion.At(_swing, 1f);
             }
 
             _lastPhase = phase;
@@ -468,7 +468,7 @@ namespace Deepfall.Combat
 
         private void SweepTo(float progress)
         {
-            WeaponPose pose = WeaponPose.Lerp(_swing.startPose, _swing.endPose, SwingMotion.Strike(progress));
+            WeaponPose pose = SwingMotion.At(_swing, progress);
             _lastSwingPose = pose;
             if (_tracer.SweepTo(CurrentWeapon.Shape, pose))
             {
@@ -479,7 +479,7 @@ namespace Deepfall.Combat
             // Nothing met yet, halfway through: count what the crosshair is on, if the weapon reaches it (0.7.1).
             if (progress >= 0.5f && !_tracer.HasStruckTarget)
             {
-                _tracer.StrikeAhead(SwingTracer.Reach(CurrentWeapon.Shape, _swing.startPose, _swing.endPose), AimRadius);
+                _tracer.StrikeAhead(SwingMotion.Reach(CurrentWeapon.Shape, _swing), AimRadius);
             }
         }
 
@@ -703,28 +703,27 @@ namespace Deepfall.Combat
         private WeaponPose ComputePose()
         {
             WeaponDefinition weapon = CurrentWeapon;
-            WeaponPose rest = WeaponPose.Lerp(weapon.idlePose, weapon.guardPose, Ease(_blockBlend));
+            WeaponPose rest = WeaponPose.Blend(weapon.Idle, weapon.Guard, Ease(_blockBlend));
 
             if (_state == State.GuardBroken)
             {
-                WeaponPose lowered = weapon.idlePose;
+                WeaponPose lowered = weapon.Idle;
                 lowered.pitch += 30f;
                 return lowered;
             }
 
             if (_state == State.Switching)
             {
-                WeaponPose lowered = weapon.idlePose;
+                WeaponPose lowered = weapon.Idle;
                 lowered.pitch += 70f;
                 lowered.offset += new Vector3(0f, -0.15f, 0f);
                 float raised = 1f - Mathf.Clamp01(_switchTimer / Mathf.Max(0.01f, switchDuration));
-                return WeaponPose.Lerp(lowered, weapon.idlePose, Ease(raised));
+                return WeaponPose.Blend(lowered, weapon.Idle, Ease(raised));
             }
 
             if (weapon.isFirearm)
             {
-                WeaponPose offset = FirearmPoseOffset;
-                return new WeaponPose(rest.yaw + offset.yaw, rest.pitch + offset.pitch, rest.roll + offset.roll, rest.extension + offset.extension, rest.offset + offset.offset, rest.supportHand + offset.supportHand);
+                return RecoilMotion.Moved(rest, FirearmPoseOffset);
             }
 
             if (_state == State.Readying)
@@ -737,20 +736,19 @@ namespace Deepfall.Combat
                 return rest;
             }
 
-            float t = Ease(_timeline.PhaseProgress);
             switch (_timeline.Phase)
             {
                 case AttackPhase.Windup:
-                    return WeaponPose.Lerp(_readyFrom, _swing.startPose, t);
+                    return SwingMotion.Wind(_readyFrom, _swing, _timeline.PhaseProgress);
                 case AttackPhase.Active:
-                    return WeaponPose.Lerp(_swing.startPose, _swing.endPose, SwingMotion.Strike(_timeline.PhaseProgress));
+                    return SwingMotion.At(_swing, _timeline.PhaseProgress);
                 case AttackPhase.Recovery:
                     WeaponPose back = RestOf(_swing);
                     SwingPath next = weapon.LightSwing(_combo);
                     if (_flow > 0f && next.OffHand == _swing.OffHand)
                     {
                         // Another blow is coming: draw back for it rather than all the way to rest.
-                        back = WeaponPose.Lerp(back, next.startPose, _flow * 0.7f);
+                        back = WeaponPose.Blend(back, next.blow != null ? next.Pose(-0.3f) : next.startPose, _flow * 0.7f);
                     }
 
                     return SwingMotion.Recover(_swing, _recoveryFrom, back, _timeline.Attack, _timeline.PhaseProgress, _endedEarly);
@@ -761,7 +759,7 @@ namespace Deepfall.Combat
 
         /// <summary>Where the striking hand rests.</summary>
         private WeaponPose RestOf(SwingPath swing) =>
-            swing.OffHand ? WeaponDefinition.Mirror(CurrentWeapon.idlePose, CurrentWeapon.pivotOffset) : CurrentWeapon.idlePose;
+            swing.OffHand ? WeaponDefinition.Mirror(CurrentWeapon.Idle, CurrentWeapon.pivotOffset) : CurrentWeapon.Idle;
 
         private static float Ease(float t)
         {

@@ -448,6 +448,18 @@ class Snug:
         piece.points = list(p)
 
     @staticmethod
+    def seat(piece):
+        """Clothes were first cut for a fuller body: behind the hips, all of them come in by the same share, so that they keep their order (0.14.10)."""
+        if piece.name.split()[0] not in ("Breeches", "Legs", "Shirt", "Belt", "Chest"):
+            return
+        share = (0.66, 0.68) if piece.name.endswith(" F") else (0.60, 0.62)
+        p = np.array(piece.points, float)
+        k = np.interp(p[:, 1], (0.60, 0.70, 0.78, 0.84, 0.90, 0.95, 1.00, 1.05, 1.10), (1, 0.88, 0.72, share[1], share[0], share[1], 0.82, 0.95, 1))
+        back = np.minimum(p[:, 2] - SPINE, 0)
+        p[:, 2] += back * (k - 1)
+        piece.points = list(p)
+
+    @staticmethod
     def hang(piece):
         """A man's shirt, coat or breastplate goes straight across his chest and falls straight from it (0.14.9): it does not follow every hollow."""
         from mathutils import Vector
@@ -653,6 +665,7 @@ if __name__ == "__main__":
     skins = {False: persons.whole(False), True: persons.whole(True)}
     for piece in pieces:
         (her if piece.name.endswith(" F") else him)(piece)
+        Snug.seat(piece)
         Snug.over(piece, skins[piece.name.endswith(" F")])
         if piece.name == "Shirt" or piece.name.startswith("Chest ") and not piece.name.endswith(" F"):
             print("PEOPLE hung", piece.name, round(float(Snug.hang(piece)), 3))

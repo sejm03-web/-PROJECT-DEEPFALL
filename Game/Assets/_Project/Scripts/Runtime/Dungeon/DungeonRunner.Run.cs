@@ -213,6 +213,10 @@ namespace Deepfall.Dungeon
                 Deepfall.Progression.Rewards.Add(_save, Deepfall.Progression.Rewards.Roll(catalogue.Items, dangerLevel, () => UnityEngine.Random.value * 0.99999f));
                 portals += " A chest of spoils waits beside your stash.";
             }
+            else
+            {
+                portals += " " + Deepfall.Progression.Rewards.TooShallow;
+            }
 
             _save.lastRunMessage = WithRescue(_save.lastRunMessage + portals);
             if (_playerHealth != null && _playerHealth.Model.Current < _playerHealth.Model.Max)

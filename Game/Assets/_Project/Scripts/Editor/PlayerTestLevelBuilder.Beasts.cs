@@ -163,6 +163,12 @@ namespace Deepfall.EditorTools
         {
             var root = new GameObject("BloatedCrawler");
             (EnemyController controller, Health health, Transform body) = BeastBody(root, definition, 0.5f, 1.1f);
+            // It drags itself along, so the part that can be hit lies from its rump to its head (0.14.10), not upright.
+            var lying = root.GetComponent<CapsuleCollider>();
+            lying.direction = 2;
+            lying.radius = 0.52f;
+            lying.height = 1.45f;
+            lying.center = new Vector3(0f, 0.52f, 0.03f);
 
             Dictionary<string, Mesh> shapes = CreatureShapes.Make();
             foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Crawler"))

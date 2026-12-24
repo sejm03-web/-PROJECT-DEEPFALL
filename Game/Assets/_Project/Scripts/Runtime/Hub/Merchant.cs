@@ -44,6 +44,8 @@ namespace Deepfall.Hub
         // What you sold since the last restock, kept on the counter at the price you were paid for each.
         private readonly Dictionary<ItemStack, int> _buyback = new Dictionary<ItemStack, int>();
 
+        public int Purse => hub != null ? hub.Purse : 0;
+
         public InventoryGrid Wares => counter.Contents;
 
         public Deepfall.Progression.Trader Trader => trader;

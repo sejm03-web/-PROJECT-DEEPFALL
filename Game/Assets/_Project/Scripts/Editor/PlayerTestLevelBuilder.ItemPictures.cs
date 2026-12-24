@@ -69,6 +69,7 @@ namespace Deepfall.EditorTools
 
             EnsureFolder(DressingFolder, "Models");
             MakeHollowWeapons();
+            MakeHeldItems();
             var names = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { Root + "/Data/Items" }))
             {
@@ -237,6 +238,27 @@ namespace Deepfall.EditorTools
 
             // Held things point ahead (+z); their flat side is to the right.
             return Turned(model, lying ? Quaternion.Euler(-6f, 0f, 0f) * Quaternion.Euler(0f, 90f, 0f) : Quaternion.Euler(0f, 14f, 0f) * Quaternion.LookRotation(Vector3.up, Vector3.left));
+        }
+
+        /// <summary>The pictures a worn piece has of its own, one for each grade, or none (0.15.3).</summary>
+        private static Material[] WornPictures(ItemDefinition item)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnPeople.PrefabPath);
+            if (prefab == null || item.equipSlot != EquipSlot.Hands)
+            {
+                return null;
+            }
+
+            string wanted = FigureGear.PieceOf(FigurePart.Hands, item.figureLook);
+            foreach (PaintedModel each in prefab.GetComponentsInChildren<PaintedModel>(true))
+            {
+                if (each.name == wanted)
+                {
+                    return System.Linq.Enumerable.ToArray(each.Own);
+                }
+            }
+
+            return null;
         }
 
         /// <summary>The piece of armour as worn, taken off the body: the same shape and colour the player and their friends see.</summary>

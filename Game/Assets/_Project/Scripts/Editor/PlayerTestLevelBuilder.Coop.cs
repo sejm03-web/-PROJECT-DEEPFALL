@@ -21,14 +21,7 @@ namespace Deepfall.EditorTools
         {
             var root = new GameObject("CoopAvatar");
             root.AddComponent<NetworkObject>();
-            var sync = root.AddComponent<NetworkTransform>();
-            sync.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
-            sync.SyncRotAngleX = false;
-            sync.SyncRotAngleZ = false;
-            sync.SyncScaleX = false;
-            sync.SyncScaleY = false;
-            sync.SyncScaleZ = false;
-            sync.Interpolate = true;
+
 
             root.AddComponent<CoopAvatar>().Configure(BuildFigure(root, m));
 

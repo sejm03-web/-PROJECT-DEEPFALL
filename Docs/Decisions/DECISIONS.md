@@ -15,6 +15,72 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-24: Less lag for joining players (0.15.5)
+
+- **The struck player's own game has the last word on an enemy's blow.** The host only knows where they were a moment ago, so it struck people who had already dodged. It can only turn a hit into a miss, never the reverse, with 0.35 m of leeway. The price is that a friend may see a blow land that did nothing.
+- **Friends' movement is our own (`FriendMotion`), not Unity's NetworkTransform.** Unity's smoothing added about 0.2 s, and without it friends stalled and leapt on up to half of all frames. Ours sends the true time with each position.
+- **Friends are not predicted forward.** They are shown a short, steady time late instead. Guessing ahead would make them overshoot whenever they stop or turn.
+- **Loot is shown to respond at once, but nothing is given until the host says so,** so items can't be doubled.
+- **Lag is measured by the PC's own clock** (`LagTrial`, with a relay script that delays and drops packets between two copies on one PC), so changes can be compared in milliseconds.
+- **Blood and dirt on the hands are postponed,** at the owner's request.
+
+### 2026-12-24: Hands for the hideout's people, and from afar (0.15.4)
+
+- **The hideout's people wear the players' own hands and gloves,** read from `Hands.txt` and `Gloves.txt` and made a little smaller, rather than a second set. Anything done to the players' hands reaches them too.
+- **Their fingers close by touch when they appear** (`HubHand`), not from saved grips as players' do: they hold only round tools, so it is worked out once from how thick the tool is.
+- **Lighter versions come from Unity's own Mesh LOD,** in up to five steps, chosen by size on the screen. The player's own hands are kept whole.
+- Unity 6.7 crashes making these for a mesh whose first surface is empty, as bare hands are, so that surface is given one hidden facet.
+- Enemies keep their old hands, as agreed.
+
+### 2026-12-24: Gloves, gauntlets and wraps (0.15.3)
+
+- **Gloves are the hand, drawn out by the thickness of the leather.** They share its faces and bends, so every fitted grip works with gloves on. Leather is thinner on the palm (about half a millimetre) for the same reason. `Game/ArtSource/gloves.py` makes and paints them.
+- **Each grade of leather has a picture of its own;** steel, brass and straps stay on the shared sheet, whose grades already differ.
+- **Finger plates are rigid**, one to a bone, and carry on round the joint behind. Only the plate at the thumb's root gives with the leather, because that part of a hand swells and folds.
+- **Sleeves and linen take their bends from the arm beneath,** when the figure is built (`OwnPeople.BendSleeves`), so a new chest piece can't fold differently from the elbow inside it.
+- **Gauntlets have a second, short cuff** for wear with the coat, the one chest piece whose sleeves reach the wrist.
+- **Enemies and traders keep the old gloves** for now. Traders change in 0.15.4.
+
+### 2026-12-24: How hands hold and use small things (0.15.2)
+
+- **Fitted like weapons.** `GripFit.Things.cs` works out a grip for every throwable, usable item and loading tool, for the man and the woman. A new item gets one from its shape, and the build says so if it can't.
+- **Three ways of holding a throwable:** round the handle, in the fingers, or as a spear. Loading tools that are pinched (the ball, and the gun's hammer) use the thumb and first two fingers.
+- **Only looks.** An item still works at the moment it always did. The movement that follows takes 1.4 seconds rather than 1.1, so a hand never goes faster than about 3 metres a second, as a real one doesn't. Striking cuts it short.
+- **Your weapon leaves its place on screen** while you bandage or sharpen, because both hands are needed. It is the only time it does.
+- **A hand never changes what it holds in one step:** it opens, takes the next thing and closes.
+- **Small movements only ever ease a finger,** and never the one on a trigger, so nothing looks like a shot or a twitch.
+
+### 2026-12-24: How hands are made and how they hold things (0.15.1)
+
+- **Hands come from the MakeHuman base (CC0)**, like the faces and bodies, set on our own skeleton so every animation still works. `Game/ArtSource/hands.py` shapes them and `handskins.py` paints them.
+- **Grips are fitted, not posed by hand.** The level builder seats the palm on each weapon and searches for the finger angles that put the most flesh on it with nothing sunk in, in the proportions real joints bend. The game only looks the result up, so it costs nothing in play. A new weapon gets its grip by itself.
+- **What the grips follow:** a pistol deep in the web of the hand with the first finger free of the grip, the hand round the small of a musket's stock, and a hammer grip on clubs and hafts.
+- **Weapons stay where they were on screen.** The hand moves to them, by up to about 3 cm along a handle.
+- **Grips came forward from 0.15.2 (owner's request)**, because the hands can't be judged without them.
+
+### 2026-12-24: How arms move with a weapon (0.15.1)
+
+- **Asked for by the owner:** hands, wrists, elbows and shoulders should move as they do in life.
+- **What was wrong, measured:** the forearm was turned 140 to 180 degrees in mid-blow, where a real one manages about 85. The hand slid up to 180 degrees round its own handle, and the elbow closed when it should have opened.
+- **Blows are now worked out, not drawn.** `Game/ArtSource/blows.py` models trunk, shoulder, elbow, forearm and wrist with the limits of real joints. It finds the easiest movement that still takes the tip along its old path, so damage and timing stay as they were. Blows reach within 15 cm of as far, and the tip keeps within about 30 cm of its old path as it lands. A test holds them to it. `gunhold.py` does the same for holding guns. `BlowBaker` puts the results in the game.
+- **One set of movements for everyone.** What is drawn, what hits and what friends see all come from the same table.
+- **What it follows:**
+  - Hammering: the wrist cocks back and uncocks as the blow lands ([PMC2901240](https://pmc.ncbi.nlm.nih.gov/articles/PMC2901240), [PMC3368495](https://pmc.ncbi.nlm.nih.gov/articles/PMC3368495)).
+  - Throwing: the large joints lead and the small ones follow ([PMC7174497](https://pmc.ncbi.nlm.nih.gov/articles/PMC7174497)).
+  - Swords: how one is held and cut with ([swordfight.uk](https://swordfight.uk/hold-the-sword/)).
+  - Pistols: the forearm in line behind the barrel ([Outdoor Life](https://outdoorlife.com/guns/how-to-hold-a-pistol)).
+- **Weapons at rest have moved a little on screen**, which the milestone's plan had ruled out. Guns are held further out, and long guns across the body: a wrist can't be straight behind them otherwise.
+- **Known limit:** these are calculated movements, not recorded ones. Motion capture would add small irregularities that this doesn't have.
+
+### 2026-12-24: Decisions from the 0.14.9 playtest notes (0.14.10)
+
+- **Spoils stay from floor 2 (owner's choice):** the rule stops quick trips for free gear. The game now explains it.
+- **Poison stays with you (owner's choice):** each player's own game counts their poison, as it does for burns, so nobody is hurt twice in co-op.
+- **Steps:** the strides the player hears set the pace for every figure. Feet spend less of each stride on the ground so that they still don't slide.
+- **Rock, paper, scissors is for two (owner's choice), and the host keeps the game.** Hands are only sent once both are chosen, so neither player's game knows early. Someone who doesn't choose in 8 seconds is dealt a hand.
+- **Trained throws hurt enemies only:** extra damage to friends and yourself would make training a risk.
+- **Stacks:** a stack bigger than your own training allows is never cut down, so a friend's larger stack is safe in a shared chest.
+
 ### 2026-12-23: Aprons are fitted last, and capes share one painted sheet (0.14.9)
 
 - **Aprons:** they are now laid over the finished clothes and drawn taut, as real cloth is. Before, they were shaped on a plain body and then bent with it, which pushed them into every hollow.

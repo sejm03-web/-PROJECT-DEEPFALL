@@ -131,6 +131,7 @@ namespace Deepfall.EditorTools
             // Last, once every item and weapon exists: name their icons, models and tints.
             AssignItemArt();
             AssignEnemySounds();
+            GripFit.Run();
             PaintedPlaces.End();
         }
 
@@ -953,7 +954,7 @@ namespace Deepfall.EditorTools
 
             var held = cameraObject.GetComponent<WeaponViewmodel>();
             Assign(held, "firearm", firearm);
-            Assign(held, "throwing", throwing);
+
             BuildOwnBody(root, motor, held, materials);
 
             Assign(upgrades, "settings", LoadOrCreateUpgradeSettings(items.Relic));

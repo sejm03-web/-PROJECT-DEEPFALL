@@ -46,9 +46,17 @@ namespace Deepfall.Player
             public Quaternion Rest;
             /// <summary>For fingers: the way it turns as the hand closes, and how it sits when open.</summary>
             public Vector3 CurlAxis;
+            /// <summary>The way it turns to lie against its neighbour, and which joint of the finger it is (0.15.1).</summary>
+            public Vector3 SideAxis;
+            public int Part;
             public Quaternion Local;
             /// <summary>For thumbs: how it sits wrapped round a handle, over the fingers (0.14.8).</summary>
             public Quaternion Closed;
+            /// <summary>For thumbs: how it lies across the fingers of an empty fist (0.15.1).</summary>
+            public Quaternion Fist;
+            /// <summary>For thumbs: what the whole of it swings about, seen from the hand.</summary>
+            public Vector3 UpAxis;
+            public Vector3 OutAxis;
             public bool Thumb;
         }
 
@@ -182,6 +190,8 @@ namespace Deepfall.Player
 
             _armL = armL;
             _armR = armR;
+            _shoulderL = _armL.Upper.localPosition;
+            _shoulderR = _armR.Upper.localPosition;
             _legL = thighL;
             _legR = thighR;
             _hips = Remember(hips);
@@ -226,6 +236,7 @@ namespace Deepfall.Player
             fingers.Clear();
             Transform before = null;
             Quaternion wrapped = Quaternion.identity;
+            Quaternion folded = Quaternion.identity;
             foreach (Transform joint in hand.GetComponentsInChildren<Transform>(true))
             {
                 if (joint == hand || !(joint.name.StartsWith("index") || joint.name.StartsWith("middle") || joint.name.StartsWith("ring") ||
@@ -236,6 +247,8 @@ namespace Deepfall.Player
 
                 Bone bone = Remember(joint);
                 bone.CurlAxis = Quaternion.Inverse(joint.rotation) * (body.rotation * axis);
+                bone.SideAxis = Quaternion.Inverse(joint.rotation) * (body.rotation * new Vector3(0f, -axis.z, 0f));
+                bone.Part = joint.name.Contains("_01") ? 0 : joint.name.Contains("_02") ? 1 : 2;
                 if (joint.name.StartsWith("thumb"))
                 {
                     // The thumb goes the other way about: down beside the handle, then forward beneath it, over the fingers.
@@ -243,10 +256,17 @@ namespace Deepfall.Player
                     int part = joint.name.Contains("_01") ? 0 : joint.name.Contains("_02") ? 1 : 2;
                     Vector3 rest = joint.childCount > 0 ? Quaternion.Inverse(body.rotation) * (joint.GetChild(0).position - joint.position) : new Vector3(side * 0.024f, -0.007f, 0.011f);
                     Vector3 to = part == 0 ? new Vector3(0.42f, -0.78f, 0.46f) : part == 1 ? new Vector3(0.84f, -0.5f, 0.12f) : new Vector3(0.97f, 0.12f, -0.2f);
+                    Vector3 over = part == 0 ? new Vector3(0.7f, -0.67f, 0.3f) : part == 1 ? new Vector3(0.62f, -0.5f, -0.6f) : new Vector3(0.05f, 0.05f, -1f);
                     to.x *= side;
+                    over.x *= side;
                     Quaternion own = body.rotation * Quaternion.FromToRotation(rest, to) * Quaternion.Inverse(body.rotation) * joint.rotation;
+                    Quaternion across = body.rotation * Quaternion.FromToRotation(rest, over) * Quaternion.Inverse(body.rotation) * joint.rotation;
                     bone.Thumb = true;
+                    bone.UpAxis = Quaternion.Inverse(joint.parent.rotation) * (body.rotation * Vector3.left);
+                    bone.OutAxis = Quaternion.Inverse(joint.parent.rotation) * (body.rotation * new Vector3(0f, 0f, side));
                     bone.Closed = Quaternion.Inverse(part == 0 || before == null ? joint.parent.rotation : wrapped) * own;
+                    bone.Fist = Quaternion.Inverse(part == 0 || before == null ? joint.parent.rotation : folded) * across;
+                    folded = across;
                     before = joint;
                     wrapped = own;
                 }
@@ -323,6 +343,7 @@ namespace Deepfall.Player
 
         private void Dress()
         {
+            FindGrips();
             for (int i = 0; i < weapons.Length; i++)
             {
                 if (weapons[i] == null)
@@ -364,7 +385,8 @@ namespace Deepfall.Player
             Show("Body");
             if (_skins != null)
             {
-                _skins.Show(_face, _pieces[Cut("Body")], _pieces[Cut("Hands")], _pieces[Cut("Feet")]);
+                _skins.Show(_face, _pieces[Cut("Body")], _pieces[Cut("Feet")]);
+                _skins.ShowHands(_face, _pieces[Cut("Hands")]);
                 SetShoulders(_skins.Narrower(_face));
             }
 
@@ -379,7 +401,19 @@ namespace Deepfall.Player
                 Show("Sleeves");
             }
 
-            if (!PutOn(FigurePart.Hands, _gear.Hands))
+            if (PutOn(FigurePart.Hands, _gear.Hands))
+            {
+                // The linen goes on up the arm from inside the cuff, so no bare skin shows below a short sleeve (0.15.3).
+                Show(WrapsUnder);
+                if (_gear.Hands == 1 && _gear.Chest == LongSleeved)
+                {
+                    // A steel cuff goes inside the coat's sleeve.
+                    _pieces[Cut("Hands 1")].SetActive(false);
+                    Show(ShortGauntlets);
+                    HeldModel.ShowGrade(_pieces[Cut(ShortGauntlets)], _gear.WornGrade(FigurePart.Hands));
+                }
+            }
+            else
             {
                 Show("Hands");
                 Show(Wraps);
@@ -417,6 +451,10 @@ namespace Deepfall.Player
 
         /// <summary>Strips of linen round the forearms, worn when there are no gloves (0.12.1).</summary>
         public const string Wraps = "Wraps";
+        public const string WrapsUnder = "Wraps Under";
+        public const string ShortGauntlets = "Hands 1 Short";
+        /// <summary>The coat, whose sleeves reach the wrist.</summary>
+        private const byte LongSleeved = 3;
 
         /// <summary>Puts on a piece of armour as well made as it is, and says whether there is one to show.</summary>
         private bool PutOn(FigurePart part, byte look)

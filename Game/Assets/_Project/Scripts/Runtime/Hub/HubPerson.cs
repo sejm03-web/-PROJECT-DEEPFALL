@@ -16,10 +16,16 @@ namespace Deepfall.Hub
 
         [SerializeField] private HubHabit habit;
         [SerializeField, Optional] private Renderer skin;
+        [SerializeField] private HubGrasp rightHolds;
+        [SerializeField] private HubGrasp leftHolds;
+        [Tooltip("How thick what the right hand holds is, from its middle, in metres.")]
+        [SerializeField] private float thick;
 
         private sealed class Arm
         {
-            public Transform Upper, Fore, Hand, Knuckle, Tip;
+            public Transform Upper, Fore, Hand;
+            public HubHand Fingers;
+            public HubHand.Shape Easy, Busy;
             public float Side, Long, Short;
         }
 
@@ -39,6 +45,14 @@ namespace Deepfall.Hub
         {
             habit = does;
             skin = seen;
+        }
+
+        /// <summary>What stays in each hand, whatever else they do (0.15.4).</summary>
+        public void Holds(HubGrasp right, float radius, HubGrasp left)
+        {
+            rightHolds = right;
+            thick = radius;
+            leftHolds = left;
         }
 
         private void Awake() => Ready();
@@ -91,13 +105,23 @@ namespace Deepfall.Hub
         {
             var arm = new Arm
             {
-                Upper = Bone("upper_arm." + side), Fore = Bone("forearm." + side), Hand = Bone("hand." + side),
-                Knuckle = Bone($"hand.{side}.001"), Tip = Bone($"hand.{side}.002"), Side = way,
+                Upper = Bone("upper_arm." + side), Fore = Bone("forearm." + side), Hand = Bone("hand." + side), Side = way,
             };
             if (arm.Hand != null)
             {
                 arm.Long = Vector3.Distance(arm.Upper.position, arm.Fore.position);
                 arm.Short = Vector3.Distance(arm.Fore.position, arm.Hand.position);
+                arm.Fingers = new HubHand(arm.Hand, way < 0f);
+                HubGrasp holds = way < 0f ? leftHolds : rightHolds;
+                arm.Easy = arm.Fingers.Make(holds, thick);
+                arm.Busy = holds != HubGrasp.Loose ? arm.Easy : arm.Fingers.Make(way > 0f ? habit == HubHabit.Count ? HubGrasp.Pinch : HubGrasp.Loose : habit switch
+                {
+                    HubHabit.Hammer => HubGrasp.Flat,
+                    HubHabit.Write => HubGrasp.Flat,
+                    HubHabit.Grind => HubGrasp.Cupped,
+                    HubHabit.Count => HubGrasp.Cupped,
+                    _ => HubGrasp.Loose,
+                });
             }
 
             return arm;
@@ -130,7 +154,7 @@ namespace Deepfall.Hub
             _heed = Mathf.Lerp(_heed, near || habit == HubHabit.Wait || habit == HubHabit.Watch ? 1f : 0f, ease);
 
             float busy = 1f - _heed, breath = Mathf.Sin(time * 1.5f), shift = Mathf.Sin(time * 0.37f);
-            Work(time, out Vector3 left, out Vector3 right, out float wrist, out float bend, out float grip);
+            Work(time, out Vector3 left, out Vector3 right, out float wrist, out float bend);
             Rest(breath, out Vector3 easyLeft, out Vector3 easyRight);
             left = Vector3.Lerp(easyLeft, left, busy);
             right = Vector3.Lerp(easyRight, right, busy);
@@ -148,8 +172,10 @@ namespace Deepfall.Hub
             Turn(_head, Quaternion.Euler(_nod, _yaw, shift * 1.2f));
 
             Mien(time, busy, look, side, to.y, far);
-            Reach(_left, left, 0f, Mathf.Lerp(18f, 26f, busy));
-            Reach(_right, right, wrist * busy, Mathf.Lerp(18f, grip, busy));
+            Reach(_left, left, 0f);
+            Reach(_right, right, wrist * busy);
+            _left.Fingers.Pose(_left.Easy, _left.Busy, busy, time, leftHolds == HubGrasp.Loose ? 1f - busy * 0.7f : 0f);
+            _right.Fingers.Pose(_right.Easy, _right.Busy, busy, time, rightHolds == HubGrasp.Loose ? 1f - busy * 0.7f : 0f);
         }
 
         /// <summary>Blinks, watches whoever is near, and frowns a little over the work.</summary>
@@ -186,13 +212,12 @@ namespace Deepfall.Hub
         }
 
         /// <summary>Where the hands are in the middle of the work, how far the wrist has turned, and how bent the back is.</summary>
-        private void Work(float t, out Vector3 left, out Vector3 right, out float wrist, out float bend, out float grip)
+        private void Work(float t, out Vector3 left, out Vector3 right, out float wrist, out float bend)
         {
             left = new Vector3(-0.17f, 1.05f, 0.4f);
             right = new Vector3(0.17f, 1.05f, 0.4f);
             wrist = 0f;
             bend = 6f;
-            grip = 30f;
             switch (habit)
             {
                 case HubHabit.Hammer:
@@ -204,7 +229,6 @@ namespace Deepfall.Hub
                     wrist = Mathf.Lerp(62f, -18f, lift);
                     left = new Vector3(-0.12f, 1.05f, 0.42f);
                     bend = 9f - lift * 5f;
-                    grip = 74f;
                     break;
                 }
 
@@ -214,7 +238,6 @@ namespace Deepfall.Hub
                     left = new Vector3(-0.09f, 1.08f, 0.37f);
                     right = Vector3.Lerp(new Vector3(0.05f, 1.1f, 0.38f), new Vector3(0.25f, 1.27f, 0.32f), draw);
                     bend = 10f;
-                    grip = 50f;
                     break;
                 }
 
@@ -224,7 +247,6 @@ namespace Deepfall.Hub
                     float at = Mathf.Repeat(t / 1.15f, 1f), over = Mathf.SmoothStep(0f, 1f, Mathf.PingPong(at * 2f, 1f));
                     right = new Vector3(Mathf.Lerp(0.24f, 0.03f, over), 1.05f + Mathf.Sin(over * Mathf.PI) * 0.06f, 0.42f);
                     left = new Vector3(-0.14f, 1.05f, 0.41f);
-                    grip = 46f;
                     break;
                 }
 
@@ -233,7 +255,6 @@ namespace Deepfall.Hub
                     right = new Vector3(0.02f + Mathf.Cos(t * 3.4f) * 0.035f, 1.2f, 0.4f + Mathf.Sin(t * 3.4f) * 0.03f);
                     wrist = 40f;
                     bend = 9f;
-                    grip = 68f;
                     break;
 
                 case HubHabit.Mix:
@@ -244,7 +265,6 @@ namespace Deepfall.Hub
                     right = Vector3.Lerp(new Vector3(0.1f, 1.16f, 0.38f), new Vector3(0.13f, 1.46f, 0.37f), hold) + swirl;
                     left = new Vector3(-0.18f, 1.05f, 0.4f);
                     bend = Mathf.Lerp(7f, 0f, hold);
-                    grip = 62f;
                     break;
                 }
 
@@ -255,7 +275,6 @@ namespace Deepfall.Hub
                     left = new Vector3(-0.2f, 1.04f, 0.4f);
                     wrist = 20f;
                     bend = 11f;
-                    grip = 52f;
                     break;
                 }
             }
@@ -266,7 +285,7 @@ namespace Deepfall.Hub
 
         private void Turn(Transform bone, Quaternion turn) => bone.rotation = transform.rotation * turn;
 
-        private void Reach(Arm arm, Vector3 target, float wrist, float grip)
+        private void Reach(Arm arm, Vector3 target, float wrist)
         {
             Quaternion body = transform.rotation;
             Vector3 from = Quaternion.Inverse(body) * (arm.Upper.position - transform.position), to = target * _size - from;
@@ -283,11 +302,7 @@ namespace Deepfall.Hub
             arm.Upper.rotation = body * upper;
             arm.Fore.rotation = body * fore;
             arm.Hand.rotation = body * (Quaternion.AngleAxis(wrist, Vector3.right) * fore);
-            if (arm.Knuckle != null && arm.Tip != null)
-            {
-                arm.Knuckle.localRotation = Quaternion.Euler(0f, 0f, -arm.Side * grip);
-                arm.Tip.localRotation = Quaternion.Euler(0f, 0f, -arm.Side * grip * 0.9f);
-            }
+
         }
     }
 }

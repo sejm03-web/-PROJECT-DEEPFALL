@@ -115,7 +115,7 @@ namespace Deepfall.Combat
                 direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
                 if (!_copy && !target.IsDead)
                 {
-                    target.ApplyDamage(new DamageInfo(_definition.impactDamage, _thrower, direction, point, _definition.impact));
+                    target.ApplyDamage(new DamageInfo(_definition.impactDamage * (Deepfall.Player.Players.IsPlayer(collision.gameObject) ? 1f : _definition.Power), _thrower, direction, point, _definition.impact));
                 }
                 GameAudio.PlayAt(SoundChoice.Hit(WeaponVisual.Club, false, Struck.Of(target)), point);
             }

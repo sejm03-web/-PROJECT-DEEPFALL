@@ -261,6 +261,11 @@ namespace Deepfall.Dungeon
                 MusicSync.Begin(this);
             }
 
+            if (LagTrial.Wanted)
+            {
+                LagTrial.Begin(this);
+            }
+
             if (ThrowTrial.Wanted)
             {
                 ThrowTrial.Begin(this, catalogue, itemMaterial);

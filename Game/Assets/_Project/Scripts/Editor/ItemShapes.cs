@@ -31,7 +31,7 @@ namespace Deepfall.EditorTools
             var made = new ItemShapes(root.transform);
             if (made.Make(item))
             {
-                made.Paint(PlayerTestLevelBuilder.ShapeLays.TryGetValue(item, out (float length, Quaternion lay) size) ? size.length : 0.25f);
+                made.Paint(PlayerTestLevelBuilder.ShapeLays.TryGetValue(item, out (float length, Quaternion lay) size) ? size.length : PlayerTestLevelBuilder.HeldLengths.TryGetValue(item, out float held) ? held : 0.25f);
                 return root;
             }
 
@@ -74,8 +74,15 @@ namespace Deepfall.EditorTools
                 case "CleaningKit": CleaningKit(); return true;
                 case "PowderandShot": PowderAndShot(); return true;
                 case "Bitterroot": Bitterroot(); return true;
-                case "HealthPotion": HealthPotion(); return true;
-                case "StrongPotion": StrongPotion(); return true;
+                case "HealthPotion": HealthPotion(false); return true;
+                case "StrongPotion": StrongPotion(false); return true;
+                case "HeldHealthPotion": HealthPotion(true); return true;
+                case "HeldStrongPotion": StrongPotion(true); return true;
+                case "HeldBandage": HeldBandage(); return true;
+                case "HeldCloth": HeldCloth(); return true;
+                case "HeldPatch": HeldPatch(); return true;
+                case "HeldRag": HeldRag(); return true;
+                case "HeldWhetstone": HeldWhetstone(); return true;
                 case "GraveDust": GraveDust(); return true;
                 case "Saltpetre": Saltpetre(); return true;
                 case "Blackwood": Blackwood(); return true;

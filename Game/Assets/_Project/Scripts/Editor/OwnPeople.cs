@@ -18,6 +18,9 @@ namespace Deepfall.EditorTools
         public const string Source = "ArtSource/People.txt";
         /// <summary>The finer heads are each in a file of their own, with a picture of their skin beside the models (0.14.7).</summary>
         private const string Heads = "Head_*.txt";
+        private const string Hands = "ArtSource/Hands.txt";
+        /// <summary>Gloves, gauntlets and wraps, made over those hands (0.15.3).</summary>
+        private const string Gloves = "ArtSource/Gloves.txt";
         private const string Folder = "Assets/_Project/Models/People";
         public const string PrefabPath = "Assets/_Project/Resources/" + Deepfall.Player.PlayerFigure.ModelPath + ".prefab";
 
@@ -29,6 +32,8 @@ namespace Deepfall.EditorTools
             public float Grime;
             /// <summary>Its place on a picture of its own, for a face.</summary>
             public Vector2 Spot;
+            /// <summary>Whether it was laid out on the shared sheet by hand: Spot is then metres along and 0 to 1 across (0.15.3).</summary>
+            public bool Laid;
             /// <summary>Where it goes when the face moves.</summary>
             public Dictionary<string, Vector3> Moves;
             public (int bone, float share)[] Weights;
@@ -51,6 +56,8 @@ namespace Deepfall.EditorTools
                     At = Vector3.Lerp(a.At, b.At, t),
                     Soft = Vector3.Lerp(a.Soft, b.Soft, t),
                     Grime = Mathf.Lerp(a.Grime, b.Grime, t),
+                    Spot = Vector2.Lerp(a.Spot, b.Spot, t),
+                    Laid = a.Laid && b.Laid,
                     Weights = shares.Select(s => (s.Key, s.Value)).ToArray(),
                 };
             }
@@ -75,6 +82,15 @@ namespace Deepfall.EditorTools
             {
                 parts.AddRange(Read(head, joints));
             }
+
+            // The hands are finer too, with pictures of their own (0.15.1).
+            List<Part> hands = Read(Hands, joints);
+            hands.AddRange(Read(Gloves, joints));
+            parts.RemoveAll(p => hands.Any(h => h.Name == p.Name));
+            parts.AddRange(hands);
+            TuckWrists(parts);
+            GatherCuffs(parts);
+            BendSleeves(parts, joints);
 
             if (!AssetDatabase.IsValidFolder(Folder))
             {
@@ -102,6 +118,7 @@ namespace Deepfall.EditorTools
             left.position += Vector3.left * narrower;
             right.position += Vector3.right * narrower;
             Material[] grades = PaintedSurfaces.Materials();
+            Material[] gloves = Enumerable.Range(0, PaintedSurfaces.Grades).Select(Leather).ToArray();
             foreach (Part part in parts)
             {
                 Mesh mesh = Keep(Paint(part), part.Narrower > 0f ? narrowRest : rest);
@@ -111,16 +128,22 @@ namespace Deepfall.EditorTools
                 skin.sharedMesh = mesh;
                 skin.bones = order;
                 skin.rootBone = bones["spine_01"];
-                skin.sharedMaterials = mesh.subMeshCount > 1 ? new[] { grades[0], Face(part.Name) } : new[] { grades[0] };
+                Material[] own = IsGlove(part.Name) ? gloves : null;
+                skin.sharedMaterials = mesh.subMeshCount > 1 ? new[] { grades[0], own != null ? own[0] : Own(part.Name) } : new[] { grades[0] };
                 skin.updateWhenOffscreen = true;
-                piece.AddComponent<PaintedModel>().Configure(skin, grades);
+                var painted = piece.AddComponent<PaintedModel>();
+                painted.Configure(skin, grades);
+                if (own != null)
+                {
+                    painted.ConfigureOwn(own);
+                }
                 piece.SetActive(part.Name == "Body");
             }
 
-            // Bodies, hands and feet are shared, and take on the skin of whoever has them.
+            // Bodies and feet are shared, and take on the skin of whoever has them. So are hands, but each person's have a picture of their own.
             figure.AddComponent<Deepfall.Player.FigureSkins>().Configure(
                 new[] { Surface.Skin, Surface.SkinPale, Surface.SkinDark, Surface.SkinPale, Surface.SkinOlive }.Select(PaintedSurfaces.ToSkin).ToArray(),
-                new[] { false, false, false, false, true }, narrower);
+                new[] { false, false, false, false, true }, narrower, Enumerable.Range(1, 5).Select(Hand).ToArray(), GripFit.Book());
             Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(figure, PrefabPath);
             UnityEngine.Object.DestroyImmediate(figure);
@@ -151,7 +174,7 @@ namespace Deepfall.EditorTools
                 skin.sharedMesh = Keep(Paint(part), rest, folder);
                 skin.bones = order;
                 skin.rootBone = order[0];
-                skin.sharedMaterials = skin.sharedMesh.subMeshCount > 1 ? new[] { painted, Face(part.Name) } : new[] { painted };
+                skin.sharedMaterials = skin.sharedMesh.subMeshCount > 1 ? new[] { painted, Theirs(part.Name) } : new[] { painted };
                 skin.updateWhenOffscreen = true;
                 return skin;
             }).ToArray());
@@ -192,6 +215,7 @@ namespace Deepfall.EditorTools
                         parts[parts.Count - 1].Points.Add(new Corner
                         {
                             Spot = spot != null ? new Vector2(F(spot[0]), F(spot[1])) : Vector2.zero,
+                            Laid = spot != null,
                             At = new Vector3(F(w[1]), F(w[2]), F(w[3])),
                             Weights = w.Skip(4).Where(s => s[0] != '@').Select(s => s.Split(':')).Select(s => (numbers[s[0]], F(s[1]))).ToArray(),
                         });
@@ -293,12 +317,13 @@ namespace Deepfall.EditorTools
                 Vector3 centre = ring.Aggregate(Vector3.zero, (sum, c) => sum + c.At) / ring.Count;
                 float width = PaintedSurfaces.IsSkin(surface) || PaintedSurfaces.IsHair(surface) ? 0f : PaintedSurfaces.EdgeWidth(surface) * 1.5f;
                 float narrow = float.MaxValue;
+                bool laid = surface != Surface.Face && ring.All(c => c.Laid);
                 var lines = new List<(Vector3 from, Vector3 along, Vector3 inward)>();
                 for (int i = 0; i < corners.Length && width > 0f; i++)
                 {
                     int a = same[corners[i]], b = same[corners[(i + 1) % corners.Length]];
                     bool met = edges.TryGetValue((b, a), out (Vector3 normal, Surface surface, int count) other);
-                    if (met && other.surface == surface && Vector3.Angle(normal, other.normal) < 27f)
+                    if (met && other.surface == surface && Vector3.Angle(normal, other.normal) < (laid ? 50f : 27f))
                     {
                         continue;
                     }
@@ -322,14 +347,14 @@ namespace Deepfall.EditorTools
                 }
 
                 // Trim and rivets are too small for a line of their own: they are worn all over.
-                if (narrow < 0.0036f)
+                if (narrow < 0.0036f && !laid)
                 {
                     Vector3 way = lines[0].along;
                     Fan(ring, c => PaintedSurfaces.Edge(surface, Vector3.Dot(c.At, way), 0.55f));
                     continue;
                 }
 
-                width = Mathf.Min(width, narrow * 0.6f);
+                width = Mathf.Min(width, narrow * (laid ? 0.35f : 0.6f));
 
                 // The worn line along each sharp edge comes off first; what is left is face.
                 foreach ((Vector3 from, Vector3 along, Vector3 inward) in lines)
@@ -351,6 +376,12 @@ namespace Deepfall.EditorTools
                 if (surface == Surface.Face)
                 {
                     Fan(ring, c => c.Spot + Vector2.up * OwnPicture);
+                    continue;
+                }
+
+                if (laid)
+                {
+                    Fan(ring, c => PaintedSurfaces.At(surface, c.Spot.x, c.Spot.y));
                     continue;
                 }
 
@@ -389,7 +420,7 @@ namespace Deepfall.EditorTools
                 void Fan(List<Corner> shape, Func<Corner, Vector2> place)
                 {
                     // A face is all planes; a body is rounder.
-                    float rounding = surface == Surface.Face ? 0.95f : PaintedSurfaces.IsHair(surface) && !part.Name.StartsWith("Face") && Carved(part.Name) ? 0.7f : Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
+                    float rounding = surface == Surface.Face ? (IsHand(part.Name) ? 1f : 0.95f) : PaintedSurfaces.IsHair(surface) && !part.Name.StartsWith("Face") && Carved(part.Name) ? 0.7f : Softness(surface) * (part.Name.StartsWith("Face") ? 0.5f : 1f);
                     for (int i = 1; i < shape.Count - 1; i++)
                     {
                         foreach (Corner c in new[] { shape[0], shape[i], shape[i + 1] })
@@ -458,6 +489,200 @@ namespace Deepfall.EditorTools
             return material;
         }
 
+        /// <summary>Thins the end of each arm, so it lies under the skin of the hand and never shows through it.</summary>
+        private static void TuckWrists(List<Part> parts)
+        {
+            foreach (Part part in parts.Where(p => p.Name.StartsWith("Body")))
+            {
+                float from = part.Name.EndsWith(" F") ? 0.664f : 0.7f;
+                foreach (Corner corner in part.Points)
+                {
+                    float thin = Mathf.Lerp(1f, 0.82f, Mathf.InverseLerp(from, from + 0.02f, Mathf.Abs(corner.At.x)));
+                    corner.At = new Vector3(corner.At.x, 1.385f + (corner.At.y - 1.385f) * thin, -0.04f + (corner.At.z + 0.04f) * thin);
+                }
+            }
+        }
+
+        private static bool IsHand(string name) => name.StartsWith("Hands") || name.StartsWith("Gloves of ");
+
+        /// <summary>The picture for part of someone in the hideout: their face, their hands, or their gloves (0.15.4).</summary>
+        private static Material Theirs(string name) =>
+            name.StartsWith("Gloves of ") ? Leather(1) : name.StartsWith("Hands of ") ? Hand(int.Parse(name.Substring(9))) : Face(name);
+
+        /// <summary>
+        /// Sleeves fold just as the arm inside them does. They had bends of their own, worked out for a simpler arm, and a bent
+        /// elbow came through the cloth (0.15.3). The linen beneath them likewise.
+        /// </summary>
+        private static void BendSleeves(List<Part> parts, List<(string name, string parent, Vector3 at)> joints)
+        {
+            foreach (string side in new[] { "_l", "_r" })
+            {
+                int upper = joints.FindIndex(j => j.name == "upperarm" + side), fore = joints.FindIndex(j => j.name == "forearm" + side);
+                bool OnArm(Corner c) => c.Weights.All(w => w.bone == upper || w.bone == fore);
+                foreach (Part part in parts.Where(p => p.Name.StartsWith("Chest ") || IsWrap(p.Name)))
+                {
+                    List<Corner> arm = parts.Single(p => p.Name == (part.Name.EndsWith(" F") ? "Body F" : "Body")).Points.Where(c => OnArm(c) && Mathf.Abs(c.At.x) + part.Narrower > 0.38f).ToList();
+                    // The coats beneath plate were cut in the broadest facets: too broad to go round an elbow.
+                    for (int twice = 0; twice < 2 && (part.Name.StartsWith("Chest 4") || part.Name.StartsWith("Chest 5")); twice++)
+                    {
+                        Divide(part, c => OnArm(c) && Mathf.Abs(c.At.x) + part.Narrower > 0.40f, 0.022f);
+                    }
+                    foreach (Corner c in part.Points.Where(c => OnArm(c) && Mathf.Abs(c.At.x) + part.Narrower is > 0.40f and < 0.68f))
+                    {
+                        Vector2 Way(Vector3 at) => new Vector2(at.y - 1.385f, at.z + 0.044f).normalized * 0.03f;
+                        Vector2 way = Way(c.At);
+                        float whole = 0f, forearm = 0f;
+                        foreach ((Corner a, float off) in arm.Select(a => (a, Mathf.Abs(a.At.x - c.At.x) + (Way(a.At) - way).magnitude * 0.5f)).OrderBy(a => a.Item2).Take(5))
+                        {
+                            float near = 1f / (0.002f + off);
+                            whole += near;
+                            forearm += near * a.Weights.Where(w => w.bone == fore).Sum(w => w.share);
+                        }
+
+                        c.Weights = new[] { (upper, 1f - forearm / whole), (fore, forearm / whole) };
+                    }
+                }
+            }
+        }
+
+        /// <summary>The coat's sleeves stopped a centimetre short of their cuffs: they are drawn in and on, to end inside them (0.15.3).</summary>
+        private static void GatherCuffs(IEnumerable<Part> parts)
+        {
+            foreach (Part part in parts.Where(p => p.Name == "Chest 3" || p.Name == "Chest 3 F"))
+            {
+                // In finer facets first, or the long ones would dip to the arm on their way in.
+                for (int twice = 0; twice < 2; twice++)
+                {
+                    var wool = new HashSet<Corner>(part.Faces.Where(f => f.surface == Surface.Wool).SelectMany(f => f.corners).Select(i => part.Points[i]));
+                    Divide(part, c => wool.Contains(c) && Mathf.Abs(c.At.x) + part.Narrower > 0.50f, 0.022f);
+                }
+                foreach (int i in part.Faces.Where(f => f.surface == Surface.Wool).SelectMany(f => f.corners).Distinct())
+                {
+                    Corner c = part.Points[i];
+                    float along = Mathf.Abs(c.At.x) + part.Narrower, drawn = Mathf.InverseLerp(0.600f, 0.630f, along);
+                    if (drawn <= 0f || along > 0.635f)
+                    {
+                        continue;
+                    }
+
+                    var round = new Vector2(c.At.y - 1.385f, c.At.z + 0.044f);
+                    round = round.normalized * Mathf.Lerp(round.magnitude, Mathf.Lerp(0.044f, 0.047f, Mathf.InverseLerp(0.049f, 0.076f, round.magnitude)), drawn);
+                    c.At = new Vector3(c.At.x + Mathf.Sign(c.At.x) * 0.020f * drawn, 1.385f + round.x, round.y - 0.044f);
+                }
+            }
+        }
+
+        /// <summary>Halves every long edge between places where this is wanted, so that broad facets can follow a bend. Neighbours stay joined.</summary>
+        private static void Divide(Part part, Func<Corner, bool> wanted, float longest)
+        {
+            var halves = new Dictionary<(int, int), int>();
+            var faces = new List<(int[], Surface)>();
+            foreach ((int[] corners, Surface surface) in part.Faces)
+            {
+                var ring = new List<int>();
+                for (int i = 0; i < corners.Length; i++)
+                {
+                    int a = corners[i], b = corners[(i + 1) % corners.Length];
+                    ring.Add(a);
+                    Corner from = part.Points[a], to = part.Points[b];
+                    if (!wanted(from) || !wanted(to) || Vector3.Distance(from.At, to.At) < longest)
+                    {
+                        continue;
+                    }
+
+                    (int, int) edge = (Mathf.Min(a, b), Mathf.Max(a, b));
+                    if (!halves.TryGetValue(edge, out int half))
+                    {
+                        halves[edge] = half = part.Points.Count;
+                        part.Points.Add(Corner.Between(from, to, 0.5f));
+                    }
+
+                    ring.Add(half);
+                }
+
+                if (ring.Count == corners.Length)
+                {
+                    faces.Add((corners, surface));
+                    continue;
+                }
+
+                Corner middle = part.Points[corners[0]];
+                for (int i = 1; i < corners.Length; i++)
+                {
+                    middle = Corner.Between(middle, part.Points[corners[i]], 1f / (i + 1));
+                }
+
+                int centre = part.Points.Count;
+                part.Points.Add(middle);
+                for (int i = 0; i < ring.Count; i++)
+                {
+                    faces.Add((new[] { centre, ring[i], ring[(i + 1) % ring.Count] }, surface));
+                }
+            }
+
+            part.Faces.Clear();
+            part.Faces.AddRange(faces);
+        }
+
+        private static bool IsGlove(string name) => name.StartsWith("Hands 1") || name.StartsWith("Hands 2");
+
+        private static bool IsWrap(string name) => name.StartsWith("Wraps");
+
+        private static Material Own(string name) =>
+            IsWrap(name) ? Pictured("Wraps", "Wraps.jpg", "WrapsRelief.jpg", null, 0.12f) : IsHand(name) ? Hand(name.EndsWith(" F") ? 5 : 1) : Face(name);
+
+        /// <summary>The leather of every glove, as well kept as its grade (0.15.3).</summary>
+        private static Material Leather(int grade) => Pictured($"Gloves_{grade}", $"Gloves_{grade}.jpg", "GlovesRelief.jpg", "GlovesShine.png", 0.85f + grade * 0.15f);
+
+        /// <summary>The skin of one person's hands: its picture, its relief, and how it shines (0.15.1).</summary>
+        private static Material Hand(int person) =>
+            Pictured($"Hands_{person}", $"Hands_{person}.jpg", $"HandsRelief_{person}.jpg", person == 5 || person == 14 ? "HandsShine_F.png" : "HandsShine.png", 1f);
+
+        private static Material Pictured(string name, string picture, string relief, string shine, float smooth)
+        {
+            string path = $"{Folder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetTexture("_BaseMap", Picture(picture, TextureImporterType.Default));
+            material.SetTexture("_BumpMap", Picture(relief, TextureImporterType.NormalMap));
+            material.EnableKeyword("_NORMALMAP");
+            if (shine != null)
+            {
+                material.SetTexture("_MetallicGlossMap", Picture(shine, TextureImporterType.Default, true));
+                material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_BumpScale", 1f);
+            material.SetFloat("_Smoothness", smooth);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Texture2D Picture(string name, TextureImporterType type, bool measure = false)
+        {
+            string path = $"{Folder}/{name}";
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType != type || importer.anisoLevel != 8 || importer.sRGBTexture == measure)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = !measure;
+                importer.alphaIsTransparency = false;
+                importer.anisoLevel = 8;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         private static Mesh Keep((string name, List<(Corner corner, Vector3 normal, Vector2 uv)> points) painted, Matrix4x4[] rest, string folder = Folder)
         {
             // Corners that are alike in every way are shared.
@@ -491,7 +716,15 @@ namespace Deepfall.EditorTools
             ILookup<bool, int> triangles = Enumerable.Range(0, order.Count / 3).ToLookup(t => kept[order[t * 3]].uv.y >= OwnPicture);
             List<int> Of(bool own) => triangles[own].SelectMany(t => new[] { order[t * 3], order[t * 3 + 1], order[t * 3 + 2] }).ToList();
             mesh.subMeshCount = triangles.Contains(true) ? 2 : 1;
-            mesh.SetTriangles(Of(false), 0);
+            List<int> shared = Of(false);
+            if (shared.Count == 0 && IsHand(painted.name))
+            {
+                // Unity falls over making lighter versions of a mesh with nothing on its first surface (0.15.4): this has
+                // the facet nearest the elbow, which is always inside a sleeve or under linen.
+                shared = Enumerable.Range(0, order.Count / 3).OrderBy(t => Mathf.Abs(kept[order[t * 3]].corner.At.x)).Take(1).SelectMany(t => new[] { order[t * 3], order[t * 3 + 1], order[t * 3 + 2] }).ToList();
+            }
+
+            mesh.SetTriangles(shared, 0);
             if (mesh.subMeshCount > 1)
             {
                 mesh.SetTriangles(Of(true), 1);
@@ -505,6 +738,18 @@ namespace Deepfall.EditorTools
             mesh.boneWeights = kept.Select(p => Four(p.corner.Weights)).ToArray();
             mesh.bindposes = rest;
             mesh.RecalculateBounds();
+            if ((IsHand(painted.name) || IsWrap(painted.name)) && mesh.subMeshCount > 1)
+            {
+                mesh.RecalculateTangents();
+            }
+
+            if (IsHand(painted.name))
+            {
+                // Seen from across a room, a hand is a few dozen dots: fewer facets do (0.15.4). In the player's own view it is always whole.
+                MeshLodUtility.GenerateMeshLods(mesh, 4);
+                Debug.Log($"DEEPFALL: lighter {painted.name}: {string.Join(", ", Enumerable.Range(0, mesh.lodCount).Select(l => Enumerable.Range(0, mesh.subMeshCount).Sum(s => (int)mesh.GetLod(s, l).indexCount / 3)))} faces.");
+            }
+
             if (fresh)
             {
                 AssetDatabase.CreateAsset(mesh, path);

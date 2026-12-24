@@ -25,6 +25,8 @@ namespace Deepfall.UI
             public bool Rotated;
             public int GrabX;
             public int GrabY;
+            /// <summary>Some taken off a stack, the rest of which stayed where it was (0.14.10).</summary>
+            public bool Split;
         }
 
         /// <summary>Draws one grid: a background cell per square, and a coloured block per item.</summary>

@@ -157,6 +157,7 @@ namespace Deepfall.UI
                 Place(_weaponsTab, new Vector2(right - 71f, PanelTop + 36f), new Vector2(142f, 40f));
                 Label(_itemsTab, !container.ShowsWeapons);
                 Label(_weaponsTab, container.ShowsWeapons);
+                Place(_purse.rectTransform, new Vector2(right - 170f, PanelTop + 36f), new Vector2(340f, 40f));
                 Place(_standing.rectTransform, new Vector2(middle, under), new Vector2(520f, 50f));
                 _standing.text = reputed != null ? reputed.Standing : string.Empty;
             }

@@ -20,7 +20,10 @@ namespace Deepfall.Net
     public sealed class CoopWorld : MonoBehaviour
     {
         /// <summary>How often the host sends where the enemies are.</summary>
-        public const float SendInterval = 0.05f;
+        public const float SendInterval = 1f / 30f;
+
+        /// <summary>An enemy that has done nothing new for a few updates is only sent this often, in updates (0.15.5).</summary>
+        private const int RestingEvery = 6;
 
         /// <summary>Seconds a dead enemy is still sent, so everyone sees it die.</summary>
         private const float DeadSendTime = 2f;
@@ -226,7 +229,9 @@ namespace Deepfall.Net
                 return;
             }
 
-            _sendTimer = SendInterval;
+            // Kept to its rhythm: starting afresh from each late frame sent fewer than meant.
+            _sendTimer = Mathf.Max(_sendTimer + SendInterval, 0f);
+            _round++;
             _snapshots.Clear();
             for (int i = 0; i < _enemies.Count; i++)
             {
@@ -248,15 +253,31 @@ namespace Deepfall.Net
                     }
                 }
 
-                _snapshots.Add(enemy.TakeSnapshot((ushort)i));
+                EnemySnapshot now = enemy.TakeSnapshot((ushort)i);
+                _resting.TryGetValue(i, out (EnemySnapshot last, int same) before);
+                int same = Same(before.last, now) ? before.same + 1 : 0;
+                _resting[i] = (now, same);
+                if (same < RestingEvery || (_round + i) % RestingEvery == 0)
+                {
+                    _snapshots.Add(now);
+                }
             }
 
+            var sent = (ushort)((long)(Time.unscaledTimeAsDouble * 1000.0) & 0xFFFF);
             for (int start = 0; start < _snapshots.Count; start += CoopCodec.EnemiesPerPacket)
             {
                 int count = Mathf.Min(CoopCodec.EnemiesPerPacket, _snapshots.Count - start);
-                CoopLink.Send(CoopMessage.Enemies, CoopCodec.WriteEnemies(_snapshots, start, count), reliable: false);
+                CoopLink.Send(CoopMessage.Enemies, CoopCodec.WriteEnemies(_snapshots, start, count, sent), reliable: false);
             }
         }
+
+        private readonly Dictionary<int, (EnemySnapshot last, int same)> _resting = new Dictionary<int, (EnemySnapshot last, int same)>();
+        private int _round;
+
+        /// <summary>True if nothing worth sending has changed.</summary>
+        public static bool Same(in EnemySnapshot a, in EnemySnapshot b) =>
+            a.Position == b.Position && Mathf.Abs(Mathf.DeltaAngle(a.Yaw, b.Yaw)) < 0.05f && a.State == b.State && a.Attack == b.Attack &&
+            a.Phase == b.Phase && Mathf.Approximately(a.Progress, b.Progress) && Mathf.Approximately(a.Health, b.Health) && a.Flags == b.Flags;
 
         private void OnEnemies(ulong sender, byte[] data)
         {
@@ -361,6 +382,9 @@ namespace Deepfall.Net
             }));
         }
 
+        /// <summary>Blows the host counted that did not reach this player on their own screen, for testing.</summary>
+        public int BlowsDodged { get; private set; }
+
         private void OnHit(ulong sender, byte[] data)
         {
             using BinaryReader reader = CoopCodec.Read(data);
@@ -375,6 +399,14 @@ namespace Deepfall.Net
             PlayerPresence local = Players.Local;
             if (local == null || local.Health == null || local.Health.IsDead)
             {
+                return;
+            }
+
+            // The host struck where it last saw this player. If the blow doesn't reach them here, they dodged it (0.15.5).
+            if (enemy != null && !enemy.BlowReaches(local, point, unblockable))
+            {
+                BlowsDodged++;
+                Debug.Log($"DEEPFALL: a blow from {enemy.name} missed here.");
                 return;
             }
 

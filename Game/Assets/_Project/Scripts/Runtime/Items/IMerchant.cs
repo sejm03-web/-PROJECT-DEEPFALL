@@ -7,6 +7,9 @@ namespace Deepfall.Items
     /// </summary>
     public interface IMerchant
     {
+        /// <summary>What you have to spend, in copper.</summary>
+        int Purse { get; }
+
         /// <summary>The grid of goods for sale.</summary>
         InventoryGrid Wares { get; }
 

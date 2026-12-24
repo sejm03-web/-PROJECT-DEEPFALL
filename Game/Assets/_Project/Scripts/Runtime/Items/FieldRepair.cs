@@ -29,6 +29,10 @@ namespace Deepfall.Items
             }
         }
 
+        /// <summary>Whether a kit would do this very piece any good.</summary>
+        public static bool CanMend(ItemStack kit, ItemStack piece) =>
+            kit != null && piece != null && kit.Count > 0 && Mends(kit.Definition.repairKit, piece.Definition) && piece.Condition < 0.999f;
+
         /// <summary>The most worn equipped piece the kit can mend, or null if there's nothing worn to mend.</summary>
         public static ItemStack Target(RepairKit kit, IEnumerable<ItemStack> equipped)
         {
@@ -53,7 +57,7 @@ namespace Deepfall.Items
         public static string Describe(RepairKit kit, float amount)
         {
             string what = kit == RepairKit.Melee ? "melee weapon" : kit == RepairKit.Firearm ? "firearm" : "piece of armour";
-            return $"Right-click to restore {UnityEngine.Mathf.RoundToInt(amount * 100f)}% condition to your most worn equipped {what}, even a broken one. Works in the dungeon.";
+            return $"Right-click to restore {UnityEngine.Mathf.RoundToInt(amount * 100f)}% condition to your most worn equipped {what}, even a broken one, or drag it onto the piece you want mended. Works in the dungeon.";
         }
     }
 }

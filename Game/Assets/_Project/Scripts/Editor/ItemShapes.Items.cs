@@ -317,23 +317,37 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>A flask half full of red, its glass bare above the draught.</summary>
-        private void HealthPotion()
+        private void HealthPotion(bool open)
         {
-            Quaternion tilt = Tilt;
+            Quaternion tilt = open ? Quaternion.identity : Tilt;
             Turned(Surface.RedGem, 8, Vector3.zero, tilt, (0f, -0.72f), (0.3f, -0.7f), (0.5f, -0.5f), (0.55f, -0.24f), (0.47f, -0.02f));
             Turned(Surface.BlueGlass, 8, Vector3.zero, tilt, (0.47f, -0.02f), (0.3f, 0.2f), (0.17f, 0.32f), (0.16f, 0.62f), (0.23f, 0.66f), (0.23f, 0.74f), (0.14f, 0.76f));
-            Turned(Surface.Cork, 7, Vector3.zero, tilt, (0.13f, 0.7f), (0.17f, 0.96f), (0.13f, 1f), (0f, 1f));
+            if (open)
+            {
+                Turned(Surface.RedGem, 8, Vector3.zero, tilt, (0.14f, 0.76f), (0.1f, 0.68f), (0f, 0.66f));
+            }
+            else
+            {
+                Turned(Surface.Cork, 7, Vector3.zero, tilt, (0.13f, 0.7f), (0.17f, 0.96f), (0.13f, 1f), (0f, 1f));
+            }
             Ring(Surface.Cord, tilt * new Vector3(0f, 0.42f, 0f), 0.17f, 0.045f, tilt * Quaternion.Euler(90f, 0f, 0f), 8);
             Ring(Surface.Cord, tilt * new Vector3(0f, 0.34f, 0f), 0.18f, 0.045f, tilt * Quaternion.Euler(86f, 0f, 0f), 8);
         }
 
         /// <summary>A round flask of deep red in an iron cage, its cork sealed with wax (0.10.2).</summary>
-        private void StrongPotion()
+        private void StrongPotion(bool open)
         {
-            Quaternion tilt = Tilt;
+            Quaternion tilt = open ? Quaternion.identity : Tilt;
             Turned(Surface.RedGem, 8, Vector3.zero, tilt, (0f, -0.7f), (0.3f, -0.67f), (0.54f, -0.42f), (0.58f, -0.16f), (0.44f, 0.12f), (0.2f, 0.28f), (0.16f, 0.52f), (0.21f, 0.56f), (0.2f, 0.62f), (0f, 0.63f));
-            Turned(Surface.Cork, 7, Vector3.zero, tilt, (0.14f, 0.6f), (0.16f, 0.78f), (0f, 0.8f));
-            Turned(Surface.RedGem, 7, Vector3.zero, tilt, (0.19f, 0.68f), (0.2f, 0.8f), (0.1f, 0.88f), (0f, 0.89f));
+            if (open)
+            {
+                Turned(Surface.RedGem, 8, Vector3.zero, tilt, (0.2f, 0.62f), (0.1f, 0.55f), (0f, 0.54f));
+            }
+            else
+            {
+                Turned(Surface.Cork, 7, Vector3.zero, tilt, (0.14f, 0.6f), (0.16f, 0.78f), (0f, 0.8f));
+                Turned(Surface.RedGem, 7, Vector3.zero, tilt, (0.19f, 0.68f), (0.2f, 0.8f), (0.1f, 0.88f), (0f, 0.89f));
+            }
             Turned(Surface.DarkIron, 8, Vector3.zero, tilt, (0f, -0.76f), (0.34f, -0.76f), (0.38f, -0.68f), (0.3f, -0.62f));
             Ring(Surface.DarkIron, tilt * new Vector3(0f, -0.18f, 0f), 0.585f, 0.06f, tilt * Quaternion.Euler(90f, 0f, 0f), 8);
             Ring(Surface.DarkIron, tilt * new Vector3(0f, 0.3f, 0f), 0.21f, 0.055f, tilt * Quaternion.Euler(90f, 0f, 0f), 8);
@@ -343,6 +357,48 @@ namespace Deepfall.EditorTools
                 Tube(Surface.DarkIron, 4, (round * new Vector3(0f, -0.72f, -0.3f), 0.045f), (round * new Vector3(0f, -0.44f, -0.55f), 0.045f), (round * new Vector3(0f, -0.16f, -0.6f), 0.045f),
                     (round * new Vector3(0f, 0.12f, -0.46f), 0.045f), (round * new Vector3(0f, 0.32f, -0.21f), 0.045f));
             }
+        }
+
+        // What a hand holds in use (0.15.2), where the item itself is a set of things. Each stands up, the palm behind it.
+
+        private void HeldBandage()
+        {
+            Turned(Surface.Linen, 12, Vector3.zero, Quaternion.identity, (0f, -0.5f), (0.33f, -0.5f), (0.36f, -0.46f), (0.36f, 0.46f), (0.33f, 0.5f), (0.27f, 0.5f), (0.26f, 0.45f), (0.2f, 0.45f), (0.19f, 0.5f),
+                (0.12f, 0.5f), (0.1f, 0.3f), (0f, 0.3f));
+            // The loose end, coming off it.
+            Brick(Surface.Linen, new Vector3(0.38f, 0f, 0.2f), new Vector3(0.035f, 0.9f, 0.5f), 1f, Quaternion.Euler(0f, 22f, 0f));
+        }
+
+        private void HeldCloth()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Brick(Surface.Linen, new Vector3(0.014f * i, 0.01f * i, i * 0.062f - 0.09f), new Vector3(0.96f - i * 0.03f, 0.058f, 0.8f - i * 0.03f), 0.95f, Quaternion.Euler(90f, 0f, i * 2f - 3f));
+            }
+        }
+
+        private void HeldPatch()
+        {
+            Brick(Surface.Leather, Vector3.zero, new Vector3(0.96f, 0.06f, 0.82f), 0.95f, Quaternion.Euler(90f, 0f, 0f));
+            Brick(Surface.DarkIron, new Vector3(0f, 0f, 0.055f), new Vector3(0.7f, 0.05f, 0.58f), 0.92f, Quaternion.Euler(90f, 0f, 0f));
+            foreach (int x in new[] { -1, 1 })
+            {
+                foreach (int y in new[] { -1, 1 })
+                {
+                    Turned(Surface.Brass, 6, new Vector3(x * 0.26f, y * 0.2f, 0.08f), Quaternion.Euler(90f, 0f, 0f), (0.05f, 0f), (0.035f, 0.035f), (0f, 0.045f));
+                }
+            }
+        }
+
+        private void HeldRag()
+        {
+            Turned(Surface.Linen, 7, Vector3.zero, Quaternion.Euler(8f, 20f, 12f), (0f, -0.5f), (0.26f, -0.44f), (0.38f, -0.16f), (0.33f, 0.16f), (0.2f, 0.4f), (0f, 0.46f));
+            Turned(Surface.Cloth, 6, new Vector3(0.1f, -0.12f, 0.14f), Quaternion.Euler(-24f, 60f, 38f), (0f, -0.4f), (0.24f, -0.3f), (0.3f, 0f), (0.16f, 0.3f), (0f, 0.36f));
+        }
+
+        private void HeldWhetstone()
+        {
+            Brick(Surface.Stone, Vector3.zero, new Vector3(0.32f, 1f, 0.22f), 0.96f, Quaternion.identity);
         }
 
         private void Bandage()

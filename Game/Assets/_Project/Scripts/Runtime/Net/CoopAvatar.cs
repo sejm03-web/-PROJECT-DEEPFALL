@@ -83,6 +83,49 @@ namespace Deepfall.Net
 
         public string PlayerName => _name.Value.ToString();
 
+        private readonly NetworkVariable<ushort> _ping =
+            new NetworkVariable<ushort>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        private float _nextPing;
+
+        // Movement (0.15.5): sent by its owner with the time it was true, and played back evenly by everyone else.
+        private readonly FriendMotion _motion = new FriendMotion();
+        private double _movedAt;
+        private Vector3 _sentPosition;
+        private float _sentYaw;
+        private int _sentStill;
+
+        /// <summary>Standing still, a player's place is still sent this often, in seconds: for those who join, and lost updates.</summary>
+        private const double StillEvery = 0.2;
+
+        private void SendMove()
+        {
+            double now = Time.unscaledTimeAsDouble;
+            Vector3 position = transform.position;
+            float yaw = transform.eulerAngles.y;
+            bool still = position == _sentPosition && Mathf.Abs(Mathf.DeltaAngle(yaw, _sentYaw)) < 0.05f;
+
+            // A few more once they stop, in case the last is lost.
+            _sentStill = still ? _sentStill : 0;
+            double every = still && _sentStill > 4 ? StillEvery : 1.0 / SessionRules.TickRate - 0.002;
+            if (now - _movedAt < every)
+            {
+                return;
+            }
+
+            _sentStill++;
+            _movedAt = now;
+            _sentPosition = position;
+            _sentYaw = yaw;
+            MovedRpc(now, position, yaw);
+        }
+
+        [Rpc(SendTo.NotOwner, Delivery = RpcDelivery.Unreliable, InvokePermission = RpcInvokePermission.Owner)]
+        private void MovedRpc(double sent, Vector3 position, float yaw) => _motion.Receive(sent, position, yaw, Time.unscaledTimeAsDouble);
+
+        /// <summary>Their connection's delay to the host and back, in milliseconds (0.15.5); 0 for the host.</summary>
+        public int Ping => _ping.Value;
+
         /// <summary>The figure of the player with this id, if they are in the session.</summary>
         public static CoopAvatar Of(ulong player)
         {
@@ -243,7 +286,14 @@ namespace Deepfall.Net
                 }
 
                 Follow();
+                SendMove();
                 return;
+            }
+
+            if (_motion.HasPlace)
+            {
+                _motion.Show(Time.unscaledTimeAsDouble, out Vector3 place, out float yaw);
+                transform.SetPositionAndRotation(place, Quaternion.Euler(0f, yaw, 0f));
             }
 
             bool here = IsHere;
@@ -326,7 +376,7 @@ namespace Deepfall.Net
                 return;
             }
 
-            transform.SetPositionAndRotation(_follow.position, Quaternion.Euler(0f, _follow.eulerAngles.y, 0f));
+            transform.SetPositionAndRotation(LagTrial.Running ? LagTrial.PlayerNow : _follow.position, Quaternion.Euler(0f, _follow.eulerAngles.y, 0f));
             float pitch = _look != null ? _look.Pitch : 0f;
             if (!Mathf.Approximately(pitch, _pitch.Value))
             {
@@ -362,6 +412,16 @@ namespace Deepfall.Net
             if (state != _state.Value)
             {
                 _state.Value = state;
+            }
+
+            if (Time.unscaledTime >= _nextPing)
+            {
+                _nextPing = Time.unscaledTime + 1f;
+                ushort ping = CoopPing.Measure();
+                if (ping != _ping.Value)
+                {
+                    _ping.Value = ping;
+                }
             }
 
             if (_place.Value != CoopPlace.Here)

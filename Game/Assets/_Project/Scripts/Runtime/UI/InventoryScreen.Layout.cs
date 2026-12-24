@@ -48,6 +48,9 @@ namespace Deepfall.UI
             _weaponsTab = MakeButton("WeaponsTab", "Weapons");
             _standing = MakeText(_root, "Standing", 18, TextAnchor.UpperCenter);
             _standing.gameObject.SetActive(false);
+            _purse = MakeText(_root, "Purse", 24, TextAnchor.MiddleRight);
+            _purse.color = UiTheme.Gold;
+            _purse.gameObject.SetActive(false);
 
             Title(_root, "Equipment", new Vector2(-420f, 280f));
             // One frame behind the slots, as the grids have.
@@ -78,7 +81,7 @@ namespace Deepfall.UI
             _hint = hint;
             hint.color = UiTheme.Hex(0xb8ae9f);
             hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag a healing item onto the healing slot to keep it on 3 · Drag outside to drop\n" +
-                        "Right-click: use or equip · take from a container · take off equipment · Tab or Esc to close";
+                        "Right-click: use, equip or take · Ctrl + drag takes one from a stack, Shift + drag takes half · Drag a repair kit onto what you want mended · Tab or Esc to close";
             Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
 
             _ghost = NewRect("DragGhost", _root);

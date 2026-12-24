@@ -412,6 +412,7 @@ namespace Deepfall.Hub
             if (_fighter != null)
             {
                 _fighter.Health.Model.Least = 0f;
+                Poisoned.Cure(_fighter);
                 if (!_bled && _fighter.TryGetComponent(out Bleeding bleeding))
                 {
                     bleeding.Stop();

@@ -92,29 +92,30 @@ namespace Deepfall.Net
 
         public void Release() => Destroy(this);
 
-        private void OnThrown(ThrowableDefinition kind, Vector3 start, Vector3 velocity) => Send(Flight, kind.name, start, velocity);
+        private void OnThrown(ThrowableDefinition kind, Vector3 start, Vector3 velocity) => Send(Flight, kind.name, start, velocity, kind.Power);
 
-        private void OnFireLit(ThrowableDefinition kind, Vector3 ground) => Send(Fire, kind.name, ground, Vector3.zero);
+        private void OnFireLit(ThrowableDefinition kind, Vector3 ground) => Send(Fire, kind.name, ground, Vector3.zero, kind.Power);
 
-        private void OnFlaskBurst(ThrowableDefinition kind, Vector3 point) => Send(Burst, kind.name, point, Vector3.zero);
+        private void OnFlaskBurst(ThrowableDefinition kind, Vector3 point) => Send(Burst, kind.name, point, Vector3.zero, kind.Power);
 
         private void OnBellRung(Vector3 position) => Send(Bell, string.Empty, position, Vector3.zero);
 
-        private static void Send(byte what, string kind, Vector3 at, Vector3 velocity)
+        private static void Send(byte what, string kind, Vector3 at, Vector3 velocity, float power = 1f)
         {
             if (CoopSession.Active)
             {
-                CoopLink.Send(CoopMessage.Throw, Pack(CoopLink.LocalId, what, kind, at, velocity));
+                CoopLink.Send(CoopMessage.Throw, Pack(CoopLink.LocalId, what, kind, at, velocity, power));
             }
         }
 
-        public static byte[] Pack(ulong thrower, byte what, string kind, Vector3 at, Vector3 velocity) => CoopCodec.Write(writer =>
+        public static byte[] Pack(ulong thrower, byte what, string kind, Vector3 at, Vector3 velocity, float power = 1f) => CoopCodec.Write(writer =>
         {
             writer.Write(thrower);
             writer.Write(what);
             writer.Write(kind);
             writer.WriteVector(at);
             writer.WriteVector(velocity);
+            writer.Write(power);
         });
 
         private void OnThrow(ulong sender, byte[] data)
@@ -130,6 +131,7 @@ namespace Deepfall.Net
             string name = reader.ReadString();
             Vector3 at = reader.ReadVector();
             Vector3 velocity = reader.ReadVector();
+            float power = reader.ReadSingle();
             if (what == Bell)
             {
                 foreach (GreatBell bell in FindObjectsByType<GreatBell>(FindObjectsInactive.Exclude))
@@ -149,6 +151,8 @@ namespace Deepfall.Net
                 return;
             }
 
+            // As hard as whoever threw it has trained to, since the host counts the burns their fire gives enemies.
+            kind = kind.With(power);
             Seen++;
             if (what == Fire)
             {

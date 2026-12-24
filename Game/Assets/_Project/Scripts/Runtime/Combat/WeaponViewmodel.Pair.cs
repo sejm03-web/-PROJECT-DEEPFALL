@@ -38,7 +38,7 @@ namespace Deepfall.Combat
 
         private void FollowLeft(WeaponDefinition weapon, float loading, Vector3 shift, Vector3 lean, float dt)
         {
-            bool busy = _drawn > 0f || _loosed > 0f || (_work > 0f && !_workOnLeft);
+            bool busy = LeftBusy || (_work > 0f && !_workOnLeft);
             _leftUp = weapon.visual == WeaponVisual.Pistol ? Mathf.MoveTowards(_leftUp, _pair && !busy ? 1f : 0f, dt * 4f) : 0f;
             SetActive(leftPivot.gameObject, _leftUp > 0f && !Empty);
             if (_leftUp <= 0f)
@@ -59,8 +59,8 @@ namespace Deepfall.Combat
             _pair = true;
             _workOnLeft = loadingLeft;
             _leftUp = 0f;
-            _leftPose = WeaponDefinition.Mirror(step.HasValue && loadingLeft ? ReloadMotion.GunPose(step.Value, progress, weapon.visual) : weapon.idlePose, weapon.pivotOffset);
-            Set(weapon, weapon.idlePose, false, false, step, progress);
+            _leftPose = WeaponDefinition.Mirror(step.HasValue && loadingLeft ? ReloadMotion.GunPose(step.Value, progress, weapon.visual) : weapon.Idle, weapon.pivotOffset);
+            Set(weapon, weapon.Idle, false, false, step, progress);
         }
     }
 }

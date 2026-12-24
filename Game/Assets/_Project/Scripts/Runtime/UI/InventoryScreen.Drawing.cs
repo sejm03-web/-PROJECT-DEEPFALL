@@ -32,6 +32,12 @@ namespace Deepfall.UI
             _healSlot.Refresh(ready, carried);
 
             float protection = inventory.Equipment.TotalProtection;
+            _purse.gameObject.SetActive(_merchant != null);
+            if (_merchant != null)
+            {
+                _purse.text = $"Your purse: <b>{Money.Rich(_merchant.Purse)}</b>";
+            }
+
             _valueText.text = $"At risk if you die: {Money.Rich(inventory.AtRiskValue)}    Armour {Mathf.RoundToInt(protection * 100f)}%";
             if (_action != null)
             {
@@ -73,7 +79,7 @@ namespace Deepfall.UI
                     bool swap = under != null && _drag.SourceGrid != null && !IsWares(view.Grid) &&
                                 (under.Rotated ? under.Stack.Definition.height : under.Stack.Definition.width) == width &&
                                 (under.Rotated ? under.Stack.Definition.width : under.Stack.Definition.height) == height;
-                    bool valid = swap || (under != null && under.Stack.CanStackWith(_drag.Stack)) ||
+                    bool valid = swap || (under != null && FieldRepair.CanMend(_drag.Stack, under.Stack)) || (under != null && under.Stack.CanStackWith(_drag.Stack)) ||
                                  view.Grid.CanPlace(definition, x - _drag.GrabX, y - _drag.GrabY, _drag.Rotated);
                     colour = Color.Lerp(colour, valid ? ValidColour : InvalidColour, 0.5f);
                 }

@@ -125,11 +125,14 @@ namespace Deepfall.Net
         /// <summary>Sparring (0.11.7): asked of the host, who tells everyone how the bout stands.</summary>
         public const string Spar = "df.spar";
 
+        /// <summary>Rock, paper, scissors (0.14.10): asked of the host, who tells everyone what was shown and who won.</summary>
+        public const string Hands = "df.hands";
+
         public static readonly string[] All =
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
-            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout, Freed, Shrine, Spar,
+            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout, Freed, Shrine, Spar, Hands,
         };
     }
 
@@ -153,6 +156,9 @@ namespace Deepfall.Net
         public float Progress;
         public float Health;
         public byte Flags;
+
+        /// <summary>The host's clock when it was sent, in milliseconds (it wraps round): the same for a whole packet (0.15.5).</summary>
+        public ushort Sent;
 
         public const byte Enraged = 1;
         public const byte LyingDormant = 2;
@@ -218,11 +224,12 @@ namespace Deepfall.Net
         public static Vector3 ReadVector(this BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 
         /// <summary>Packs up to <see cref="EnemiesPerPacket"/> snapshots from <paramref name="start"/>.</summary>
-        public static byte[] WriteEnemies(IReadOnlyList<EnemySnapshot> snapshots, int start, int count)
+        public static byte[] WriteEnemies(IReadOnlyList<EnemySnapshot> snapshots, int start, int count, ushort sent = 0)
         {
             return Write(writer =>
             {
                 writer.Write((byte)count);
+                writer.Write(sent);
                 for (int i = start; i < start + count; i++)
                 {
                     EnemySnapshot s = snapshots[i];
@@ -244,10 +251,12 @@ namespace Deepfall.Net
             var list = new List<EnemySnapshot>();
             using BinaryReader reader = Read(data);
             int count = reader.ReadByte();
+            ushort sent = reader.ReadUInt16();
             for (int i = 0; i < count; i++)
             {
                 list.Add(new EnemySnapshot
                 {
+                    Sent = sent,
                     Id = reader.ReadUInt16(),
                     Position = reader.ReadVector(),
                     Yaw = reader.ReadUInt16() * 360f / 65536f,

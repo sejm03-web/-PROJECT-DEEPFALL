@@ -69,7 +69,8 @@ MonoBehaviour:
   bladeStart: 0
   bladeEnd: 0.1
   traceRadius: 0.08
-  traitDescription: 'Quick-loading: one reload step fewer.'
+  workedOut: 1
+  traitDescription: 'Quick-loading: reloads in half the usual time.'
   bleedChance: 0
   armourPiercing: 0
   backstabMultiplier: 1
@@ -99,13 +100,13 @@ MonoBehaviour:
     ammunition: {fileID: 11400000, guid: 6070bb48d9cc4c243b38450abb3ad5fb, type: 2}
     reloadStages:
     - name: Half-cocking
-      duration: 0.9
+      duration: 0.6
       action: 0
     - name: Pouring and ramming
-      duration: 3.7
+      duration: 2.1
       action: 5
     - name: Priming and cocking
-      duration: 1.5
+      duration: 1
       action: 6
     reloadMoveSpeedMultiplier: 0.4
   blockDamageReduction: 0.5
@@ -120,15 +121,15 @@ MonoBehaviour:
   guardRecoveryThreshold: 0.4
   idlePose:
     yaw: -6
-    pitch: 5
+    pitch: 4
     roll: 0
-    extension: 0.36
-    offset: {x: 0.02, y: 0.07, z: 0}
+    extension: 0.44
+    offset: {x: 0.01998049, y: 0.049992844, z: -0.000023663044}
     supportHand: 0
   guardPose:
     yaw: 0
     pitch: 0
     roll: 0
-    extension: 0.42
+    extension: 0.5
     offset: {x: -0.18, y: 0.12, z: 0}
     supportHand: 0

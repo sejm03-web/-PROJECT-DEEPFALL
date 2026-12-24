@@ -96,7 +96,8 @@ namespace Deepfall.Tests
         [Test]
         public void WindingUpLiftsTheHandAndStrikingBringsItForward()
         {
-            _figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Cutlass });
+            // A club's heavy blow comes from overhead; a cutlass's is a thrust.
+            _figure.Wear(new FigureGear { Weapon = (byte)WeaponVisual.Club });
             Do(FigureAct.None);
             float rest = _figure.RightHand.y;
             Do(FigureAct.HeavyWindUp, 0, false, false, 0.5f);

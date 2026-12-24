@@ -39,6 +39,17 @@ namespace Deepfall.Combat
         public Vector3 Mouth;
         /// <summary>The hand comes along the gun from behind, as on a long gun, and not across it.</summary>
         public bool Along;
+        /// <summary>How far the fingers are off what they are working: coming to the cock, or sliding back along the rod (0.15.2).</summary>
+        public float Open;
+
+        /// <summary>What the fingers are closed on.</summary>
+        public HeldThing Thing => Prop switch
+        {
+            ReloadProp.Flask => HeldThing.Flask,
+            ReloadProp.Ball => HeldThing.Shot,
+            ReloadProp.Rod => HeldThing.Rod,
+            _ => HeldThing.Cock,
+        };
     }
 
     /// <summary>
@@ -127,9 +138,10 @@ namespace Deepfall.Combat
         private static ReloadFrame Cock(float t, Vector3 muzzle, float side) => new ReloadFrame
         {
             AtGun = Between(t, 0f, 0.3f, 0.82f, 1f),
-            // Over the top of the gun, the cock under the fingers, and drawn back a little.
+            // Over the top of the gun, the cock between finger and thumb, and drawn back a little (0.15.2).
             Along = muzzle.z > 0.6f,
-            Hand = CockAt(muzzle) + new Vector3(side * 0.012f, 0.02f, 0.006f - 0.02f * Smooth(t, 0.4f, 0.55f)),
+            Hand = CockAt(muzzle) + new Vector3(0f, 0.002f, -0.016f * Smooth(t, 0.4f, 0.55f)),
+            Open = 1f - Between(t, 0.24f, 0.36f, 0.7f, 0.8f),
         };
 
         private static ReloadFrame Prime(float t, Vector3 muzzle, float side) => new ReloadFrame
@@ -169,15 +181,16 @@ namespace Deepfall.Combat
                     Vector3 down = gun * (frame.Mouth - frame.Hand);
                     return new HandHold { Thumb = Vector3.Slerp((up - across * (side * 0.45f)).normalized, down.normalized, frame.Pour), Fist = 0.95f };
                 case ReloadProp.Ball:
-                    return new HandHold { Thumb = gun * new Vector3(0f, 1f, -1f), Fist = 0.65f };
+                    // Over the muzzle from the side, finger and thumb pointing down to it.
+                    return new HandHold { Thumb = gun * new Vector3(0f, 1f, 0.1f), Along = gun * new Vector3(-side * 0.85f, 0f, -0.6f), Fist = 1f };
                 default:
                     if (frame.Along)
                     {
                         // Palm down on the cock, the fingers ahead.
-                        return new HandHold { Thumb = gun * new Vector3(-side * 0.85f, 0.15f, -0.5f), Along = gun * new Vector3(-side * 0.5f, 0f, 0.85f), Fist = 0.75f };
+                        return new HandHold { Thumb = gun * new Vector3(-side * 0.85f, 0.15f, -0.5f), Along = gun * new Vector3(-side * 0.55f, -0.35f, 0.95f), Fist = 0.85f };
                     }
 
-                    return new HandHold { Thumb = gun * new Vector3(0f, 0.25f, -1f), Along = gun * new Vector3(-side, 0f, 0f), Fist = 0.75f };
+                    return new HandHold { Thumb = gun * new Vector3(0f, 0.25f, -1f), Along = gun * new Vector3(-side * 1.1f, -0.45f, 0f), Fist = 0.85f };
             }
         }
 
@@ -192,7 +205,7 @@ namespace Deepfall.Combat
                 // The ball, pressed into the muzzle with the thumb.
                 frame.AtGun = Smooth(t, 0f, 0.1f);
                 frame.Prop = ReloadProp.Ball;
-                frame.Hand = muzzle + new Vector3(0f, 0f, 0.06f - 0.035f * Smooth(t, 0.12f, 0.18f));
+                frame.Hand = muzzle + new Vector3(0f, 0f, 0.03f - 0.035f * Smooth(t, 0.12f, 0.18f));
                 return frame;
             }
 
@@ -210,7 +223,7 @@ namespace Deepfall.Combat
 
             if (t <= end)
             {
-                float depth = Strokes(ram, muzzle, out float reach);
+                float depth = Strokes(ram, muzzle, out float reach, out frame.Open);
                 frame.Rod = above + Vector3.back * (depth * length);
                 frame.Hand = new Vector3(muzzle.x, muzzle.y, muzzle.z + Mathf.Min(reach, 0.02f + length * (1f - depth) + 0.05f));
                 return frame;
@@ -236,12 +249,12 @@ namespace Deepfall.Combat
             float y = Mathf.Lerp(muzzle.y, -0.02f, Smooth(t, 0.48f, 0.56f));
             if (home <= 0f)
             {
-                frame.Rod = new Vector3(0f, y, outer - length * (1f - Grips(outward, 2, out float pulled)));
+                frame.Rod = new Vector3(0f, y, outer - length * (1f - Grips(outward, 2, out float pulled, out frame.Open)));
                 frame.Hand = new Vector3(0f, y, muzzle.z + 0.05f + hands * pulled);
             }
             else
             {
-                frame.Rod = new Vector3(0f, y, outer - length * Grips(home, 2, out float pushed));
+                frame.Rod = new Vector3(0f, y, outer - length * Grips(home, 2, out float pushed, out frame.Open));
                 frame.Hand = new Vector3(0f, y, muzzle.z + 0.05f + hands * (1f - pushed));
             }
 
@@ -249,13 +262,14 @@ namespace Deepfall.Combat
         }
 
         /// <summary>Pushes the rod home in as many strokes as its length needs, then tamps the ball twice. Gives how deep it is (0 to 1).</summary>
-        private static float Strokes(float t, Vector3 muzzle, out float reach)
+        private static float Strokes(float t, Vector3 muzzle, out float reach, out float open)
         {
+            open = 0f;
             int count = RodLength(muzzle) > 0.5f ? 3 : 1;
             const float pushed = 0.62f;
             if (t < pushed)
             {
-                float depth = Grips(t / pushed, count, out float hand) * 0.97f;
+                float depth = Grips(t / pushed, count, out float hand, out open) * 0.97f;
                 reach = 0.05f + 0.18f * (1f - hand);
                 return depth;
             }
@@ -267,7 +281,7 @@ namespace Deepfall.Combat
         }
 
         /// <summary>Hand over hand: each stroke moves the rod, then the hand goes back for the next. Gives how far the rod has gone.</summary>
-        private static float Grips(float t, int count, out float hand)
+        private static float Grips(float t, int count, out float hand, out float open)
         {
             t = Mathf.Clamp01(t);
             float at = t * count;
@@ -275,6 +289,7 @@ namespace Deepfall.Combat
             float part = at - stroke;
             float push = Smooth(part, 0f, stroke == count - 1 ? 1f : 0.62f);
             hand = push * (stroke == count - 1 ? 1f : 1f - Smooth(part, 0.66f, 1f));
+            open = stroke == count - 1 ? 0f : Between(part, 0.6f, 0.7f, 0.92f, 1f) * 0.45f;
             return (stroke + push) / count;
         }
 

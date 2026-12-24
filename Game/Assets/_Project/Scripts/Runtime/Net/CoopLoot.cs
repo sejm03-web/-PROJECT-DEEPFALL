@@ -134,6 +134,16 @@ namespace Deepfall.Net
                 WorldItem.PickUpShared = null;
             }
 
+            // Left waiting for an answer that won't come: back on the floor.
+            foreach (uint id in _pendingTakes.Keys)
+            {
+                if (_items.TryGetValue(id, out WorldItem item) && item != null)
+                {
+                    item.HoldBack(false);
+                }
+            }
+
+            _pendingTakes.Clear();
             CoopHooks.ItemDropped -= OnItemDropped;
             CoopLink.Off(CoopMessage.LootOpen, OnLootOpen);
             CoopLink.Off(CoopMessage.LootGrant, OnLootGrant);
@@ -250,6 +260,7 @@ namespace Deepfall.Net
                 writer.Write(id);
                 writer.Write(prospector);
             }));
+            container.BeginOpening();
             return true;
         }
 
@@ -501,6 +512,10 @@ namespace Deepfall.Net
                 foreach (uint id in stale)
                 {
                     _pendingTakes.Remove(id);
+                    if (_items.TryGetValue(id, out WorldItem unanswered) && unanswered != null)
+                    {
+                        unanswered.HoldBack(false);
+                    }
                 }
             }
         }
@@ -594,6 +609,12 @@ namespace Deepfall.Net
             {
                 _pendingTakes[id] = Time.unscaledTime;
                 CoopLink.Send(CoopMessage.ItemTake, CoopCodec.Write(writer => writer.Write(id)));
+                if (inventory.HasRoomFor(item.Stack))
+                {
+                    // Gone from the floor at once; the host still decides who has it (0.15.5).
+                    GameAudio.Play2D(SoundChoice.Item(item.Stack.Definition), 0.8f);
+                    item.HoldBack(true);
+                }
             }
 
             return true;
@@ -655,6 +676,7 @@ namespace Deepfall.Net
             SavedItem described = reader.ReadItem();
             Vector3 position = reader.ReadVector();
             _pendingTakes.Remove(id);
+            bool heard = _items.TryGetValue(id, out WorldItem held) && held != null && held.IsHeldBack;
             RemoveHere(id);
 
             ItemStack stack = Make(described);
@@ -666,7 +688,7 @@ namespace Deepfall.Net
             }
 
             Sound sound = SoundChoice.Item(stack.Definition);
-            if (inventory.TryPickUp(stack))
+            if (inventory.TryPickUp(stack) && !heard)
             {
                 GameAudio.Play2D(sound, 0.8f);
             }

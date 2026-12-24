@@ -96,6 +96,8 @@ namespace Deepfall.UI
         private float _flash;
         private float _blockTextTime = -10f;
         private bool _shownBleeding;
+        private bool _shownPoisoned;
+        private readonly Color _poisonedColour = new Color(0.42f, 0.7f, 0.12f);
         private int _shownHealth = -1;
         private int _shownMaxHealth = -1;
         private int _shownStamina = -1;
@@ -136,7 +138,9 @@ namespace Deepfall.UI
         {
             SetFill(healthFill, health.Model.Normalised);
             // A bleeding health bar pulses brighter red.
-            healthFillGraphic.color = bleeding.IsBleeding
+            healthFillGraphic.color = Poisoned.Is(bleeding)
+                ? Color.Lerp(healthColour, _poisonedColour, 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 6f))
+                : bleeding.IsBleeding
                 ? Color.Lerp(healthColour, bleedingColour, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f))
                 : healthColour;
             SetFill(staminaFill, stamina.Model.Normalised);
@@ -264,7 +268,7 @@ namespace Deepfall.UI
             }
 
             _knock = Mathf.MoveTowards(_knock, 0f, dt * 4f);
-            Show(healthGroup, _healthFade.Step(bleeding.IsBleeding || now <= lowHealth, healthRest, dt));
+            Show(healthGroup, _healthFade.Step(bleeding.IsBleeding || Poisoned.Is(bleeding) || now <= lowHealth, healthRest, dt));
             if (healthGroup != null)
             {
                 healthGroup.transform.localScale = Vector3.one * (1f + 0.07f * _knock);
@@ -362,13 +366,16 @@ namespace Deepfall.UI
             // Rounded up, so any health left never reads as 0.
             int current = Mathf.CeilToInt(health.Model.Current);
             int max = Mathf.RoundToInt(health.Model.Max);
-            bool bleedingNow = bleeding.IsBleeding;
-            if (current != _shownHealth || max != _shownMaxHealth || bleedingNow != _shownBleeding)
+            bool bleedingNow = bleeding.IsBleeding, poisonedNow = Poisoned.Is(bleeding);
+            if (current != _shownHealth || max != _shownMaxHealth || bleedingNow != _shownBleeding || poisonedNow != _shownPoisoned)
             {
                 _shownHealth = current;
                 _shownMaxHealth = max;
                 _shownBleeding = bleedingNow;
-                healthText.text = bleedingNow ? $"{current} / {max}   bleeding: use a bandage" : $"{current} / {max}";
+                _shownPoisoned = poisonedNow;
+                string ailment = bleedingNow && poisonedNow ? "   bleeding and poisoned: use a bandage" : bleedingNow ? "   bleeding: use a bandage"
+                    : poisonedNow ? "   poisoned: a bandage or potion cures it" : string.Empty;
+                healthText.text = $"{current} / {max}{ailment}";
             }
 
             int energy = Mathf.FloorToInt(stamina.Model.Current);

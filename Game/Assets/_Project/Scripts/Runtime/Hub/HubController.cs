@@ -91,6 +91,7 @@ namespace Deepfall.Hub
             GameObject player = Deepfall.Player.Players.Local.gameObject;
             _inventory = player.GetComponent<PlayerInventory>();
             _inventory.CanDrop = false;
+            _inventory.KeepsCondition = true;
             _upgrades = player.GetComponent<PlayerUpgrades>();
             _upgrades?.Apply(_save.upgrades, _save.satchelColumns, _save.capeWorn, _save.character);
             InventorySaver.ReadLoadout(_save.loadout, _inventory, catalogue);

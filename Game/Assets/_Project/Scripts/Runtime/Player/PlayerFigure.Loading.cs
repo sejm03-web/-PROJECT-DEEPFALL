@@ -15,14 +15,12 @@ namespace Deepfall.Player
         /// <summary>From a long gun's grip to the floor when it is stood on its butt.</summary>
         private const float ButtBelow = 0.285f;
 
-        /// <summary>Where the palm is on a gun's grip, from the gun's own middle: see the player's own hands.</summary>
-        private static readonly Vector3 GunPalm = new Vector3(0f, -0.025f, -0.02f);
-
         [SerializeField, Optional] private Transform flask;
         [SerializeField, Optional] private Transform ramrod;
         [SerializeField, Optional] private Transform ball;
 
         private ReloadFrame _load;
+        private Grasp _loadGrasp;
         private bool _rightLoads;
         private GameObject _item;
         private int _itemShown;
@@ -86,6 +84,10 @@ namespace Deepfall.Player
             }
 
             HandHold hold = ReloadMotion.Working(_load, gun, body.up, body.right, side);
+            _loadGrasp.Step(_load.Thing, _hold.Works < 0.05f ? 1f : _stepTime);
+            hold.Thing = _loadGrasp.Thing;
+            hold.Fitted = _loadGrasp.Fitted;
+            hold.Open = _load.Open;
             Vector3 belt = _hips.Joint.position + body.rotation * new Vector3(side * 0.22f, 0.04f, 0.14f);
             float arc = Mathf.Sin(_load.AtGun * Mathf.PI);
             hold.Place = Vector3.Lerp(belt, gunAt + gun * _load.Hand, _load.AtGun) + body.rotation * new Vector3(side * 0.08f, 0f, 0.04f) * arc;
@@ -119,8 +121,8 @@ namespace Deepfall.Player
 
             Limb arm = _rightLoads ? _armR : _armL;
             Palm(arm, _rightLoads ? 1f : -1f, out Vector3 palm);
-            flask.SetPositionAndRotation(palm, Quaternion.FromToRotation(Vector3.up, hold.Thumb));
-            ball.position = palm + gun * (Vector3.back * 0.03f);
+            flask.SetPositionAndRotation(palm, FlaskTurn(arm, _rightLoads ? 1f : -1f, hold.Thumb));
+            ball.position = palm;
             ramrod.SetPositionAndRotation(gunAt + gun * _load.Rod, gun);
             ramrod.localScale = new Vector3(1f, 1f, ReloadMotion.RodLength(LoadedMuzzle));
         }
@@ -133,76 +135,170 @@ namespace Deepfall.Player
             }
         }
 
-        /// <summary>Puts what is being thrown or used in the left hand, by its number in the catalogue. Lying along the thumb, against the palm.</summary>
-        private void HoldItem()
+        // ------------------------------------------------------------------ Throwing and using (0.15.2)
+
+        private string _itemKey = "";
+        private int _itemKnown;
+        private ItemGrip _itemGrip;
+        private ItemUse _itemUse;
+        private FigureAct _busyAct;
+        private float _busyAt;
+        /// <summary>How far the left hand has left everything else for this, and the right hand with it.</summary>
+        private float _busy;
+        private float _busyBoth;
+        /// <summary>How far the player's own weapon is brought across to be seen to.</summary>
+        private float _busyAcross;
+
+        private float ActAt => _actTime / Mathf.Max(_signal.Seconds, 0.02f);
+
+        private bool Handles => !_down && (_signal.Act == FigureAct.ThrowDraw || _signal.Act == FigureAct.ThrowLoose || _signal.Act == FigureAct.UseItem);
+
+        /// <summary>Where the left hand is to throw or use what it has. False when it has nothing to do with either.</summary>
+        private bool Attend(out HandHold hold, in UsePlace place)
         {
-            // A player's own hands are only seen to throw.
-            bool holding = !_down && (_signal.Act == FigureAct.ThrowDraw || (_signal.Act == FigureAct.UseItem && !_own));
-            int item = holding ? _signal.Item : 0;
-            if (item != _itemShown)
+            if (Handles)
             {
-                _itemShown = item;
-                if (_item != null)
-                {
-                    if (Application.isPlaying)
-                    {
-                        Destroy(_item);
-                    }
-                    else
-                    {
-                        DestroyImmediate(_item);
-                    }
-
-                    _item = null;
-                }
-
-                string key = DressingCatalogue.Active != null ? DressingCatalogue.Active.KeyOf(item) : null;
-                if (key != null)
-                {
-                    var held = new GameObject("Held");
-                    held.transform.SetParent(body, false);
-                    if (ItemModel.Put(held, key, ItemModel.Held, out Vector3 size))
-                    {
-                        _item = held;
-                        // Bigger things are held against the palm, not through it. Small stores are drawn larger on the ground than in the hand.
-                        float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
-                        float scale = Mathf.Min(1f, 0.11f / Mathf.Min(size.x, size.y));
-                        if (_signal.Act == FigureAct.UseItem)
-                        {
-                            scale = Mathf.Min(scale, 0.2f / longest);
-                        }
-
-                        held.transform.localScale = Vector3.one * scale;
-                        _itemOut = Mathf.Max(0f, Mathf.Min(size.x, size.y) * 0.5f * scale - 0.018f);
-                        foreach (Transform part in held.GetComponentsInChildren<Transform>(true))
-                        {
-                            part.gameObject.layer = gameObject.layer;
-                        }
-                    }
-                    else if (Application.isPlaying)
-                    {
-                        Destroy(held);
-                    }
-                    else
-                    {
-                        DestroyImmediate(held);
-                    }
-                }
+                _busyAct = _signal.Act;
+                _busyAt = Mathf.Clamp01(ActAt);
+            }
+            else
+            {
+                // Called away: the hand comes back from wherever it was.
+                _busy = Mathf.MoveTowards(_busy, 0f, _stepTime * 6f);
+                _busyBoth = Mathf.MoveTowards(_busyBoth, 0f, _stepTime * 6f);
+                _busyAcross = Mathf.MoveTowards(_busyAcross, 0f, _stepTime * 6f);
             }
 
+            float sure;
+            if (_busyAct == FigureAct.UseItem)
+            {
+                hold = UseMotion.Left(_itemUse, _busyAt, place);
+                sure = UseMotion.Sure(_busyAt);
+            }
+            else
+            {
+                hold = _busyAct == FigureAct.ThrowLoose ? ThrowMotion.Loose(_itemGrip, _busyAt, out sure) : ThrowMotion.Draw(_itemGrip, _busyAt, out sure);
+                hold.Place = place.Eyes + place.Turn * hold.Place;
+                hold.Thumb = place.Turn * hold.Thumb;
+                hold.Along = place.Turn * hold.Along;
+            }
+
+            if (Handles)
+            {
+                _busy = sure;
+                _busyBoth = _own && _busyAct == FigureAct.UseItem && UseMotion.TakesBoth(_itemUse) ? UseMotion.ArmSure(_busyAt) : 0f;
+                _busyAcross = _own && place.Armed && _busyAct == FigureAct.UseItem && _itemUse == ItemUse.Stroke ? UseMotion.ArmSure(_busyAt) : 0f;
+            }
+
+            return _busy > 0f;
+        }
+
+        private UsePlace BusyPlace(bool armed)
+        {
+            Transform weapon = _own ? _held.Held : grip;
+            Quaternion turn = _own ? _view.rotation : _handFrame;
+            var kind = (WeaponVisual)_gear.Weapon;
+            return new UsePlace
+            {
+                Eyes = _own ? _view.position : _head.Joint.position + turn * new Vector3(0f, 0.08f, 0.03f),
+                Turn = turn,
+                Elbow = _armR.Lower.position,
+                Wrist = _armR.End.position,
+                WeaponAt = weapon.position,
+                WeaponTurn = weapon.rotation,
+                Armed = armed,
+                Across = _own,
+                Gun = kind == WeaponVisual.Pistol || kind == WeaponVisual.Musket || kind == WeaponVisual.Blunderbuss,
+                Short = kind == WeaponVisual.Pistol || kind == WeaponVisual.Dagger,
+            };
+        }
+
+        /// <summary>Gets out what is being thrown or used, by its number in the catalogue, once the hand has been down for it.</summary>
+        private void TakeItem()
+        {
+            DressingCatalogue catalogue = DressingCatalogue.Active;
+            if (Handles && _signal.Item != 0 && _signal.Item != _itemKnown && catalogue != null)
+            {
+                _itemKnown = _signal.Item;
+                _itemKey = catalogue.KeyOf(_itemKnown) ?? "";
+                _itemGrip = HeldItems.GripOf(_itemKey);
+                _itemUse = HeldItems.UseOf(_itemKey);
+                FindGrips();
+            }
+
+            bool inHand = Handles && (_signal.Act == FigureAct.UseItem ? UseMotion.InHand(ActAt) : _signal.Act == FigureAct.ThrowDraw && ActAt > ThrowMotion.Taken);
+            int item = inHand ? _signal.Item : 0;
+            if (item == _itemShown)
+            {
+                return;
+            }
+
+            _itemShown = item;
+            Remove(_item);
+            _item = null;
+            if (item == 0 || catalogue == null)
+            {
+                return;
+            }
+
+            var held = new GameObject("Held");
+            held.transform.SetParent(body, false);
+            string shape = catalogue.Find(HeldItems.ShapeOf(_itemKey)) != null ? HeldItems.ShapeOf(_itemKey) : _itemKey;
+            if (!ItemModel.Put(held, shape, HeldItems.Ahead(_itemKey), out Vector3 size))
+            {
+                Remove(held);
+                return;
+            }
+
+            _item = held;
+            // One that was never fitted lies against the palm, made small enough to be held.
+            float scale = _gripItem != null ? _gripItem.size : Mathf.Min(1f, 0.08f / Mathf.Min(size.x, size.y));
+            held.transform.localScale = Vector3.one * scale;
+            _itemOut = Mathf.Max(0f, Mathf.Min(size.x, size.y) * 0.5f * scale - 0.018f);
+            foreach (Transform part in held.GetComponentsInChildren<Transform>(true))
+            {
+                part.gameObject.layer = gameObject.layer;
+            }
+        }
+
+        private static void Remove(GameObject thing)
+        {
+            if (thing == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(thing);
+            }
+            else
+            {
+                DestroyImmediate(thing);
+            }
+        }
+
+        /// <summary>Puts it in the left hand just as the fingers were fitted to it.</summary>
+        private void PlaceItem()
+        {
             if (_item == null)
             {
                 return;
             }
 
-            Palm(_armL, -1f, out Vector3 palm);
-            Quaternion hand = _armL.End.rotation * Quaternion.Inverse(_armL.EndRotationInBody) * Quaternion.LookRotation(Vector3.left, Vector3.up);
-            Vector3 fingers = hand * Vector3.forward, back = hand * Vector3.up;
-            _item.transform.SetPositionAndRotation(palm - back * _itemOut, Quaternion.LookRotation(Vector3.Cross(back, fingers), back));
-            if (_itemOut > 0.01f)
-            {
-                Curl(_fingersL, 0.5f, false);
-            }
+            Quaternion hand = HandTurn(_armL, -1f);
+            Vector3 at = _gripItem != null ? _gripItem.at : new Vector3(0f, -_itemOut, 0f);
+            Vector3 turn = _gripItem != null ? _gripItem.turn : Vector3.zero;
+            _item.transform.SetPositionAndRotation(
+                _armL.End.position + hand * (new Vector3(0f, -0.028f, 0.085f) + at),
+                Quaternion.LookRotation(hand * Vector3.right, hand * Vector3.up) * Quaternion.Euler(turn));
+        }
+
+        /// <summary>How the flask is turned in a hand: its spout the way the thumb is meant to point, its flat side to the palm.</summary>
+        private Quaternion FlaskTurn(Limb arm, float side, Vector3 spout)
+        {
+            // Its shape stands spout up, front to the back of the hand.
+            return Quaternion.LookRotation(spout, HandTurn(arm, side) * Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(Vector3.up, Vector3.back));
         }
 
         /// <summary>What is held in the left hand to throw or use, and what tool is out, for tests.</summary>

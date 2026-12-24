@@ -60,21 +60,21 @@ namespace Deepfall.EditorTools
             var shots = new System.Collections.Generic.List<(WeaponDefinition weapon, WeaponPose pose, float pitch, ReloadAction? step)>();
             foreach (string name in PaintedWeapons.Looks.Values.SelectMany(names => names))
             {
-                shots.Add((Weapon(name), Weapon(name).idlePose, 0f, null));
+                shots.Add((Weapon(name), Weapon(name).Idle, 0f, null));
             }
 
             // Then a guard, a blow and a moment of loading, where they have one.
             foreach (string name in new[] { "Club", "Dagger", "Cutlass", "WarHammer" })
             {
-                shots.Add((Weapon(name), Weapon(name).guardPose, 0f, null));
+                shots.Add((Weapon(name), Weapon(name).Guard, 0f, null));
                 SwingPath swing = Weapon(name).LightSwing(0);
-                shots.Add((Weapon(name), WeaponPose.Lerp(swing.startPose, swing.endPose, 0.5f), 0f, null));
+                shots.Add((Weapon(name), SwingMotion.At(swing, 0.5f), 0f, null));
             }
 
             foreach (string name in new[] { "FlintlockPistol", "DoubleBarrelPistol", "Musket", "Blunderbuss" })
             {
-                shots.Add((Weapon(name), Weapon(name).idlePose, 0f, ReloadAction.PowderAndRam));
-                shots.Add((Weapon(name), Weapon(name).idlePose, 0f, ReloadAction.Cock));
+                shots.Add((Weapon(name), Weapon(name).Idle, 0f, ReloadAction.PowderAndRam));
+                shots.Add((Weapon(name), Weapon(name).Idle, 0f, ReloadAction.Cock));
             }
 
             var page = new Texture2D(Wide * Columns, High * ((shots.Count + Columns - 1) / Columns), TextureFormat.RGB24, false);

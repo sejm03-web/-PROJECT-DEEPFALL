@@ -27,6 +27,7 @@ namespace Deepfall.Hub
         private GUIStyle _title;
         private float _styledFor;
         private GUIStyle _text;
+        private Vector2 _scroll;
         private GUIStyle _button;
 
         public bool IsOpen { get; private set; }
@@ -100,6 +101,7 @@ namespace Deepfall.Hub
             GUILayout.Space(UiTheme.U(14f));
 
             int[] ranks = hub.UpgradeRanks;
+            _scroll = GUILayout.BeginScrollView(_scroll);
             for (int i = 0; i < UpgradeSettings.TrackCount; i++)
             {
                 var track = (UpgradeTrack)i;
@@ -131,6 +133,7 @@ namespace Deepfall.Hub
                 GUILayout.Space(UiTheme.U(6f));
             }
 
+            GUILayout.EndScrollView();
             GUILayout.Space(UiTheme.U(10f));
             if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(44f))))
             {

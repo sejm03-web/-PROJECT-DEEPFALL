@@ -39,6 +39,9 @@ namespace Deepfall.Net
             return at >= 0 && at + 1 < args.Length && ushort.TryParse(args[at + 1], out ushort port) ? port : DirectPort;
         }
 
+        /// <summary>How many times a second players' movements and actions are sent.</summary>
+        public const uint TickRate = 60;
+
         /// <summary>True if a session with this many players (the host included) can take one more.</summary>
         public static bool CanAccept(int playersNow) => playersNow < MaxPlayers;
 

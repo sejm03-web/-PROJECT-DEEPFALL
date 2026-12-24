@@ -46,6 +46,7 @@ namespace Deepfall.Hub
             StartCoroutine(Watch());
             if (group)
             {
+                yield return Hands();
                 yield return Bout(player, inventory, 4, CoopSession.IsHost);
             }
             else
@@ -62,6 +63,45 @@ namespace Deepfall.Hub
             Debug.Log("DEEPFALL: spar trial done.");
             yield return new WaitForSecondsRealtime(3f);
             Application.Quit();
+        }
+
+        /// <summary>The host challenges the friend to rock, paper, scissors; both screens should show the same result (0.14.10).</summary>
+        private IEnumerator Hands()
+        {
+            var game = FindAnyObjectByType<HandGame>();
+            float until = Time.realtimeSinceStartup + 25f;
+            if (CoopSession.IsHost)
+            {
+                foreach (CoopAvatar avatar in CoopAvatar.All)
+                {
+                    if (avatar.OwnerClientId != CoopLink.LocalId)
+                    {
+                        game.Challenge(avatar);
+                    }
+                }
+            }
+
+            bool answered = false;
+            HandStep last = HandStep.Gone;
+            while (game.Results < 2 && Time.realtimeSinceStartup < until)
+            {
+                if (!CoopSession.IsHost && !answered && game.News.Step == HandStep.Asked && game.News.Asker != game.News.Other)
+                {
+                    answered = true;
+                    game.Reply(true);
+                }
+
+                // A draw first, then the host's paper against the friend's rock.
+                if (game.News.Step == HandStep.Choose && last != HandStep.Choose)
+                {
+                    game.Choose(game.Results == 0 || !CoopSession.IsHost ? HandShape.Rock : HandShape.Paper);
+                }
+
+                last = game.News.Step;
+                yield return null;
+            }
+
+            Debug.Log($"DEEPFALL: hand game: {game.Results} results, last {game.News.AskerHand} against {game.News.OtherHand}, {HandGame.Result(game.News, "host", "friend").title}");
         }
 
         private string Holding(PlayerInventory inventory, PlayerPresence player) =>
@@ -84,7 +124,11 @@ namespace Deepfall.Hub
             player.GetComponent<PlayerMotor>().Teleport(_ring.At(new Vector3(12f, 0.05f, group && !CoopSession.IsHost ? 1.5f : -1f)), Quaternion.identity);
             yield return new WaitForSecondsRealtime(0.3f);
             bool joined = _ring.IsFighting;
-            inventory.Wear(inventory.HeldWeapon, 0.2f);
+            if (inventory.HeldWeapon != null)
+            {
+                inventory.HeldWeapon.Condition -= 0.2f;
+            }
+
             inventory.Backpack.Consume(_hub.FindItem("HealthPotion"), 1);
             yield return new WaitForSecondsRealtime(foe < 0 ? 0.5f : 2.5f);
             Vector3 start = _ring.Enemy != null ? _ring.Enemy.transform.position : Vector3.zero;

@@ -31,6 +31,10 @@ namespace Deepfall.Player
         /// <summary>The left of a pair of pistols fired, or being loaded (0.8.13).</summary>
         FireLeft,
         ReloadLeft,
+        /// <summary>Rock, paper, scissors (0.14.10): the count of three, then the hand chosen. In the order of HandShape.</summary>
+        ShowRock,
+        ShowPaper,
+        ShowScissors,
     }
 
     /// <summary>How a player is moving, beyond what their position shows.</summary>

@@ -130,7 +130,20 @@ namespace Deepfall.UI
                         GrabX = x - item.X,
                         GrabY = y - item.Y,
                     };
-                    view.Grid.Remove(item);
+
+                    // Ctrl takes one off a stack, Shift half of it (0.14.10); the rest stays where it is.
+                    ItemStack some = item.Stack.Split(CtrlHeld() ? 1 : ShiftHeld() ? item.Stack.Count / 2 : 0);
+                    if (some != null)
+                    {
+                        _drag.Stack = some;
+                        _drag.Split = true;
+                        view.Grid.NotifyChanged();
+                    }
+                    else
+                    {
+                        view.Grid.Remove(item);
+                    }
+
                     GameAudio.Play2D(SoundChoice.Item(item.Stack.Definition), 0.5f);
                     ShowGhost(true);
                     return;
@@ -194,6 +207,12 @@ namespace Deepfall.UI
                 }
 
                 GridItem under = view.Grid.GetItemAt(x, y);
+                if (under != null && Mended(drag, under.Stack))
+                {
+                    view.Grid.NotifyChanged();
+                    return;
+                }
+
                 if (under != null && under.Stack.CanStackWith(drag.Stack))
                 {
                     GameAudio.Play2D(sound, 0.7f);
@@ -210,7 +229,7 @@ namespace Deepfall.UI
                 // Onto a different item: swap the two, if each fits where the other was.
                 bool mayTrade = store == null || (drag.SourceGrid != store.Items && drag.SourceGrid != store.Weapons)
                     || (under != null && store.Keeps(under.Stack.Definition, drag.SourceGrid));
-                if (under != null && drag.SourceGrid != null && mayTrade &&
+                if (under != null && drag.SourceGrid != null && !drag.Split && mayTrade &&
                     InventoryGrid.TrySwap(view.Grid, under, drag.Stack, x - drag.GrabX, y - drag.GrabY, drag.Rotated,
                         drag.SourceGrid, drag.SourceX, drag.SourceY, drag.SourceRotated))
                 {
@@ -220,7 +239,7 @@ namespace Deepfall.UI
 
                 // Into another grid (the stash, say): join any part-filled pile of the same thing first (0.5.7), and only
                 // what is left over goes where it was dropped.
-                if (drag.SourceGrid != view.Grid)
+                if (drag.SourceGrid != view.Grid && !drag.Split)
                 {
                     view.Grid.TopUp(drag.Stack);
                     if (drag.Stack.Count == 0)
@@ -249,6 +268,12 @@ namespace Deepfall.UI
                 if (!pair.Value.Contains(pointer))
                 {
                     continue;
+                }
+
+                if (Mended(drag, inventory.Equipment.Get(pair.Key)))
+                {
+                    pair.Value.Dirty = true;
+                    return;
                 }
 
                 if (!Equipment.Fits(drag.Stack.Definition, pair.Key))
@@ -296,6 +321,25 @@ namespace Deepfall.UI
             }
         }
 
+        /// <summary>
+        /// A whetstone, cleaning kit or armour patches dropped onto a piece mends that piece (0.14.10). What is left of the
+        /// stack goes back where it was. Returns false if this isn't a kit for that, so that the drop goes on as usual.
+        /// </summary>
+        private bool Mended(Drag drag, ItemStack piece)
+        {
+            if (!inventory.RepairWith(drag.Stack, piece))
+            {
+                return false;
+            }
+
+            if (drag.Stack.Count > 0)
+            {
+                Return(drag);
+            }
+
+            return true;
+        }
+
         private void CancelDrag()
         {
             if (_drag == null)
@@ -312,6 +356,24 @@ namespace Deepfall.UI
         /// <summary>Puts a dragged item back where it came from.</summary>
         private void Return(Drag drag)
         {
+            if (drag.Split)
+            {
+                // Back onto the stack it came off, if that is still there.
+                GridItem rest = drag.SourceGrid.GetItemAt(drag.SourceX, drag.SourceY);
+                if (rest != null && rest.Stack.CanStackWith(drag.Stack))
+                {
+                    rest.Stack.TakeFrom(drag.Stack);
+                    drag.SourceGrid.NotifyChanged();
+                }
+
+                if (drag.Stack.Count > 0)
+                {
+                    inventory.StoreOrDrop(drag.Stack, drag.SourceGrid, -1, -1);
+                }
+
+                return;
+            }
+
             if (drag.SourceSlot != EquipSlot.None)
             {
                 if (inventory.Equipment.Get(drag.SourceSlot) == null)
@@ -475,6 +537,8 @@ namespace Deepfall.UI
                 }
             }
         }
+
+        private static bool CtrlHeld() => Keyboard.current != null && (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed);
 
         private static bool ShiftHeld() => Keyboard.current != null && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
 

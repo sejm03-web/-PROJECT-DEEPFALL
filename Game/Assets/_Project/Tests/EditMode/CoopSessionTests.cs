@@ -65,9 +65,10 @@ namespace Deepfall.Tests
             Assert.That(network, Is.Not.Null);
             Assert.That(network.PrefabIdHash, Is.Not.EqualTo(0u), "the prefab must have its network id");
 
-            var sync = prefab.GetComponent<NetworkTransform>();
-            Assert.That(sync, Is.Not.Null);
-            Assert.That(sync.AuthorityMode, Is.EqualTo(NetworkTransform.AuthorityModes.Owner), "each player moves their own figure");
+            var moved = (RpcAttribute)System.Attribute.GetCustomAttribute(
+                typeof(CoopAvatar).GetMethod("MovedRpc", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance), typeof(RpcAttribute));
+            Assert.That(moved, Is.Not.Null);
+            Assert.That(moved.InvokePermission, Is.EqualTo(RpcInvokePermission.Owner), "each player moves their own figure");
 
             var avatar = prefab.GetComponent<CoopAvatar>();
             Assert.That(avatar, Is.Not.Null);

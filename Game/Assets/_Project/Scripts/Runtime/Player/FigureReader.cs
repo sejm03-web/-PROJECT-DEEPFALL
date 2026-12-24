@@ -11,8 +11,8 @@ namespace Deepfall.Player
     public sealed class FigureReader
     {
         public const float FireTime = 0.45f;
-        public const float LooseTime = 0.35f;
-        public const float UseTime = 1.1f;
+        public const float LooseTime = 0.5f;
+        public const float UseTime = 1.4f;
         public const float GestureTime = 2.2f;
         private const float AirborneAfter = 0.12f;
 

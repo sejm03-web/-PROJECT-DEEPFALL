@@ -143,13 +143,13 @@ namespace Deepfall.EditorTools
                     eyes.transform.parent.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                     for (int i = 0; i < frames; i++)
                     {
-                        view.Preview(w, w.idlePose, false, false);
+                        view.Preview(w, w.Idle, false, false);
                         figure.Signal(default, pitch, false, false);
                         figure.Step(1f / 60f);
                     }
                 }
 
-                view.Preview(w, w.idlePose, false, false);
+                view.Preview(w, w.Idle, false, false);
                 figure.Preview(default, FigureAct.None, 1f, Vector3.zero, 0f);
                 Shoot("still picture");
                 Rest(0f, 90);
@@ -161,17 +161,18 @@ namespace Deepfall.EditorTools
                 Rest(-20f, 90);
                 Shoot("rest looking up 20");
                 Rest(5f, 60);
-                foreach (SwingPath swing in w.lightCombo)
+                for (int blow = 0; blow < 3; blow++)
                 {
+                    SwingPath swing = w.LightSwing(blow);
                     for (int i = 0; i <= 30; i++)
                     {
-                        view.Preview(w, WeaponPose.Lerp(w.idlePose, swing.startPose, Mathf.Min(1f, i / 18f)), swing.OffHand, true);
+                        view.Preview(w, SwingMotion.Wind(w.Idle, swing, Mathf.Min(1f, i / 18f)), swing.OffHand, true);
                         figure.Step(1f / 60f);
                     }
 
                     for (int i = 0; i <= 14; i++)
                     {
-                        view.Preview(w, WeaponPose.Lerp(swing.startPose, swing.endPose, i / 14f), swing.OffHand, true);
+                        view.Preview(w, SwingMotion.At(swing, i / 14f), swing.OffHand, true);
                         figure.Step(1f / 60f);
                         if (i == 7)
                         {
@@ -184,7 +185,7 @@ namespace Deepfall.EditorTools
                 Shoot("rest after blows");
                 for (int i = 0; i <= 40; i++)
                 {
-                    view.Preview(w, WeaponPose.Lerp(w.idlePose, w.guardPose, Mathf.Min(1f, i / 18f)), false, false);
+                    view.Preview(w, WeaponPose.Blend(w.Idle, w.Guard, Mathf.Min(1f, i / 18f)), false, false);
                     figure.Step(1f / 60f);
                 }
 

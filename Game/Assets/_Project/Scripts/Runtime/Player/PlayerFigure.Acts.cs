@@ -101,6 +101,98 @@ namespace Deepfall.Player
             }
         }
 
+        /// <summary>The middle of the shoulders from the eyes, where blows are worked out from.</summary>
+        private static Vector3 Shoulders => new Vector3(0f, -0.278f, -0.117f);
+
+        /// <summary>
+        /// A blow or block just as the player making it sees it (0.15.1): the same moment of the same blow, so a friend's
+        /// weapon is where it really is. False for anything not worked out.
+        /// </summary>
+        private bool Worked(in FigureSignal signal, float time, out Hold hold)
+        {
+            hold = default;
+            var weapon = (WeaponVisual)_gear.Weapon;
+            BlowStance stance = _stowed ? null : BlowBook.Stance(weapon);
+            if (stance == null || weapon.IsGun())
+            {
+                return false;
+            }
+
+            float through = Mathf.Clamp01(time / Mathf.Max(0.02f, signal.Seconds));
+            bool heavy = signal.Act == FigureAct.HeavyWindUp || signal.Act == FigureAct.HeavyStrike || signal.Act == FigureAct.HeavyRecover;
+            float stage;
+            switch (signal.Act)
+            {
+                case FigureAct.LightWindUp:
+                case FigureAct.HeavyWindUp:
+                    stage = through - 1f;
+                    break;
+                case FigureAct.LightStrike:
+                case FigureAct.HeavyStrike:
+                    stage = through;
+                    break;
+                case FigureAct.LightRecover:
+                case FigureAct.HeavyRecover:
+                    stage = 1f + through;
+                    break;
+                case FigureAct.Block:
+                    stage = 3f;
+                    break;
+                default:
+                    return false;
+            }
+
+            BlowMoment right = stance.guard;
+            if (stage < 3f)
+            {
+                Blow blow = BlowBook.Find(weapon, signal.Swing, heavy);
+                if (blow == null)
+                {
+                    return false;
+                }
+
+                right = blow.At(stage);
+            }
+
+            bool two = TwoHanded(weapon);
+            bool fists = weapon == WeaponVisual.Fists;
+            BlowMoment left = stage < 3f ? stance.idle : stance.guard;
+            if (fists && !heavy && signal.Swing == SwingKind.OffHand && stage < 3f)
+            {
+                (left, right) = (right, left);
+            }
+
+            hold = Idle(weapon);
+            Ready(ref hold, two);
+            hold.Aims = 1f;
+            hold.Worked = 1f;
+            hold.Right = right.hand - Shoulders;
+            hold.Way = right.turn;
+            hold.Elbow = right.arm.Elbow;
+            hold.ElbowLeft = right.arm.ElbowLeft;
+            hold.Twist = right.arm.Trunk;
+            hold.LeftWay = Quaternion.identity;
+            if (fists)
+            {
+                BlowMoment mirrored = left.Mirrored;
+                hold.Left = mirrored.hand - Shoulders;
+                hold.LeftWay = mirrored.turn;
+                hold.LeftHangs = 0f;
+                hold.LeftFist = 1f;
+                hold.ElbowLeft = mirrored.arm.ElbowLeft;
+                hold.Twist += mirrored.arm.Trunk;
+            }
+
+            // The weight goes back, and then in behind the blow.
+            float back = stage < 0f ? Mathf.SmoothStep(0f, 1f, stage + 1f) : stage < 1f ? 1f - Mathf.SmoothStep(0f, 1f, stage * 2f) : 0f;
+            float into = stage < 0f || stage > 2f ? 0f : stage < 1f ? Mathf.SmoothStep(0f, 1f, stage * 1.4f) : 1f - Mathf.SmoothStep(0f, 1f, stage - 1f);
+            hold.Lean = (heavy ? -9f : -3f) * back + (heavy ? 20f : 10f) * into;
+            hold.Ahead = (heavy ? 0.14f : 0.09f) * into;
+            hold.Sink += (heavy ? 0.06f : 0f) * into;
+            hold.Brace = stage > 1f && stage < 3f ? Mathf.Lerp(1f, 0.5f, stage - 1f) : 1f;
+            return true;
+        }
+
         /// <summary>The pose an act is heading for, <paramref name="time"/> seconds in.</summary>
         public static Hold Target(FigureAct act, WeaponVisual weapon, float time, bool down, SwingKind swing = SwingKind.Usual, ReloadAction step = ReloadAction.Powder)
         {
@@ -172,10 +264,11 @@ namespace Deepfall.Player
                     if (act == FigureAct.Fire)
                     {
                         // The kick, and settling from it.
-                        float kick = Mathf.Exp(-Mathf.Max(0f, time - 0.05f) * 9f);
-                        hold.Point.x -= (weapon.IsLongGun() ? 16f : 34f) * kick;
-                        hold.Right += new Vector3(0f, 0.07f, -0.1f) * kick;
-                        hold.Lean -= 9f * kick;
+                        bool longGun = weapon.IsLongGun();
+                        hold.Point.x -= RecoilMotion.Climb(time, longGun) * 1.3f;
+                        hold.Right += RecoilMotion.Hand(time, longGun);
+                        hold.Twist += RecoilMotion.Trunk(time, longGun);
+                        hold.Lean -= RecoilMotion.Trunk(time, longGun) * 1.2f;
                     }
 
                     break;
@@ -202,13 +295,9 @@ namespace Deepfall.Player
                     hold.LeftFist = 0.1f;
                     break;
                 case FigureAct.UseItem:
-                    hold.LeftHangs = 0f;
-                    hold.LeftGrips = 0f;
-                    hold.Left = new Vector3(0.03f + Mathf.Cos(time * 11f) * 0.05f, -0.14f + Mathf.Sin(time * 11f) * 0.05f, 0.27f);
-                    hold.LeftThumb = Vector3.up;
-                    hold.LeftFist = 0.7f;
-                    hold.Nod = 24f;
-                    hold.Lean = 6f;
+                    // The hands themselves are worked out for what is used (0.15.2).
+                    hold.Nod = 10f;
+                    hold.Lean = 3f;
                     break;
                 case FigureAct.Search:
                     // Both hands down among the contents, one then the other.
@@ -257,6 +346,16 @@ namespace Deepfall.Player
                     hold.Left = new Vector3(-0.1f, 0.08f, 0.62f);
                     hold.LeftThumb = Vector3.up;
                     hold.Twist = 14f;
+                    break;
+                case FigureAct.ShowRock:
+                case FigureAct.ShowPaper:
+                case FigureAct.ShowScissors:
+                    // The fist comes down three times, and the third time it opens into what they chose.
+                    Free(ref hold);
+                    float beat = time < 1.5f ? Mathf.Abs(Mathf.Cos(time * Mathf.PI / 0.5f)) : 0f;
+                    hold.Left = new Vector3(-0.1f, -0.12f + beat * 0.16f, 0.5f);
+                    hold.LeftThumb = new Vector3(0.45f, 0.9f, 0f);
+                    hold.LeftFist = time < 1.45f || act != FigureAct.ShowPaper ? 1f : 0.05f;
                     break;
                 case FigureAct.Beckon:
                     Free(ref hold);

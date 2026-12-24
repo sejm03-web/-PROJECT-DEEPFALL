@@ -13,6 +13,8 @@ namespace Deepfall.Progression
         Packing,
         HiddenPocket,
         Storage,
+        /// <summary>Harder throws, and more to a stack (0.14.10).</summary>
+        Throwing,
     }
 
     /// <summary>
@@ -22,7 +24,7 @@ namespace Deepfall.Progression
     [CreateAssetMenu(menuName = "DEEPFALL/Upgrade Settings", fileName = "UpgradeSettings")]
     public sealed class UpgradeSettings : ScriptableObject
     {
-        public const int TrackCount = 6;
+        public const int TrackCount = 7;
 
         [Header("Cost of each rank (rank 1 first)")]
         [Tooltip("In copper: 10000 copper = 1 gold.")]
@@ -43,6 +45,10 @@ namespace Deepfall.Progression
         public Vector2Int[] pouchSizes = { new Vector2Int(2, 2), new Vector2Int(3, 2), new Vector2Int(3, 3), new Vector2Int(4, 3) };
         [Tooltip("Rows the hub stash gains per Storage rank.")]
         [Min(0)] public int stashRowsPerRank = 2;
+        [Tooltip("Extra harm done to enemies by anything thrown, per Throwing rank (0.15 = 15% more).")]
+        [Min(0f)] public float throwingDamagePerRank = 0.15f;
+        [Tooltip("How many more of each throwable fit in a stack, per Throwing rank.")]
+        [Range(0, 2)] public int throwingStackPerRank = 1;
 
         public int MaxRank => Math.Min(rankCost.Length, rankRelics.Length);
     }
@@ -96,6 +102,10 @@ namespace Deepfall.Progression
         /// <summary>The stash's height: its base rows plus the rows Storage adds.</summary>
         public static int StashRows(UpgradeSettings s, int[] ranks, int baseRows) => baseRows + s.stashRowsPerRank * Rank(ranks, UpgradeTrack.Storage);
 
+        public static float ThrowingPower(UpgradeSettings s, int[] ranks) => 1f + s.throwingDamagePerRank * Rank(ranks, UpgradeTrack.Throwing);
+
+        public static int ThrowingStack(UpgradeSettings s, int[] ranks) => s.throwingStackPerRank * Rank(ranks, UpgradeTrack.Throwing);
+
         public static Vector2Int PouchSize(UpgradeSettings s, int[] ranks)
         {
             int rank = Rank(ranks, UpgradeTrack.HiddenPocket);
@@ -115,6 +125,8 @@ namespace Deepfall.Progression
                 case UpgradeTrack.Endurance: return $"Max stamina {MaxStamina(s, ranks, 100f):0}, recovers {Mathf.RoundToInt(s.staminaRecoveryPerRank * rank * 100f)}% faster";
                 case UpgradeTrack.Gunsmithing: return $"Reloads take {Mathf.RoundToInt(100f / ReloadSpeed(s, ranks))}% of the time";
                 case UpgradeTrack.Packing: return $"Backpack 8 by {BackpackRows(s, ranks, 6)}";
+                case UpgradeTrack.Throwing:
+                    return $"Throwables do {Mathf.RoundToInt((ThrowingPower(s, ranks) - 1f) * 100f)}% more damage to enemies, {ThrowingStack(s, ranks)} more to a stack";
                 case UpgradeTrack.Storage: return $"Stash 10 by {StashRows(s, ranks, 8)}";
                 default:
                     Vector2Int pouch = PouchSize(s, ranks);

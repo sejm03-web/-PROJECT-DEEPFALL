@@ -24,15 +24,31 @@ namespace Deepfall.Items
         public ItemStack(ItemDefinition definition, int count = 1)
         {
             this.definition = definition != null ? definition : throw new ArgumentNullException(nameof(definition));
-            this.count = Mathf.Clamp(count, 1, definition.maxStack);
+            this.count = Mathf.Clamp(count, 1, Largest(definition));
         }
+
+        /// <summary>How many more of each throwable this player may stack, from the trainer (0.14.10).</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static int MoreThrown { get; set; }
+
+        /// <summary>The most training can ever add.</summary>
+        public const int MostMoreThrown = 6;
+
+        /// <summary>
+        /// The largest stack anyone could have. A friend may have trained further than you, so a stack of theirs is never cut
+        /// down for being seen on your screen; <see cref="SpaceLeft"/> is what holds you to your own limit.
+        /// </summary>
+        private static int Largest(ItemDefinition definition) => definition.maxStack + (definition.IsStackable && definition.throwable != null ? MostMoreThrown : 0);
+
+        /// <summary>How many of a thing this player can put in one stack.</summary>
+        public static int MostOf(ItemDefinition definition) => definition.maxStack + (definition.IsStackable && definition.throwable != null ? MoreThrown : 0);
 
         public ItemDefinition Definition => definition;
 
         public int Count
         {
             get => count;
-            set => count = Mathf.Clamp(value, 0, definition.maxStack);
+            set => count = Mathf.Clamp(value, 0, Largest(definition));
         }
 
         /// <summary>Firearms: loaded and ready to fire. Kept with the item, so a loaded gun stays loaded when swapped or stored.</summary>
@@ -116,7 +132,19 @@ namespace Deepfall.Items
             grade = other.grade;
         }
 
-        public int SpaceLeft => definition.maxStack - count;
+        public int SpaceLeft => Mathf.Max(0, MostOf(definition) - count);
+
+        /// <summary>Takes some of them off into a stack of their own (0.14.10). Never the whole stack: null if that can't be done.</summary>
+        public ItemStack Split(int amount)
+        {
+            if (amount < 1 || amount >= count)
+            {
+                return null;
+            }
+
+            count -= amount;
+            return new ItemStack(definition, amount);
+        }
         public int TotalValue => Value * count;
 
         public bool CanStackWith(ItemStack other) => other != null && other.definition == definition && definition.IsStackable;

@@ -33,7 +33,7 @@ namespace Deepfall.EditorTools
 
         public static GameObject Find(string name)
         {
-            string source = $"{Source}/{name}.txt", mark = "4/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
+            string source = $"{Source}/{name}.txt", mark = "8/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
             AssetImporter kept = AssetImporter.GetAtPath(path);
             if (kept == null || kept.userData != mark)
             {
@@ -60,11 +60,33 @@ namespace Deepfall.EditorTools
 
             root.AddComponent<HubPerson>().Configure(Habits[name], skins[0]);
             Transform hand = bones["hand.R"];
+            float rightThick = 0f;
+            HubGrasp rightHolds = HubGrasp.Loose, leftHolds = HubGrasp.Loose;
+            // Laid where the closed hand takes it (0.15.4).
+            var grip = new HubHand(hand, false);
             void Hold(string tool, System.Action<PlaceShape> shape, bool other = false)
             {
+                float thick = tool == "Hammer" ? 0.0175f : tool == "Pestle" ? 0.0165f : tool == "Awl" ? 0.0125f : tool == "Phial" ? 0.0205f : 0f;
+                HubGrasp grasp = tool == "Quill" ? HubGrasp.Pen : tool == "Strap" ? HubGrasp.Pinch : HubGrasp.Round;
+                HubHand.Shape taken = grip.Make(grasp, thick);
                 var held = new GameObject(tool);
                 held.transform.SetParent(other ? bones["hand.L"] : hand, false);
-                held.transform.localPosition = new Vector3(other ? -0.088f : 0.088f, -0.028f, 0.004f);
+                held.transform.localPosition = grip.Seat(thick);
+                if (tool == "Quill")
+                {
+                    // Out between the fingertips, and back over the hollow of the thumb.
+                    Vector3 back = (taken.Web - taken.Tip).normalized;
+                    held.transform.localPosition = taken.Tip + back * 0.028f;
+                    held.transform.localRotation = Quaternion.LookRotation(back, Vector3.up);
+                }
+                else if (other)
+                {
+                    held.transform.localPosition = new Vector3(-taken.Tip.x, taken.Tip.y, taken.Tip.z);
+                }
+
+                rightThick = other ? rightThick : thick;
+                rightHolds = other ? rightHolds : grasp;
+                leftHolds = other ? grasp : leftHolds;
                 held.AddComponent<MeshFilter>().sharedMesh = PaintedPlaces.Model("Tool_" + tool, shape);
                 held.AddComponent<MeshRenderer>().sharedMaterial = PaintedPlaces.Materials[3];
             }
@@ -97,10 +119,18 @@ namespace Deepfall.EditorTools
                     });
                     break;
                 case "Ansel":
-                    Hold("Quill", s => s.Beam(PlaceSurface.Linen, new Vector3(0f, 0f, -0.06f), new Vector3(0.02f, 0.05f, 0.2f), 0.004f, 0.022f, 0.001f));
+                    Hold("Quill", s =>
+                    {
+                        // A goose feather: the bare shaft, cut to a nib, and the vane from halfway up.
+                        s.Beam(PlaceSurface.Trim, new Vector3(0f, 0f, 0.055f), new Vector3(0f, 0f, -0.06f), 0.0045f, 0.0045f, 0.0015f);
+                        // One smooth vane, wider on the under side of the shaft.
+                        Vector3[] Across(float z, float y, float up, float down) => new[] { new Vector3(0.0008f, y - down, z), new Vector3(0.0014f, y, z), new Vector3(0.0008f, y + up, z) };
+                        s.Cloth(PlaceSurface.Linen, Vector3.right, new[] { Across(0.052f, 0f, 0.001f, 0.001f), Across(0.066f, 0f, 0.004f, 0.007f), Across(0.090f, 0.001f, 0.006f, 0.011f), Across(0.120f, 0.004f, 0.006f, 0.012f), Across(0.150f, 0.009f, 0.005f, 0.011f), Across(0.180f, 0.016f, 0.004f, 0.008f), Across(0.200f, 0.022f, 0.002f, 0.004f), Across(0.212f, 0.027f, 0.0004f, 0.0004f) }, 0.0016f);
+                    });
                     break;
             }
 
+            root.GetComponent<HubPerson>().Holds(rightHolds, rightThick, leftHolds);
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
         }

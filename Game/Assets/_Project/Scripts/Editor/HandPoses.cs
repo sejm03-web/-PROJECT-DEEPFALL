@@ -77,12 +77,12 @@ namespace Deepfall.EditorTools
             foreach (string name in new[] { "Fists", "Dagger", "Cutlass", "Club", "WarHammer" })
             {
                 WeaponDefinition w = Weapon(name);
-                s.Shoot(w, w.idlePose);
-                s.Shoot(w, w.guardPose);
+                s.Shoot(w, w.Idle);
+                s.Shoot(w, w.Guard);
                 foreach (SwingPath swing in w.lightCombo)
                 {
-                    s.Shoot(w, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.2f), swing.OffHand, true);
-                    s.Shoot(w, WeaponPose.Lerp(swing.startPose, swing.endPose, 0.6f), swing.OffHand, true);
+                    s.Shoot(w, SwingMotion.At(swing, 0.2f), swing.OffHand, true);
+                    s.Shoot(w, SwingMotion.At(swing, 0.6f), swing.OffHand, true);
                 }
 
                 s.Shoot(w, w.heavy.startPose, false, true);
@@ -100,18 +100,18 @@ namespace Deepfall.EditorTools
             foreach (string name in new[] { "Cutlass", "Club" })
             {
                 WeaponDefinition w = Weapon(name);
-                WeaponPose from = w.idlePose;
+                WeaponPose from = w.Idle;
                 for (int blow = 0; blow < 3; blow++)
                 {
                     SwingPath swing = w.LightSwing(blow);
-                    s.Shoot(w, WeaponPose.Lerp(from, swing.startPose, 0.5f), false, true);
+                    s.Shoot(w, SwingMotion.Wind(from, swing, 0.5f), false, true);
                     foreach (float t in new[] { 0f, 0.3f, 0.5f, 0.65f, 0.8f, 1f })
                     {
-                        s.Shoot(w, WeaponPose.Lerp(swing.startPose, swing.endPose, SwingMotion.Strike(t)), swing.OffHand, true);
+                        s.Shoot(w, SwingMotion.At(swing, t), swing.OffHand, true);
                     }
 
-                    s.Shoot(w, SwingMotion.Recover(swing, swing.endPose, w.idlePose, w.light, 0.15f, false), swing.OffHand, true);
-                    s.Shoot(w, SwingMotion.Recover(swing, swing.endPose, w.idlePose, w.light, 0.5f, false), swing.OffHand, true);
+                    s.Shoot(w, SwingMotion.Recover(swing, SwingMotion.At(swing, 1f), w.Idle, w.light, 0.15f, false), swing.OffHand, true);
+                    s.Shoot(w, SwingMotion.Recover(swing, SwingMotion.At(swing, 1f), w.Idle, w.light, 0.5f, false), swing.OffHand, true);
                     from = swing.endPose;
                 }
 
@@ -137,8 +137,8 @@ namespace Deepfall.EditorTools
             foreach (string name in new[] { "FlintlockPistol", "Musket", "Blunderbuss" })
             {
                 WeaponDefinition w = Weapon(name);
-                s.Shoot(w, w.idlePose);
-                s.Shoot(w, w.guardPose);
+                s.Shoot(w, w.Idle);
+                s.Shoot(w, w.Guard);
                 foreach (ReloadStage stage in w.firearm.reloadStages)
                 {
                     float[] moments = stage.action == ReloadAction.Ram ? new[] { 0.14f, 0.3f, 0.45f, 0.6f, 0.9f } : new[] { 0.3f, 0.55f, 0.75f };
@@ -162,22 +162,22 @@ namespace Deepfall.EditorTools
             Vector3 ahead = Vector3.forward;
             foreach (float pitch in new[] { 0f, 25f, 45f, 60f, 80f, -50f })
             {
-                s.Shoot(sword, sword.idlePose, pitch: pitch);
+                s.Shoot(sword, sword.Idle, pitch: pitch);
             }
 
-            s.Shoot(sword, sword.idlePose, pitch: 50f, velocity: ahead * 3f, gait: 0f);
-            s.Shoot(sword, sword.idlePose, pitch: 50f, velocity: ahead * 3f, gait: 0.5f);
-            s.Shoot(sword, sword.idlePose, pitch: 40f, stance: FigureStance.Sprinting, velocity: ahead * 5.6f, gait: 0.1f);
-            s.Shoot(sword, sword.idlePose, pitch: 0f, stance: FigureStance.Sprinting, velocity: ahead * 5.6f, gait: 0.6f);
-            s.Shoot(sword, sword.idlePose, pitch: 0f, stance: FigureStance.Crouching);
-            s.Shoot(sword, sword.idlePose, pitch: 55f, stance: FigureStance.Crouching);
-            s.Shoot(sword, sword.idlePose, pitch: 0f, stance: FigureStance.Sliding, velocity: ahead * 6f);
-            s.Shoot(sword, sword.idlePose, pitch: 25f, stance: FigureStance.Sliding, velocity: ahead * 6f);
-            s.Shoot(fists, fists.idlePose, pitch: 65f);
-            s.Shoot(sword, sword.idlePose, pitch: 50f, stance: FigureStance.Airborne, velocity: ahead * 3f + Vector3.up * 3f);
+            s.Shoot(sword, sword.Idle, pitch: 50f, velocity: ahead * 3f, gait: 0f);
+            s.Shoot(sword, sword.Idle, pitch: 50f, velocity: ahead * 3f, gait: 0.5f);
+            s.Shoot(sword, sword.Idle, pitch: 40f, stance: FigureStance.Sprinting, velocity: ahead * 5.6f, gait: 0.1f);
+            s.Shoot(sword, sword.Idle, pitch: 0f, stance: FigureStance.Sprinting, velocity: ahead * 5.6f, gait: 0.6f);
+            s.Shoot(sword, sword.Idle, pitch: 0f, stance: FigureStance.Crouching);
+            s.Shoot(sword, sword.Idle, pitch: 55f, stance: FigureStance.Crouching);
+            s.Shoot(sword, sword.Idle, pitch: 0f, stance: FigureStance.Sliding, velocity: ahead * 6f);
+            s.Shoot(sword, sword.Idle, pitch: 25f, stance: FigureStance.Sliding, velocity: ahead * 6f);
+            s.Shoot(fists, fists.Idle, pitch: 65f);
+            s.Shoot(sword, sword.Idle, pitch: 50f, stance: FigureStance.Airborne, velocity: ahead * 3f + Vector3.up * 3f);
             WeaponDefinition club = Weapon("Club");
-            s.Shoot(club, club.idlePose, pitch: 55f);
-            s.Shoot(club, club.guardPose, pitch: 40f);
+            s.Shoot(club, club.Idle, pitch: 55f);
+            s.Shoot(club, club.Guard, pitch: 40f);
         }
 
         private static void Sheet(string name, DressingCatalogue catalogue, Action<Stage> pictures)

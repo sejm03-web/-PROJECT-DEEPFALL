@@ -19,7 +19,7 @@ namespace Deepfall.Hub
         protected override float Height => 0.62f;
 
         public override string GetPrompt(PlayerInteractor interactor) =>
-            Waiting != null ? "Chest of spoils: choose your reward" : "Chest of spoils (empty)";
+            Waiting != null ? "Chest of spoils: choose your reward" : "Chest of spoils (empty: escape from floor 2 or deeper)";
 
         protected override void EachFrame()
         {
@@ -35,7 +35,7 @@ namespace Deepfall.Hub
             SavedReward reward = Waiting;
             if (reward == null)
             {
-                GUILayout.Label("Nothing waits here. Go down at least one floor and escape alive, and you may choose one of three rewards. The greater the danger you reach, the better they are.", Text);
+                GUILayout.Label("Nothing waits here. Reach floor 2 or deeper and escape alive, and you may choose one of three rewards. The greater the danger you reach, the better they are.", Text);
                 return;
             }
 

@@ -55,6 +55,8 @@ namespace Deepfall.Progression
             inventory.WearCape(worn);
             inventory.Character = character;
             firearm.ReloadSpeed = UpgradeRules.ReloadSpeed(settings, ranks);
+            PlayerThrowing.Power = UpgradeRules.ThrowingPower(settings, ranks);
+            ItemStack.MoreThrown = UpgradeRules.ThrowingStack(settings, ranks);
             inventory.SetGridSizes(UpgradeRules.BackpackRows(settings, ranks, inventory.BaseBackpackSize.y), UpgradeRules.PouchSize(settings, ranks), extraColumns);
             Applied = true;
         }

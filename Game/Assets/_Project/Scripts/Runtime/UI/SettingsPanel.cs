@@ -155,6 +155,11 @@ namespace Deepfall.UI
                 DisplaySettings.Apply();
             }
 
+            if (Button(GameSettings.ShowFrameRate ? "Frame rate and connection: shown" : "Frame rate and connection: hidden"))
+            {
+                GameSettings.ShowFrameRate = !GameSettings.ShowFrameRate;
+            }
+
             if (Button($"Graphics detail: {DetailNames[GameSettings.Detail]}"))
             {
                 GameSettings.Detail = (GameSettings.Detail + 1) % DetailNames.Length;

@@ -43,7 +43,60 @@ namespace Deepfall.Player
             public Vector3 Pole = Vector3.down;
             /// <summary>How free the hand is, and how it was last turned, from the body.</summary>
             public float Loose;
+            /// <summary>How much nearer the palm the middle of its grip is, to seat what it holds (0.15.1).</summary>
+            public float Seat;
+            /// <summary>Where a tool is from the middle of the closed hand: across it, towards its back, and along the fingers (0.15.2).</summary>
+            public Vector3 At;
+            /// <summary>How far along the handle it is moved, clear of any guard.</summary>
+            public Vector3 Slide;
             public Quaternion Turned;
+            /// <summary>How firmly the hand keeps its place on the handle, how slantwise that is, and where the elbow should be (0.15.1).</summary>
+            public float Locked;
+            public float Slant;
+            public float Swivel;
+            public float Sure;
+        }
+
+        /// <summary>What a friend's hands take their bearings from.</summary>
+        private Quaternion _handFrame = Quaternion.identity;
+
+        /// <summary>
+        /// The shoulder itself moves (0.15.1): forward with a long reach, and up and in as the hand goes above it, as the
+        /// blade of a real one slides round the ribs. As blows.py, which works the blows out.
+        /// </summary>
+        private static Vector3 Girdle(Vector3 home, Vector3 wrist, Quaternion frame, float side, float length)
+        {
+            Vector3 away = wrist - home;
+            float gap = away.magnitude;
+            float reach = Mathf.SmoothStep(0f, 1f, (gap / length - 0.62f) / 0.42f);
+            float high = Mathf.SmoothStep(0f, 1f, (Vector3.Dot(away, frame * Vector3.up) - 0.02f) / 0.4f);
+            return home + away / Mathf.Max(gap, 0.0001f) * (0.075f * reach) + frame * new Vector3(-side * 0.025f * high, 0.065f * high, 0f);
+        }
+
+        /// <summary>Which way an elbow points when it is a known way round from hanging.</summary>
+        private Vector3 Swivelled(Vector3 way, float side, float swivel)
+        {
+            Vector3 hang = Vector3.ProjectOnPlane((_own ? ArmFrame : _handFrame) * new Vector3(side * 0.6f, -1f, -0.3f), way).normalized;
+            return Quaternion.AngleAxis(swivel, way) * hang;
+        }
+
+        /// <summary>The furthest a locked hand lets its wrist go before the handle gives in it, in degrees.</summary>
+        private const float FirmBend = 54f;
+
+        /// <summary>A hand that keeps its place: slantwise as it took hold, and giving only what a wrist can't.</summary>
+        private static Vector2 Firm(Vector3 forearm, Vector3 fingers, Vector3 thumb, float side, float slant)
+        {
+            var give = new Vector2(0f, slant);
+            Vector3 f = fingers, t = thumb;
+            Yield(give, side, ref f, ref t);
+            float aside = Bent(forearm, f, t, side).y;
+            give.y += Mathf.Max(0f, aside - WristToLittle - 4f) + Mathf.Min(0f, aside + WristToThumb + 8f);
+            f = fingers;
+            t = thumb;
+            Yield(give, side, ref f, ref t);
+            float bend = Bent(forearm, f, t, side).x;
+            give.x = Mathf.Max(0f, bend - FirmBend) + Mathf.Min(0f, bend + FirmBend);
+            return give;
         }
 
         private readonly ArmRest _restL = new ArmRest();
@@ -81,14 +134,14 @@ namespace Deepfall.Player
 
             Vector3 before = rest.Elbow.At;
             Vector3 turned = Quaternion.Inverse(frame) * way;
-            Vector3 at = Vector3.ProjectOnPlane(rest.Elbow.Step(local, 13f, _stepTime), turned);
+            Vector3 at = Vector3.ProjectOnPlane(rest.Elbow.Step(local, Mathf.Lerp(13f, 90f, rest.Sure), _stepTime), turned);
             if (at.sqrMagnitude < 0.0001f)
             {
                 at = Vector3.ProjectOnPlane(before, turned);
             }
 
             // Always at arm's length from the line of the arm, so it goes round it. Cutting across the middle would spin it.
-            rest.Elbow.At = _own ? Hanging(at.normalized, turned, rest == _restR ? 1f : -1f) : at.normalized;
+            rest.Elbow.At = _own ? Hanging(at.normalized, turned, rest == _restR ? 1f : -1f, rest.Sure) : at.normalized;
             rest.Elbow.Velocity = Vector3.ProjectOnPlane(rest.Elbow.Velocity, rest.Elbow.At);
             return frame * rest.Elbow.At;
         }
@@ -100,11 +153,12 @@ namespace Deepfall.Player
         /// Keeps one of the player's own elbows down and out (0.14.8). Coming back from a blow it could otherwise go round over
         /// the top, and the upper arm rose through the middle of the view.
         /// </summary>
-        private static Vector3 Hanging(Vector3 elbow, Vector3 way, float side)
+        private static Vector3 Hanging(Vector3 elbow, Vector3 way, float side, float sure)
         {
             Vector3 hang = Vector3.ProjectOnPlane(new Vector3(side * 0.75f, -1f, -0.25f).normalized, way);
             // With the arm along that line there is no lower side to keep to.
             float most = Mathf.Lerp(180f, OwnElbowMost, Mathf.InverseLerp(0.1f, 0.5f, hang.magnitude));
+            most = Mathf.Lerp(most, 180f, sure * 2f);
             float off = Vector3.SignedAngle(hang, elbow, way);
             return Mathf.Abs(off) <= most ? elbow : Quaternion.AngleAxis(Mathf.Sign(off) * most, way) * hang.normalized;
         }
@@ -135,13 +189,16 @@ namespace Deepfall.Player
             bool fresh = !rest.Placed;
             float side1 = side > 0f ? 1f : -1f;
             thumb = thumb.sqrMagnitude > 0.0001f ? thumb.normalized : body.forward;
-            float say = Mathf.Clamp01(along.magnitude);
+            float say = Mathf.Min(along.magnitude, 3f);
             Vector3 line = (place - arm.Upper.position).normalized;
             Vector3 fingers = Fingers(along, say, line, thumb);
-            Vector3 wrist = place - fingers * (gripping ? 0.08f : 0.05f);
+            Vector3 laid = Quaternion.AngleAxis(rest.Slant * rest.Locked, Vector3.Cross(fingers, thumb)) * fingers;
+            Vector3 wrist = place - laid * (gripping ? 0.08f : 0.05f);
             if (gripping && _stepTime > 0f)
             {
-                rest.Pole = Quaternion.Inverse(ArmFrame) * Spare(arm, side1, wrist, pole, thumb, along, say);
+                Vector3 known = rest.Sure > 0f ? Swivelled((wrist - arm.Upper.position).normalized, side1, rest.Swivel) : pole;
+                Vector3 to = rest.Sure > 0.999f ? known : Vector3.Slerp(Spare(arm, side1, wrist, pole, thumb, along, say).normalized, known.normalized, rest.Sure);
+                rest.Pole = Quaternion.Inverse(ArmFrame) * to;
             }
 
             Bend(arm, rest, wrist, gripping ? ArmFrame * rest.Pole : pole);
@@ -149,6 +206,11 @@ namespace Deepfall.Player
             Vector3 forearm = (arm.End.position - arm.Lower.position).normalized;
             fingers = Fingers(along, say, forearm, thumb);
             Vector3 give = Give(forearm, HingeOf(arm, rest), fingers, thumb, side1, say, out _);
+            if (rest.Locked > 0f)
+            {
+                give = Vector2.Lerp(give, Firm(forearm, fingers, thumb, side1, rest.Slant), rest.Locked);
+            }
+
             if (fresh)
             {
                 rest.Wrist.Set(give);
@@ -218,7 +280,7 @@ namespace Deepfall.Player
             float aside = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forearm, thumb), -1f, 1f)) * Mathf.Rad2Deg;
             float slant = Mathf.Clamp(aside > 0f ? Mathf.Max(0f, aside - WristToLittle) : Mathf.Min(0f, aside + WristToThumb), -MostSlant, MostSlant);
             float over = aside > 0f ? Mathf.Max(0f, aside - 25f) : Mathf.Max(0f, -aside - 12f);
-            float meant = Mathf.Lerp(0.23f, 1.2f, Mathf.InverseLerp(0.6f, 1f, say));
+            float meant = Mathf.Lerp(0.23f, 1.2f, Mathf.InverseLerp(0.6f, 1f, say)) + 1.5f * Mathf.Max(0f, say - 1f);
 
             // With the arm coming from one particular way there is no best way to hold, and just beside it the hand would
             // spin. There is always one such way: the slight lean puts it where no blow goes, measured over every weapon.

@@ -76,7 +76,7 @@ namespace Deepfall.Enemies
             }
 
             _burst = true;
-            PoisonCloud.Create(transform.position, definition.cloudRadius, definition.cloudDamagePerSecond, definition.cloudDuration, effectMaterial);
+            PoisonCloud.Create(transform.position, definition.cloudRadius, definition.cloudDamagePerSecond, definition.cloudDuration);
             GameAudio.PlayAt(Sound.Burst, transform.position + Vector3.up, 1f, 30f);
             foreach (Renderer part in GetComponentsInChildren<Renderer>())
             {

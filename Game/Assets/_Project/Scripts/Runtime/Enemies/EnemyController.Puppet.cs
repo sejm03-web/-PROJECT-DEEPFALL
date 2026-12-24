@@ -23,8 +23,7 @@ namespace Deepfall.Enemies
         private Vector3 _puppetVelocity;
         private float _puppetHeard;
 
-        /// <summary>How long an enemy keeps going the way it was between updates from the host, in seconds.</summary>
-        private const float MaxLead = 0.15f;
+        private ushort _puppetSent;
         private float _puppetYaw;
         private EnemyAttack _puppetAttack;
         private AttackPhase _puppetPhase;
@@ -142,7 +141,9 @@ namespace Deepfall.Enemies
             }
 
             // Between updates it carries on the way it was going, so it doesn't trail behind the host's (0.6.6).
-            float since = Time.time - _puppetHeard;
+            // Timed by the host's clock: updates arrive unevenly, and timing them by their arrival made it surge (0.15.5).
+            float since = snapshot.Sent != _puppetSent ? (ushort)(snapshot.Sent - _puppetSent) / 1000f : Time.time - _puppetHeard;
+            _puppetSent = snapshot.Sent;
             Vector3 step = snapshot.Position - _puppetPosition;
             _puppetVelocity = _puppetPlaced && since > 0.01f && since < 0.5f && step.magnitude < FollowSnapDistance
                 ? Vector3.Lerp(_puppetVelocity, Vector3.ClampMagnitude(step / since, 8f), 0.6f)
@@ -170,9 +171,14 @@ namespace Deepfall.Enemies
             if (state == EnemyState.Attacking)
             {
                 EnemyAttack[] attacks = definition.attacks;
-                _puppetAttack = attacks != null && snapshot.Attack < attacks.Length ? attacks[snapshot.Attack] : null;
-                _puppetPhase = (AttackPhase)snapshot.Phase;
-                _puppetProgress = snapshot.Progress;
+                EnemyAttack attack = attacks != null && snapshot.Attack < attacks.Length ? attacks[snapshot.Attack] : null;
+                var phase = (AttackPhase)snapshot.Phase;
+                bool carriesOn = State == EnemyState.Attacking && attack != null && attack == _puppetAttack && phase == _puppetPhase;
+                _puppetProgress = carriesOn
+                    ? PuppetMotion.Corrected(_puppetProgress, snapshot.Progress, PuppetMotion.Duration(attack.attack, phase))
+                    : snapshot.Progress;
+                _puppetAttack = attack;
+                _puppetPhase = phase;
             }
 
             // Health follows the host's; reaching nothing, it dies here too (and a crawler bursts here too).
@@ -219,15 +225,62 @@ namespace Deepfall.Enemies
                 position = _puppetPosition;
             }
 
+            if (State == EnemyState.Attacking && _puppetAttack != null)
+            {
+                _puppetProgress = PuppetMotion.Advanced(_puppetProgress, PuppetMotion.Duration(_puppetAttack.attack, _puppetPhase), dt * SpeedFactor);
+            }
+
             float k = 1f - Mathf.Exp(-FollowSharpness * dt);
-            Vector3 heading = State == EnemyState.Dead
-                ? _puppetPosition
-                : _puppetPosition + _puppetVelocity * Mathf.Min(Time.time - _puppetHeard, MaxLead);
             transform.SetPositionAndRotation(
-                Vector3.Lerp(position, heading, k),
+                PuppetMotion.Follow(position, _puppetPosition, State == EnemyState.Dead ? Vector3.zero : _puppetVelocity, Time.time - _puppetHeard, dt, FollowSharpness),
                 Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _puppetYaw, 0f), k));
             CurrentPose = ComputePose();
         }
+
+        /// <summary>
+        /// Whether a blow the host says landed on this screen's player reaches them where they stand now (0.15.5). The host
+        /// only knows where they were a moment ago. Anything it can't judge counts as landing.
+        /// </summary>
+        public bool BlowReaches(Deepfall.Player.PlayerPresence player, Vector3 point, bool unblockable)
+        {
+            if (!_puppet)
+            {
+                return true;
+            }
+
+            Vector3 feet = player.transform.position;
+            float height = 1.8f;
+            float radius = 0.35f;
+            if (player.TryGetComponent(out CharacterController body))
+            {
+                height = body.height;
+                radius = body.radius;
+                feet = player.transform.TransformPoint(body.center) - Vector3.up * (height * 0.5f);
+            }
+
+            if (!unblockable)
+            {
+                return _puppetAttack == null || State != EnemyState.Attacking || PuppetMotion.SwingReaches(
+                    eyes, HitShapeFor(definition.weapon, _puppetAttack), _puppetAttack.attack, feet, height, radius);
+            }
+
+            // A slam or a toll strikes all round; a shot, along a line through where it struck.
+            float reach = radius + PuppetMotion.BlowLeeway;
+            if (State == EnemyState.Attacking && _puppetAttack != null && _puppetAttack.shockwaveRadius > 0f)
+            {
+                return FlatDistance(transform.position + transform.forward * 1.2f, feet) <= _puppetAttack.shockwaveRadius + reach;
+            }
+
+            if (TryGetComponent(out AbbotBoss boss))
+            {
+                return FlatDistance(transform.position, feet) <= boss.TollRadius + reach;
+            }
+
+            return FlatDistance(point, feet) <= reach + BulletLeeway;
+        }
+
+        /// <summary>A shot is over in an instant, so it forgives less than it seems: this much more than a blow, in metres.</summary>
+        private const float BulletLeeway = 0.3f;
 
         /// <summary>The weapon's pose part-way through an attack, as the host says.</summary>
         private WeaponPose PuppetAttackPose(WeaponPose idle)

@@ -59,6 +59,11 @@ namespace Deepfall.Audio
 
         public static bool VSync { get => PlayerPrefs.GetInt(VSyncKey, 0) != 0; set => PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0); }
 
+        /// <summary>Whether frames a second are shown in the corner (0.14.10). Off unless turned on.</summary>
+        public static bool ShowFrameRate { get => PlayerPrefs.GetInt(ShowFrameRateKey, 0) != 0; set => PlayerPrefs.SetInt(ShowFrameRateKey, value ? 1 : 0); }
+
+        private const string ShowFrameRateKey = "deepfall.showFrameRate";
+
         /// <summary>Graphics detail: 0 low, 1 medium, 2 high (the usual).</summary>
         public static int Detail { get => Mathf.Clamp(PlayerPrefs.GetInt(DetailKey, 2), 0, 2); set => PlayerPrefs.SetInt(DetailKey, Mathf.Clamp(value, 0, 2)); }
 

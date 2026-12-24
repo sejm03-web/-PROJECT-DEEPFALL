@@ -82,12 +82,13 @@ namespace Deepfall.EditorTools
 
         private static void MakeItemModel(ItemDefinition item, string name, DressingCatalogue catalogue)
         {
+            Material[] own = item.figureLook != 0 ? WornPictures(item) : null;
             GameObject model = item.figureLook != 0 ? WornPiece(item, true) : null;
             if (model != null)
             {
                 // Clothes lie on their backs; helmets and boots stand; gloves are already palm down.
                 bool lies = item.equipSlot == EquipSlot.Chest || item.equipSlot == EquipSlot.Legs;
-                SaveModel(model, name, lies ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity, 1f, Color.white, false);
+                SaveModel(model, name, lies ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity, 1f, Color.white, false, own);
                 return;
             }
 
@@ -124,6 +125,31 @@ namespace Deepfall.EditorTools
                 var holder = new GameObject(name);
                 AddPainted("Model", holder.transform, name);
                 SaveModel(holder, name, HeldLay, 1f, Color.white, true);
+            }
+        }
+
+        internal static Mesh ItemMesh(string name) => AssetDatabase.LoadAssetAtPath<Mesh>($"{ModelFolder}/{name}_Parts.asset");
+
+        /// <summary>How tall each thing is that a hand holds in use (0.15.2), in metres.</summary>
+        internal static Dictionary<string, float> HeldLengths => new Dictionary<string, float>
+        {
+            ["HeldHealthPotion"] = 0.108f,
+            ["HeldStrongPotion"] = 0.1f,
+            ["HeldBandage"] = 0.072f,
+            ["HeldCloth"] = 0.095f,
+            ["HeldPatch"] = 0.1f,
+            ["HeldRag"] = 0.085f,
+            ["HeldWhetstone"] = 0.115f,
+        };
+
+        /// <summary>One roll, one pad or an open bottle, for items that lie on the ground as a set or stoppered.</summary>
+        private static void MakeHeldItems()
+        {
+            foreach (KeyValuePair<string, float> held in HeldLengths)
+            {
+                GameObject model = ItemShapes.Build(held.Key);
+                Vector3 size = Joined(model, Quaternion.identity, 1f, new List<Material>()).bounds.size;
+                SaveModel(model, held.Key, Quaternion.identity, held.Value / Mathf.Max(size.x, size.y, size.z), Color.white, false);
             }
         }
 
@@ -187,10 +213,15 @@ namespace Deepfall.EditorTools
             }
 
             joined.RecalculateBounds();
+            if (materials.Exists(m => m != null && m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap") != null))
+            {
+                joined.RecalculateTangents();
+            }
+
             return joined;
         }
 
-        private static void SaveModel(GameObject model, string name, Quaternion lay, float scale, Color tint, bool glows)
+        private static void SaveModel(GameObject model, string name, Quaternion lay, float scale, Color tint, bool glows, Material[] pictures = null)
         {
             var materials = new List<Material>();
             Mesh mesh = Joined(model, lay, scale, materials);
@@ -229,7 +260,12 @@ namespace Deepfall.EditorTools
             if (materials[0] == grades[0])
             {
                 // Dropped things look as well made as they are.
-                made.AddComponent<PaintedModel>().Configure(made.GetComponent<MeshRenderer>(), grades);
+                var painted = made.AddComponent<PaintedModel>();
+                painted.Configure(made.GetComponent<MeshRenderer>(), grades);
+                if (pictures != null && pictures.Length > 0)
+                {
+                    painted.ConfigureOwn(pictures);
+                }
             }
 
             PrefabUtility.SaveAsPrefabAsset(made, $"{ModelFolder}/{name}.prefab");

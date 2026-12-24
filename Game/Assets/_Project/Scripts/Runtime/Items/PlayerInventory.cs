@@ -442,12 +442,8 @@ namespace Deepfall.Items
                     return false;
                 }
 
-                target.Condition += definition.repairAmount;
-                item.Stack.Count--;
+                RepairWith(item.Stack, target);
                 from.NotifyChanged();
-                GameAudio.Play2D(Sound.Repair, 0.8f);
-                LastUsed = definition;
-                ItemUsed?.Invoke();
                 return true;
             }
 
@@ -460,6 +456,7 @@ namespace Deepfall.Items
 
                 health.Heal(definition.healAmount);
                 bleeding.Stop();
+                Deepfall.Core.Poisoned.Cure(this);
                 item.Stack.Count--;
                 from.NotifyChanged();
                 GameAudio.Play2D(SoundChoice.Item(definition), 0.9f);
@@ -480,6 +477,26 @@ namespace Deepfall.Items
         }
 
         /// <summary>
+        /// Uses one of a repair kit on this very piece (0.14.10), worn, carried or in the stash. Returns false, using nothing,
+        /// if the kit isn't for that kind of thing or it needs no mending.
+        /// </summary>
+        public bool RepairWith(ItemStack kit, ItemStack piece)
+        {
+            if (!FieldRepair.CanMend(kit, piece))
+            {
+                return false;
+            }
+
+            piece.Condition += kit.Definition.repairAmount;
+            LastUsed = kit.Definition;
+            kit.Count--;
+            GameAudio.Play2D(Sound.Repair, 0.8f);
+            ApplyGear();
+            ItemUsed?.Invoke();
+            return true;
+        }
+
+        /// <summary>
         /// Whether using a consumable now would do anything: something that heals helps when hurt or bleeding;
         /// something that only stops bleeding (cloth) helps only while bleeding.
         /// </summary>
@@ -491,7 +508,8 @@ namespace Deepfall.Items
             }
 
             bool hurt = health.Model.Current < health.Model.Max;
-            return definition.healAmount > 0f ? hurt || bleeding.IsBleeding : definition.stopsBleeding && bleeding.IsBleeding;
+            bool ailing = bleeding.IsBleeding || Deepfall.Core.Poisoned.Is(this);
+            return definition.healAmount > 0f ? hurt || ailing : definition.stopsBleeding && ailing;
         }
 
         /// <summary>The healing item the hotbar would use (one that restores health, not cloth): the first in the pouch, else the backpack.</summary>
@@ -703,10 +721,13 @@ namespace Deepfall.Items
             }
         }
 
+        /// <summary>In the hub nothing wears out (0.14.10): practice is free.</summary>
+        public bool KeepsCondition { get; set; }
+
         /// <summary>Wears an item down. Tells the player when something breaks.</summary>
         public void Wear(ItemStack stack, float amount)
         {
-            if (stack == null || !stack.Definition.HasCondition || amount <= 0f || stack.Broken)
+            if (KeepsCondition || stack == null || !stack.Definition.HasCondition || amount <= 0f || stack.Broken)
             {
                 return;
             }

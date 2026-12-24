@@ -112,6 +112,58 @@ namespace Deepfall.Items
             return inventory != null && !inventory.HasRoomFor(stack) ? $"{name} (no room)" : $"Pick up {name}";
         }
 
+        private readonly System.Collections.Generic.List<Renderer> _hidden = new System.Collections.Generic.List<Renderer>();
+
+        private bool _wasStill;
+
+        /// <summary>True while it is out of sight, waiting for the host to say who has it (0.15.5).</summary>
+        public bool IsHeldBack { get; private set; }
+
+        /// <summary>Takes it out of sight at once when a joined player picks it up, or puts it back if they didn't get it.</summary>
+        public void HoldBack(bool held)
+        {
+            if (held == IsHeldBack)
+            {
+                return;
+            }
+
+            IsHeldBack = held;
+            if (held)
+            {
+                foreach (Renderer part in GetComponentsInChildren<Renderer>())
+                {
+                    if (part.enabled)
+                    {
+                        part.enabled = false;
+                        _hidden.Add(part);
+                    }
+                }
+            }
+            else
+            {
+                foreach (Renderer part in _hidden)
+                {
+                    if (part != null)
+                    {
+                        part.enabled = true;
+                    }
+                }
+
+                _hidden.Clear();
+            }
+
+            if (TryGetComponent(out Rigidbody body))
+            {
+                _wasStill = held ? body.isKinematic : _wasStill;
+                body.isKinematic = held || _wasStill;
+            }
+
+            if (TryGetComponent(out Collider box))
+            {
+                box.enabled = !held;
+            }
+        }
+
         public bool CanInteract(PlayerInteractor interactor) => stack != null && stack.Count > 0;
 
         /// <summary>Co-op (5.4): when set and it returns true, picking up is handled elsewhere (the host decides who gets it).</summary>

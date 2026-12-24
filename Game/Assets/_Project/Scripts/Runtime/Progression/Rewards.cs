@@ -33,6 +33,9 @@ namespace Deepfall.Progression
         /// <summary>Whether an escape earns a chest: stepping in and straight out doesn't.</summary>
         public static bool Earned(int floor) => floor >= 2;
 
+        /// <summary>Said on coming home from the first floor (0.14.10), so nobody waits for a chest that never comes.</summary>
+        public const string TooShallow = "The chest of spoils stays shut: it only opens for those who come back from floor 2 or deeper.";
+
         public static void Add(SaveData save, SavedReward reward)
         {
             save.rewards.Add(reward);

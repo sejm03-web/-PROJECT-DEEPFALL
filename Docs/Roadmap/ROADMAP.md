@@ -206,7 +206,18 @@ Asked for after trying 0.14.6 and 0.14.7, outside the plan above:
 
 1. New player people, faces and refitted clothes from the MakeHuman base (0.14.7). **Built; awaiting playtest.**
 2. Two-handed and dagger holds, the white glow, the hideout's people, paving, portals and music, and a barrel sound (0.14.8). **Built; awaiting playtest.**
-3. Aprons, a bounty board, richer wood and nine redesigned capes (0.14.9). **Built; awaiting playtest.**
+3. Aprons, a bounty board, richer wood and nine redesigned capes (0.14.9). **Built; playtested, notes in 0.14.10.**
+4. The group's notes on 0.14.9: toxic gas, steps, hands, splitting, repairs, throwing training and rock, paper, scissors (0.14.10). **Built; awaiting playtest.**
+
+## Milestone 15: Lifelike hands (0.15.x)
+
+1. New bare hands, five skins, a fitted grip for every weapon, and swings, holds and recoil that move the whole arm (0.15.1). **Done; approved.**
+2. Fitted grips for throwables, potions, bandages and loading tools, with small movements of the fingers, and the last three skins (0.15.2). **Done; approved.**
+3. Leather gloves, steel gauntlets, wraps and sleeves refitted (0.15.3). **Done; approved.**
+4. Friends and the hideout's people (0.15.4). **Done; awaiting playtest.**
+5. Less lag for joining players: friends, enemies, blows and loot (0.15.5). **Built; awaiting playtest.**
+
+Postponed: blood and dirt on the hands, with a setting.
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

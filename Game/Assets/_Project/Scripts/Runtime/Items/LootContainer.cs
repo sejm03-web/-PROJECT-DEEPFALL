@@ -122,7 +122,12 @@ namespace Deepfall.Items
             }
 
             inventory.OpenContainer(this);
-            if (IsStash)
+            if (_begun)
+            {
+                // Already heard and seen to open, while the host was asked.
+                _begun = false;
+            }
+            else if (IsStash)
             {
                 GameAudio.Play2D(Sound.StashOpen, 0.8f);
             }
@@ -135,6 +140,18 @@ namespace Deepfall.Items
                 GameAudio.PlayAt(OpeningSound, transform.position, 0.8f);
             }
 
+            MarkSearched();
+        }
+
+        private bool _begun;
+
+        /// <summary>
+        /// For a joined player (0.15.5): it is seen and heard to open at once, while the host is asked what is in it.
+        /// </summary>
+        public void BeginOpening()
+        {
+            _begun = true;
+            GameAudio.PlayAt(OpeningSound, transform.position, 0.8f);
             MarkSearched();
         }
 

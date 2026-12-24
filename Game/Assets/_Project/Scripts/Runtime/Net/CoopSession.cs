@@ -265,6 +265,11 @@ namespace Deepfall.Net
                 gameObject.AddComponent<GestureWheel>();
             }
 
+            if (GetComponent<HandGame>() == null)
+            {
+                gameObject.AddComponent<HandGame>();
+            }
+
             if (FigureTrial.Watching && GetComponent<FigureTrial>() == null)
             {
                 gameObject.AddComponent<FigureTrial>();
@@ -279,6 +284,9 @@ namespace Deepfall.Net
             {
                 NetworkTransport = transport,
                 PlayerPrefab = avatarPrefab,
+
+                // What friends do, wear and hold is sent at these steps: twice as often as before 0.15.5.
+                TickRate = SessionRules.TickRate,
                 ConnectionApproval = true,
 
                 // Each player loads the hub and the dungeon themselves; the dungeon is the same for everyone because

@@ -62,7 +62,8 @@ namespace Deepfall.Combat
             public readonly ItemStack Stack;
             public readonly ReloadModel Reload;
             public float FireTimer = -1f;
-            public float Recoil;
+            /// <summary>Seconds since it went off.</summary>
+            public float Fired = RecoilMotion.Over;
             /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
             public int PendingExtra;
             public WeaponPose Loading;
@@ -80,7 +81,7 @@ namespace Deepfall.Combat
             public void PutAway()
             {
                 FireTimer = -1f;
-                Recoil = 0f;
+                Fired = RecoilMotion.Over;
                 Blend = 0f;
                 Reload.Interrupt();
             }
@@ -146,16 +147,8 @@ namespace Deepfall.Combat
 
         public int LeftGrade => _left != null ? _left.Stack.Grade : 0;
 
-        public WeaponPose LeftPose
-        {
-            get
-            {
-                WeaponPose idle = LeftWeapon.idlePose;
-                WeaponPose off = PoseOffset(_left, idle);
-                var held = new WeaponPose(idle.yaw + off.yaw, idle.pitch + off.pitch, idle.roll + off.roll, idle.extension + off.extension, idle.offset + off.offset, 0f);
-                return WeaponDefinition.Mirror(held, LeftWeapon.pivotOffset);
-            }
-        }
+        public WeaponPose LeftPose =>
+            WeaponDefinition.Mirror(RecoilMotion.Moved(LeftWeapon.Idle, PoseOffset(_left, LeftWeapon.idlePose)), LeftWeapon.pivotOffset);
 
         public event Action Fired;
 
@@ -411,7 +404,7 @@ namespace Deepfall.Combat
                 return;
             }
 
-            gun.Recoil = 1f;
+            gun.Fired = 0f;
 
             float spread = Mathf.Lerp(settings.hipSpread, settings.aimSpread, _aim);
             Vector2 offset = Random.insideUnitCircle * spread;
@@ -503,21 +496,31 @@ namespace Deepfall.Combat
             }
 
             gun.Blend = Mathf.MoveTowards(gun.Blend, loading ? 1f : 0f, dt * 3.5f);
-            gun.Recoil = Mathf.MoveTowards(gun.Recoil, 0f, dt * 4f);
+            gun.Fired = Mathf.Min(RecoilMotion.Over, gun.Fired + dt);
         }
+
+        /// <summary>True just after a shot.</summary>
+        public bool Kicking => (_right != null && _right.Fired < 0.25f) || (_left != null && _left.Fired < 0.25f);
 
         /// <summary>Kick on firing, and how far a gun is from its usual place while it is loaded.</summary>
         private static WeaponPose PoseOffset(HeldGun gun, WeaponPose idle)
         {
             float t = Mathf.SmoothStep(0f, 1f, gun.Blend);
             WeaponPose loading = gun.Loading;
+            WeaponPose kick = RecoilMotion.Kick(gun.Fired, gun.Stack.Definition.weapon.visual.IsLongGun());
+            ArmPose arm = kick.arm;
+            arm.Press = gun.FireTimer >= 0f ? 1f - Mathf.Clamp01(gun.FireTimer / Mathf.Max(0.01f, gun.Settings.fireDelay)) * 0.6f : gun.Fired < RecoilMotion.Over ? arm.Press : 0f;
+            arm.Sure = 1f - t;
             return new WeaponPose(
                 (loading.yaw - idle.yaw) * t,
-                (loading.pitch - idle.pitch) * t - 25f * gun.Recoil,
+                (loading.pitch - idle.pitch) * t + kick.pitch,
                 (loading.roll - idle.roll) * t,
-                (loading.extension - idle.extension) * t - 0.08f * gun.Recoil,
-                (loading.offset - idle.offset) * t,
-                (loading.supportHand - idle.supportHand) * t);
+                (loading.extension - idle.extension) * t + kick.extension,
+                (loading.offset - idle.offset) * t + kick.offset,
+                (loading.supportHand - idle.supportHand) * t)
+            {
+                arm = arm,
+            };
         }
 
         private void ShowNotice(string text)

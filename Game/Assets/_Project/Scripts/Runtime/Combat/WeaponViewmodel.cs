@@ -13,7 +13,7 @@ namespace Deepfall.Combat
     {
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private PlayerFirearm firearm;
-        [SerializeField] private PlayerThrowing throwing;
+
         [Tooltip("Rotates around the shoulder point.")]
         [SerializeField] private Transform pivot;
         [Tooltip("Child of the pivot, moved out to the weapon's extension.")]
@@ -36,7 +36,7 @@ namespace Deepfall.Combat
         [SerializeField] private Transform ramrod;
         [SerializeField] private Transform ball;
         [Header("Weight: how closely the drawn weapon follows. Higher is snappier.")]
-        [SerializeField, Min(1f)] private float strikeSharpness = 48f;
+        [SerializeField, Min(1f)] private float strikeSharpness = 110f;
         [SerializeField, Min(1f)] private float readySharpness = 24f;
         [SerializeField, Min(1f)] private float reloadSharpness = 13f;
 
@@ -52,6 +52,15 @@ namespace Deepfall.Combat
         public Vector3 MotionOffset { get; set; }
 
         public Quaternion MotionTurn { get; set; } = Quaternion.identity;
+
+        /// <summary>How far the weapon is put down out of view, while both hands see to something else (0.15.2).</summary>
+        public float PutBy { get; set; }
+
+        /// <summary>How far the weapon is brought across the view, for the other hand to see to it with a stone or a rag (0.15.2).</summary>
+        public float Lain { get; set; }
+
+        /// <summary>The left hand is throwing or using something, so it has no gun in it.</summary>
+        public bool LeftBusy { get; set; }
 
         /// <summary>Which way the player is going, sideways (x) and ahead (z), 1 at a walk. Trails behind changes, as weight does.</summary>
         public Vector3 Travel { get; set; }
@@ -88,7 +97,6 @@ namespace Deepfall.Combat
             reloading &= _workOnLeft == firearm.LoadingLeft;
             Follow(combat.CurrentWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
             WorkHands(combat.CurrentWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
-            Throw(dt);
         }
 
         /// <summary>Moves the weapon (or fists) towards where they should be.</summary>
@@ -111,8 +119,8 @@ namespace Deepfall.Combat
             }
 
             // The other fist keeps its guard while one strikes; both come up together to block.
-            WeaponPose right = offHand ? weapon.idlePose : target;
-            WeaponPose left = _pair ? _leftPose : offHand ? target : WeaponDefinition.Mirror(attacking ? weapon.idlePose : target, weapon.pivotOffset);
+            WeaponPose right = offHand ? weapon.Idle : target;
+            WeaponPose left = _pair ? _leftPose : offHand ? target : WeaponDefinition.Mirror(attacking ? weapon.Idle : target, weapon.pivotOffset);
             if (!_initialised)
             {
                 _initialised = true;
@@ -120,6 +128,8 @@ namespace Deepfall.Combat
                 _left.Set(left);
             }
 
+            // A shot goes off all at once.
+            attacking |= weapon.isFirearm && firearm != null && firearm.Kicking;
             float sharpness = attacking ? strikeSharpness : weapon.isFirearm && _work > 0f ? reloadSharpness : readySharpness;
             _shown = _right.Step(right, sharpness, dt);
             _shownLeft = _left.Step(left, sharpness, dt);
@@ -128,9 +138,18 @@ namespace Deepfall.Combat
             float loading = Mathf.SmoothStep(0f, 1f, _work);
             ReloadMotion.OnTheMove(Travel, LongGun, _upright, out Vector3 shift, out Vector3 lean);
             float carried = _workOnLeft ? 0f : loading;
-            pivot.localPosition = weapon.pivotOffset + _shown.offset + MotionOffset * (1f + carried) + shift * carried + PutUp(1f) * (_workOnLeft ? loading : 0f);
+            pivot.localPosition = weapon.pivotOffset + _shown.offset + MotionOffset * (1f + carried) + shift * carried + PutUp(1f) * (_workOnLeft ? loading : 0f) + new Vector3(0.06f, -1.05f, -0.1f) * PutBy;
             pivot.localRotation = Quaternion.Euler(lean * carried) * MotionTurn * Quaternion.Euler(_shown.pitch, _shown.yaw, _shown.roll);
             hand.localPosition = new Vector3(0f, 0f, _shown.extension);
+            if (Lain > 0f)
+            {
+                // The tip to the left and a little up, the edge away, and the flat of it up and towards the player.
+                Quaternion turn = MotionTurn * Quaternion.LookRotation(new Vector3(-0.8f, 0.42f, 0.22f), new Vector3(-0.15f, -0.3f, -0.9f)) * Quaternion.Inverse(hand.localRotation);
+                Vector3 at = new Vector3(0.2f, -0.23f, 0.4f) + MotionOffset - turn * hand.localPosition;
+                pivot.localPosition = Vector3.Lerp(pivot.localPosition, at, Lain);
+                pivot.localRotation = Quaternion.Slerp(pivot.localRotation, turn, Lain);
+            }
+
             FollowLeft(weapon, loading, shift, lean, dt);
         }
 

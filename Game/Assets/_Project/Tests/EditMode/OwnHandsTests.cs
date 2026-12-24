@@ -84,12 +84,49 @@ namespace Deepfall.Tests
             float furthest = 0f;
             for (float t = 0f; t <= 1f; t += 0.05f)
             {
-                WeaponPose pose = WeaponPose.Lerp(swing.startPose, swing.endPose, t);
-                Vector3 tip = weapon.pivotOffset + pose.offset + Quaternion.Euler(pose.pitch, pose.yaw, pose.roll) * Vector3.forward * (pose.extension + weapon.bladeEnd);
-                furthest = Mathf.Max(furthest, tip.z);
+                furthest = Mathf.Max(furthest, Tip(weapon, SwingMotion.At(swing, t)).z);
             }
 
             return furthest;
+        }
+
+        private static Vector3 Tip(WeaponDefinition weapon, WeaponPose pose) =>
+            weapon.pivotOffset + pose.offset + Quaternion.Euler(pose.pitch, pose.yaw, pose.roll) * Vector3.forward * (pose.extension + weapon.bladeEnd);
+
+        /// <summary>The new swings changed how an arm moves, not how far it hits (0.15.1).</summary>
+        [Test]
+        public void BlowsReachAboutAsFarAsTheyDidBeforeTheyWereWorkedOut()
+        {
+            foreach (WeaponDefinition weapon in Weapons().Where(w => !w.isFirearm))
+            {
+                for (int blow = 0; blow < 4; blow++)
+                {
+                    SwingPath swing = blow < 3 ? weapon.LightSwing(blow) : weapon.HeavySwing;
+                    Assert.IsNotNull(swing.blow, $"{weapon.name} blow {blow} is worked out");
+                    Assert.AreEqual(SwingTracer.Reach(weapon.Shape, swing.startPose, swing.endPose), SwingMotion.Reach(weapon.Shape, swing), 0.25f, $"{weapon.name} blow {blow}");
+                }
+            }
+        }
+
+        /// <summary>A cut still slants down to where it went before, so that it finds low enemies too.</summary>
+        [Test]
+        public void BlowsComeAsLowAsTheyDidBeforeTheyWereWorkedOut()
+        {
+            foreach (WeaponDefinition weapon in Weapons().Where(w => !w.isFirearm))
+            {
+                for (int blow = 0; blow < 4; blow++)
+                {
+                    SwingPath swing = blow < 3 ? weapon.LightSwing(blow) : weapon.HeavySwing;
+                    float before = float.MaxValue, now = float.MaxValue;
+                    for (float t = 0f; t <= 1f; t += 0.05f)
+                    {
+                        before = Mathf.Min(before, Tip(weapon, WeaponPose.Lerp(swing.startPose, swing.endPose, t)).y);
+                        now = Mathf.Min(now, Tip(weapon, SwingMotion.At(swing, t)).y);
+                    }
+
+                    Assert.Less(now, before + 0.3f, $"{weapon.name} blow {blow}");
+                }
+            }
         }
 
         [Test]
@@ -144,15 +181,16 @@ namespace Deepfall.Tests
         {
             foreach (WeaponDefinition weapon in Weapons())
             {
-                _view.Preview(weapon, weapon.idlePose, false, false);
+                _view.Preview(weapon, weapon.Idle, false, false);
                 AssertHandsReach($"{weapon.name} at rest");
-                _view.Preview(weapon, weapon.guardPose, false, false);
+                _view.Preview(weapon, weapon.Guard, false, false);
                 AssertHandsReach($"{weapon.name} raised");
-                foreach (SwingPath swing in weapon.lightCombo)
+                for (int blow = 0; blow < weapon.lightCombo.Length; blow++)
                 {
+                    SwingPath swing = weapon.LightSwing(blow);
                     for (float t = 0f; t <= 1f; t += 0.25f)
                     {
-                        _view.Preview(weapon, WeaponPose.Lerp(swing.startPose, swing.endPose, t), swing.OffHand, true);
+                        _view.Preview(weapon, SwingMotion.At(swing, t), swing.OffHand, true);
                         AssertHandsReach($"{weapon.name} {swing.kind} at {t}");
                     }
                 }
@@ -171,27 +209,24 @@ namespace Deepfall.Tests
         /// <summary>A whole run of blows and back to rest, in small steps, as it is drawn.</summary>
         private static IEnumerable<(WeaponPose Pose, bool OffHand)> Round(WeaponDefinition weapon)
         {
-            WeaponPose from = weapon.idlePose;
             for (int blow = 0; blow < 3; blow++)
             {
                 SwingPath swing = weapon.LightSwing(blow);
-                WeaponPose rest = swing.OffHand ? WeaponDefinition.Mirror(weapon.idlePose, weapon.pivotOffset) : weapon.idlePose;
+                WeaponPose rest = swing.OffHand ? WeaponDefinition.Mirror(weapon.Idle, weapon.pivotOffset) : weapon.Idle;
                 for (float t = 0f; t <= 1f; t += 0.02f)
                 {
-                    yield return (WeaponPose.Lerp(swing.OffHand ? rest : from, swing.startPose, Mathf.SmoothStep(0f, 1f, t)), swing.OffHand);
+                    yield return (SwingMotion.Wind(rest, swing, t), swing.OffHand);
                 }
 
                 for (float t = 0f; t <= 1f; t += 0.02f)
                 {
-                    yield return (WeaponPose.Lerp(swing.startPose, swing.endPose, SwingMotion.Strike(t)), swing.OffHand);
+                    yield return (SwingMotion.At(swing, t), swing.OffHand);
                 }
 
                 for (float t = 0f; t <= 1f; t += 0.02f)
                 {
-                    yield return (SwingMotion.Recover(swing, swing.endPose, rest, weapon.light, t, false), swing.OffHand);
+                    yield return (SwingMotion.Recover(swing, SwingMotion.At(swing, 1f), rest, weapon.light, t, false), swing.OffHand);
                 }
-
-                from = weapon.idlePose;
             }
         }
 
@@ -237,11 +272,11 @@ namespace Deepfall.Tests
                 {
                     SwingPath swing = weapon.LightSwing(blow);
                     AttackDefinition light = weapon.light;
-                    _view.Preview(weapon, weapon.idlePose, false, false);
+                    _view.Preview(weapon, weapon.Idle, false, false);
                     Pose();
                     for (int i = 0; i < 40; i++)
                     {
-                        _view.Preview(weapon, weapon.idlePose, false, false);
+                        _view.Preview(weapon, weapon.Idle, false, false);
                         _figure.Step(frame);
                     }
 
@@ -249,9 +284,9 @@ namespace Deepfall.Tests
                     for (float at = frame; at < light.windup + light.active + light.recovery; at += frame)
                     {
                         float strike = (at - light.windup) / light.active;
-                        WeaponPose pose = at < light.windup ? WeaponPose.Lerp(weapon.idlePose, swing.startPose, Mathf.SmoothStep(0f, 1f, at / light.windup))
-                            : strike < 1f ? WeaponPose.Lerp(swing.startPose, swing.endPose, SwingMotion.Strike(strike))
-                            : SwingMotion.Recover(swing, swing.endPose, weapon.idlePose, light, (at - light.windup - light.active) / light.recovery, false);
+                        WeaponPose pose = at < light.windup ? SwingMotion.Wind(weapon.Idle, swing, at / light.windup)
+                            : strike < 1f ? SwingMotion.At(swing, strike)
+                            : SwingMotion.Recover(swing, SwingMotion.At(swing, 1f), weapon.Idle, light, (at - light.windup - light.active) / light.recovery, false);
                         _view.Preview(weapon, pose, false, true);
                         _figure.Step(frame);
                         _figure.OwnRightArm(out Quaternion hand, out Quaternion forearm);
@@ -280,7 +315,7 @@ namespace Deepfall.Tests
                         float t = i / 48f;
                         var signal = new FigureSignal();
                         signal.Begin(t < 0.5f ? FigureAct.LightWindUp : FigureAct.LightStrike, 0.3f);
-                        _view.Preview(weapon, WeaponPose.Lerp(weapon.light.startPose, weapon.light.endPose, t), false, true);
+                        _view.Preview(weapon, SwingMotion.At(weapon.LightSwing(0), t), false, true);
                         _figure.Preview(signal, t < 0.5f ? FigureAct.None : FigureAct.LightWindUp, (t < 0.5f ? t : t - 0.5f) * 0.6f, Vector3.forward * 4.5f, t * 2f, pitch);
                         _figure.OwnLeftArm(out Quaternion hand, out _);
                         if (i > 0 && i != 24)
@@ -305,7 +340,7 @@ namespace Deepfall.Tests
             var worst = new List<string>();
             foreach (WeaponDefinition weapon in Weapons())
             {
-                _view.Preview(weapon, weapon.idlePose, false, false);
+                _view.Preview(weapon, weapon.Idle, false, false);
                 _eye.localRotation = Quaternion.identity;
                 Pose();
                 Read(out Quaternion handR, out Quaternion foreR, out Quaternion handL, out Quaternion foreL);
@@ -314,7 +349,7 @@ namespace Deepfall.Tests
                 for (float pitch = -80f; pitch <= 85f; pitch += 5f)
                 {
                     _eye.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-                    _view.Preview(weapon, weapon.idlePose, false, false);
+                    _view.Preview(weapon, weapon.Idle, false, false);
                     Pose(0, pitch);
                     Read(out Quaternion hr, out Quaternion fr, out Quaternion hl, out Quaternion fl);
                     float off = Mathf.Max(Mathf.Max(Quaternion.Angle(handR, hr), Quaternion.Angle(foreR, fr)), Mathf.Max(Quaternion.Angle(handL, hl), Quaternion.Angle(foreL, fl)));
@@ -357,8 +392,10 @@ namespace Deepfall.Tests
             foreach (WeaponDefinition weapon in Weapons().Where(w => w.isFirearm))
             {
                 float whole = weapon.firearm.reloadStages.Sum(s => s.duration);
-                Assert.That(whole, Is.InRange(6f, 12f), weapon.name);
-                Assert.That(weapon.firearm.reloadStages.Min(s => s.duration), Is.GreaterThanOrEqualTo(0.9f), weapon.name);
+                // The quick-loading pistol is meant to be hurried: the group asked for half the time (0.14.10).
+                bool quick = weapon.name == "QuickloadingPistol";
+                Assert.That(whole, Is.InRange(quick ? 3.5f : 6f, 12f), weapon.name);
+                Assert.That(weapon.firearm.reloadStages.Min(s => s.duration), Is.GreaterThanOrEqualTo(quick ? 0.6f : 0.9f), weapon.name);
             }
         }
 
@@ -367,7 +404,7 @@ namespace Deepfall.Tests
         {
             foreach (WeaponDefinition weapon in Weapons().Where(w => !w.isFirearm))
             {
-                _view.Preview(weapon, weapon.idlePose, false, false);
+                _view.Preview(weapon, weapon.Idle, false, false);
                 Pose();
                 _figure.OwnRightArm(out Quaternion hand, out Quaternion forearm);
                 foreach ((WeaponPose pose, bool offHand) in Round(weapon))
@@ -376,7 +413,7 @@ namespace Deepfall.Tests
                     Pose();
                 }
 
-                _view.Preview(weapon, weapon.idlePose, false, false);
+                _view.Preview(weapon, weapon.Idle, false, false);
                 Pose();
                 _figure.OwnRightArm(out Quaternion handAfter, out Quaternion forearmAfter);
                 Assert.Less(Quaternion.Angle(hand, handAfter), 0.5f, $"{weapon.name} hand");
@@ -391,11 +428,13 @@ namespace Deepfall.Tests
             {
                 SwingPath swing = weapon.LightSwing(0);
                 AttackDefinition blow = weapon.light;
-                const float moment = 0.001f;
-                float Along(WeaponPose pose) => Vector2.Distance(new Vector2(pose.yaw, pose.pitch), new Vector2(swing.endPose.yaw, swing.endPose.pitch));
-                float before = Along(WeaponPose.Lerp(swing.startPose, swing.endPose, SwingMotion.Strike(1f - moment / blow.active))) / moment;
-                float after = Along(SwingMotion.Recover(swing, swing.endPose, weapon.idlePose, blow, moment / blow.recovery, false)) / moment;
-                Assert.AreEqual(1f, after / before, 0.1f, weapon.name);
+                const float moment = 0.01f;
+                WeaponPose landed = SwingMotion.At(swing, 1f);
+                float before = Vector3.Distance(Tip(weapon, landed), Tip(weapon, SwingMotion.At(swing, 1f - moment / blow.active))) / moment;
+                float after = Vector3.Distance(Tip(weapon, landed), Tip(weapon, SwingMotion.Recover(swing, landed, weapon.Idle, blow, moment / blow.recovery, false))) / moment;
+                // It has begun to slow, but nothing stops it dead. A straight punch slows more, as the arm is at full stretch.
+                float least = weapon.visual == WeaponVisual.Fists ? 0.4f : 0.55f;
+                Assert.That(after / before, Is.InRange(least, 1.35f), $"{weapon.name}: {before:0.0} then {after:0.0} m/s");
             }
         }
 
@@ -446,7 +485,7 @@ namespace Deepfall.Tests
         public void TheBodyStaysBelowAndBehindTheEyes()
         {
             WeaponDefinition fists = Weapons().First(w => w.visual == WeaponVisual.Fists);
-            _view.Preview(fists, fists.idlePose, false, false);
+            _view.Preview(fists, fists.Idle, false, false);
             foreach (FigureStance stance in new[] { (FigureStance)0, FigureStance.Sprinting, FigureStance.Crouching, FigureStance.Sliding, FigureStance.Airborne })
             {
                 bool low = stance == FigureStance.Crouching || stance == FigureStance.Sliding;
