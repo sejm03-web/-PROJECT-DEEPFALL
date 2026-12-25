@@ -175,6 +175,7 @@ Approved by the owner in play on 25 December 2026, with the whole interface in o
 - **Hub menus** open on a picture of the place, person or foe, never on words alone. Prices are lists of item pictures with what the player has beside them; what is short is red, what is met has a gold tick, and what is locked is dimmed with a lock and says what it needs.
 - **Nothing covers anything else.** Details, messages and buttons each have a place of their own.
 - **The mark** is a dagger whose guard runs into a thorned briar, together making the D of DEEPFALL, with forge fire behind. It is the game's icon and the end of the start-up scene. Hot metal is pale gold at its hottest, then orange, then deep red, and cools to silver from the guard down.
+- **The name** on the main menu is the forged one, its letters' feet still glowing. Use it wherever the game's name is shown large.
 - **The mouse pointer** is a dagger with a waisted blade: silver, and gold with a soft glow over anything that can be clicked.
 - **Approved in the game** on 25 December 2026: "UI and start screen and menus look amazing". They are the pattern for any screen, title or film to come.
 - **New pieces** go in `Game/ArtSource/uiframes.py`, and screens are put together from the parts in `Runtime/UI/Kit`. The five approved pictures are in `Docs/Art/Concept`.

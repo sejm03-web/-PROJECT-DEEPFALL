@@ -4,6 +4,24 @@ All notable changes to PROJECT: DEEPFALL are recorded here, newest first.
 
 Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, and the last goes up by one with each reviewed set of changes (a roadmap step or a fix). The first number stays 0 until a public release. The version is shown in the top-left corner of the game.
 
+## [0.20.7] - 2026-12-25
+
+Shoulder armour sits properly in big swings.
+
+### Fixed
+- A shoulder plate no longer stands on edge beside the neck after a heavy blow, and its hollow inside shows far less when the arms are up or reaching.
+- No skin comes out through a coat as it bunches at the shoulder. Skin that armour hides completely isn't drawn at all, which is also a little less work for the PC.
+- The padded coat's under-skirt no longer pokes through its outer panels as a dark mark.
+- Studs that stayed in the air as an arm, a leg or the head moved now go with the armour they are set in: on the padded coat, the steel chests, the leather trousers, the Templar's helm and the woman's leather cap.
+- A few loose threads that hung from nothing on the broken Shadowed Coat are gone.
+
+## [0.20.6] - 2026-12-25
+
+The main menu has a title to match the start-up scene.
+
+### Changed
+- The game's name on the main menu is the forged one: the dagger and briar D with silver letters, their feet still glowing from the forge.
+
 ## [0.20.5] - 2026-12-25
 
 The war hammer moves with its weight. Attack times, reach and damage are as they were.

@@ -3,7 +3,7 @@
 Run with Blender's Python:  blender --background --factory-startup --python uiframes.py
 Everything is drawn from the shapes below, at twice the size it is shown at on a 1080p screen, and packed into one picture,
 Resources/UI/Frames.png, with a table beside it saying where each piece lies. Resources/UI/Board.png is the dark hide behind the menus.
-With "-- title" at the end it draws the game's name for the main menu instead, Resources/UI/Title.png.
+The game's name on the main menu, Resources/UI/Title.png, is made by mark.py.
 
 Sizes are in units: one unit is one pixel at 1080p. Light falls from above and a little to the left, with a faint warm light from below."""
 import os
@@ -558,30 +558,8 @@ def engrave(sheet, outlines, bolder):
     return sheet
 
 
-def title():
-    """The game's name for the main menu, cut from the same worn silver as the frames (0.19.8)."""
-    high = 92.0
-    name = lettering("DEEPFALL", high, 1.16)
-    small = lettering("PROJECT", 19.0, 1.75)
-    left, right = min(x for line in name for x, _ in line), max(x for line in name for x, _ in line)
-    small = [[(x + 2, y + 19) for x, y in line] for line in small]
-    name = [[(x - left, y + 56 + high) for x, y in line] for line in name]
-    sheet = Sheet(round(right - left), 152, 40, 30)
-    engrave(sheet, name, 2.0)
-    colours, bare = silver(sheet)
-    word = Sheet(round(right - left), 152, 40, 30)
-    engrave(word, small, 0.3)
-    colours = over(colours, rgb("#c9bfb2"), word.alpha())
-    a = colours[..., 3:]
-    clear = np.where(a > 1e-4, colours[..., :3] / np.maximum(a, 1e-4), bare)
-    save("Title.png", np.dstack([np.clip(clear, 0, 1), np.clip(a, 0, 1)]))
-
-
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    if "title" in sys.argv:
-        title()
-        sys.exit()
     frames()
     bars()
     slots()

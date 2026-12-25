@@ -162,5 +162,65 @@ namespace Deepfall.Tests
             loose.Rehearse(1);
             Assert.That(Vector3.Distance(arm.position, plate.position), Is.LessThan(0.0005f), "wherever the view takes the arm");
         }
+
+        [Test]
+        public void SkinThatAChestPieceCoversIsNotDrawn()
+        {
+            foreach (int face in new[] { 0, PlayerFigure.People - 1 })
+            {
+                _figure.Colour(Color.red, face);
+                Mesh Body(byte chest)
+                {
+                    _figure.Wear(new FigureGear { Chest = chest });
+                    return _avatar.GetComponentsInChildren<SkinnedMeshRenderer>().Single(s => s.name.StartsWith("Body")).sharedMesh;
+                }
+
+                int AtTheShoulder(Mesh body) => body.vertices.Count(p => p.y > 1.3f && p.y < 1.4f && Mathf.Abs(p.x) > 0.15f && Mathf.Abs(p.x) < 0.27f);
+                Mesh bare = Body(0);
+                for (byte chest = 1; chest <= 6; chest++)
+                {
+                    Mesh covered = Body(chest);
+                    Assert.That(covered.triangles.Length, Is.LessThan(bare.triangles.Length * 0.85f), $"chest {chest}");
+                    Assert.That(AtTheShoulder(covered), Is.LessThan(AtTheShoulder(bare) * 0.1f), $"skin at the shoulder under chest {chest}");
+                    Assert.That(covered.bindposes, Is.EqualTo(bare.bindposes));
+                }
+
+                Assert.That(Body(0), Is.SameAs(bare), "all of it is back in rags");
+            }
+        }
+
+        [Test]
+        public void ShoulderPlatesFollowWhereTheArmPointsAndNotHowItIsRolled()
+        {
+            var loose = _avatar.GetComponentInChildren<LooseParts>();
+            foreach (string side in new[] { "_l", "_r" })
+            {
+                Transform arm = LooseParts.Bone(loose.transform, "upperarm" + side), forearm = LooseParts.Bone(loose.transform, "forearm" + side);
+                Transform[] plates = Enumerable.Range(0, 3).Select(i => LooseParts.Bone(loose.transform, $"plate{side}_{i}")).ToArray();
+                Transform body = arm.parent;
+                foreach (Vector3 way in new[] { new Vector3(-0.3f, -0.2f, 0.92f), new Vector3(0.25f, 0.5f, 0.8f), new Vector3(0.15f, -0.75f, 0.62f) })
+                {
+                    Vector3 to = body.TransformDirection(new Vector3(side == "_r" ? way.x : -way.x, way.y, way.z).normalized);
+                    arm.rotation = Quaternion.FromToRotation(forearm.position - arm.position, to) * arm.rotation;
+                    loose.Rehearse(1);
+                    Quaternion[] before = plates.Select(p => p.localRotation).ToArray();
+                    float cap = Quaternion.Angle(Quaternion.identity, before[0]), last = Quaternion.Angle(Quaternion.identity, before[2]);
+                    Assert.That(cap, Is.InRange(15f, 75f), $"the cap goes part of the way {way}");
+                    Assert.That(last, Is.GreaterThan(cap), "and the lowest plate further");
+                    foreach (float roll in new[] { 60f, 120f, -100f })
+                    {
+                        Quaternion was = arm.rotation;
+                        arm.rotation = Quaternion.AngleAxis(roll, to) * was;
+                        loose.Rehearse(1);
+                        for (int i = 0; i < plates.Length; i++)
+                        {
+                            Assert.That(Quaternion.Angle(before[i], plates[i].localRotation), Is.LessThan(0.5f), $"{plates[i].name} with the arm rolled {roll}");
+                        }
+
+                        arm.rotation = was;
+                    }
+                }
+            }
+        }
     }
 }

@@ -15,6 +15,13 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-25: Shoulder plates follow where the arm points
+- Decision: A player's shoulder plates turn with the direction of the upper arm and ignore its roll. They go further as the arm reaches forward, and the cap turns about a spot nearer the neck so that it stays closed there (`LooseParts.Leaning`). The owner agreed to the repair.
+- Reason: Plates took a share of the arm's whole turn. When an arm reaches forward most of that is roll, which stood the cap on edge beside the neck.
+- Alternatives considered: Changing the blows, which are approved; plates that barely move, which leaves the arm coming out through them.
+- Beneath a chest piece the body is drawn without the skin that no chest piece, whole or broken, ever lets you see (`FigureSkins.Covered`), a quarter of it. It used to come out through the coat behind the shoulder, where the plate had hidden it.
+- Enemies keep the older rule, as their look in motion is approved. A stud now takes its bones from the plate it is set in, checked when the pieces are written out.
+
 ### 2026-12-25: A heavy weapon leads the body
 - Decision: The war hammer keeps its times, but its head trails the hands, falls behind the shoulder before an overhead blow and carries the hands down once it has landed. It is drawn from over the right shoulder.
 - Reason: The owner chose a heavier look at the same times, and approved the hammer from films and a trial build as the first of the remaining weapons.
@@ -37,6 +44,10 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 - Decision: Each has the cutlass's 22 sounds in a voice of its own, and the dagger a 23rd for its backstab. The dagger is a small bare blade, quick and light with a short ting; the club a dull, close knock of timber; the hammer the deepest, a thud with its iron kept short, which breaks through plate; the fists a dry, close smack. Approved in play the same day. All of it is recorded, CC0, and made by `sounds_melee.py`. The number of a sound now takes two bytes in co-op, as there are more than 255. Friends must therefore all have the same version of the game: an older copy would misread the sounds it is sent, and nothing checks for this yet.
 - Reason: The owner chose the plainer version of each, after asking for "every single weapon" to be distinct from the next and for sounds that tell what a blow did and how the guard stands.
 - Alternatives considered: A quieter knife with hardly any ring; a bigger, deeper club; a hammer whose iron rings on; deeper, duller body blows for the fists (the B versions).
+
+### 2026-12-25: The main menu's title is the forged name, still warm
+
+The plain silver lettering looked out of place after the start-up scene. The owner chose the forged name with the feet of all its letters still glowing ("B is my favourite") over one cooled as the film ends. It is made by `mark.py -- title`, in the film's own hall and light with the hall left out, so that the two match. "PROJECT" sits above the letters, beside the dagger's grip. The letters are solid shapes here: up close, the font tool's own edges folded over at thin strokes.
 
 ### 2026-12-25: The start-up: a long fall, then the name is struck and forged
 - Decision: When the game opens, the player falls down a deep shaft and through a fire, into a hall of the dungeon. There a dagger drops and strikes the stone, a thorned briar grows from it to make the D of DEEPFALL, and the other letters rise red-hot and cool to silver in turn. The mouse pointer is a dagger, silver, and gold over anything that can be clicked. The game icon is the same dagger and briar with fire behind it.

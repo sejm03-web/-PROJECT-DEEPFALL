@@ -148,7 +148,15 @@ namespace Deepfall.EditorTools
                 });
             }
 
-            var halves = lines.Where(w => w[0] == "half").Select(w => new LooseParts.Half { bone = bones[w[1]], leads = bones[w[2]], share = F(w[3]), joined = player }).ToArray();
+            var halves = lines.Where(w => w[0] == "half").Select(w => new LooseParts.Half
+            {
+                bone = bones[w[1]],
+                leads = bones[w[2]],
+                share = F(w[3]),
+                joined = player,
+                along = player ? bones[w[2]].Cast<Transform>().First(t => t.name.StartsWith("forearm")).localPosition.normalized : Vector3.zero,
+                pinned = w.Length > 4 ? F(w[4]) : 0f,
+            }).ToArray();
             string[] open = lines.FirstOrDefault(w => w[0] == "open" && w[1] == "jaw");
             if (chains.Count == 0 && halves.Length == 0 && open == null)
             {

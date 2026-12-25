@@ -407,6 +407,11 @@ namespace Deepfall.Player
             string theirs = $" of {_face + 1}";
             bool helmed = PutOn(FigurePart.Head, _gear.Head);
             bool armoured = PutOn(FigurePart.Chest, _gear.Chest);
+            if (_skins != null)
+            {
+                _pieces[Cut("Body")].GetComponent<SkinnedMeshRenderer>().sharedMesh = armoured ? _skins.Covered(_face) : _whole[Cut("Body")];
+            }
+
             if (!armoured)
             {
                 Show("Shirt" + theirs);

@@ -29,6 +29,10 @@ namespace Deepfall.World
             [Range(0f, 1f)] public float share;
             [Tooltip("Goes wherever that bone's joint is taken: a player's own arms are moved about with the view, and a woman's begin nearer the middle (0.20.4).")]
             public bool joined;
+            [Tooltip("For a player's: which way that bone runs, as it was made. The plate follows where it points, and not how it is rolled about its own length (0.20.7).")]
+            public Vector3 along;
+            [Tooltip("How far back along it the spot is that stays still as the plate turns, in metres, so that a shoulder's cap stays closed beside the neck (0.20.7).")]
+            public float pinned;
 
             [NonSerialized] public Quaternion Was;
         }
@@ -66,6 +70,9 @@ namespace Deepfall.World
         /// <summary>Beyond these its cloth moves every second frame, and then every third, which can't be told from here.</summary>
         private const float SecondBeyond = 8f, ThirdBeyond = 16f;
         private const int Rounds = 3, Settle = 40;
+
+        /// <summary>How much further a player's plates go with an arm that reaches forward, and how soon that wears off as the arm sinks.</summary>
+        private const float Reaching = 0.45f, Sinking = 1.4f;
 
         /// <summary>The fastest any piece of cloth turns, in degrees a second, so that nothing flicks from one place to another.</summary>
         private const float Quickest = 600f;
@@ -291,7 +298,12 @@ namespace Deepfall.World
             {
                 if (halves[i].joined)
                 {
-                    halves[i].bone.position = halves[i].leads.position;
+                    Transform bone = halves[i].bone, over = bone.parent;
+                    Vector3 way = halves[i].along, still = way * -halves[i].pinned;
+                    Quaternion turn = Leaning(way, Quaternion.Inverse(over.rotation) * (halves[i].leads.rotation * way), halves[i].share);
+                    bone.localRotation = turn;
+                    bone.position = halves[i].leads.position + over.TransformVector(still - turn * still);
+                    continue;
                 }
 
                 Quaternion arm = Quaternion.Inverse(halves[i].bone.parent.rotation) * halves[i].leads.rotation;
@@ -324,6 +336,18 @@ namespace Deepfall.World
             var axis = new Vector3(turn.x, turn.y, turn.z);
             float sine = axis.magnitude;
             return sine < 0.0001f ? Quaternion.identity : Quaternion.AngleAxis(2f * Mathf.Atan2(sine, turn.w) * share * Mathf.Rad2Deg, axis / sine);
+        }
+
+        /// <summary>
+        /// Part of the turn from one direction to another, with no roll in it. The whole turn of an arm that reaches forward is
+        /// mostly roll, as its elbow drops, and part of that stood a shoulder's cap on edge beside the neck (0.20.7).
+        /// </summary>
+        public static Quaternion Leaning(Vector3 from, Vector3 to, float share)
+        {
+            share += Reaching * Mathf.Max(0f, to.z) * Mathf.Clamp01(1f - Sinking * Mathf.Max(0f, -to.y)) * (1f - share);
+            Vector3 axis = Vector3.Cross(from, to);
+            float sine = axis.magnitude;
+            return sine < 0.0001f ? Quaternion.identity : Quaternion.AngleAxis(Mathf.Atan2(sine, Vector3.Dot(from, to)) * share * Mathf.Rad2Deg, axis / sine);
         }
 
         private void Hang(float dt)

@@ -26,24 +26,31 @@ namespace Deepfall.Player
         [Tooltip("How each weapon is held.")]
         [SerializeField] private GripBook grips;
 
+        [Tooltip("The man's body and the woman's without the skin that no chest piece ever lets you see (0.20.7).")]
+        [SerializeField] private Mesh[] covered = new Mesh[0];
+
         public IReadOnlyList<Material> Hands => hands;
 
         public GripBook Grips => grips;
 
         public int Count => shifts.Length;
 
-        public void Configure(float[] skins, bool[] women, float narrower, Material[] hands, GripBook grips)
+        public void Configure(float[] skins, bool[] women, float narrower, Material[] hands, GripBook grips, Mesh[] covered)
         {
             shifts = skins;
             this.women = women;
             this.narrower = narrower;
             this.hands = hands;
             this.grips = grips;
+            this.covered = covered;
         }
 
         public bool IsWoman(int person) => person < women.Length && women[person];
 
         public float Narrower(int person) => IsWoman(person) ? narrower : 0f;
+
+        /// <summary>What is left of someone's body to draw beneath a chest piece, so that no skin comes out through cloth as it bunches.</summary>
+        public Mesh Covered(int person) => covered[IsWoman(person) ? 1 : 0];
 
         /// <summary>Gives a pair of hands to someone. One from a newer version has the first person's.</summary>
         public void ShowHands(int person, GameObject pair)

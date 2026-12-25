@@ -129,6 +129,7 @@ namespace Deepfall.EditorTools
 
             Material[] grades = PaintedTones.Grades();
             var damaged = new Dictionary<string, Mesh[]>();
+            var covered = new Mesh[2];
             void Wear(Part part, UnityEngine.Object store)
             {
                 Matrix4x4[] bent = part.Narrower > 0f ? narrowRest : rest;
@@ -139,6 +140,13 @@ namespace Deepfall.EditorTools
                     string whole = worn.Groups[1].Value + worn.Groups[3].Value;
                     WornShapes shapes = Store<WornShapes>($"{WornFolder}/{whole}.asset");
                     (damaged.TryGetValue(whole, out Mesh[] both) ? both : damaged[whole] = new Mesh[2])[worn.Groups[2].Value[0] - '1'] = Keep(PaintTones(part), bent, WornFolder, true, shapes);
+                    return;
+                }
+
+                if (part.Name.StartsWith("Body covered"))
+                {
+                    // Another shape for the body, for whoever wears a chest piece.
+                    covered[part.Name.EndsWith(" F") ? 1 : 0] = Keep(PaintTones(part), bent, Folder, true, store);
                     return;
                 }
 
@@ -188,7 +196,7 @@ namespace Deepfall.EditorTools
             // Bodies and feet are shared, and take on the skin of whoever has them. So are hands, but each person's have a picture of their own.
             figure.AddComponent<FigureSkins>().Configure(
                 new[] { "Skin", "SkinPale", "SkinDarkFolk", "SkinPale", "SkinOlive" }.Select(s => PaintedTones.Up("Skin", s)).ToArray(),
-                new[] { false, false, false, false, true }, narrower, Enumerable.Range(1, 5).Select(Hand).ToArray(), GripFit.Book());
+                new[] { false, false, false, false, true }, narrower, Enumerable.Range(1, 5).Select(Hand).ToArray(), GripFit.Book(), covered);
             Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(figure, PrefabPath);

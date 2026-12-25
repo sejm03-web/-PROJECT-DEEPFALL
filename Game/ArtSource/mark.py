@@ -1,7 +1,8 @@
-"""The game's mark, the dagger and briar (0.20.2): its icon, the start-up scene and the mouse pointer.
+"""The game's mark, the dagger and briar (0.20.2): its icon, the start-up scene, the mouse pointer and the name on the main menu.
 
   F:/Blender/blender.exe --background --factory-startup --python Game/ArtSource/mark.py -- icon
   ... -- pointer
+  ... -- title                  (the main menu's name, Resources/UI/Title.png)
   ... -- film ground -30 152    (frames of the hall; then "film fall 0 72" for the fall; ranges can run side by side)
   ... -- through 0 254          (lays the fire you fall through over both, so that one becomes the other)
   ... -- join                   (makes the film of the frames, once all are there)
@@ -466,8 +467,39 @@ def join():
     for f in files[1:]: strip.elements.append(os.path.basename(f))
     strip.frame_final_duration=len(files); s.render.image_settings.media_type='VIDEO'; s.render.image_settings.file_format='FFMPEG'; f=s.render.ffmpeg; f.format='MPEG4'; f.codec='H264'; f.constant_rate_factor='PERC_LOSSLESS'; f.ffmpeg_preset='BEST'; f.gopsize=15; f.audio_codec='NONE'; out=os.path.join(GAME,'Resources','UI','Opening','Opening.mp4'); os.makedirs(os.path.dirname(out),exist_ok=True); s.render.filepath=out; bpy.ops.render.render(animation=True); print('made',out,os.path.getsize(out))
 
+# ---------------------------------------------------------------- The name on the main menu
+def solid(o,fatter=.026,grain_=.010):
+    """A letter as one lump of metal: a little fatter all round and its edges worn soft, with no corner folding over itself."""
+    c=o.data; c.offset=0; c.bevel_depth=0; c.resolution_u=24; bpy.context.view_layer.update()
+    me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); n=bpy.data.objects.new('letter',me); n.location=o.location; n.rotation_euler=o.rotation_euler; bpy.context.scene.collection.objects.link(n); bpy.data.objects.remove(o)
+    r=n.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=grain_; r.use_smooth_shade=True
+    d=n.modifiers.new('d','DISPLACE'); d.strength=fatter; d.mid_level=0
+    k=n.modifiers.new('k','SMOOTH'); k.factor=.5; k.iterations=6
+TITLE=(850,380)                                     # its size on a 1080p screen; MainMenu puts its corner at (30, 0)
+def title():
+    """The name as the start-up forges it, its feet still warm, lit by the same hall but with the hall itself left out (0.20.6)."""
+    w,h=758,278; s=hall(64); si,go,le,br=metals(); P=places()
+    def temper(q,low,high): r=next(n for n in q.node_tree.nodes if n.type=='MAP_RANGE' and not n.clamp); r.inputs['From Max'].default_value=low; r.inputs['From Min'].default_value=high; return q
+    blade=temper(heat(metal('bl',(.97,.96,.94),.20,.18,bump=.05),0,1,1.0,.40),-1.6,1.0); vine=temper(heat(metal('vi',(.93,.92,.90),.28,.55),0,1,1.0,.40),-1.6,-.35)
+    for x in(-1,3.4,8): lamp((x,1.1,FL+.7),(x,-4,FL+.5),1.6,150,(1,.42,.12))
+    for i,x in enumerate((-3.2,.3,3.8,7.3,10.4)): firewall(1.5+.12*(i%2),4.6,(x,FL+2.25),1.0,n=256,seed=1+i,tall=.40,wide=1.25,deep=.52)
+    for o in bpy.data.objects:
+        if o.type=='MESH': o.visible_camera=False
+    emblem(blade,go,le,vine); ball_=next(o for o in bpy.data.objects if o.name.startswith('Icosphere') and abs(o.location.z-1.42)<.01); k=ball_.modifiers.new('k','SUBSURF'); k.levels=k.render_levels=2
+    for p in ball_.data.polygons: p.use_smooth=True
+    for i,(ch,x) in enumerate(P): solid(put(ch,x,temper(heat(metal('h%d'%i,(.95,.94,.92),.22,.25,bump=.05),0,1,1.0,.30),FL-.75,FL+.55)))
+    s.camera.location=(CX+.10,-15.5,.35); s.camera.rotation_euler=(Vector((CX+.10,0,.06))-s.camera.location).to_track_quat('-Z','Y').to_euler(); s.camera.data.lens=36*15.5/(2*5.15)
+    s.render.film_transparent=True; s.render.resolution_x,s.render.resolution_y=w*2,h*2; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'; s.render.filepath=WORK+'/name.png'; bpy.ops.render.render(write_still=True)
+    i=bpy.data.images.load(WORK+'/name.png'); i.colorspace_settings.name='Non-Color'; q=np.empty(w*h*16,np.float32); i.pixels.foreach_get(q); q=q.reshape(h*2,w*2,4)[::-1]
+    W,H=TITLE; name=np.zeros((H*2,W*2,4)); name[68:68+h*2,140:140+w*2]=q; Y,X=np.mgrid[0:H*2,0:W*2]/2.
+    # Laid together as light adds up, because that is how the game mixes: a faint glow mixed as a picture editor does comes out far too bright there.
+    lin=lambda c: np.where(c<=.04045,c/12.92,((np.maximum(c,.04045)+.055)/1.055)**2.4); back_=lambda c: np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,.0031308)**(1/2.4)-.055); dark=lambda a: 1-(1-np.clip(a,0,1))**2.2
+    r=np.clip(np.hypot((X-165)/165,(Y-282)/95),0,1); glow_=.20*(1-r*r*(3-2*r))**1.5; P=lin(glow_[...,None]*np.array((1,.40,.08))); A=dark(glow_)                # what the hot foot throws on the dark
+    word=u.Sheet(W,H,0,0); u.engrave(word,[[(x+295,y+161.6) for x,y in l] for l in u.lettering('PROJECT',19.,1.75)],.3)
+    for c,a in ((np.zeros(3),dark(np.roll(u.blur(name[...,3],3.5),6,0)*.8)),(lin(name[...,:3]),name[...,3]),(lin(u.rgb('#c9bfb2')),word.alpha())): P=P*(1-a[...,None])+c*a[...,None]; A=A*(1-a)+a
+    u.save('Title.png',np.dstack([np.where(A[...,None]>1e-4,back_(np.clip(P/np.maximum(A[...,None],1e-4),0,1)),0),A]))
 if __name__=='__main__':
     a=sys.argv[sys.argv.index('--')+1:]; os.makedirs(WORK,exist_ok=True)
     if a[0]=='film': film(a[1],int(a[2]),int(a[3]),int(a[4]) if len(a)>4 else 1)
     elif a[0]=='through': through(int(a[1]),int(a[2]))
-    else: dict(icon=icon,pointer=pointer,join=join)[a[0]]()
+    else: dict(icon=icon,pointer=pointer,join=join,title=title)[a[0]]()

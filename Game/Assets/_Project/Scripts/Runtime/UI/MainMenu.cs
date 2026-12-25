@@ -81,7 +81,8 @@ namespace Deepfall.UI
             var title = UiKit.Rect("Title", _page).gameObject.AddComponent<RawImage>();
             title.texture = Resources.Load<Texture2D>("UI/Title");
             title.raycastTarget = false;
-            UiKit.At(title.rectTransform, 86f, 84f, title.texture.width * 0.5f, title.texture.height * 0.5f);
+            // The name as the start-up forges it, with room around it for its glow (0.20.6).
+            UiKit.At(title.rectTransform, 30f, 0f, title.texture.width * 0.5f, title.texture.height * 0.5f);
             UiKit.Rule(_page, 486f, 306f, 720f);
 
             // On the dark side: over the lit water at the right it was lost (0.19.10).
