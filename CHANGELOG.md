@@ -6,6 +6,18 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+### Added
+- Changing weapons is now seen: the old one is put away and the new one drawn. The cutlass has a draw of its own, across from the left hip; the others are lowered and raised for now. Friends see it too.
+- Each quick blow with the cutlass has two versions, so a run of them never looks stamped out. Where and when it hits is the same in both.
+- For making the game: `Tools/film.ps1` films any movement in the built game, and `Builds/Films/compare.html` plays it beside how it was, slowed down or frame by frame. `Tools/moves.ps1` puts movements keyed in Blender into the game.
+
+### Changed
+- The cutlass moves with more weight: it is drawn back early and hangs loaded, the blade lags and then whips through, and it carries on past and sinks before it comes back. Its attack times and reach are as they were.
+- A heavy blow begins to draw back while the button is held, instead of the weapon hanging still.
+- Changing weapons takes as long as the new one is heavy: 0.35 seconds for fists and the dagger, 0.45 for the cutlass and pistols as before, 0.5 for the club and 0.65 for the war hammer and long guns.
+- A guard comes up more firmly, and a blow on it jolts the hand, then the arm and the body. Friends see it too.
+- Your view leans up to 1.8 degrees with your own blows. It follows the view motion setting and never moves your aim.
+
 ## [0.18.8] - 2026-12-25
 
 ### Changed

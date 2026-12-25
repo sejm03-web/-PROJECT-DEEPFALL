@@ -48,11 +48,19 @@ namespace Deepfall.EditorTools
             return false;
         }
 
+        /// <summary>-deepfallBuildName: a name in place of the version, so a build to try things in never replaces another.</summary>
+        private static string Named()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-deepfallBuildName");
+            return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+        }
+
         [MenuItem("DEEPFALL/Build Windows")]
         public static void Build()
         {
             string version = PlayerSettings.bundleVersion;
-            string name = $"DEEPFALL-{version}";
+            string name = $"DEEPFALL-{Named() ?? version}";
             string buildsFolder = Path.Combine(RepositoryRoot, "Builds");
             string folder = Path.Combine(buildsFolder, name);
             string zip = Path.Combine(buildsFolder, name + ".zip");

@@ -15,6 +15,14 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-25: How the player moves, and the cutlass as the sample
+- Decision: Movement gets a heavier look at the same times, with blows after Dark and Darker and hands after Hunt: Showdown. A weapon gathers early and hangs loaded, whips through late, then carries past and sinks. Swings are still worked out by `Game/ArtSource/blows.py`, so what is seen is what hits. Drawing, drinking, lighting bombs and idle moments are keyed in Blender (`Game/ArtSource/Moves`) and baked by `Tools/moves.ps1`. The owner approved the cutlass as the sample; the other weapons follow its style.
+- Changing weapons takes 0.35 to 0.65 seconds by weight, in place of 0.45 for all, and nothing can be done until the new one is up. Dearer swaps for the hammer and long guns are a small change of balance, chosen by the owner.
+- Every blow keeps its times, its reach to a centimetre, and the moment it crosses the middle of the view to 0.02 seconds.
+- Reason: The owner found swings, reloads, throws and healing all lacking. They were correct but looked calculated, with little build-up or follow-through.
+- Alternatives considered: Slower or snappier blows, which would have meant balancing every enemy again. Being able to act a quarter of a second into a swap, which would have made swapping stronger. Recorded motion, as clips of hands and reloads with a clear licence are rare.
+- Agreed for later: potions and bandages work at the swallow and are kept if interrupted; bombs are lit within today's throwing time.
+
 ### 2026-12-25: One interface, redesigned (plan for 0.19.1 to 0.19.9)
 - Decision: Ornate thorned silver frames on menus and a slim display in play, following the owner's gothic concept art but painted, not pixel art. Gold marks what is selected. Character, Inventory, Quests, Map and Settings share one tabbed screen, and M opens its Map tab. A main menu over a view of the hub. Text size, rarity marks and plain backgrounds. Mouse and keyboard only. Placeholder screens move to Unity's canvas system one group at a time.
 - Reason: Two looks and two drawing systems sat side by side, messages covered other things, and there was no main menu. Green, as in the concept art, is already the Uncommon colour.

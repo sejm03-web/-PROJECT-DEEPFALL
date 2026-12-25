@@ -15,7 +15,7 @@ namespace Deepfall.Combat
     /// filtering incoming damage before it reaches health.
     /// </summary>
     [DefaultExecutionOrder(-20)]
-    public sealed class PlayerCombat : MonoBehaviour, IDamageFilter
+    public sealed partial class PlayerCombat : MonoBehaviour, IDamageFilter
     {
         private enum State
         {
@@ -57,7 +57,7 @@ namespace Deepfall.Combat
         [SerializeField, Min(0f)] private float guardBreakDuration = 0.8f;
         [Tooltip("Recovery is this much longer when a swing is stopped by a wall.")]
         [SerializeField, Min(1f)] private float wallStrikeRecoveryScale = 1.4f;
-        [Tooltip("Seconds to bring up the other weapon after swapping.")]
+        [Tooltip("Seconds to bring the weapon back up after lowering it to see to something. Drawing one takes as long as DrawRules says.")]
         [SerializeField, Min(0f)] private float switchDuration = 0.45f;
 
         private readonly AttackTimeline _timeline = new AttackTimeline();
@@ -91,6 +91,7 @@ namespace Deepfall.Combat
         private Func<bool> _swapHow;
         private SwingPath _swing;
         private int _combo;
+        private int _versions;
         private float _comboUntil = -1f;
         private WeaponPose _readyFrom;
         private float _flow;
@@ -187,8 +188,14 @@ namespace Deepfall.Combat
 
         public void Equip(WeaponDefinition weapon, int grade = 0)
         {
+            (WeaponDefinition had, int hadGrade) = (CurrentWeapon, WeaponGrade);
             _equipped = weapon;
             WeaponGrade = grade;
+            if (had != CurrentWeapon || _swapping)
+            {
+                BeginChange(had, hadGrade);
+            }
+
             ResetState();
             _combo = 0;
             _counterUntil = -1f;
@@ -257,6 +264,7 @@ namespace Deepfall.Combat
 
             _counterReady = Mathf.MoveTowards(_counterReady, CounterReady ? 1f : 0f, dt * 9f);
             ApplyMovementLimits();
+            StepChange(dt);
             CurrentPose = _bite.Apply(ComputePose(), dt);
         }
 
@@ -385,15 +393,23 @@ namespace Deepfall.Combat
             Func<bool> swap = _swapQueued && _swapHow != null ? _swapHow : SwapRequested;
             _swapQueued = false;
             _swapHow = null;
-            if (!free || !pressed || swap == null || !swap.Invoke())
+            if (!free || !pressed || swap == null)
             {
                 return;
             }
 
-            // The swap equips the other weapon (which resets the state), then it is brought up.
+            _swapping = true;
+            bool swapped = swap.Invoke();
+            _swapping = false;
+            if (!swapped)
+            {
+                return;
+            }
+
+            // The swap equips the other weapon (which resets the state). It can't be used until it has been drawn.
             _state = State.Switching;
-            _switchTimer = switchDuration;
-            GameAudio.Play2D(SoundChoice.Draw(CurrentWeapon.visual), 0.7f);
+            _occupied = false;
+            _switchTimer = DrawRules.Seconds(CurrentWeapon.visual);
         }
 
         /// <summary>Asks for the other weapon to be brought up next frame, as if the swap key were pressed (used by the hotbar).</summary>
@@ -415,6 +431,7 @@ namespace Deepfall.Combat
             }
 
             _state = State.Switching;
+            _occupied = true;
             _switchTimer = seconds;
             return true;
         }
@@ -456,14 +473,15 @@ namespace Deepfall.Combat
                 _combo = 0;
             }
 
-            _swing = heavy ? CurrentWeapon.HeavySwing : CurrentWeapon.LightSwing(_combo);
+            // A quick blow is never drawn back and ended quite the same twice running.
+            int step = _combo % Mathf.Max(1, CurrentWeapon.lightCombo.Length);
+            _versions ^= heavy ? 0 : 1 << step;
+            int version = heavy ? 0 : (_versions >> step) & 1;
+            _swing = heavy ? CurrentWeapon.HeavySwing : CurrentWeapon.LightSwing(_combo, version);
             _combo = heavy ? 0 : _combo + 1;
             _comboUntil = Time.time + attack.windup + attack.active + attack.recovery + comboWindow;
-            if (_swing.OffHand || wasOffHand)
-            {
-                // The other hand takes over, from its own guard.
-                _readyFrom = RestOf(_swing);
-            }
+            // The other hand takes over from its own guard; the same one goes on from wherever it is.
+            _readyFrom = _swing.OffHand || wasOffHand ? RestOf(_swing) : CurrentPose;
 
             _state = State.Attacking;
             _timeline.Start(attack);
@@ -842,7 +860,8 @@ namespace Deepfall.Combat
         private WeaponPose ComputePose()
         {
             WeaponDefinition weapon = CurrentWeapon;
-            WeaponPose rest = WeaponPose.Blend(weapon.Idle, weapon.Guard, Ease(_blockBlend));
+            _moving = false;
+            WeaponPose rest = Settled(WeaponPose.Blend(Standing(weapon), weapon.Guard, Ease(_blockBlend)));
 
             if (_state == State.GuardBroken)
             {
@@ -853,11 +872,8 @@ namespace Deepfall.Combat
 
             if (_state == State.Switching)
             {
-                WeaponPose lowered = weapon.Idle;
-                lowered.pitch += 70f;
-                lowered.offset += new Vector3(0f, -0.15f, 0f);
                 float raised = 1f - Mathf.Clamp01(_switchTimer / Mathf.Max(0.01f, switchDuration));
-                return WeaponPose.Blend(lowered, weapon.Idle, Ease(raised));
+                return _occupied ? WeaponPose.Blend(Lowered(weapon), weapon.Idle, Ease(raised)) : Standing(weapon);
             }
 
             if (weapon.isFirearm)
@@ -867,7 +883,9 @@ namespace Deepfall.Combat
 
             if (_state == State.Readying)
             {
-                return _readyFrom;
+                // Held for a heavy blow, the weapon begins to draw back for it at once instead of hanging still.
+                SwingPath coming = weapon.HeavySwing;
+                return coming.blow == null ? _readyFrom : WeaponPose.Blend(_readyFrom, coming.Pose(-0.8f), Ease(_readyTimer / Mathf.Max(0.05f, heavyHoldTime)) * 0.45f);
             }
 
             if (_state != State.Attacking || !_timeline.IsRunning)
@@ -901,6 +919,22 @@ namespace Deepfall.Combat
                 default:
                     return rest;
             }
+        }
+
+        /// <summary>A guard is thrown up a little past where it ends, and set.</summary>
+        private WeaponPose Settled(WeaponPose pose)
+        {
+            float since = Time.time - _guardRaisedAt;
+            if (_state != State.Blocking || since > 0.6f)
+            {
+                return pose;
+            }
+
+            float set = Mathf.Sin(since * 21f) * Mathf.Exp(-since * 9f);
+            pose.offset += new Vector3(0f, 0.02f, 0.045f) * set;
+            pose.roll += 5f * set;
+            pose.arm.Trunk -= 5f * set;
+            return pose;
         }
 
         /// <summary>Where the striking hand rests.</summary>

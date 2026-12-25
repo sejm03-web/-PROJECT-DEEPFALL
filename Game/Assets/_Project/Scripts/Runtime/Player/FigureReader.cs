@@ -186,7 +186,9 @@ namespace Deepfall.Player
 
             if (act != _signal.Act || again)
             {
-                _signal.Swing = _combat != null && _combat.IsAttacking && !_combat.IsHeavyAttack ? _combat.Swing.kind : SwingKind.Usual;
+                bool quick = _combat != null && _combat.IsAttacking && !_combat.IsHeavyAttack;
+                _signal.Swing = quick ? _combat.Swing.kind : SwingKind.Usual;
+                _signal.Step = quick ? _combat.Swing.version : stage >= 0 ? _signal.Step : (byte)0;
                 _signal.Begin(act, seconds);
             }
 
@@ -238,6 +240,12 @@ namespace Deepfall.Player
             {
                 seconds = _onceTime;
                 return _once;
+            }
+
+            if (_combat != null && _combat.IsChanging)
+            {
+                seconds = _combat.ChangeSeconds;
+                return FigureAct.Draw;
             }
 
             if (_firearm != null && _firearm.AimAmount > 0.3f)
@@ -320,7 +328,17 @@ namespace Deepfall.Player
             (FigurePart.Legs, EquipSlot.Legs), (FigurePart.Boots, EquipSlot.Boots),
         };
 
-        public FigureGear Gear() => GearOf(_inventory, _combat != null ? _combat.CurrentWeapon : null);
+        public FigureGear Gear()
+        {
+            FigureGear gear = GearOf(_inventory, _combat != null ? _combat.ShownWeapon : null);
+            if (_combat != null && _combat.PuttingAway)
+            {
+                gear.Grade = (byte)Deepfall.Progression.Mastered.Look(_combat.ShownWeapon.visual, _combat.ShownGrade);
+                gear.Pair = 0;
+            }
+
+            return gear;
+        }
 
         private static byte Worn(PlayerInventory inventory, EquipSlot slot)
         {

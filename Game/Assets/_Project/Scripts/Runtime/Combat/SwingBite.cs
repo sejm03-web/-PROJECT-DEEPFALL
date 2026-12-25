@@ -105,7 +105,12 @@ namespace Deepfall.Combat
             if (_jar > 0f)
             {
                 _jarTime += dt;
-                pose = Shaken(pose, 2f * _jar, 0.05f * _jar, _jarTime);
+                pose = Shaken(pose, 4.5f * _jar, 0.085f * _jar, _jarTime);
+                pose.offset += new Vector3(0.012f, -0.026f, 0f) * (_jar * Give(_jarTime));
+                // It runs down the arm: the elbow gives a moment after the hand, then the shoulder, then the trunk.
+                pose.arm.Elbow += 14f * _jar * Give(_jarTime - 0.02f);
+                pose.arm.Shoulder += new Vector3(0.004f, 0.008f, -0.028f) * (_jar * Give(_jarTime - 0.035f));
+                pose.arm.Trunk += 8f * _jar * Give(_jarTime - 0.05f);
                 if (_jarTime > 0.4f)
                 {
                     _jar = 0f;
@@ -119,6 +124,9 @@ namespace Deepfall.Combat
         public readonly float Caught(float time) => time < _hold
             ? _manner.Drag * (time / _hold)
             : Mathf.Lerp(_manner.Drag, 1f, Mathf.SmoothStep(0f, 1f, (time - _hold) / _manner.Free));
+
+        /// <summary>Quickly given, slowly taken back. At most 1.</summary>
+        public static float Give(float time) => time <= 0f ? 0f : 1.35f * Mathf.Exp(-time * 9f) * (1f - Mathf.Exp(-time * 45f));
 
         private static WeaponPose Shaken(WeaponPose pose, float degrees, float back, float time)
         {

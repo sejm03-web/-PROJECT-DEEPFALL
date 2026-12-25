@@ -90,6 +90,7 @@ namespace Deepfall.Player
         private bool _down;
         private bool _dead;
         private bool _stowed;
+        private bool _reaching;
 
         private Vector3 _last;
         private float _lastYaw;
@@ -125,6 +126,7 @@ namespace Deepfall.Player
         private Vector3 _way = Vector3.forward;
         private EnemyRig.Spring _dip;
         private EnemyRig.Spring _jolt;
+        private float _guardStruck = 10f;
 
         private LimpFigure _limp;
         private Quaternion _hipsHold;
@@ -153,6 +155,7 @@ namespace Deepfall.Player
             {
                 float side = (signal.Struck & 1) == 0 ? 1f : -1f;
                 _jolt.Velocity += new Vector3(-260f, side * 170f, side * 90f);
+                _guardStruck = signal.Act == FigureAct.Block ? 0f : 10f;
             }
 
             if (_signal.Has(FigureStance.Airborne) && !signal.Has(FigureStance.Airborne))
@@ -247,14 +250,36 @@ namespace Deepfall.Player
             _lying = Ease(_lying, _down ? 1f : 0f, 5f, dt);
             _dip.Step(Vector3.zero, 13f, 0.55f, dt);
             _jolt.Step(Vector3.zero, 14f, 0.45f, dt);
+            _guardStruck += dt;
 
             _hold = Going(_signal, _actTime, _down);
             Pose();
         }
 
+        /// <summary>A weapon to be drawn from its sheath isn't seen until the hand has got to it.</summary>
+        private bool Reaches(in FigureSignal signal, float time)
+        {
+            float since = time - (signal.Seconds - DrawRules.Settle) * DrawRules.Away;
+            return since >= 0f && since < 0.085f && MoveBook.Find((WeaponVisual)_gear.Weapon, MoveKind.Draw) != null;
+        }
+
+        private void Reach(bool reaching)
+        {
+            if (_reaching != reaching)
+            {
+                _reaching = reaching;
+                GameObject held = weapons[_gear.Weapon];
+                if (held != null)
+                {
+                    held.SetActive(!reaching && !_stowed);
+                }
+            }
+        }
+
         /// <summary>Where the body is on its way from the last act to this one.</summary>
         private Hold Going(in FigureSignal signal, float time, bool down)
         {
+            Reach(!_own && !down && signal.Act == FigureAct.Draw && Reaches(signal, time));
             if (_own)
             {
                 Hold own = Hold.Lerp(_from, Heading(signal, time, down), Blend(signal.Act, time, signal.Seconds));
@@ -271,7 +296,35 @@ namespace Deepfall.Player
             {
                 bool winding = signal.Act == FigureAct.LightWindUp || signal.Act == FigureAct.HeavyWindUp;
                 float taken = signal.Act == FigureAct.Block ? 0.16f : winding ? signal.Seconds * 0.6f : 0.05f;
+                if (signal.Act == FigureAct.Block)
+                {
+                    // A blow on the guard drives the hand back, and then the body behind it.
+                    worked.Right += new Vector3(0.02f, -0.05f, -0.13f) * SwingBite.Give(_guardStruck);
+                    worked.Twist += 12f * SwingBite.Give(_guardStruck - 0.04f);
+                    worked.Sink += 0.05f * SwingBite.Give(_guardStruck - 0.04f);
+                }
+
                 return Hold.Lerp(_from, worked, Mathf.SmoothStep(0f, 1f, time / Mathf.Max(0.02f, taken)));
+            }
+
+            if (!down && signal.Act == FigureAct.Draw && Drawn(signal, time, out Hold drawn))
+            {
+                // The hand goes from where the old weapon went to where the new one is.
+                float half = (signal.Seconds - DrawRules.Settle) * DrawRules.Away;
+                if (time >= half && time - _stepTime < half)
+                {
+                    _from = _hold;
+                }
+
+                Hold now = Hold.Lerp(_from, drawn, Mathf.SmoothStep(0f, 1f, (time < half ? time : time - half) / 0.07f));
+                if (time < half)
+                {
+                    return now;
+                }
+
+                // It is a new weapon from the first, so it lies as it did in its sheath and only the hand has to get there.
+                (drawn.Right, drawn.Left, drawn.Twist, drawn.Elbow) = (now.Right, now.Left, now.Twist, now.Elbow);
+                return drawn;
             }
 
             return Hold.Lerp(_from, Heading(signal, time, down), Blend(signal.Act, time, signal.Seconds));

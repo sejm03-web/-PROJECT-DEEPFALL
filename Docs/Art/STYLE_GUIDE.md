@@ -48,6 +48,20 @@ Every model, room and light in the game is judged against this page. The weapons
 | The Forgotten Fortress | Cold blue-grey | Battlements, broken walls, timber props | Dim cavern glow, guttering fires | Mud, roots, fallen masonry |
 | The hub | Mixed, mended | Homely buildings round a plaza | Warm windows, hearths | Work, trade and trophies |
 
+## Movement
+
+Approved by the owner with the cutlass, which the other weapons follow.
+
+- **Heavy, not slow.** The weight is in the build-up and the follow-through. The times belong to balance.
+- **Drawing back:** most of the way early, then it hangs there loaded, still creeping. The body goes first, then shoulder, elbow, wrist and blade.
+- **The blow:** the blade lags behind the hand, then whips through, quickest where it hits.
+- **Afterwards:** it carries on past, sinks with its own weight and comes back slower. In a run of blows it flows into the next.
+- **The rest of the body answers:** the free arm balances, the view leans a degree or two, and a blocked blow runs from the hand down the arm to the trunk.
+- **Nothing is stamped out.** Repeated movements have at least two versions, the same where they hit.
+- **Nothing jumps.** Everything eases from wherever it was, and can be cut short at any moment.
+- **Joints stay human,** and hands and blades keep out of the middle of the view except as they strike.
+- Judge movement by watching it, at full speed and slowed down (`Tools/film.ps1`), never from stills.
+
 ## Making new pieces
 
 - Everything is made in the project: in code (`PaintedShape`, `ItemShapes`, `PaintedWeapons`) or by the Blender scripts in `Game/ArtSource`. No store models.

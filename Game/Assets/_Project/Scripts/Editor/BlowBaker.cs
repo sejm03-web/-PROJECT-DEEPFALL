@@ -28,7 +28,7 @@ namespace Deepfall.EditorTools
             var blows = new List<Blow>();
             foreach ((string file, WeaponVisual weapon) in Files)
             {
-                Read(File.ReadAllLines(Source + file + ".txt"), weapon, stances, blows);
+                BlowBook.Read(File.ReadAllLines(Source + file + ".txt"), weapon, stances, blows);
             }
 
             foreach (WeaponVisual weapon in new[] { WeaponVisual.Pistol, WeaponVisual.Musket, WeaponVisual.Blunderbuss })
@@ -86,65 +86,5 @@ namespace Deepfall.EditorTools
 
         private static WeaponPose Plain(in BlowMoment moment, WeaponDefinition w, in WeaponPose was) =>
             WeaponPose.From(moment.hand - w.pivotOffset, moment.turn, was.extension, was.supportHand, default);
-
-        private static void Read(string[] lines, WeaponVisual weapon, List<BlowStance> stances, List<Blow> blows)
-        {
-            var stance = new BlowStance { weapon = weapon };
-            stances.Add(stance);
-            Blow blow = null;
-            var moments = new List<BlowMoment>();
-            void Close()
-            {
-                if (blow != null)
-                {
-                    if (moments.Count != Blow.Wind + Blow.Strike + Blow.Back + 1)
-                    {
-                        throw new InvalidDataException($"{weapon} {blow.kind} has {moments.Count} moments");
-                    }
-
-                    blow.moments = moments.ToArray();
-                    blows.Add(blow);
-                    moments.Clear();
-                }
-            }
-
-            foreach (string line in lines)
-            {
-                string[] words = line.Split(' ');
-                float[] n = words.Skip(1).Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
-                switch (words[0])
-                {
-                    case "hold":
-                        (stance.right, stance.left, stance.slant) = (n[0], n[1], n[2]);
-                        break;
-                    case "idle":
-                        stance.idle = Moment(n, 0f);
-                        break;
-                    case "guard":
-                        stance.guard = Moment(n, 0f);
-                        break;
-                    case "blow":
-                        Close();
-                        bool heavy = (int)n[0] == 9;
-                        blow = new Blow { weapon = weapon, heavy = heavy, kind = heavy ? SwingKind.Usual : (SwingKind)(int)n[0] };
-                        break;
-                    case "at":
-                        moments.Add(Moment(n, SwingMotion.Press(Stage(moments.Count))));
-                        break;
-                }
-            }
-
-            Close();
-        }
-
-        private static float Stage(int i) =>
-            i < Blow.Wind ? i / (float)Blow.Wind - 1f : i < Blow.Wind + Blow.Strike ? (i - Blow.Wind) / (float)Blow.Strike : 1f + (i - Blow.Wind - Blow.Strike) / (float)Blow.Back;
-
-        private static BlowMoment Moment(float[] n, float press) => new BlowMoment
-        {
-            hand = new Vector3(n[0], n[1], n[2]),
-            turn = new Quaternion(n[3], n[4], n[5], n[6]).normalized,
-            arm = new ArmPose { Trunk = n[7], Elbow = n[8], ElbowLeft = n[9], Press = press, Sure = 1f },
-        };
     }
 }

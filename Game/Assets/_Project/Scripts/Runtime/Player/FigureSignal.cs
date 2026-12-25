@@ -35,6 +35,8 @@ namespace Deepfall.Player
         ShowRock,
         ShowPaper,
         ShowScissors,
+        /// <summary>One weapon put away and another drawn.</summary>
+        Draw,
     }
 
     /// <summary>How a player is moving, beyond what their position shows.</summary>
@@ -69,7 +71,7 @@ namespace Deepfall.Player
         public byte Struck;
         /// <summary>The way a quick attack goes (0.6.11).</summary>
         public Deepfall.Combat.SwingKind Swing;
-        /// <summary>The step of a reload, a <see cref="Deepfall.Combat.ReloadAction"/> (0.14.6).</summary>
+        /// <summary>The step of a reload, a <see cref="Deepfall.Combat.ReloadAction"/> (0.14.6), or the version of a quick attack.</summary>
         public byte Step;
         /// <summary>What is being thrown or used: its model's number in the catalogue, or 0.</summary>
         public ushort Item;

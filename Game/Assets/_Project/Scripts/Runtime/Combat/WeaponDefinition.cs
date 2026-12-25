@@ -114,6 +114,8 @@ namespace Deepfall.Combat
 
         /// <summary>The blow as an arm really carries it, where that has been worked out (0.15.1). Without one it goes straight from start to end.</summary>
         [NonSerialized] public Blow blow;
+        /// <summary>Which version of the blow it is: they differ only in how it is drawn back and how it ends.</summary>
+        [NonSerialized] public byte version;
         [NonSerialized] public Vector3 pivot;
         [NonSerialized] public float extension;
         [NonSerialized] public float supportHand;
@@ -215,11 +217,12 @@ namespace Deepfall.Combat
             return pose;
         }
 
-        private SwingPath Drawn(SwingPath path, bool hard)
+        private SwingPath Drawn(SwingPath path, bool hard, int version = 0)
         {
             if (workedOut)
             {
-                path.blow = BlowBook.Find(visual, path.kind, hard);
+                path.version = (byte)version;
+                path.blow = BlowBook.Find(visual, path.kind, hard, version);
                 path.pivot = pivotOffset;
                 path.extension = idlePose.extension;
                 path.supportHand = idlePose.supportHand;
@@ -229,8 +232,8 @@ namespace Deepfall.Combat
         }
 
         /// <summary>The path of the quick attack at a place in the run of them.</summary>
-        public SwingPath LightSwing(int step) =>
-            Drawn(lightCombo.Length > 0 ? lightCombo[step % lightCombo.Length] : new SwingPath(SwingKind.Usual, light.startPose, light.endPose), false);
+        public SwingPath LightSwing(int step, int version = 0) =>
+            Drawn(lightCombo.Length > 0 ? lightCombo[step % lightCombo.Length] : new SwingPath(SwingKind.Usual, light.startPose, light.endPose), false, version);
 
         public SwingPath HeavySwing => Drawn(new SwingPath(SwingKind.Usual, heavy.startPose, heavy.endPose), true);
 

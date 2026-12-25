@@ -44,6 +44,9 @@ namespace Deepfall.Player
         private Vector2 _sway;
         private Glide _lag;
         private Glide _travel;
+        private Glide _thrown;
+        private Glide _rolled;
+        private PlayerCombat _combat;
         private float _lastYaw;
         private float _lastPitch;
 
@@ -87,7 +90,19 @@ namespace Deepfall.Player
             }
 
             view.Shift = new Vector3(_sway.x * stepSway * _amount, _sway.y * stepRise * _amount + _dip, 0f) * strength;
-            view.Roll = _lean * strength;
+            // The body turns behind a blow or a draw, and its weight goes in with it: felt more than seen.
+            if (_combat == null)
+            {
+                _combat = motor.GetComponent<PlayerCombat>();
+            }
+
+            bool striking = _combat.IsAttacking && _combat.Timeline.IsRunning;
+            float stage = !striking ? 2f : _combat.Phase == AttackPhase.Windup ? _combat.Timeline.PhaseProgress - 1f : _combat.Timeline.PhaseProgress + (_combat.Phase == AttackPhase.Recovery ? 1f : 0f);
+            float turned = striking || (_combat.IsChanging && !_combat.CurrentWeapon.isFirearm) ? _combat.CurrentPose.arm.Trunk : 0f;
+            Vector3 thrown = _thrown.Step(striking ? SwingMotion.Weight(stage, _combat.IsHeavyAttack) : Vector3.zero, 26f, dt);
+            Vector3 rolled = _rolled.Step(new Vector3(0f, 0f, Mathf.Clamp(turned * -0.045f, -1.8f, 1.8f)), 26f, dt);
+            view.Shift += thrown * strength;
+            view.Roll = (_lean + rolled.z) * strength;
 
             float yaw = transform.eulerAngles.y;
             float pitch = motor.ViewPitch;

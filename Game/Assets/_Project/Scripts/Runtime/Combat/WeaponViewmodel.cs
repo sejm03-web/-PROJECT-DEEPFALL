@@ -37,6 +37,7 @@ namespace Deepfall.Combat
         [SerializeField] private Transform ball;
         [Header("Weight: how closely the drawn weapon follows. Higher is snappier.")]
         [SerializeField, Min(1f)] private float strikeSharpness = 110f;
+        [SerializeField, Min(1f)] private float guardSharpness = 60f;
         [SerializeField, Min(1f)] private float readySharpness = 24f;
         [SerializeField, Min(1f)] private float reloadSharpness = 13f;
 
@@ -84,7 +85,7 @@ namespace Deepfall.Combat
             SetActive(pivot.gameObject, !Empty);
             float dt = Time.deltaTime;
             bool reloading = firearm.Active && firearm.ReloadBlend > 0f;
-            _pair = firearm.Paired;
+            _pair = firearm.Paired && !combat.PuttingAway;
             if (_pair)
             {
                 _leftPose = firearm.LeftPose;
@@ -98,8 +99,8 @@ namespace Deepfall.Combat
 
             // Between the two pistols, the hands change over: one is put up before the other is brought down.
             reloading &= _workOnLeft == firearm.LoadingLeft;
-            Follow(combat.CurrentWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
-            WorkHands(combat.CurrentWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
+            Follow(combat.ShownWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
+            WorkHands(combat.ShownWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
         }
 
         /// <summary>Moves the weapon (or fists) towards where they should be.</summary>
@@ -114,10 +115,10 @@ namespace Deepfall.Combat
             SetActive(hammerVisual, weapon.visual == WeaponVisual.Hammer);
             SetActive(musketVisual, weapon.visual == WeaponVisual.Musket);
             SetActive(blunderbussVisual, weapon.visual == WeaponVisual.Blunderbuss);
-            if (weapon != _tinted || _shownGrade != Deepfall.Progression.Mastered.Look(weapon.visual, combat.WeaponGrade))
+            if (weapon != _tinted || _shownGrade != Deepfall.Progression.Mastered.Look(weapon.visual, combat.ShownGrade))
             {
                 _tinted = weapon;
-                _shownGrade = Deepfall.Progression.Mastered.Look(weapon.visual, combat.WeaponGrade);
+                _shownGrade = Deepfall.Progression.Mastered.Look(weapon.visual, combat.ShownGrade);
                 ShowModels(weapon);
             }
 
@@ -135,7 +136,7 @@ namespace Deepfall.Combat
 
             // A shot goes off all at once.
             attacking |= weapon.isFirearm && firearm != null && firearm.Kicking;
-            float sharpness = attacking ? strikeSharpness : weapon.isFirearm && _work > 0f ? reloadSharpness : readySharpness;
+            float sharpness = attacking || combat.IsChanging ? strikeSharpness : combat.IsBlocking ? guardSharpness : weapon.isFirearm && _work > 0f ? reloadSharpness : readySharpness;
             _shown = _right.Step(right, sharpness, dt);
             _shownLeft = _left.Step(left, sharpness, dt);
 

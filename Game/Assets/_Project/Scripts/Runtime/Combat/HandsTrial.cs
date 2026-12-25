@@ -70,6 +70,13 @@ namespace Deepfall.Combat
             motor.Teleport(new Vector3(0f, 400.05f, 0f), Quaternion.identity);
             yield return new WaitForSeconds(0.6f);
 
+            if (FilmTrial.Asked != null)
+            {
+                wall.name = "Film Wall";
+                yield return FilmTrial.Run(player, catalogues[0], s_mouse, s_keys);
+                yield break;
+            }
+
             foreach (string name in new[] { null, "Dagger", "Cutlass", "Club" })
             {
                 inventory.Equipment.Unequip(EquipSlot.Weapon);

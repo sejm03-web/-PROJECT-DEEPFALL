@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Globalization;
 using UnityEngine;
 
 namespace Deepfall.Combat
@@ -86,6 +88,8 @@ namespace Deepfall.Combat
         public WeaponVisual weapon;
         public SwingKind kind;
         public bool heavy;
+        [Tooltip("0, or 1 for a second version that is drawn back and ends a little differently. The blow itself is the same.")]
+        public byte version;
         public BlowMoment[] moments = new BlowMoment[0];
 
         /// <summary>A moment by its stage: -1 to 0 drawing back, 0 to 1 the blow, 1 to 2 coming back.</summary>
@@ -170,10 +174,11 @@ namespace Deepfall.Combat
             return null;
         }
 
-        /// <summary>A blow, or null. One with the left hand is the first in a mirror.</summary>
-        public static Blow Find(WeaponVisual weapon, SwingKind kind, bool heavy)
+        /// <summary>A blow, or null. One with the left hand is the first in a mirror. Without the version asked for, it is the first.</summary>
+        public static Blow Find(WeaponVisual weapon, SwingKind kind, bool heavy, int version = 0)
         {
             BlowBook book = Active;
+            Blow first = null;
             if (book != null)
             {
                 kind = heavy || kind == SwingKind.OffHand ? SwingKind.Usual : kind;
@@ -181,12 +186,88 @@ namespace Deepfall.Combat
                 {
                     if (blow.weapon == weapon && blow.heavy == heavy && blow.kind == kind)
                     {
-                        return blow;
+                        if (blow.version == version)
+                        {
+                            return blow;
+                        }
+
+                        first ??= blow;
                     }
                 }
             }
 
-            return null;
+            return first;
         }
+
+        /// <summary>Uses these for now in place of the same weapon's own, whatever was baked: for trying blows out.</summary>
+        public static void Try(string[] lines, WeaponVisual weapon)
+        {
+            BlowBook book = Instantiate(Active);
+            book.stances.RemoveAll(s => s.weapon == weapon);
+            book.blows.RemoveAll(b => b.weapon == weapon);
+            Read(lines, weapon, book.stances, book.blows);
+            _active = book;
+        }
+
+        /// <summary>One weapon's blows, as ArtSource/blows.py writes them.</summary>
+        public static void Read(string[] lines, WeaponVisual weapon, List<BlowStance> stances, List<Blow> blows)
+        {
+            var stance = new BlowStance { weapon = weapon };
+            stances.Add(stance);
+            Blow blow = null;
+            var moments = new List<BlowMoment>();
+            void Close()
+            {
+                if (blow != null)
+                {
+                    if (moments.Count != Blow.Wind + Blow.Strike + Blow.Back + 1)
+                    {
+                        throw new System.IO.InvalidDataException($"{weapon} {blow.kind} has {moments.Count} moments");
+                    }
+
+                    blow.moments = moments.ToArray();
+                    blows.Add(blow);
+                    moments.Clear();
+                }
+            }
+
+            foreach (string line in lines)
+            {
+                string[] words = line.Split(' ');
+                float[] n = words.Skip(1).Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+                switch (words[0])
+                {
+                    case "hold":
+                        (stance.right, stance.left, stance.slant) = (n[0], n[1], n[2]);
+                        break;
+                    case "idle":
+                        stance.idle = Moment(n, 0f);
+                        break;
+                    case "guard":
+                        stance.guard = Moment(n, 0f);
+                        break;
+                    case "blow":
+                        Close();
+                        bool heavy = (int)n[0] == 9;
+                        blow = new Blow { weapon = weapon, heavy = heavy, kind = heavy ? SwingKind.Usual : (SwingKind)(int)n[0], version = (byte)(n.Length > 1 ? n[1] : 0f) };
+                        break;
+                    case "at":
+                        moments.Add(Moment(n, SwingMotion.Press(Stage(moments.Count))));
+                        break;
+                }
+            }
+
+            Close();
+        }
+
+        private static float Stage(int i) =>
+            i < Blow.Wind ? i / (float)Blow.Wind - 1f : i < Blow.Wind + Blow.Strike ? (i - Blow.Wind) / (float)Blow.Strike : 1f + (i - Blow.Wind - Blow.Strike) / (float)Blow.Back;
+
+        private static BlowMoment Moment(float[] n, float press) => new BlowMoment
+        {
+            hand = new Vector3(n[0], n[1], n[2]),
+            turn = new Quaternion(n[3], n[4], n[5], n[6]).normalized,
+            arm = new ArmPose { Trunk = n[7], Elbow = n[8], ElbowLeft = n[9], Press = press, Sure = 1f },
+        };
     }
 }

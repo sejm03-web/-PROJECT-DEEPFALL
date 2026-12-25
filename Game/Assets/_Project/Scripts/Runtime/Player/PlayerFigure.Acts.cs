@@ -145,7 +145,7 @@ namespace Deepfall.Player
             BlowMoment right = stance.guard;
             if (stage < 3f)
             {
-                Blow blow = BlowBook.Find(weapon, signal.Swing, heavy);
+                Blow blow = BlowBook.Find(weapon, signal.Swing, heavy, signal.Step);
                 if (blow == null)
                 {
                     return false;
@@ -190,6 +190,47 @@ namespace Deepfall.Player
             hold.Ahead = (heavy ? 0.14f : 0.09f) * into;
             hold.Sink += (heavy ? 0.06f : 0f) * into;
             hold.Brace = stage > 1f && stage < 3f ? Mathf.Lerp(1f, 0.5f, stage - 1f) : 1f;
+            return true;
+        }
+
+        /// <summary>
+        /// One weapon put away and another drawn, as the player doing it sees it. The gear that comes with it says which weapon
+        /// is in the hand. False for one with no movement of its own.
+        /// </summary>
+        private bool Drawn(in FigureSignal signal, float time, out Hold hold)
+        {
+            hold = default;
+            var weapon = (WeaponVisual)_gear.Weapon;
+            float whole = Mathf.Max(0.05f, signal.Seconds - DrawRules.Settle);
+            float share = time / whole;
+            bool away = share < DrawRules.Away;
+            Move move = MoveBook.Find(weapon, away ? MoveKind.PutAway : MoveKind.Draw);
+            hold = Idle(weapon);
+            if (move == null)
+            {
+                // Down at the belt, and up from it.
+                float down = away ? Mathf.SmoothStep(0f, 1f, share / DrawRules.Away) : 1f - Mathf.SmoothStep(0f, 1f, (share - DrawRules.Away) / (1f - DrawRules.Away));
+                hold.Right = Vector3.Lerp(hold.Right, new Vector3(0.2f, -0.5f, 0.08f), down);
+                hold.Point.x += 60f * down;
+                hold.Twist = 10f * down;
+                return !away || down > 0f;
+            }
+
+            float drawn = (share - DrawRules.Away) / (1f - DrawRules.Away);
+            MoveMoment moment = move.At(away ? share / DrawRules.Away : drawn < 1f ? drawn * move.ready : Mathf.Lerp(move.ready, 1f, (time - whole) / DrawRules.Settle));
+            hold.Aims = 0f;
+            hold.RightHangs = 0f;
+            hold.Worked = 1f;
+            hold.Right = moment.hand - Shoulders;
+            hold.Way = moment.turn;
+            hold.LeftWay = Quaternion.identity;
+            hold.Elbow = moment.elbow;
+            hold.Twist = moment.trunk;
+            hold.Brace = 0.5f;
+            hold.LeftHangs = 1f - moment.leftSure;
+            hold.Left = moment.left - Shoulders;
+            hold.LeftThumb = moment.leftThumb;
+            hold.LeftFist = moment.leftFist;
             return true;
         }
 

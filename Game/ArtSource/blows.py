@@ -5,11 +5,13 @@ The weapon still goes where it always went, as long and as fast. What is solved 
 elbow, forearm and wrist, each kept within what a person's joints can do, with the hand locked to the handle. The wrist starts
 cocked, the elbow opens as the blow lands, the wrist snaps through last, and it carries on past before it comes back.
 
-    blender -b --factory-startup -P blows.py [-- weapon ...]
+    F:/Blender/5.3/python/bin/python.exe blows.py [-- weapon ...]
 
 Reads the way each blow was meant to go from Blows/paths.json; writes Blows/<weapon>.txt, which BlowBaker puts into the game.
 """
 import json, math, os, sys, time
+from concurrent.futures import ProcessPoolExecutor
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -276,19 +278,33 @@ def still(weapon, pose, stray, roll, lean):
 
 
 # How far a blow carries on past its end, as a share of it.
-CARRY = 0.22
+CARRY = 0.3
+# How far it sinks as it slows, in metres.
+SINK = 0.07
+REACH = json.load(open(os.path.join(HERE, "Blows", "reach.json")))
 # The furthest a hand may turn in a sixtieth of a second, in degrees.
 QUICKEST = 25
 
 
 def strike(t):
-    return t * t * (2 - t)
+    """How far along its path a blow is. The hand leads and the blade lags behind it at first, then whips through and is
+    quickest where it hits, a third quicker than a steady swing would be; it is still moving as it ends."""
+    return t * t * (-0.542 + 4.184 * t - 2.642 * t * t)
+
+
+# How fast it is still going as it ends.
+SPEED_LEFT = 0.9
+
+
+def gathered(stage):
+    """How far drawn back a weapon is: most of the way early, then hanging there loaded, still creeping back a little."""
+    return np.interp(stage, [-1, -0.8, -0.6, -0.4, -0.2, 0], [0, 0.3, 0.7, 0.92, 0.98, 1])
 
 
 # What each kind of blow asks of the body: trunk, elbow, and the wrist's snap. By time: wind-up below 0, the blow 0 to 1, after it 1 to 2.
-CUT = dict(elbow=[(-1, 100), (0, 84), (0.35, 100), (0.8, 146), (1, 148), (1.3, 128), (2, 100)],
-           aside=[(-1, 10), (0, -14), (0.4, -10), (0.8, 16), (1, 27), (1.3, 24), (2, 12)],
-           flex=[(-1, -10), (0, -30), (0.4, -26), (0.8, -8), (1, 4), (1.3, 8), (2, -10)])
+CUT = dict(elbow=[(-1, 100), (-0.4, 84), (0, 82), (0.35, 96), (0.75, 144), (1, 150), (1.3, 142), (1.6, 118), (2, 100)],
+           aside=[(-1, 10), (-0.4, -12), (0, -16), (0.4, -18), (0.75, 12), (1, 28), (1.3, 28), (2, 12)],
+           flex=[(-1, -10), (-0.4, -26), (0, -32), (0.4, -32), (0.75, -10), (1, 5), (1.3, 10), (2, -10)])
 STAB = dict(elbow=[(-1, 95), (0, 74), (0.35, 95), (0.85, 152), (1, 156), (1.3, 140), (2, 100)],
             aside=[(-1, 14), (0, 22), (1, 32), (2, 14)], flex=[(-1, -10), (0, -14), (1, -4), (2, -10)])
 
@@ -305,17 +321,24 @@ def manner(weapon, kind, start, end):
         trunk = [(-1, 0), (-0.3, far * 0.6), (0, far * 0.7), (0.7, -far * 0.9), (1, -far), (1.4, -far * 0.6), (2, 0)]
         return dict(JAB if stab else HOOK, trunk=trunk, stab=True, aside=[(0, 0)], flex=[(0, 0)])
     if stab:
-        trunk = [(-1, 0), (-0.3, 22), (0, 24), (0.7, -24), (1, -27), (1.4, -20), (2, 0)]
+        trunk = [(-1, 0), (-0.45, 24), (-0.2, 27), (0, 24), (0.5, -13), (0.75, -26), (1, -31), (1.3, -30), (1.6, -18), (2, 0)]
     elif kind in (2, 5):
-        trunk = [(-1, 0), (-0.3, -29), (0, -31), (0.7, 22), (1, 27), (1.4, 18), (2, 0)]
+        trunk = [(-1, 0), (-0.45, -30), (-0.2, -33), (0, -29), (0.55, 19), (0.8, 28), (1, 31), (1.3, 31), (1.6, 19), (2, 0)]
     elif kind in (3, 9):
-        trunk = [(-1, 0), (-0.3, 13), (0, 14), (0.7, -14), (1, -17), (1.4, -12), (2, 0)]
+        trunk = [(-1, 0), (-0.45, 15), (-0.2, 17), (0, 15), (0.55, -11), (0.8, -18), (1, -21), (1.3, -21), (1.6, -13), (2, 0)]
     else:
-        trunk = [(-1, 0), (-0.3, 29), (0, 31), (0.7, -24), (1, -29), (1.4, -20), (2, 0)]
+        trunk = [(-1, 0), (-0.45, 31), (-0.2, 34), (0, 30), (0.55, -20), (0.8, -30), (1, -34), (1.3, -34), (1.6, -21), (2, 0)]
     return dict(STAB if stab else CUT, trunk=trunk, stab=stab)
 
 
-def blow(weapon, kind, length, start, end, rest):
+# A second version of each quick blow: how the hand and the blade stray from the first while drawn back, and after it lands. The
+# blow itself is the same in both.
+OTHER = {0: ((0.05, 0.07, -0.03), (0, 0.28, 0), (-0.02, -0.09, 0.02), (0, -0.35, 0)),
+         2: ((-0.04, -0.05, -0.02), (0, -0.28, 0.1), (0.0, 0.08, -0.03), (0, 0.35, 0)),
+         3: ((0.05, 0.04, -0.03), (0.25, 0, -0.2), (-0.05, -0.04, 0.0), (-0.3, -0.1, 0))}
+
+
+def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None):
     way = manner(weapon, kind, start, end)
     wind, active, back = length
     rest, held = rest
@@ -327,17 +350,20 @@ def blow(weapon, kind, length, start, end, rest):
     def old(t, blade):
         # After it lands it carries on the same way at the speed it had, slowing.
         t = np.asarray(t)
-        u = strike(np.clip(t, 0, 1)) + CARRY * (1 - np.exp(-np.maximum(t - 1, 0) * back / (active * CARRY)))
+        late = np.maximum(t - 1, 0)
+        u = strike(np.clip(t, 0, 1)) + CARRY * (1 - np.exp(-SPEED_LEFT * late * back / (active * CARRY)))
         mix = lambda k: start[k] + (end[k] - start[k]) * u
         along = basis(mix("yaw"), mix("pitch"), 0 * u)[2]
         off = start["off"] + (end["off"] - start["off"]) * np.asarray(u)[..., None]
+        # Its own weight takes it down as it slows.
+        off = off - np.array([0, 1, 0]) * (SINK * smooth(late / 0.3))[..., None]
         return weapon.pivot + off + along * (mix("ext") + blade)[..., None], along
     tips, points = old(stage, weapon.tip)
     ahead, _ = old(np.clip(stage + 0.02, 0, 1), weapon.tip)
     behind, _ = old(np.clip(stage - 0.02, 0, 1), weapon.tip)
     going = norm(ahead - behind)
     # Free to load and to follow through as an arm would; true to the old path where it does its hitting.
-    grown = np.interp(stage, [-0.01, 0, 0.25, 0.8, 1, 1.2, 1.45], [0, 0.3, 1, 1, 0.6, 0.35, 0])
+    grown = np.interp(stage, [-0.01, 0, 0.25, 0.8, 1, 1.2, 1.45, 1.6], [0, 0.3, 1, 1, 0.6, 0.45, 0.25, 0])
     # It still reaches as far round at the end, but how high it finishes is the arm's own affair.
     grown = grown[:, None] * np.stack([np.ones(n), np.interp(stage, [0.6, 1], [1, 0.8 if kind in (3, 9) else 0.4 if way["stab"] else 1.1]), np.interp(stage, [0.2, 0.45, 1, 1.1], [1, 1.7, 1.7, 1])], -1)
     edge = np.where((stage >= 0.4) & (stage <= 0.8), 1.0, np.where((stage > 0.8) & hits, 0.25, 0.0))
@@ -348,6 +374,19 @@ def blow(weapon, kind, length, start, end, rest):
     later = 1 - seen
     high = 0.16 if kind in (3, 9) and not way["stab"] else 0.04
     lie = 0.2 if way["stab"] else 0.45
+    if first is not None:
+        _, kept, right0, up0, along0, _ = grips(weapon, first[0][None], first[1])
+        early = np.interp(stage, [-1, -0.55, -0.2, 0], [0, 1, 0.7, 0])[:, None]
+        late = np.interp(stage, [1, 1.3, 1.6, 2], [0, 1, 0.8, 0])[:, None]
+        stray = [np.array(q, float) for q in OTHER[kind]]
+        kept = kept + early * stray[0] + late * stray[2]
+        lying = norm(along0 + early * stray[1] + late * stray[3])
+        want["trunk"] = want["trunk"] * (1 + 0.18 * (early + late)[:, 0])
+
+    # A sword is thrust from beside the ribs, on its own side all the way, with its point in line with what it is aimed at.
+    sword_thrust = way["stab"] and not weapon.fists
+    guide = np.stack([np.interp(stage, [-1, -0.45, 0, 0.5, 1, 1.25, 2], q) for q in
+                      ([0.32, 0.41, 0.42, 0.39, 0.33, 0.33, 0.32], [-0.24, -0.12, -0.12, -0.17, -0.25, -0.27, -0.24], [0.4, 0.17, 0.12, 0.32, 0.66, 0.66, 0.45])], -1)
 
     # Time steps, the pose at rest at each end.
     clock = np.concatenate([[-wind], when, [active + back]])
@@ -359,6 +398,8 @@ def blow(weapon, kind, length, start, end, rest):
     def bend(q, most):
         """How hard something is pushed about: its second difference in time."""
         return (2 * ((q[..., 2:, :] - q[..., 1:-1, :]) / h1[:, None] - (q[..., 1:-1, :] - q[..., :-2, :]) / h0[:, None]) / (h0 + h1)[:, None]) / (most * gently)
+
+    far = REACH[weapon.name][str(kind)] - trim
 
     # Quick blows are thrown harder than slow ones.
     brisk = 0.2 / active
@@ -381,6 +422,21 @@ def blow(weapon, kind, length, start, end, rest):
             # The end of it goes in one sweep: it doesn't stop as it lands, or flick on afterwards.
             r.append(bend(hand + along * weapon.tip, 260 * brisk))
             turned = np.sqrt(sum(np.sum(np.diff(q, axis=1) ** 2, -1) for q in (right, up, along)) / 2 + 1e-9) / D / np.diff(clock) / 60
+            if sword_thrust:
+                r.append((hand[:, 1:-1] - guide) / np.interp(stage, [-1, -0.45, 1, 1.3, 2], [0.3, 0.06, 0.06, 0.1, 0.4])[:, None])
+            # Drawn back early, and then held there loaded.
+            for i in range(len(WIND) - 1 if first is None else 0):
+                share = gathered(stage[i])
+                if share > 0.6:
+                    apart = (0.05 + 0.5 * (1 - share)) * (2.5 if way["stab"] else 1)
+                    r.append((hand[:, i + 1] - (hand[:, 0] + (hand[:, len(WIND)] - hand[:, 0]) * share))[:, None] / (apart * 1.2))
+                    if not way["stab"]:
+                        r.append((along[:, i + 1] - along[:, len(WIND)])[:, None] / (apart * 5))
+            if first is not None:
+                firm = np.where(hits, 0.004, 0.03)[:, None]
+                r += [(hand[:, 1:-1] - kept) / firm, (along[:, 1:-1] - lying) / firm / 4, (up[:, 1:-1] - up0) * hits[:, None] / 0.02]
+            # It reaches exactly as far as it always did.
+            r.append((np.max((hand + along * weapon.tip)[:, 1:-1, 2] - 9.0 * ~hits, axis=1)[:, None, None] - far) / (0.05 if warm is None and first is None else 0.004))
             r.append(over(turned, QUICKEST * max(1, brisk ** 0.5)) / 2.5)
             inner = slice(1, -1)
             r.append((hand + along * weapon.tip - np.concatenate([tips[:1], tips, tips[-1:]]))[:, inner] * (grown / 0.055))
@@ -393,6 +449,9 @@ def blow(weapon, kind, length, start, end, rest):
             deep = np.maximum(h[..., 2], 0.05)
             one += [over(np.abs(h[..., 0]) / deep, 0.85) * seen / 0.15, over(-h[..., 1] / deep, 0.5) * seen / 0.08, over(0.2 - h[..., 2], 0) * seen / 0.05]
             one += [over(-h[..., 1] / np.maximum(deep, 0.3), 0.5) * later / 0.07, over(np.abs(h[..., 0]) - 0.44, 0) / 0.04, over(0.14 - h[..., 2], 0) / 0.04, over(h[..., 1] - 0.3, 0) / 0.05]
+            if not way["stab"] and kind != 3 and kind != 9:
+                # A cut across goes below the middle of the view, so the arm never hides what is being struck.
+                one.append(over(h[..., 1] / np.maximum(deep, 0.3) + 0.3, 0) * np.interp(stage, [0.1, 0.35, 1.3, 1.6], [0, 1, 1, 0]) / 0.06)
             for i, a in enumerate(arms):
                 # A forearm turns back the way it came, never on round.
                 r.append(over(np.abs(np.diff(a.turned, axis=-1)), 45) / 7)
@@ -404,6 +463,9 @@ def blow(weapon, kind, length, start, end, rest):
                 one += [(a.opened - want["elbow"]) / 15 * main, (a.aside - want["aside"]) / (8 if weapon.fists else 15) * main, (a.flex - want["flex"]) / (8 if weapon.fists else 12) * main]
                 if weapon.fists:
                     one.append((a.turned - lerp_keys(way["turned"], stage)) / 18)
+                elif kind == 5:
+                    # A counter ends palm down: the forearm starts to turn back as soon as it has landed.
+                    one.append(over(np.abs(a.turned), 45) * np.interp(stage, [1.05, 1.25, 2], [0, 1, 1]) / 4)
             for share in (0.15, 0.5, 1.0):
                 spot = h + along[:, inner] * weapon.tip * share
                 one.append(over(0.3 - np.linalg.norm(spot, axis=-1), 0) / 0.03)
@@ -428,11 +490,44 @@ def blow(weapon, kind, length, start, end, rest):
             x0[i] = np.array([*(hand * (1 - home) + rest[:3] * SCALE[:3] * home), 0, 0, 0, swivel, want["trunk"][i], -swivel * 0.5]) / SCALE
         return x0, base
 
+    if sword_thrust:
+        def begin(swivel, spin, late):
+            x0, base = np.zeros((n, VARS)), np.zeros((n, 3, 3))
+            for i, s in enumerate(stage):
+                home = 1 - smooth((1 + s) * 1.4) if s < 0 else smooth(s - 1) if s > 1 else 0.0
+                way_in = tips[i] - guide[i]
+                aim = dict(yaw=np.arctan2(way_in[0], way_in[2]) / D, pitch=-np.arcsin(way_in[1] / np.linalg.norm(way_in)) / D, roll=float(spin))
+                base[i] = slerp(turned_by(aim), held, home)
+                x0[i] = np.array([*(guide[i] * (1 - home) + rest[:3] * SCALE[:3] * home), 0, 0, 0, swivel, want["trunk"][i], 0]) / SCALE
+            return x0, base
+
     best = None
+    if first is not None or warm is not None:
+        begun, base = warm or first
+        x, cost = solve(residual_from(base), begun.ravel(), 80, 1e-3)
+        x = x.reshape(n, VARS)
+        base = base @ spun(x[:, 3:6] * SCALE[3:6] * D)
+        x[:, 3:6] = 0
+        return stage, x, base, cost, tips, np.array(LOCK[weapon.name])
+    known = standing(weapon.name, kind)
+    if known is not None:
+        # The blow as it stands is as good a place to start as any.
+        at = np.where(stage < 0, STEPS[0] * (stage + 1), STEPS[0] + np.where(stage < 1, STEPS[1] * stage, STEPS[1] + STEPS[2] * (stage - 1)))
+        row = known[np.rint(at).astype(int)]
+        x0, turn = np.zeros((n, VARS)), np.stack([matrix(q) for q in row[:, 3:7]])
+        x0[:, :3], x0[:, 6], x0[:, 7], x0[:, 8] = row[:, :3], row[:, 8], row[:, 7], row[:, 9]
+        fresh = begin
+
+        def begin(*how):
+            return (x0 / SCALE, turn) if how[0] is None else fresh(*how)
     ways = [(-35, 0, 0), (15, 0, 0), (55, 0, 0), (0, 70, 0), (0, -70, 0)]
+    if sword_thrust:
+        ways = [(sw, turn, 0) for turn in (-90, -45, 0, 45, 90) for sw in (0, 50)]
     if not way["stab"]:
         # Rolling the forearm over as the blow goes through, either way.
         ways += [(0, 0, 150), (0, 0, -150), (30, 40, 110), (30, -40, -110)]
+    if known is not None:
+        ways.append((None,))
     for begun in ways:
         x, base = begin(*begun)
         shared = np.zeros(3)
@@ -448,6 +543,26 @@ def blow(weapon, kind, length, start, end, rest):
             best = (x, cost, base, shared)
     x, cost, base, shared = best
     return stage, x, base, cost, tips, np.array(LOCK[weapon.name]) + shared * 20
+
+
+def matrix(q):
+    x, y, z, w = q / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def standing(name, kind):
+    """The moments of a blow as it was last worked out, or None."""
+    rows, reading = [], False
+    file = os.path.join(HERE, "Blows", name + ".txt")
+    for line in open(file) if os.path.exists(file) else []:
+        words = line.split()
+        if words[0] == "blow":
+            if rows:
+                break
+            reading = int(words[1]) == kind
+        elif reading and words[0] == "at":
+            rows.append([float(q) for q in words[1:]])
+    return np.array(rows) if len(rows) == sum(STEPS) + 1 else None
 
 
 def spline(knots, y, at):
@@ -506,54 +621,89 @@ def report(weapon, label, stage, x, base, tips, lock=None):
         print(line + f" tip {tip[i, 0]:5.2f} {tip[i, 1]:5.2f} {tip[i, 2]:5.2f} off {far:3.0f}")
 
 
-def main():
-    global FIND
-    asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    FIND = "find" in asked
-    names = [n for n in asked if n in LOCK] or list(LOCK)
-    # "counter" solves only the answers to a perfect block (0.17.2), and leaves every other blow as it is.
-    only = 5 if "counter" in asked else None
-    for name in names:
-        clock = time.time()
-        weapon = Weapon(name)
-        blade = name in ("Cutlass", "Dagger")
-        idle = still(weapon, weapon.idle, 0.03, 14 if blade else 400, 11)
-        guard = still(weapon, weapon.guard, 0.04, 20 if blade else 400, 6)
-        report(weapon, "at rest, and on guard", np.array([0.0, 1.0]), np.stack([idle[0], guard[0]]), np.stack([idle[1], guard[1]]), np.zeros((2, 3)))
-        out, locks = [], []
-        for kind, length, start, end in weapon.blows:
-            if only is not None and kind != only:
-                continue
-            stage, x, base, cost, tips, lock = blow(weapon, kind, length, start, end, idle)
-            report(weapon, {0: "Usual", 1: "FromRight", 2: "FromLeft", 3: "Down", 5: "Counter", 9: "Heavy"}[kind] + f" (cost {cost:.0f}, lock {lock.round()})", stage, x, base, tips, lock)
-            out.append((kind, x, base))
-            locks.append(lock)
-        if FIND:
-            print(f"BLOWS {name}: best hold {np.mean(locks, 0).round()} from {[tuple(l.round().astype(int).tolist()) for l in locks]}")
-            continue
-        if only is not None:
-            path = os.path.join(HERE, "Blows", name + ".txt")
-            kept = open(path).read().split(f"blow {only}\n")[0].rstrip("\n") + "\n"
-            length = next(b[1] for b in weapon.blows if b[0] == only)
-            with open(path, "w", newline="\n") as f:
-                f.write(kept + f"blow {only}\n")
-                for hand, m, rest in played(length, out[0][1], out[0][2], idle):
-                    f.write("at " + " ".join(f"{q:.4f}" for q in (*hand, *quaternion(m), *rest)) + "\n")
-            print(f"BLOWS {name} counter solved in {time.time() - clock:.0f} s")
-            continue
-        with open(os.path.join(HERE, "Blows", name + ".txt"), "w", newline="\n") as f:
-            f.write("hold " + " ".join(str(v) for v in LOCK[name]) + "\n")
+NAMES = {0: "Usual", 1: "FromRight", 2: "FromLeft", 3: "Down", 5: "Counter", 9: "Heavy"}
 
-            def put(tag, hand, m, rest):
-                f.write(tag + " " + " ".join(f"{q:.4f}" for q in (*hand, *quaternion(m), *rest)) + "\n")
-            for tag, (x, m) in (("idle", idle), ("guard", guard)):
-                v = x * SCALE
-                put(tag, v[:3], m, v[[7, 6, 8]])
-            for (kind, x, base), (_, length, _, _) in zip(out, weapon.blows):
-                f.write(f"blow {kind}\n")
-                for hand, m, rest in played(length, x, base, idle):
-                    put("at", hand, m, rest)
-        print(f"BLOWS {name} solved in {time.time() - clock:.0f} s")
+
+def reached(weapon, length, x, base, idle):
+    """How far ahead of the eyes the tip gets during the blow itself."""
+    moments = list(played(length, x, base, idle))[STEPS[0]:STEPS[0] + STEPS[1] + 1]
+    return max(hand[2] + m[2, 2] * weapon.tip for hand, m, _ in moments)
+
+
+def solved(job):
+    """One blow of one weapon, and its second version if it has one."""
+    name, at, idle = job
+    weapon = Weapon(name)
+    kind, length, start, end = weapon.blows[at]
+    trim = 0.0
+    stage, x, base, cost, tips, lock = blow(weapon, kind, length, start, end, idle)
+    for _ in range(4):
+        # An easy arm first, and then its reach brought to what it should be.
+        # Between these moments it goes a little further than at any of them.
+        off = reached(weapon, length, x, base, idle) - REACH[name][str(kind)]
+        if abs(off) < 0.003:
+            break
+        trim += off
+        stage, x, base, cost, tips, lock = blow(weapon, kind, length, start, end, idle, None, trim, (x, base))
+    found = [(kind, 0, x, base, cost, tips, lock)]
+    if kind in OTHER and not weapon.fists and abs(start["yaw"]) >= 30 or kind == 3:
+        _, x2, base2, cost2, _, _ = blow(weapon, kind, length, start, end, idle, (x, base), trim)
+        found.append((kind, 1, x2, base2, cost2, tips, lock))
+    return stage, length, found
+
+
+def same_blow(first, second):
+    """The second version of a blow with the blow itself exactly as in the first: they differ only before it and after it."""
+    begin, end = STEPS[0], STEPS[0] + STEPS[1]
+    out = []
+    for i, (hand, m, rest) in enumerate(second):
+        at = min(max(i, begin), end)
+        share = 1 - smooth(abs(i - at) / 7)
+        hand, m, rest = [q + share * (f - s) for q, f, s in zip((hand, m, rest), first[at], second[at])]
+        along = norm(m[:, 2])
+        up = norm(m[:, 1] - along * (m[:, 1] @ along))
+        out.append((hand, np.stack([np.cross(up, along), up, along], -1), rest))
+    return out
+
+
+def main():
+    """Every blow of the weapons asked for, each on a process of its own."""
+    asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    names = [n for n in asked if n in LOCK] or list(LOCK)
+    # A number or two solves only those kinds, to look at: nothing is written.
+    only = [int(n) for n in asked if n.isdigit()]
+    clock = time.time()
+    with ProcessPoolExecutor(6) as pool:
+        for name in names:
+            weapon = Weapon(name)
+            blade = name in ("Cutlass", "Dagger")
+            idle = still(weapon, weapon.idle, 0.03, 14 if blade else 400, 11)
+            guard = still(weapon, weapon.guard, 0.04, 20 if blade else 400, 6)
+            report(weapon, "at rest, and on guard", np.array([0.0, 1.0]), np.stack([idle[0], guard[0]]), np.stack([idle[1], guard[1]]), np.zeros((2, 3)))
+            out = list(pool.map(solved, [(name, i, idle) for i in range(len(weapon.blows)) if not only or weapon.blows[i][0] in only]))
+            if only:
+                for stage, length, found in out:
+                    for kind, version, x, base, cost, tips, lock in found:
+                        report(weapon, NAMES[kind] + (" again" if version else "") + f" (cost {cost:.0f})", stage, x, base, tips, lock)
+                continue
+            with open(os.path.join(HERE, "Blows", name + ".txt"), "w", newline="\n") as f:
+                f.write("hold " + " ".join(str(v) for v in LOCK[name]) + "\n")
+
+                def put(tag, hand, m, rest):
+                    f.write(tag + " " + " ".join(f"{q:.4f}" for q in (*hand, *quaternion(m), *rest)) + "\n")
+                for tag, (x, m) in (("idle", idle), ("guard", guard)):
+                    v = x * SCALE
+                    put(tag, v[:3], m, v[[7, 6, 8]])
+                for stage, length, found in out:
+                    for kind, version, x, base, cost, tips, lock in found:
+                        report(weapon, NAMES[kind] + (" again" if version else "") + f" (cost {cost:.0f})", stage, x, base, tips, lock)
+                        f.write(f"blow {kind} {version}\n")
+                        moments = list(played(length, x, base, idle))
+                        if version:
+                            moments = same_blow(list(played(length, found[0][2], found[0][3], idle)), moments)
+                        for hand, m, rest in moments:
+                            put("at", hand, m, rest)
+            print(f"BLOWS {name} solved in {time.time() - clock:.0f} s")
 
 
 if __name__ == "__main__":

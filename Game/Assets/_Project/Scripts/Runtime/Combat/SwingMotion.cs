@@ -19,7 +19,7 @@ namespace Deepfall.Combat
         /// <summary>Drawing back for a blow, from wherever the weapon was.</summary>
         public static WeaponPose Wind(in WeaponPose from, in SwingPath swing, float t) => swing.blow == null
             ? WeaponPose.Lerp(from, swing.startPose, Mathf.SmoothStep(0f, 1f, t))
-            : WeaponPose.Carry(swing.Pose(t - 1f), swing.Pose(-1f), from, 1f - Mathf.SmoothStep(0f, 1f, t));
+            : WeaponPose.Carry(swing.Pose(t - 1f), swing.Pose(-1f), from, 1f - Mathf.SmoothStep(0f, 1f, t * 1.3f));
 
         /// <summary>The blow itself. What is drawn is what hits: both come from here.</summary>
         public static WeaponPose At(in SwingPath swing, float t) => swing.blow == null
@@ -50,6 +50,17 @@ namespace Deepfall.Combat
         /// </summary>
         public static float Press(float stage) =>
             stage < 0f ? -Mathf.SmoothStep(0f, 1f, stage + 1f) : stage < 1f ? Mathf.SmoothStep(-1f, 0f, stage / 0.5f) : -0.35f * Mathf.Sin(Mathf.Clamp01(stage - 1f) * Mathf.PI);
+
+        /// <summary>
+        /// How the body's weight goes with a blow, as a shift of the view in metres: back and up a little as it is drawn back,
+        /// forward and down as it lands. By its stage: -1 to 0 drawing back, 0 to 1 the blow, 1 to 2 coming back.
+        /// </summary>
+        public static Vector3 Weight(float stage, bool heavy)
+        {
+            float back = stage < 0f ? Mathf.SmoothStep(0f, 1f, (stage + 1f) * 1.5f) : 1f - Mathf.SmoothStep(0f, 1f, stage * 2f);
+            float into = stage < 0f ? 0f : stage < 1f ? Mathf.SmoothStep(0f, 1f, stage * 1.4f) : 1f - Mathf.SmoothStep(0f, 1f, (stage - 1.1f) / 0.8f);
+            return (new Vector3(0f, 0.006f, -0.014f) * back + new Vector3(0f, -0.016f, 0.026f) * into) * (heavy ? 1.7f : 1f);
+        }
 
         /// <summary>After the blow: on past its end at the speed it had, slowing, then back.</summary>
         public static WeaponPose Recover(in SwingPath swing, in WeaponPose from, in WeaponPose back, AttackDefinition attack, float t, bool stopped)

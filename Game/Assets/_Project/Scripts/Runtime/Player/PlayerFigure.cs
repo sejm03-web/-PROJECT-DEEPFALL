@@ -329,7 +329,8 @@ namespace Deepfall.Player
         /// <summary>Puts on what the player wears and gives them their weapon.</summary>
         public void Wear(FigureGear gear)
         {
-            if (gear.Weapon != _gear.Weapon || gear.Pair != _gear.Pair)
+            // A weapon being drawn is one movement with putting the last one away.
+            if (_signal.Act != FigureAct.Draw && (gear.Weapon != _gear.Weapon || gear.Pair != _gear.Pair))
             {
                 Rehold();
             }
@@ -351,7 +352,7 @@ namespace Deepfall.Player
                     continue;
                 }
 
-                bool held = i == _gear.Weapon && !_stowed;
+                bool held = i == _gear.Weapon && !_stowed && !_reaching;
                 if (weapons[i].activeSelf != held)
                 {
                     weapons[i].SetActive(held);

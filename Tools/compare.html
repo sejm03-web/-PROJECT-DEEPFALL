@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>DEEPFALL films</title>
+<style>
+body{margin:0;background:#15130f;color:#d9cfb8;font:16px/1.4 Georgia,serif}
+header{position:sticky;top:0;background:#1d1a15;border-bottom:1px solid #4a3f2a;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:1}
+button,select{background:#2a251c;color:#e8dcbc;border:1px solid #5d4f33;padding:6px 12px;font:inherit;cursor:pointer}
+button.on{background:#8a6d2f;color:#fff}
+main{padding:12px 16px}figure{margin:0 0 14px}figcaption{margin:0 0 4px;color:#b9a678}
+video{width:100%;max-height:44vh;object-fit:contain;background:#000;display:block}
+#names{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px}#names button{padding:3px 9px;font-size:14px}
+</style></head><body>
+<header>
+<select id="a"></select><span>above</span><select id="b"></select>
+<button data-speed="1">Full speed</button><button data-speed="0.5">Half</button><button data-speed="0.25">Quarter</button><button data-speed="0.1">Tenth</button>
+<button id="play">Pause (space)</button><button id="back">&lt; frame</button><button id="on">frame &gt;</button><button id="more">All films</button><span id="at"></span>
+</header><div id="names"></div>
+<main><figure><figcaption id="ca"></figcaption><video id="va" muted loop playsinline></video></figure>
+<figure><figcaption id="cb"></figcaption><video id="vb" muted loop playsinline></video></figure></main>
+<script>
+const takes = {/*TAKES*/}, stamp = '/*STAMP*/', el = id => document.getElementById(id), list = Object.keys(takes);
+let film = null, speed = 1, playing = true, more = false;
+for (const s of ['a', 'b']) { for (const t of list) el(s).add(new Option(t, t)); el(s).onchange = show; }
+el('a').value = list.includes('before') ? 'before' : list[0]; el('b').value = list[list.length - 1];
+function show() {
+  const [a, b] = ['a', 'b'].map(s => takes[el(s).value]), pair = n => a.includes(n) && b.includes(n);
+  // Those that can be compared come first.
+  const all = [...new Set([...a, ...b])].sort((x, y) => pair(y) - pair(x));
+  if (!all.includes(film)) film = pair('cutlass_combo') ? 'cutlass_combo' : all[0];
+  el('names').replaceChildren(...all.filter(n => more || pair(n) || !all.some(pair)).map(n => { const k = document.createElement('button'); k.textContent = n.replaceAll('_', ' '); k.className = n === film ? 'on' : ''; k.style.opacity = pair(n) ? 1 : 0.45; k.onclick = () => { film = n; show(); }; return k; }));
+  for (const s of ['a', 'b']) {
+    const take = el(s).value, has = takes[take].includes(film), v = el('v' + s);
+    el('c' + s).textContent = take + (has ? '' : ': not filmed');
+    if (has) v.src = take + '/' + film + '.mp4?' + stamp; else v.removeAttribute('src'), v.load();
+    v.playbackRate = speed; v.loop = false;
+  }
+  start();
+}
+const both = () => [el('va'), el('vb')].filter(v => v.src);
+function start() { for (const v of both()) { v.currentTime = 0; v.playbackRate = speed; if (playing) v.play(); } }
+for (const v of [el('va'), el('vb')]) v.onended = () => { if (playing && both().every(o => o.ended)) setTimeout(start, 250); };
+function hold(on) { playing = on; el('play').textContent = on ? 'Pause (space)' : 'Play (space)'; for (const v of both()) on ? v.play() : v.pause(); }
+function step(n) { hold(false); const t = Math.max(0, (Math.round(both()[0].currentTime * 60) + n) / 60 + 0.002); for (const v of both()) v.currentTime = t; }
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speed = +b.dataset.speed; for (const v of both()) v.playbackRate = speed; mark(); });
+function mark() { document.querySelectorAll('[data-speed]').forEach(b => b.className = +b.dataset.speed === speed ? 'on' : ''); }
+el('play').onclick = () => hold(!playing); el('back').onclick = () => step(-1); el('on').onclick = () => step(1);
+document.onkeydown = e => { if (e.key === ' ') { e.preventDefault(); hold(!playing); } if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+setInterval(() => { const v = both()[0]; if (v) el('at').textContent = 'frame ' + Math.round(v.currentTime * 60); }, 60);
+el('more').onclick = () => { more = !more; el('more').className = more ? 'on' : ''; show(); };
+mark(); show();
+</script></body></html>

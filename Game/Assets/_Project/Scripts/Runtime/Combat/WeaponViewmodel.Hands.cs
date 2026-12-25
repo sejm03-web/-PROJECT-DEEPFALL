@@ -94,7 +94,7 @@ namespace Deepfall.Combat
             WeaponPose idle = weapon.Idle;
             Vector3 home = weapon.pivotOffset + idle.offset + Quaternion.Euler(idle.pitch, idle.yaw, idle.roll) * new Vector3(0f, 0f, idle.extension);
             Vector3 gone = Vector3.ClampMagnitude(transform.InverseTransformPoint(hand.position) - home, 0.6f) * _counter;
-            _balance.Step(new Vector3(-0.22f * gone.x - 0.1f * gone.magnitude, 0.16f * gone.magnitude, -0.3f * gone.z), 10f, dt);
+            _balance.Step(new Vector3(-0.3f * gone.x - 0.12f * gone.magnitude, 0.2f * gone.magnitude, -0.4f * gone.z), 13f, dt);
         }
 
         private void ShowProps(bool shown)
@@ -164,6 +164,18 @@ namespace Deepfall.Combat
                     };
                     left = HandHold.Lerp(left, second, Mathf.SmoothStep(0f, 1f, _leftUp));
                 }
+            }
+
+            if (combat.LeftInChange(out MoveMoment moment) && _leftUp <= 0f)
+            {
+                var reaching = new HandHold
+                {
+                    Place = transform.TransformPoint(moment.left),
+                    Thumb = transform.TransformDirection(moment.leftThumb),
+                    Along = transform.TransformDirection(moment.leftAlong),
+                    Fist = moment.leftFist,
+                };
+                left = HandHold.Lerp(left, reaching, moment.leftSure);
             }
 
             if (_work > 0f)
