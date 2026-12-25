@@ -36,3 +36,7 @@ save('Bell', [room(mix((bell(92, 5.5, i), -13, 0), (piece('bong1', 2.0, 1.6), -2
 save('Chime', [mix((bell(311, 2.2, 5, 0.6), -16, 0), (bell(415, 2.4, 6, 0.6), -14, 0.28), (bell(466, 2.6, 7, 0.6), -13, 0.56))], -13)
 save('ExtractTick', [mix((bell(196, 1.0, 8, 0.5), -17, 0), (piece('item_stone_02', 0.25, 1.2), -21, 0))], -16)
 save('DangerRise', [room(mix((thump(40, 1.1, 0.6), -11, 0), (bell(73, 3.0, 9, 0.5), -16, 0), (band(load('qubodup-GhostMoan04.wav')[:int(2.6 * R)], 0, 1800), -19, 0.05)), 1.8, 0.35, 2000, 3)], -11)
+
+
+# 0.18.7: water falling into the fountain, and further off into the chasm.
+save_loop('WaterFall', ring(mix((load('sfx100v2_loop_water_02'), -18, 0), (load('sfx100v2_loop_water_01'), -22, 0)), 0.5), -22)

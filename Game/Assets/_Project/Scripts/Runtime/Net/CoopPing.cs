@@ -10,6 +10,8 @@ namespace Deepfall.Net
     /// </summary>
     public static class CoopPing
     {
+        /// <summary>Testing: writes each measurement to the log.</summary>
+        private static readonly bool Reports = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-deepfallDelayReport") >= 0;
         /// <summary>This copy's delay to the host in milliseconds; 0 for the host, who has none.</summary>
         public static ushort Measure()
         {
@@ -20,6 +22,10 @@ namespace Deepfall.Net
             }
 
             ulong delay = network.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId);
+            if (Reports)
+            {
+                Debug.Log($"DEEPFALL: delay to host {delay} ms.");
+            }
             return (ushort)System.Math.Min(delay, 9999UL);
         }
 

@@ -30,6 +30,8 @@ namespace Deepfall.Player
         private FigureSignal _signal;
         private FigureAct _once;
         private float _onceLeft;
+        private float _onceTime = UseTime;
+        private bool _mending;
         private FigureAct _gesture;
         private float _gestureLeft;
         private float _airborne;
@@ -88,7 +90,8 @@ namespace Deepfall.Player
         private void OnUsed()
         {
             _signal.Item = Number(_inventory.LastUsed);
-            Once(FigureAct.UseItem, UseTime);
+            _mending = _inventory.IsMending;
+            Once(FigureAct.UseItem, _inventory.UseSeconds);
         }
 
         private static ushort Number(ItemDefinition item) =>
@@ -106,7 +109,7 @@ namespace Deepfall.Player
         private void Once(FigureAct act, float seconds)
         {
             _once = act;
-            _onceLeft = seconds;
+            _onceLeft = _onceTime = seconds;
             _signal.Begin(act, seconds);
         }
 
@@ -121,6 +124,13 @@ namespace Deepfall.Player
         public FigureSignal Read(float dt)
         {
             _onceLeft -= dt;
+            if (_once == FigureAct.UseItem && _mending && !_inventory.IsMending)
+            {
+                // Called away from mending, or done with it.
+                _mending = false;
+                _onceLeft = 0f;
+            }
+
             _gestureLeft -= dt;
             _airborne = _motor != null && !_motor.IsGrounded ? _airborne + dt : 0f;
 
@@ -226,7 +236,7 @@ namespace Deepfall.Player
 
             if (_onceLeft > 0f)
             {
-                seconds = _once == FigureAct.ThrowLoose ? LooseTime : UseTime;
+                seconds = _onceTime;
                 return _once;
             }
 

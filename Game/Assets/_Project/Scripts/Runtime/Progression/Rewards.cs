@@ -61,8 +61,11 @@ namespace Deepfall.Progression
         /// <summary>The least a chest of spoils holds: a hard expedition never pays in common things.</summary>
         public static ItemRarity Least(int danger) => danger >= 7 ? ItemRarity.Rare : danger >= 4 ? ItemRarity.Uncommon : ItemRarity.Common;
 
-        private static List<ItemDefinition> Gear(IReadOnlyList<ItemDefinition> items, int danger, bool weapons) =>
-            items.Where(i => i != null && i.HasCondition && i.weapon != null == weapons && i.rarity < ItemRarity.Legendary && i.rarity >= Least(danger)
+        private static List<ItemDefinition> Gear(IReadOnlyList<ItemDefinition> items, int danger, bool weapons) => Gear(items, danger, weapons, Least(danger));
+
+        /// <summary>Weapons or armour that may be given at a danger, from a rarity up.</summary>
+        public static List<ItemDefinition> Gear(IReadOnlyList<ItemDefinition> items, int danger, bool weapons, ItemRarity least) =>
+            items.Where(i => i != null && i.HasCondition && i.weapon != null == weapons && i.rarity < ItemRarity.Legendary && i.rarity >= least
                 && Array.IndexOf(QuestOnly, i.name) < 0 && LootDanger.Factor(i, danger) > 0f).ToList();
 
         private static void Offer(SavedReward reward, List<ItemDefinition> from, int danger, Func<float> random, int fortune)

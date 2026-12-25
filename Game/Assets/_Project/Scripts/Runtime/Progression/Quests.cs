@@ -19,6 +19,8 @@ namespace Deepfall.Progression
         public int Floor = 1;
         /// <summary>Only offered once reputation with the trader is at least this.</summary>
         public int MinLevel;
+        /// <summary>Optional: an expedition that must be open first, when the quest itself doesn't name it (0.17.16).</summary>
+        public string Needs;
         public int RewardCopper;
         public int RewardReputation;
         public int SatchelStep;
@@ -69,7 +71,7 @@ namespace Deepfall.Progression
             new QuestTemplate { Id = "scrap", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Scrap for the forge", Description = "Bring me six scrap metal.", Target = "ScrapMetal", Count = 6, RewardCopper = 800, RewardReputation = 5 },
             new QuestTemplate { Id = "ingots", Trader = Trader.Blacksmith, Kind = QuestKind.Deliver, Title = "Good iron", Description = "Bring me three iron ingots.", Target = "IronIngot", Count = 3, MinLevel = 1, RewardCopper = 2500, RewardReputation = 8 },
             new QuestTemplate { Id = "hollows", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "Thin the Hollows", Description = "Put down eight Hollows.", Target = "Hollow", Count = 8, RewardCopper = 1500, RewardReputation = 6, RewardMaterial = "GraveDust", RewardMaterialCount = 4 },
-            new QuestTemplate { Id = "warden", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "The Grave Warden", Description = "Kill a Grave Warden. I want to know its armour can be beaten.", Target = "GraveWarden", MinLevel = 1, RewardCopper = 6000, RewardReputation = 12, RewardMaterial = "GraveDust", RewardMaterialCount = 5 },
+            new QuestTemplate { Id = "warden", Trader = Trader.Blacksmith, Kind = QuestKind.Hunt, Title = "The Grave Warden", Description = "Kill a Grave Warden. I want to know its armour can be beaten.", Target = "GraveWarden", Needs = DeepExpedition, MinLevel = 1, RewardCopper = 6000, RewardReputation = 12, RewardMaterial = "GraveDust", RewardMaterialCount = 5 },
             new QuestTemplate { Id = "deep", Trader = Trader.Blacksmith, Kind = QuestKind.Delve, Title = "All the way down", Description = "Finish a Deep expedition: escape from its last floor.", Expedition = DeepExpedition, Count = 0, MinLevel = 2, RewardCopper = 7000, RewardReputation = 12, RewardMaterial = "Blackwood", RewardMaterialCount = 5 },
 
             // The armourer: leather, cloth and beasts.
@@ -135,13 +137,28 @@ namespace Deepfall.Progression
         /// </summary>
         private static bool Met(SaveData save, Trader trader) => AreaRules.Level(save.areas, AreaRules.Of(trader)) > 0;
 
+        /// <summary>
+        /// Whether a request can be done with what this player has open (0.17.16): its trader's place is restored, and so is
+        /// the portal it leads through.
+        /// </summary>
+        public static bool CanDo(SaveData save, QuestTemplate quest) =>
+            Met(save, quest.Trader)
+            && (string.IsNullOrEmpty(quest.Expedition) || ExpeditionRules.IsOpen(save.portals, quest.Expedition))
+            && (string.IsNullOrEmpty(quest.Needs) || ExpeditionRules.IsOpen(save.portals, quest.Needs));
+
+        private static bool CanDo(SaveData save, SavedQuest quest)
+        {
+            QuestTemplate template = AllTemplates.FirstOrDefault(t => t.Id == quest.template);
+            return template == null || CanDo(save, template);
+        }
+
         public static void Refresh(SaveData save, Random random)
         {
             save.quests.RemoveAll(q => !q.accepted);
             var taken = new HashSet<string>(Accepted(save).Select(q => q.template));
 
             QuestTemplate satchel = NextSatchelStep(save);
-            if (satchel != null && !taken.Contains(satchel.Id))
+            if (satchel != null && CanDo(save, satchel) && !taken.Contains(satchel.Id))
             {
                 save.quests.Add(Create(satchel, ++save.questCounter));
                 taken.Add(satchel.Id);
@@ -149,7 +166,7 @@ namespace Deepfall.Progression
 
             foreach (QuestTemplate legend in Legendary)
             {
-                if (Met(save, legend.Trader) && !taken.Contains(legend.Id) && !save.legendariesEarned.Contains(legend.Id) && ReputationRules.Level(save.reputation, legend.Trader) >= legend.MinLevel)
+                if (CanDo(save, legend) && !taken.Contains(legend.Id) && !save.legendariesEarned.Contains(legend.Id) && ReputationRules.Level(save.reputation, legend.Trader) >= legend.MinLevel)
                 {
                     save.quests.Add(Create(legend, ++save.questCounter));
                     taken.Add(legend.Id);
@@ -157,7 +174,7 @@ namespace Deepfall.Progression
             }
 
             List<QuestTemplate> pool = Templates
-                .Where(t => Met(save, t.Trader) && !taken.Contains(t.Id) && ReputationRules.Level(save.reputation, t.Trader) >= t.MinLevel)
+                .Where(t => CanDo(save, t) && !taken.Contains(t.Id) && ReputationRules.Level(save.reputation, t.Trader) >= t.MinLevel)
                 .ToList();
             while (Offers(save).Count() < OffersShown && pool.Count > 0)
             {
@@ -169,8 +186,9 @@ namespace Deepfall.Progression
             save.boardRefreshedAt = save.expeditions;
         }
 
-        /// <summary>True once an expedition has happened since the board was last filled.</summary>
-        public static bool NeedsRefresh(SaveData save) => save.boardRefreshedAt != save.expeditions || !save.quests.Any();
+        /// <summary>True once an expedition has happened since the board was last filled, or if it offers what can't be done.</summary>
+        public static bool NeedsRefresh(SaveData save) =>
+            save.boardRefreshedAt != save.expeditions || !save.quests.Any() || Offers(save).Any(q => !CanDo(save, q));
 
         public static QuestTemplate NextSatchelStep(SaveData save)
         {

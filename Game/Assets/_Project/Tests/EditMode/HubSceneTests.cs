@@ -58,8 +58,10 @@ namespace Deepfall.Tests
             Assert.That(Find<Trainer>().Count, Is.EqualTo(1));
             Assert.That(Find<QuestBoard>().Count, Is.EqualTo(1));
             Assert.That(Find<CoopBoard>().Count, Is.EqualTo(1), "the co-op board by the gates");
+            Assert.That(Find<RecordsBoard>().Count, Is.EqualTo(2), "the records and the mirror");
+            Assert.That(Find<RecordsBoard>().Single(board => board.IsMirror).HasStand, Is.True, "the mirror shows capes");
             List<HubNpc> people = Find<HubNpc>();
-            Assert.That(people.Count, Is.EqualTo(11), "merchant, medic, blacksmith, armourer, trainer, alchemist and scholar, and four who may wait");
+            Assert.That(people.Count, Is.EqualTo(20), "seven who mind a place, four who may wait there, eight survivors and the Gambler");
             Assert.That(Find<DecorSite>().Select(site => site.Place).OrderBy(place => place), Is.EqualTo(Enumerable.Range(0, Deepfall.Progression.DecorRules.Places.Count)), "one of each place to decorate");
             Assert.That(Find<StoryDesk>().Count, Is.EqualTo(1));
             foreach (HubNpc person in people)

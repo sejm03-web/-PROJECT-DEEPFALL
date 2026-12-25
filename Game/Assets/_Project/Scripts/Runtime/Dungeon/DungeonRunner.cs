@@ -190,6 +190,7 @@ namespace Deepfall.Dungeon
             CoopLink.Off(CoopMessage.Freed, OnFreed);
             CoopLink.Off(CoopMessage.Shrine, OnShrineAsked);
             ForgetSession();
+            StopListening();
             if (_playerHealth != null)
             {
                 _playerHealth.Model.Died -= OnPlayerDied;

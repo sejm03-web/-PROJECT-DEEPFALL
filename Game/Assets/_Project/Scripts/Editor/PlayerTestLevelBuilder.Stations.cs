@@ -21,7 +21,7 @@ namespace Deepfall.EditorTools
             Price(set.StrongPotion, ItemRarity.Uncommon, 260);
         }
 
-        private static void BuildCraftStations(Transform plaza, HubController controller, HideoutShare hideout, ItemSet i, float craftBearing, float medicalBearing, LevelMaterials m)
+        private static void BuildCraftStations(Transform plaza, HubController controller, HideoutShare hideout, ItemSet i, LevelMaterials m)
         {
             Transform hub = OpenArea(plaza, "Medical", Progression.Area.Medical, -1f, controller, hideout, m);
             House(hub, -1f, m.Paper, m);
@@ -50,7 +50,7 @@ namespace Deepfall.EditorTools
             AddWares(medic, false, (i.HealthPotion, 2, 0), (i.Bitterroot, 3, 0), (i.GraveSalt, 1, 0), (i.WolfTooth, 1, 0), (i.Bottle, 3, 0), (i.Blackwood, 2, 1), (i.HolyWater, 2, 1), (i.Charm, 1, 4), (i.CatsEye, 1, 4));
             SetTrader(medic, Trader.Medic);
             Npc(hub, "Maud the Medic", "Bandages, potions and roots", medic.GetComponent<LootContainer>(), new Vector3(-13.85f, 0f, -3.45f), 90f, m.Paper, m.Rag, m);
-            SettleArea(hub.parent, -1f, medicalBearing);
+            SettleArea(hub.parent, -1f);
 
             hub = OpenArea(plaza, "Crafting", Progression.Area.Crafting, -1f, controller, hideout, m);
             House(hub, -1f, m.TrainerBlue, m);
@@ -81,7 +81,7 @@ namespace Deepfall.EditorTools
             AddWares(alchemist, false, (i.Saltpetre, 4, 0), (i.GraveDust, 4, 0), (i.SmokeBomb, 2, 0), (i.HolyWater, 2, 0), (i.PowderHorn, 1, 0), (i.HealthPotion, 1, 0), (i.Grenade, 1, 1), (i.Bitterroot, 3, 1), (i.Blackwood, 2, 2), (i.Grenade, 3, 4));
             SetTrader(alchemist, Trader.Alchemist);
             Npc(hub, AreaRules.Person(Progression.Area.Crafting), "Flasks, bombs and powders", alchemist.GetComponent<LootContainer>(), new Vector3(-13.85f, 0f, 3.45f), 90f, m.Moss, m.OldWood, m);
-            SettleArea(hub.parent, -1f, craftBearing);
+            SettleArea(hub.parent, -1f);
         }
 
         /// <summary>Things on a bench are placed as if it stood at the hall's west wall; this is where it really is.</summary>

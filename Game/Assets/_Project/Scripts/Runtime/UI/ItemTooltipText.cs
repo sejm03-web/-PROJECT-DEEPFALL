@@ -93,7 +93,7 @@ namespace Deepfall.UI
 
             if (d.protection > 0f)
             {
-                tip.Stats.Add(Row("Protection", $"{Mathf.RoundToInt(d.protection * 100f)}%"));
+                tip.Stats.Add(Row("Protection", $"{Mathf.RoundToInt(d.protection * GearRules.ProtectionFactor(stack.Condition, stack.Reinforced, stack.Grade) * 100f)}%"));
             }
 
             if (d.armourWeight == ArmourWeight.Medium || d.armourWeight == ArmourWeight.Heavy)

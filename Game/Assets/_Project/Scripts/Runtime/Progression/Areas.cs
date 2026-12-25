@@ -75,7 +75,12 @@ namespace Deepfall.Progression
                 new AreaCost(100, ("IronIngot", 6), ("Blackwood", 8)),
                 new AreaCost(320, ("IronIngot", 10), ("Blackwood", 12), ("AncientRelic", 1)),
             },
-            new AreaCost[0],
+            new[]
+            {
+                new AreaCost(30, ("Bitterroot", 4), ("Blackwood", 6)),
+                new AreaCost(90, ("Bitterroot", 8), ("Blackwood", 8)),
+                new AreaCost(240, ("Bitterroot", 12), ("Blackwood", 10), ("AncientRelic", 1)),
+            },
         };
 
         /// <summary>The order in which people are found, one at a time.</summary>
@@ -187,7 +192,7 @@ namespace Deepfall.Progression
                 case Area.Crafting: return level == 1 ? "an alchemist: flasks, bombs and holy water" : "better flasks and bombs to make, and one more kind of goods";
                 case Area.Library: return level == 1 ? "the scholar's story of the Dungeon" : level == 2 ? "the story of the Sunken Cathedral" : "the story of the Forgotten Fortress";
                 case Area.TrophyHall: return level == 1 ? "your trophies on show, and a place for one weapon" : "a place for one more weapon, and a grander hall";
-                default: return string.Empty;
+                default: return level == 1 ? "a garden that gives you ingredients after every expedition" : "more to pick after every expedition, and more that grows";
             }
         }
 
@@ -201,7 +206,7 @@ namespace Deepfall.Progression
 
             if (area == Area.Garden)
             {
-                return "Nothing will grow here yet";
+                return null;
             }
 
             if (area == Area.TrophyHall)

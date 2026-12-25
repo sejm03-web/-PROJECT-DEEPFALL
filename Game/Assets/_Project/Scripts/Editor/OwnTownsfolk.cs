@@ -22,6 +22,9 @@ namespace Deepfall.EditorTools
         {
             { "Hild", HubHabit.Hammer }, { "Bram", HubHabit.Stitch }, { "Odo", HubHabit.Count }, { "Maud", HubHabit.Grind },
             { "Alchemist", HubHabit.Mix }, { "Vey", HubHabit.Watch }, { "Ansel", HubHabit.Write },
+            // Those who move in (0.18.7), modelled in ArtSource/survivors.py.
+            { "Tam", HubHabit.Sit }, { "Iva", HubHabit.Sweep }, { "Garrick", HubHabit.Sit }, { "Nell", HubHabit.Wait }, { "Corin", HubHabit.Count },
+            { "Bettany", HubHabit.Warm }, { "Osric", HubHabit.Watch }, { "Wen", HubHabit.Watch }, { "Gambler", HubHabit.Count },
         };
 
         public static IEnumerable<string> Names => Habits.Keys;
@@ -33,7 +36,7 @@ namespace Deepfall.EditorTools
 
         public static GameObject Find(string name)
         {
-            string source = $"{Source}/{name}.txt", mark = "9/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
+            string source = $"{Source}/{name}.txt", mark = $"9/{PaintedPlaces.Mark}/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
             AssetImporter kept = AssetImporter.GetAtPath(path);
             if (kept == null || kept.userData != mark)
             {
@@ -66,7 +69,7 @@ namespace Deepfall.EditorTools
             var grip = new HubHand(hand, false);
             void Hold(string tool, System.Action<PlaceShape> shape, bool other = false)
             {
-                float thick = tool == "Hammer" ? 0.0175f : tool == "Pestle" ? 0.0165f : tool == "Awl" ? 0.0125f : tool == "Phial" ? 0.0205f : 0f;
+                float thick = tool == "Hammer" || tool == "Broom" ? 0.0175f : tool == "Pestle" ? 0.0165f : tool == "Awl" ? 0.0125f : tool == "Phial" ? 0.0205f : 0f;
                 HubGrasp grasp = tool == "Quill" ? HubGrasp.Pen : tool == "Strap" ? HubGrasp.Pinch : HubGrasp.Round;
                 HubHand.Shape taken = grip.Make(grasp, thick);
                 var held = new GameObject(tool);
@@ -99,6 +102,19 @@ namespace Deepfall.EditorTools
                     {
                         s.Beam(PlaceSurface.Timber, new Vector3(0f, 0f, -0.09f), new Vector3(0f, 0f, 0.24f), 0.03f, 0.034f);
                         s.Block(PlaceSurface.Iron, new Vector3(0f, 0f, 0.25f), new Vector3(0.15f, 0.06f, 0.055f), 0.008f);
+                    });
+                    break;
+                case "Iva":
+                    Hold("Broom", s =>
+                    {
+                        s.Beam(PlaceSurface.Timber, new Vector3(0f, 0f, -0.75f), new Vector3(0f, 0f, 0.55f), 0.03f, 0.03f);
+                        for (int i = 0; i < 14; i++)
+                        {
+                            float a = i * 0.45f;
+                            s.Beam(PlaceSurface.Clay, new Vector3(Mathf.Cos(a) * 0.02f, Mathf.Sin(a) * 0.02f, -0.68f), new Vector3(Mathf.Cos(a) * 0.09f, Mathf.Sin(a) * 0.05f, -1.02f), 0.018f, 0.018f, 0.006f);
+                        }
+
+                        s.Turned(PlaceSurface.Leather, 7, new Vector3(0f, 0f, -0.76f), Quaternion.Euler(90f, 0f, 0f), (0.045f, 0f), (0.045f, 0.05f));
                     });
                     break;
                 case "Maud":

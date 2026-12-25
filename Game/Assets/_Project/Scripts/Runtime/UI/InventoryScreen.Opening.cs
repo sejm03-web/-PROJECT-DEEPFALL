@@ -124,11 +124,11 @@ namespace Deepfall.UI
 
         private void ShowContainer(LootContainer container)
         {
-            Arrange(container != null);
+            Arrange(container);
             _containerView.SetGrid(null);
-            _containerView.At(new Vector2(_containerLeft, PanelTop));
+            _containerView.At(new Vector2(_containerLeft, _containerTop));
             _containerView.SetGrid(container != null ? container.Contents : null);
-            Place(_containerTitle.rectTransform, new Vector2(_containerLeft + 240f, PanelTop + 36f), new Vector2(480f, 34f));
+            Place(_containerTitle.rectTransform, new Vector2(_containerLeft + 240f, _containerTop + 36f), new Vector2(480f, 34f));
             BeginReveal(container);
             _containerTitle.text = container != null ? container.DisplayName : string.Empty;
             ShowFigure(container == null);
@@ -140,7 +140,7 @@ namespace Deepfall.UI
             if (_action != null)
             {
                 InventoryGrid grid = container.Contents;
-                Place(_actionButton, new Vector2(_containerLeft + grid.Width * Cell * 0.5f, PanelTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
+                Place(_actionButton, new Vector2(_containerLeft + grid.Width * Cell * 0.5f, _containerTop - grid.Height * Cell - 35f), new Vector2(420f, 44f));
             }
 
             // The stash has its two buttons there; a trader, how well they think of you.
@@ -156,15 +156,15 @@ namespace Deepfall.UI
                 InventoryGrid grid = container.Contents;
                 float middle = _containerLeft + grid.Width * Cell * 0.5f;
                 FrameContainer(grid, isStash || reputed != null || _action != null);
-                float under = PanelTop - grid.Height * Cell - (_action != null ? 85f : 35f);
+                float under = _containerTop - grid.Height * Cell - (_action != null ? 85f : 35f);
                 Place(_stashAllButton, new Vector2(middle - 115f, under), new Vector2(220f, 44f));
                 Place(_stackButton, new Vector2(middle + 115f, under), new Vector2(220f, 44f));
                 float right = _containerLeft + grid.Width * Cell;
-                Place(_itemsTab, new Vector2(right - 217f, PanelTop + 36f), new Vector2(136f, 40f));
-                Place(_weaponsTab, new Vector2(right - 71f, PanelTop + 36f), new Vector2(142f, 40f));
+                Place(_itemsTab, new Vector2(right - 217f, _containerTop + 36f), new Vector2(136f, 40f));
+                Place(_weaponsTab, new Vector2(right - 71f, _containerTop + 36f), new Vector2(142f, 40f));
                 Label(_itemsTab, !container.ShowsWeapons);
                 Label(_weaponsTab, container.ShowsWeapons);
-                Place(_purse.rectTransform, new Vector2(right - 170f, PanelTop + 36f), new Vector2(340f, 40f));
+                Place(_purse.rectTransform, new Vector2(right - 170f, _containerTop + 36f), new Vector2(340f, 40f));
                 Place(_standing.rectTransform, new Vector2(middle, under), new Vector2(520f, 50f));
                 _standing.text = reputed != null ? reputed.Standing : string.Empty;
             }

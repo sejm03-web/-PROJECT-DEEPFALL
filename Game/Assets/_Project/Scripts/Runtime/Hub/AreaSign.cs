@@ -65,7 +65,7 @@ namespace Deepfall.Hub
 
             if (next == null)
             {
-                GUILayout.Label(area == Area.Garden ? string.Empty : "There is nothing left to improve.", Text);
+                GUILayout.Label("There is nothing left to improve.", Text);
                 return;
             }
 

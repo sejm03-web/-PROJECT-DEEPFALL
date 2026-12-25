@@ -9,31 +9,24 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// The hub (0.11.1): a round plaza on a rock in a great cavern. The fire, stash, boards and portals stand round a glowing
-    /// well, and eight areas stand round the edge, every 45 degrees. Each area is built as if it opened to the west at x = 8
-    /// (or to the east at x = -8) and is then moved whole into its place.
+    /// What stands in the hub: the fire, stash, boards and portals round a glowing well, and the shells of its areas. Each area is
+    /// built as if it opened to the west at x = 8 (or to the east at x = -8) and is then moved whole into its place: see Cuts.
     /// </summary>
     public static partial class PlayerTestLevelBuilder
     {
-        /// <summary>From the well to the front of the buildings.</summary>
-        private const float PlazaRim = 16f;
-        private const float RingRadius = 8f;
         private const float HouseHeight = 4f;
         private const float HouseHalf = 4.5f;
         private const float ArenaHalf = 6.5f;
         private const float ArenaFar = 19f;
 
-        /// <summary>Half the width of what stands at each bearing, clockwise from north.</summary>
-        private static readonly float[] PlotHalf = { HouseHalf, HouseHalf, HouseHalf, HouseHalf, ArenaHalf, HouseHalf, HouseHalf, HouseHalf };
-
         /// <summary>
         /// Puts a finished group in its place: its anchor at a distance from the well, turned so what faced away from the
         /// room faces outward. <paramref name="outward"/> is that direction as it was built.
         /// </summary>
-        private static void Settle(Transform group, Vector3 anchor, Vector3 outward, float bearing, float distance)
+        private static void Settle(Transform group, Vector3 anchor, Vector3 outward, float bearing, float distance, float height = 0f)
         {
             Quaternion turn = Quaternion.Euler(0f, bearing - Quaternion.LookRotation(outward).eulerAngles.y, 0f);
-            Vector3 at = Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * distance;
+            Vector3 at = Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * distance + Vector3.up * height;
             group.SetLocalPositionAndRotation(at - turn * anchor, turn);
         }
 
@@ -45,79 +38,73 @@ namespace Deepfall.EditorTools
             return area;
         }
 
-        private static void SettleArea(Transform area, float side, float bearing) =>
-            Settle(area, new Vector3(side * HallSide, 0f, 0f), Vector3.right * side, bearing, PlazaRim);
+        private static void SettleArea(Transform area, float side)
+        {
+            Cut place = Cuts[area.name];
+            Settle(area, new Vector3(side * HallSide, 0f, 0f), Vector3.right * side, place.Bearing, place.Distance, place.Height);
+        }
 
         // ---------------------------------------------------------------- The ground and the middle
 
-        private static void BuildPlaza(Transform hub, LevelMaterials m)
-        {
-            RenderSettings.ambientLight = new Color(0.2f, 0.205f, 0.225f);
-            RenderSettings.fogColor = new Color(0.03f, 0.036f, 0.045f);
-            RenderSettings.fogDensity = 0.014f;
-
-            Transform ground = Group("Ground", hub);
-            var paving = ground.gameObject.AddComponent<Dressing>();
-            GameObject floor = Block("Floor", ground, new Vector3(-34f, -1f, -34f), new Vector3(34f, 0f, 34f), m.Floor);
-            floor.GetComponent<Renderer>().enabled = false;
-            Mesh rock = Turned("Plaza_Rock", 28, new Vector2(3f, -20f), new Vector2(12f, -13f), new Vector2(20f, -7f), new Vector2(28f, -3f), new Vector2(30f, -0.9f), new Vector2(29f, -0.03f), new Vector2(0f, -0.03f));
-            Shape("Rock", ground, rock, Vector3.zero, Quaternion.identity, 1f, m.Floor);
-            for (float x = -26f; x <= 26f; x += 4f)
-            {
-                for (float z = -26f; z <= 26f; z += 4f)
-                {
-                    if (new Vector2(x, z).magnitude < 25.5f)
-                    {
-                        // No two neighbours alike: five sets of slabs, each laid any way round (0.14.8).
-                        int which = Mathf.RoundToInt(x * 7f + z * 13f + 1000f);
-                        Piece(paving, "Tiles/FloorTIle" + (which / 2 * 3 % 5 + 1), new Vector3(x, 0f, z), (which * 5 / 3 % 4) * 90f, Vector3.one);
-                    }
-                }
-            }
-
-            PrefabUtility.InstantiatePrefab(BuildCavernSky().gameObject, hub);
-            // A cold light from far above, so the plaza can be read at a glance.
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 at = Quaternion.Euler(0f, 45f + i * 90f, 0f) * new Vector3(0f, 11f, 13f);
-                CreatePointLight("CavernLight", hub, at, 30f, 60f).color = new Color(0.6f, 0.72f, 0.95f);
-            }
-
-            BuildWell(hub, m);
-            BuildRailings(hub, m);
-        }
-
-        /// <summary>The well in the middle: steps, a basin, and a light that rises out of it.</summary>
+        /// <summary>The fountain in the middle (0.18.2): the keeper, whoever they were, with water running over from their bowl.</summary>
         private static void BuildWell(Transform hub, LevelMaterials m)
         {
             Transform well = Group("Well", hub);
-            Mesh steps = Turned("Plaza_Steps", 8, new Vector2(3f, 0f), new Vector2(3f, 0.18f), new Vector2(2.45f, 0.18f), new Vector2(2.45f, 0.36f), new Vector2(0f, 0.36f));
-            Mesh basin = Turned("Plaza_Basin", 8, new Vector2(1.7f, 0.36f), new Vector2(1.55f, 0.55f), new Vector2(1.7f, 1f), new Vector2(1.85f, 1.05f), new Vector2(1.85f, 1.2f), new Vector2(1.5f, 1.2f), new Vector2(1.4f, 0.8f), new Vector2(0f, 0.8f));
-            Mesh pillar = Turned("Plaza_Pillar", 8, new Vector2(0.45f, 0.8f), new Vector2(0.28f, 1.1f), new Vector2(0.24f, 1.7f), new Vector2(0.62f, 1.95f), new Vector2(0.66f, 2.1f), new Vector2(0.5f, 2.1f), new Vector2(0f, 1.98f));
-            Shape("Steps", well, steps, Vector3.zero, Quaternion.identity, 1f, m.Wall);
-            Shape("Basin", well, basin, Vector3.zero, Quaternion.identity, 1f, m.Damp);
-            Shape("Pillar", well, pillar, Vector3.zero, Quaternion.identity, 1f, m.Damp);
+            Material stone = PaintedPlaces.Materials[3];
+            Shape("Stones", well, PaintedPlaces.FountainStone(), Vector3.zero, Quaternion.identity, 1f, stone);
+            Shape("Bed", well, Turned("Fountain_Bed", 12, new Vector2(1.7f, 0.5f), new Vector2(0f, 0.52f)), Vector3.zero, Quaternion.identity, 1f, m.Damp);
+            Shape("Water", well, Turned("Fountain_Water", 24, new Vector2(1.62f, 0f), new Vector2(0f, 0.002f)), Vector3.up * 1.04f, Quaternion.identity, 1f, Water("Pool", 1, new Color(0.16f, 0.52f, 0.85f), 0.9f, 1f, 0f, 1f));
 
-            var blue = new Color(0.3f, 0.62f, 1f);
-            Shape("Water", well, Turned("Plaza_Water", 8, new Vector2(1.42f, 0f), new Vector2(0f, 0.01f)), Vector3.up * 1.02f, Quaternion.identity, 1f, Glow("Plaza_Water", new Color(0.08f, 0.24f, 0.44f)));
-            Mesh crystal = Turned("Plaza_Crystal", 6, new Vector2(0f, 0f), new Vector2(0.26f, 0.45f), new Vector2(0f, 1.25f));
-            Shape("Crystal", well, crystal, Vector3.up * 2.05f, Quaternion.identity, 1f, Glow("Plaza_Crystal", new Color(0.55f, 0.82f, 1f)));
-            foreach ((float wide, float alpha) in new[] { (0.1f, 0.5f), (0.24f, 0.2f) })
+            // Facing whoever arrives. Other centrepieces take its place.
+            Transform keeper = Group("Keeper", well);
+            keeper.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            Shape("Figure", keeper, PaintedPlaces.Keeper(), new Vector3(0f, 0.7f, -0.45f), Quaternion.identity, 1f, stone);
+            Material fall = Water("Pour", 0, new Color(0.5f, 0.8f, 1f), 0.75f, 1.2f, 0.6f, 3.6f);
+            foreach (float x in new[] { -0.26f, 0f, 0.26f })
             {
-                Shape($"Beam_{wide}", well, Turned($"Plaza_Beam_{(int)(wide * 100f)}", 10, new Vector2(wide, 0f), new Vector2(wide * 0.4f, 16f)), Vector3.up * 2.8f, Quaternion.identity, 1f, Glow($"Plaza_Beam_{(int)(wide * 100f)}", new Color(blue.r, blue.g, blue.b, alpha)));
+                Shape("Pour", keeper, PourMesh(x == 0f ? 1f : 0.6f), new Vector3(x, 3.42f, 1.02f - Mathf.Abs(x) * 0.5f), Quaternion.Euler(0f, x * 70f, 0f), 1f, fall);
             }
+
+            Light light = CreatePointLight("WellLight", keeper, new Vector3(0f, 1.9f, 1.4f), 13f, 5.5f);
+            light.color = new Color(0.36f, 0.7f, 1f);
 
             // Steps you can stand on, and a basin you can't walk through.
             foreach (float turn in new[] { 0f, 45f })
             {
-                foreach ((float across, float top) in new[] { (5.2f, 0.18f), (4.2f, 0.36f), (3.1f, 2.4f) })
+                foreach ((float across, float top) in new[] { (5.2f, 0.18f), (4.2f, 0.36f), (3.1f, 4.6f) })
                 {
                     Box("Solid", well, Vector3.up * top * 0.5f, new Vector3(across, top, across), Quaternion.Euler(0f, turn, 0f), m.Wall).GetComponent<Renderer>().enabled = false;
                 }
             }
 
-            Light light = CreatePointLight("WellLight", well, new Vector3(0f, 3.4f, 0f), 15f, 5f);
-            light.color = blue;
+        }
+
+        /// <summary>Water curving over a lip and down into the basin.</summary>
+        private static Mesh PourMesh(float wide)
+        {
+            var points = new System.Collections.Generic.List<Vector3>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var normals = new System.Collections.Generic.List<Vector3>();
+            var order = new System.Collections.Generic.List<int>();
+            const int rows = 10;
+            for (int i = 0; i <= rows; i++)
+            {
+                float t = i / (float)rows, y = -2.36f * t * t, z = 0.34f * t, half = wide * Mathf.Lerp(0.11f, 0.07f, t) * (1f + 0.25f * Mathf.Sin(i * 1.9f));
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    points.Add(new Vector3(side * half, y, z));
+                    uvs.Add(new Vector2(side * 0.5f + 0.5f, 1f - t));
+                    normals.Add(Vector3.forward);
+                }
+
+                if (i > 0)
+                {
+                    int k = i * 2;
+                    order.AddRange(new[] { k - 2, k - 1, k, k - 1, k + 1, k });
+                }
+            }
+
+            return KeepFlat($"Fountain_Pour_{Mathf.RoundToInt(wide * 10f)}", points, uvs, normals, order);
         }
 
         /// <summary>A material that shines by itself, and lets things behind show if it is given an alpha.</summary>
@@ -151,36 +138,9 @@ namespace Deepfall.EditorTools
             return material;
         }
 
-        /// <summary>A low wall and rail across each gap between two areas, with a brazier before it.</summary>
-        private static void BuildRailings(Transform hub, LevelMaterials m)
-        {
-            Transform rails = Group("Railings", hub);
-            rails.gameObject.AddComponent<Dressing>();
-            for (int i = 0; i < PlotHalf.Length; i++)
-            {
-                Vector3 Corner(int plot, float side) => Quaternion.Euler(0f, plot * 45f, 0f) * new Vector3(side * (PlotHalf[plot % PlotHalf.Length] - 0.2f), 0f, PlazaRim + 0.25f);
-                Vector3 a = Corner(i, 1f), b = Corner(i + 1, -1f);
-                Vector3 middle = (a + b) * 0.5f;
-                float length = Vector3.Distance(a, b);
-                Quaternion along = Quaternion.LookRotation(b - a);
-                Box("Wall", rails, middle + Vector3.up * 0.28f, new Vector3(0.4f, 0.56f, length), along, m.Wall);
-                NoCollider(Box("Cap", rails, middle + Vector3.up * 0.6f, new Vector3(0.52f, 0.1f, length), along, m.Damp));
-                NoCollider(Box("Rail", rails, middle + Vector3.up * 1.12f, new Vector3(0.12f, 0.12f, length), along, m.OldWood));
-                int posts = Mathf.Max(2, Mathf.RoundToInt(length / 1.1f));
-                for (int p = 0; p <= posts; p++)
-                {
-                    NoCollider(Box("Post", rails, Vector3.Lerp(a, b, p / (float)posts) + Vector3.up * 0.9f, new Vector3(0.12f, 0.56f, 0.12f), along, m.OldWood));
-                }
-
-                // Nobody climbs over, whatever they stand on.
-                Box("Barrier", rails, middle + Vector3.up * 3.5f, new Vector3(0.3f, 7f, length), along, m.Wall).GetComponent<Renderer>().enabled = false;
-                Brazier(rails, middle.normalized * (middle.magnitude - 0.95f), m);
-            }
-        }
-
         // ---------------------------------------------------------------- Buildings and ruins
 
-        /// <summary>A building open to the plaza: three walls, a wide front, a pitched roof and a banner in its own colour.</summary>
+        /// <summary>A room built into the rock: three walls, a wide front and a banner in its own colour.</summary>
         private static void House(Transform area, float side, Material banner, LevelMaterials m)
         {
             Transform shell = Group("Shell", area);
@@ -198,35 +158,17 @@ namespace Deepfall.EditorTools
             Slab("Lintel", HallSide - 0.06f, BayNear, lintel, HouseHeight, -open - 0.3f, open + 0.3f, m.OldWood);
             Slab("Ceiling", HallSide, BayFar + 0.5f, HouseHeight, HouseHeight + 0.15f, -HouseHalf, HouseHalf, m.OldWood);
 
-            Vector3 into = Vector3.left * side, outOf = Vector3.right * side;
-            foreach (float z in new[] { -1f, 1f })
-            {
-                Piece(d, "Tiles/Pillar", At(HallSide + 0.1f, 0f, z * (open + 0.1f)), 0f, new Vector3(0.6f, 0.62f, 0.6f));
-            }
-
-            // The roof: two pitched slopes over the ceiling, and a boarded gable.
-            const float pitch = 27f, eaves = 0.45f;
-            float rise = Mathf.Tan(pitch * Mathf.Deg2Rad);
-            float slope = (HouseHalf + eaves) / Mathf.Cos(pitch * Mathf.Deg2Rad);
-            foreach (float z in new[] { -1f, 1f })
-            {
-                Vector3 centre = At((HallSide + BayFar) * 0.5f + 0.1f, HouseHeight + 0.12f + (HouseHalf - eaves) * 0.5f * rise, z * (HouseHalf + eaves) * 0.5f);
-                NoCollider(Box("Roof", shell, centre, new Vector3(BayFar - HallSide + 1.5f, 0.16f, slope), Quaternion.Euler(z * pitch, 0f, 0f), m.Root));
-                Quaternion lay = Quaternion.Euler(z * pitch, 0f, 0f);
-                Shape("Slates", shell, PaintedPlaces.Slates(BayFar - HallSide + 1.6f, slope + 0.1f), centre + lay * Vector3.up * 0.08f, lay * Quaternion.Euler(0f, z < 0f ? 180f : 0f, 0f), 1f, PaintedPlaces.Materials[3]);
-            }
-
-            for (int i = 0; i < 5; i++)
-            {
-                float y = HouseHeight + 0.15f + i * 0.4f, half = HouseHalf - 0.1f - (i + 0.8f) * 0.4f / rise;
-                if (half > 0.2f)
-                {
-                    NoCollider(Slab("Gable", HallSide, HallSide + 0.15f, y, y + 0.38f, -half, half, i % 2 == 0 ? m.OldWood : m.Wood));
-                }
-            }
+            Vector3 into = Vector3.left * side;
+            string name = area.parent.name;
+            LineRoom(shell, side, name);
 
             HouseTiers(area, side, banner, m);
-            Piece(d, "Lamps/Torch_Wall", At(BayFar, 2.4f, 0f), Yaw(into), Vector3.one, lit: true);
+            Outfit(area, side, name);
+            if (name != "Area_Garden")
+            {
+                Piece(d, "Lamps/Torch_Wall", At(BayFar, 2.4f, 0f), Yaw(into), Vector3.one, lit: true);
+            }
+
             CreatePointLight("HouseLight", shell, At(11.3f, 3.1f, 0f), 11f, 5.5f);
         }
 
@@ -251,21 +193,12 @@ namespace Deepfall.EditorTools
             BrokenWall(ruin, At(HallSide, 0f, -HouseHalf + 0.25f), along, m, Heights(6, 1));
             BrokenWall(ruin, At(HallSide, 0f, HouseHalf - 0.25f), along, m, Heights(6, 2));
             BrokenWall(ruin, At(BayFar + 0.25f, 0f, -4f), Vector3.forward, m, Heights(8, 3));
-            BrokenWall(ruin, At(HallSide + 0.25f, 0f, -4f), Vector3.forward, m, 2.6f, 1.2f);
-            BrokenWall(ruin, At(HallSide + 0.25f, 0f, 2f), Vector3.forward, m, 0.9f, 2.9f);
             Rubble(ruin, At(9.3f, 0f, -0.9f), 1.5f, 1.2f, m, seed + 1);
             Rubble(ruin, At(9.1f, 0f, 1.2f), 1.1f, 0.8f, m, seed + 2);
             Rubble(ruin, At(12.6f, 0f, 1.4f), 1.7f, 1.4f, m, seed + 3);
             Timber(ruin, At(8.4f, 2.6f, -3f), At(13f, 0.4f, 1f), m, 0.28f);
             Timber(ruin, At(9f, 0.3f, 2.6f), At(14.3f, 2.8f, -1.5f), m, 0.24f);
             Timber(ruin, At(8.6f, 0.2f, -1.9f), At(9.6f, 2.3f, 2.8f), m, 0.2f);
-            Roots(ruin, At(HallSide, 2.4f, -3.5f), Vector3.left * side, 2f, m, seed);
-            WallMoss(ruin, At(HallSide, 0f, 3.4f), Vector3.left * side, 1f, m, seed % 3);
-            if (half > HouseHalf)
-            {
-                BrokenWall(ruin, At(HallSide + 0.25f, 0f, -half), Vector3.forward, m, 1.3f, 2.1f);
-                BrokenWall(ruin, At(HallSide + 0.25f, 0f, HouseHalf), Vector3.forward, m, 1.8f, 0.9f);
-            }
 
             Vector3 low = At(HallSide, 0f, -half), high = At(BayNear, 7f, half);
             Block("Barrier", ruin, Vector3.Min(low, high), Vector3.Max(low, high), m.Wall).GetComponent<Renderer>().enabled = false;
@@ -315,7 +248,7 @@ namespace Deepfall.EditorTools
         // ---------------------------------------------------------------- What stands on the plaza
 
         /// <summary>A way down: an arch on two steps, its light facing the well. <paramref name="material"/> null leaves it dark and broken.</summary>
-        private static Transform Portal(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, string name, float bearing, Material material, Color glow, LevelMaterials m)
+        private static Transform Portal(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, string name, float along, Material material, Color glow, LevelMaterials m)
         {
             Transform gate = Group($"Gate_{name}", hub);
             foreach (float side in new[] { -1f, 1f })
@@ -345,12 +278,14 @@ namespace Deepfall.EditorTools
             named.ApplyModifiedPropertiesWithoutUndo();
             portal.Show(name == ExpeditionRules.Shallows);
 
-            Settle(gate, Vector3.zero, Vector3.forward, bearing, RingRadius);
+            // In a row on the terrace, all facing the same way.
+            Settle(gate, Vector3.zero, Vector3.forward, PortalBearing, 13.6f, TerraceHeight);
+            gate.localPosition += gate.localRotation * Vector3.right * along;
             return gate;
         }
 
         /// <summary>The fire: a stone hearth standing free, with its chimney, and somewhere to sit.</summary>
-        private static void PlaceHearth(Transform hub, float bearing, LevelMaterials m)
+        private static void PlaceHearth(Transform hub, HubController controller, float bearing, LevelMaterials m)
         {
             Transform fire = Area("Hearth", hub);
             Piece(DressingFor(fire), "Furniture/Fireplace", new Vector3(8f, 0f, -3.8f), -90f, Vector3.one, solid: true, lit: true);
@@ -363,7 +298,8 @@ namespace Deepfall.EditorTools
                 Prop(fire, "Furniture/Bench", new Vector3(5.9f, 0f, z), 0f, 0.9f, solid: true);
             }
 
-            Settle(fire, new Vector3(8f, 0f, -3.8f), Vector3.right, bearing, RingRadius);
+            ByTheFire(fire, controller, m);
+            Settle(fire, new Vector3(8f, 0f, -3.8f), Vector3.right, bearing, 9.6f);
         }
 
         private static LootContainer PlaceStash(Transform hub, HubController controller, float bearing, LevelMaterials m)
@@ -406,7 +342,7 @@ namespace Deepfall.EditorTools
             var chest = spoils.AddComponent<RewardChest>();
             Assign(chest, "hub", controller);
             Assign(chest, "glow", shine.gameObject);
-            Settle(store, new Vector3(-8.05f, 0f, -3.9f), Vector3.left, bearing, RingRadius);
+            Settle(store, new Vector3(-8.05f, 0f, -3.9f), Vector3.left, bearing, 9.4f);
             return stash;
         }
 
@@ -414,20 +350,21 @@ namespace Deepfall.EditorTools
         {
             Transform quests = Area("QuestBoard", hub);
             BuildQuestBoard(quests, controller, m);
-            Settle(quests, new Vector3(4.3f, 0f, -5.9f), Vector3.back, 112.5f, RingRadius);
+            Settle(quests, new Vector3(4.3f, 0f, -5.9f), Vector3.back, 268f, 10f);
 
             Transform records = Area("Records", hub);
             BuildRecordsBoard(records, controller, m);
-            Settle(records, new Vector3(1.2f, 0f, -5.9f), Vector3.back, 258f, RingRadius + 0.4f);
+            Settle(records, new Vector3(1.85f, 0f, -5.9f), Vector3.back, 128.5f, 12.4f);
+            BuildMirror(hub, controller, m);
 
             Transform coop = Area("Coop", hub);
             BuildCoopBoard(coop, BuildCoopAvatar(m), m);
-            Settle(coop, new Vector3(-2.5f, 0f, 5.75f), Vector3.forward, 236f, RingRadius + 0.4f);
+            Settle(coop, new Vector3(-2.5f, 0f, 5.75f), Vector3.forward, 66f, 8.8f);
         }
 
         // ---------------------------------------------------------------- The areas
 
-        private static void PlaceMerchant(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet items, float bearing, LevelMaterials m)
+        private static void PlaceMerchant(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet items, LevelMaterials m)
         {
             Transform area = OpenArea(hub, "Merchant", Progression.Area.Merchant, 1f, controller, hideout, m);
             House(area, 1f, m.MerchantGreen, m);
@@ -462,10 +399,10 @@ namespace Deepfall.EditorTools
             Prop(area, "Clutter/Jug", new Vector3(12f, 1.64f, -3.85f), 0f);
             Prop(area, "Clutter/Jar_Full", new Vector3(12.5f, 1.64f, -3.85f), 0f);
             Prop(area, "Clutter/Amphora", new Vector3(13.2f, 0f, 3.4f), 0f);
-            SettleArea(area.parent, 1f, bearing);
+            SettleArea(area.parent, 1f);
         }
 
-        private static void PlaceTraining(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet items, float bearing, LevelMaterials m)
+        private static void PlaceTraining(Transform hub, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet items, LevelMaterials m)
         {
             Transform area = OpenArea(hub, "Training", Progression.Area.Training, 1f, controller, hideout, m);
             Arena(area, m);
@@ -479,7 +416,7 @@ namespace Deepfall.EditorTools
             CreatePointLight("TrainerLight", area, new Vector3(16.3f, 2.5f, 0.5f), 6f, 2.6f).color = new Color(1f, 0.80f, 0.56f);
             PlaceRing(area, controller, m);
             Npc(area, "Captain Vey", "Training: permanent upgrades", trainer, new Vector3(18f, 0f, -0.3f), -90f, m.TrainerBlue, m.Metal, m);
-            SettleArea(area.parent, 1f, bearing);
+            SettleArea(area.parent, 1f);
         }
     }
 }

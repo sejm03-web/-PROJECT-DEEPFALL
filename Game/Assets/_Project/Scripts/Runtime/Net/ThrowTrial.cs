@@ -50,6 +50,22 @@ namespace Deepfall.Net
                 _runner.Shrine.Touch();
             }
 
+            // As running past each beast would: the host's must hear it (0.17.15).
+            int beasts = 0;
+            foreach (EnemyController beast in _runner.EnemyOrder)
+            {
+                if (beast != null && beast.Definition.hearsFootsteps && beast.State != EnemyState.Dead)
+                {
+                    beasts++;
+                    CoopHooks.PlayerStep?.Invoke(beast.transform.position + Vector3.right * 3f, BeastRules.FootstepRadius(true, false, 1f));
+                }
+            }
+
+            Debug.Log($"DEEPFALL: throw trial: ran past {beasts} beasts.");
+            yield return new WaitForSeconds(0.5f);
+
+            // As a musket would, from where this player stands: the host's enemies must hear it (0.17.14).
+            CoopHooks.PlayerNoise?.Invoke(player.position, 55f);
             int next = 0;
             foreach (string name in new[] { "Firebomb", "ThrowingKnife", "Rock", "SmokeBomb", "HolyWater", "PowderGrenade" })
             {

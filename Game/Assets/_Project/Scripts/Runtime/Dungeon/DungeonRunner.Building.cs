@@ -120,8 +120,10 @@ namespace Deepfall.Dungeon
 
             PlaceLook.Paint(_root);
             Map = new FloorMap(Layout);
+            Deepfall.Enemies.EnemyHearing.Carries = SoundCarries;
             Minimap.Attach(this);
             PlaceQuestItems(random);
+            PlaceGateKey();
             if (_inventory != null && _inventory.Equipment.HasEffect(AccessoryEffect.Pathfinder))
             {
                 Map.Find(Layout.Exit);
@@ -388,6 +390,34 @@ namespace Deepfall.Dungeon
             return wraith;
         }
 
+        /// <summary>Now and then a chest holds the key to the iron gate at home (0.18.6). Nobody is told. Each player looks for their own.</summary>
+        private void PlaceGateKey()
+        {
+            ItemDefinition key = catalogue != null ? catalogue.Find(Deepfall.Progression.GateRules.Key) : null;
+            List<LootContainer> chests = _chests.FindAll(c => c != null && !c.Sealed);
+            if (_save == null || key == null || chests.Count == 0)
+            {
+                return;
+            }
+
+            // Its own dice: the floor's are shared with everyone in the group.
+            bool has = _inventory != null && _inventory.CountCarried(key) > 0 || _save.stash.Exists(kept => kept.id == key.name);
+            if (!Deepfall.Progression.GateRules.Holds(_save, _save.expeditions, has, UnityEngine.Random.value))
+            {
+                return;
+            }
+
+            LootContainer chest = chests[UnityEngine.Random.Range(0, chests.Count)];
+            if (Deepfall.Net.CoopRun.Following)
+            {
+                chest.Hide(key);
+            }
+            else
+            {
+                chest.AddGuaranteed(key, 1);
+            }
+        }
+
         /// <summary>Retrieve quests: puts each wanted item in a chest on its floor of its expedition.</summary>
         private void PlaceQuestItems(Random random)
         {
@@ -505,7 +535,7 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>
-        /// An elite's chamber: the elite stands motionless on its throne until the player comes close.
+        /// An elite's chamber: the elite paces it until the player comes close.
         /// It carries its own loot and a good chance of an Ancient Relic.
         /// </summary>
         private void SetUpElite(RoomTemplate room, Random random)
@@ -522,7 +552,7 @@ namespace Deepfall.Dungeon
             EnemyController elite = Instantiate(knight ? knightPrefab : elitePrefab, spot.position, spot.rotation, _root);
             Track(elite);
             elite.name = $"Elite_{room.name}";
-            elite.MakeDormant(lying: false);
+            WalkOrWait(elite, room, 6f);
             elite.WakeRange = eliteWakeRange;
             LootContainer body = elite.GetComponentInChildren<LootContainer>(true);
             if (body != null)
@@ -538,9 +568,8 @@ namespace Deepfall.Dungeon
         }
 
         /// <summary>
-        /// An ambush room: enemies lie still (Hollows on the floor like corpses, Brigands standing in
-        /// the alcoves) until the player reaches the middle, then gates close every doorway until
-        /// they are dead.
+        /// An ambush room: it looks empty until the player is well inside, then gates close every doorway and its
+        /// enemies get up out of the dust; the gates lift once they are dead.
         /// </summary>
         private void SetUpAmbush(PlacedRoom placed, RoomTemplate room, Random random)
         {
@@ -565,7 +594,8 @@ namespace Deepfall.Dungeon
                 bool brigand = random.NextDouble() < DungeonPopulation.BrigandChance(dangerLevel);
                 EnemyStrain strain = DungeonVariety.PickStrain(brigand ? EnemyKind.Brigand : EnemyKind.Hollow, dangerLevel, _place, random.NextDouble());
                 EnemyController enemy = SpawnEnemy(spots[i].transform, $"Ambusher_{room.name}_{i}", false, brigand, strain);
-                enemy.MakeDormant(lying: !brigand);
+                enemy.MakeDormant(lying: true);
+                enemy.Conceal();
                 ambush.AddAmbusher(enemy);
             }
 
@@ -630,7 +660,7 @@ namespace Deepfall.Dungeon
             // Always rolled, whoever is playing: skipping it for a player yet to beat a boss gave them different
             // monsters in every room built after this one (0.6.6).
             bool luckyTrophy = random.NextDouble() < 0.1;
-            boss.MakeDormant(lying: false);
+            WalkOrWait(boss, room, 7f);
             // Untouchable until the doors seal: no wearing it down from the doorway or the corridor.
             boss.Untouchable = true;
             _boss = boss.GetComponent<AbbotBoss>();
@@ -672,7 +702,7 @@ namespace Deepfall.Dungeon
             AddGates(placed, ambush);
             ambush.Changed += sprung => boss.Untouchable = false;
             ambush.Changed += sprung => ShowNotice(sprung
-                ? $"The doors seal behind you. The {boss.Definition.displayName} rises."
+                ? $"The doors seal behind you. The {boss.Definition.displayName} turns on you."
                 : $"The {boss.Definition.displayName} falls. The doors grind open.");
             boss.Health.Model.Died += OnBossDied;
         }
@@ -767,6 +797,86 @@ namespace Deepfall.Dungeon
             }
 
             enemy.SetPatrol(route.ToArray());
+        }
+
+        /// <summary>
+        /// A boss or an elite walks its room until the fight starts (0.17.13), keeping away from the ways in, so nobody
+        /// meets it in the doorway. Where there is no way round, it stands and waits as before.
+        /// </summary>
+        private static void WalkOrWait(EnemyController enemy, RoomTemplate room, float clearOfDoors)
+        {
+            Vector3 size = new Vector3(room.Width, 0f, room.Depth) * RoomTemplate.CellSize;
+            var doors = new List<Vector3>();
+            foreach (RoomTemplate.Doorway doorway in room.Doorways)
+            {
+                if (doorway.plug == null || !doorway.plug.activeSelf)
+                {
+                    doors.Add(room.transform.TransformPoint(RoomTemplate.DoorwayCentre(doorway.socket)));
+                }
+            }
+
+            Vector3 home = enemy.transform.position;
+            if (UnityEngine.AI.NavMesh.SamplePosition(home, out UnityEngine.AI.NavMeshHit start, 2f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                home = start.position;
+            }
+
+            var route = new List<Vector3> { home };
+            var way = new UnityEngine.AI.NavMeshPath();
+            foreach (Vector2 part in new[] { new Vector2(0.27f, 0.27f), new Vector2(0.27f, 0.5f), new Vector2(0.27f, 0.73f), new Vector2(0.73f, 0.73f), new Vector2(0.73f, 0.5f), new Vector2(0.73f, 0.27f) })
+            {
+                Vector3 point = room.transform.TransformPoint(new Vector3(size.x * part.x, 0f, size.z * part.y));
+                if (!UnityEngine.AI.NavMesh.SamplePosition(point, out UnityEngine.AI.NavMeshHit hit, 1.8f, UnityEngine.AI.NavMesh.AllAreas)
+                    || doors.Exists(door => Flat(door - hit.position) < clearOfDoors) || Flat(route[route.Count - 1] - hit.position) < 1.5f
+                    || !UnityEngine.AI.NavMesh.CalculatePath(home, hit.position, UnityEngine.AI.NavMesh.AllAreas, way)
+                    || way.status != UnityEngine.AI.NavMeshPathStatus.PathComplete || !Within(room, way))
+                {
+                    continue;
+                }
+
+                route.Add(hit.position);
+            }
+
+            if (route.Count < 3)
+            {
+                enemy.MakeDormant(lying: false);
+                return;
+            }
+
+            enemy.MakePacing(route.ToArray());
+        }
+
+        private static float Flat(Vector3 between) => new Vector2(between.x, between.z).magnitude;
+
+        /// <summary>The way there never leaves the room.</summary>
+        private static bool Within(RoomTemplate room, UnityEngine.AI.NavMeshPath way)
+        {
+            Bounds area = AreaOf(room);
+            foreach (Vector3 corner in way.corners)
+            {
+                if (corner.x < area.min.x || corner.x > area.max.x || corner.z < area.min.z || corner.z > area.max.z)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>No noise rouses anyone more than two rooms away, however loud (0.17.13).</summary>
+        private bool SoundCarries(Vector3 from, Vector3 to)
+        {
+            PlacedRoom here = Map != null ? Map.RoomAt(ToMap(from)) : null, there = Map != null ? Map.RoomAt(ToMap(to)) : null;
+            return here == null || there == null || Layout.RoomsApart(here, there) <= Deepfall.Enemies.EnemyHearing.RoomsAway;
+        }
+
+        private void StopListening()
+        {
+            System.Func<Vector3, Vector3, bool> carries = Deepfall.Enemies.EnemyHearing.Carries;
+            if (carries != null && ReferenceEquals(carries.Target, this))
+            {
+                Deepfall.Enemies.EnemyHearing.Carries = null;
+            }
         }
 
         private static void AddOnNavMesh(List<Vector3> route, Vector3 point)

@@ -18,7 +18,7 @@ namespace Deepfall.UI
     {
         /// <summary>Puts the player next to something, as its menu closes on anyone who isn't.</summary>
         private static void StandBy(PlayerInteractor interactor, Component thing) =>
-            interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(thing.transform.position - thing.transform.position.normalized * 1.6f, interactor.transform.rotation);
+            interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(thing.transform.position - Vector3.ProjectOnPlane(thing.transform.position, Vector3.up).normalized * 1.6f, interactor.transform.rotation);
 
         private string _folder;
 
@@ -303,7 +303,7 @@ namespace Deepfall.UI
                         // Moved as the game would, or the player is put back for having gone through a wall.
                         Vector3 back = Vector3.ProjectOnPlane(-bench.transform.position, Vector3.up).normalized;
                         Vector3 before = bench.transform.position + back * 1.7f;
-                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(before.x, interactor.transform.position.y, before.z), Quaternion.LookRotation(-back));
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(before.x, bench.GetComponent<Collider>().bounds.min.y + 0.05f, before.z), Quaternion.LookRotation(-back));
                         yield return null;
                         bench.Interact(interactor);
                         yield return Shot($"5g_bench_{bench.Station}");
@@ -315,8 +315,9 @@ namespace Deepfall.UI
                 {
                     if (interactor != null && (gate.ExpeditionName == "Shallow" || gate.ExpeditionName == "Deep"))
                     {
-                        Vector3 before = gate.transform.position - gate.transform.position.normalized * 2f;
-                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(before.x, interactor.transform.position.y, before.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(gate.transform.position, Vector3.up)));
+                        Transform arch = gate.transform.parent;
+                        Vector3 before = arch.position - arch.forward * 2f + Vector3.up * 0.05f;
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(before, Quaternion.LookRotation(arch.forward));
                         yield return new WaitForSecondsRealtime(0.3f);
                         gate.Interact(interactor);
                         yield return Shot($"5g_portal_{gate.ExpeditionName}");
@@ -329,7 +330,7 @@ namespace Deepfall.UI
                     if (interactor != null && (sign.Area == Deepfall.Progression.Area.Blacksmith || sign.Area == Deepfall.Progression.Area.Merchant))
                     {
                         hub.Data.areaFound[(int)sign.Area] = 1;
-                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(sign.transform.position + sign.transform.forward * 1.6f - Vector3.up * sign.transform.position.y, Quaternion.LookRotation(-sign.transform.forward));
+                        interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(sign.transform.position + sign.transform.forward * 1.6f - Vector3.up * 1.3f, Quaternion.LookRotation(-sign.transform.forward));
                         yield return new WaitForSecondsRealtime(0.3f);
                         yield return Shot($"5g_sign_{sign.Area}_outside");
                         sign.Interact(interactor);
@@ -342,15 +343,21 @@ namespace Deepfall.UI
                 var eye = new GameObject("StationCamera").AddComponent<Camera>();
                 eye.CopyFrom(Camera.main);
                 eye.depth = Camera.main.depth + 1f;
-                interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(0f, interactor.transform.position.y, -5.2f), Quaternion.identity);
+                interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(new Vector3(0f, interactor.transform.position.y, -10f), Quaternion.identity);
                 foreach ((string name, Vector3 at, Vector3 to) in new[]
                 {
-                    ("start", new Vector3(0f, 1.7f, -5.2f), new Vector3(0f, 1.7f, 0f)),
-                    ("north", new Vector3(0f, 9f, -13f), new Vector3(0f, 1f, 5f)),
-                    ("south", new Vector3(0f, 9f, 13f), new Vector3(0f, 1f, -5f)),
-                    ("east", new Vector3(-13f, 7f, 0f), new Vector3(6f, 1f, 0f)),
-                    ("west", new Vector3(13f, 7f, 0f), new Vector3(-6f, 1f, 0f)),
-                    ("above", new Vector3(0f, 42f, -30f), new Vector3(0f, 0f, 0f)),
+                    ("start", new Vector3(0f, 1.7f, -10f), new Vector3(0f, 2.6f, 0f)),
+                    ("north", new Vector3(0f, 7f, -14f), new Vector3(0f, 2.5f, 8f)),
+                    ("south", new Vector3(0f, 4.9f, 15f), new Vector3(0f, 0.5f, -5f)),
+                    ("east", new Vector3(-9f, 5f, 0f), new Vector3(10f, 2.5f, -1.5f)),
+                    ("west", new Vector3(9f, 5f, 0f), new Vector3(-10f, 2.5f, 2f)),
+                    ("above", new Vector3(0f, 17f, -5f), new Vector3(0f, 0f, 1f)),
+                    ("ledge", new Vector3(-13.6f, 4.9f, 7.9f), new Vector3(6f, 2f, 0f)),
+                    ("garden", new Vector3(16.6f, 6.9f, 1f), new Vector3(0f, 1f, -2f)),
+                    ("bridge", new Vector3(-9f, 4.9f, 12.9f), new Vector3(6f, 4f, 15.2f)),
+                    ("chasm", new Vector3(0f, 1.7f, 9.5f), new Vector3(0f, 3f, 30f)),
+                    ("tunnel", new Vector3(-9.6f, 1.7f, 3.6f), new Vector3(-15f, 1.2f, 3.2f)),
+                    ("portals", new Vector3(4f, 1.7f, -1f), new Vector3(13.6f, 3f, -2.8f)),
                 })
                 {
                     eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at));
@@ -508,7 +515,7 @@ namespace Deepfall.UI
                 Destroy(eye.gameObject);
 
                 // Capes (0.6.8): earn some, wear one, and look at the board.
-                var records = FindAnyObjectByType<RecordsBoard>();
+                var records = System.Array.Find(FindObjectsByType<RecordsBoard>(), each => each.IsMirror);
                 if (records != null && interactor != null)
                 {
                     var health = interactor.GetComponent<Deepfall.Core.Health>();
@@ -607,6 +614,11 @@ namespace Deepfall.UI
                 if (Wants("cathedral"))
                 {
                     yield return Deepfall.Dungeon.HeightTrial.Cathedral(Snap);
+                }
+
+                if (Wants("waiting"))
+                {
+                    yield return Deepfall.Dungeon.WaitingTrial.Run(Snap);
                 }
 
                 if (Wants("variety"))
@@ -741,9 +753,14 @@ namespace Deepfall.UI
             }
 
             carried.OpenContainer(best);
-            yield return new WaitForSecondsRealtime(0.55f);
+            yield return new WaitForSecondsRealtime(4.2f);
             yield return Shot("6_chest_part");
-            yield return new WaitForSecondsRealtime(1.2f);
+            for (float waited = 0f; waited < 40f && !best.Revealed; waited += 0.25f)
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+
+            yield return new WaitForSecondsRealtime(0.6f);
             yield return Shot("6_chest_whole");
             carried.CloseContainer();
         }
@@ -773,8 +790,9 @@ namespace Deepfall.UI
             }
 
             Vector3 outward = Vector3.ProjectOnPlane(bounds.center, Vector3.up).normalized;
-            Vector3 at = outward * 13.6f + Vector3.up * 2.5f;
-            eye.SetPositionAndRotation(at, Quaternion.LookRotation(outward * 19f + Vector3.up * 1.2f - at));
+            float foot = place.transform.position.y;
+            Vector3 at = outward * 13.6f + Vector3.up * (foot + 2.2f);
+            eye.SetPositionAndRotation(at, Quaternion.LookRotation(outward * 19f + Vector3.up * (foot + 1.2f) - at));
         }
 
         /// <summary>Logs how long a frame takes here, unhindered by the screen.</summary>

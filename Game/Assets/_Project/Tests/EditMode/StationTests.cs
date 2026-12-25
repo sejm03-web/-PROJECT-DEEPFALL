@@ -104,7 +104,7 @@ namespace Deepfall.Tests
             }
         }
 
-        /// <summary>Floods the plaza from where the player starts, half a metre at a time: in ruins, and all restored.</summary>
+        /// <summary>Floods the cave from where the player starts, half a metre at a time and up every stair: in ruins, and all restored.</summary>
         [Test]
         public void EverythingInTheHubCanBeReachedAndNobodyCanLeaveIt([Values(0, 1)] int level)
         {
@@ -116,38 +116,71 @@ namespace Deepfall.Tests
                     site.Show(System.Math.Max(level, AreaRules.StartLevel(site.Area)), true);
                 }
 
+                foreach (GameObject root in scene.GetRootGameObjects().Where(root => root.GetComponentInChildren<Deepfall.Player.PlayerMotor>() != null))
+                {
+                    root.SetActive(false);
+                }
+
                 Physics.SyncTransforms();
                 PhysicsScene physics = scene.GetPhysicsScene();
                 var hits = new Collider[8];
-                bool Free(Vector2Int c)
+                // Close enough together to find a gap a metre wide, such as the foot of the stairs to the ledge.
+                const float apart = 0.2f;
+                // Where feet would stand on this spot, coming from a height next to it: up a stair (no higher than the player's own step), but not up a wall or off an edge.
+                bool Stand(Vector2Int c, float from, out float floor)
                 {
-                    var at = new Vector3(c.x * 0.5f, 0f, c.y * 0.5f);
-                    int count = physics.OverlapCapsule(at + Vector3.up * 0.85f, at + Vector3.up * 1.45f, 0.35f, hits, ~0, QueryTriggerInteraction.Ignore);
-                    return !hits.Take(count).Any(h => h.GetComponentInParent<Deepfall.Player.PlayerMotor>() == null);
+                    floor = 0f;
+                    var at = new Vector3(c.x * apart, from + 0.35f, c.y * apart);
+                    if (!physics.Raycast(at, Vector3.down, out RaycastHit hit, 0.9f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        return false;
+                    }
+
+                    floor = hit.point.y;
+                    at.y = floor;
+                    return physics.OverlapCapsule(at + Vector3.up * 0.85f, at + Vector3.up * 1.45f, 0.35f, hits, ~0, QueryTriggerInteraction.Ignore) == 0;
                 }
 
-                var seen = new HashSet<Vector2Int> { new Vector2Int(0, -10) };
-                var next = new Queue<Vector2Int>(seen);
-                Assert.That(Free(next.Peek()), Is.True, "the start is clear");
-                while (next.Count > 0)
+                var seen = new Dictionary<Vector3Int, Vector3>();
+                var next = new Queue<Vector3Int>();
+                void Go(Vector2Int c, float from)
                 {
-                    Vector2Int c = next.Dequeue();
-                    Assert.That(c.magnitude * 0.5f, Is.LessThan(29f), $"there is a way out at {c}");
-                    foreach (Vector2Int step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    if (Stand(c, from, out float floor))
                     {
-                        if (!seen.Contains(c + step) && Free(c + step))
+                        var key = new Vector3Int(c.x, Mathf.RoundToInt(floor), c.y);
+                        if (!seen.ContainsKey(key))
                         {
-                            seen.Add(c + step);
-                            next.Enqueue(c + step);
+                            seen[key] = new Vector3(c.x * apart, floor, c.y * apart);
+                            next.Enqueue(key);
                         }
                     }
                 }
 
+                Go(new Vector2Int(0, -50), 0f);
+                Assert.That(next.Count, Is.EqualTo(1), "the start is clear");
+                while (next.Count > 0)
+                {
+                    Vector3Int k = next.Dequeue();
+                    Vector3 at = seen[k];
+                    Assert.That(new Vector2(at.x, at.z).magnitude, Is.LessThan(29f), $"there is a way out at {at}");
+                    Assert.That(at.z > 13.3f && Mathf.Abs(at.x) < 4f && at.y < 2.5f, Is.False, $"nobody gets into the chasm: {at}");
+                    foreach (Vector2Int step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    {
+                        Go(new Vector2Int(k.x, k.z) + step, at.y);
+                    }
+                }
+
+                Debug.Log($"DEEPFALL: {seen.Count} places to stand in the hub, up to {seen.Values.Max(v => v.y):0.0} m.");
                 foreach (MonoBehaviour thing in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>()).Where(b => b is Deepfall.Interaction.IInteractable))
                 {
                     Bounds bounds = thing.GetComponentInChildren<Collider>().bounds;
-                    float nearest = seen.Min(c => Vector3.Distance(bounds.ClosestPoint(new Vector3(c.x * 0.5f, 1f, c.y * 0.5f)), new Vector3(c.x * 0.5f, 1f, c.y * 0.5f)));
-                    Assert.That(nearest, Is.LessThan(1.2f), $"{thing.name} can be reached");
+                    float nearest = seen.Values.Min(v => Vector3.Distance(bounds.ClosestPoint(v + Vector3.up), v + Vector3.up));
+                    Assert.That(nearest, Is.LessThan(1.4f), $"{thing.name} can be reached");
+                }
+
+                foreach ((string where, Vector3 spot) in new[] { ("the bridge", new Vector3(0f, 3.2f, 15f)), ("the garden", new Vector3(16.5f, 5.2f, -2.3f)), ("the tunnel", new Vector3(-13.6f, 0f, 3.2f)) })
+                {
+                    Assert.That(seen.Values.Min(v => Vector3.Distance(v, spot)), Is.LessThan(1f), $"{where} can be walked to");
                 }
             }
             finally

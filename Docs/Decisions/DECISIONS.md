@@ -15,6 +15,48 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-25: One interface, redesigned (plan for 0.19.1 to 0.19.9)
+- Decision: Ornate thorned silver frames on menus and a slim display in play, following the owner's gothic concept art but painted, not pixel art. Gold marks what is selected. Character, Inventory, Quests, Map and Settings share one tabbed screen, and M opens its Map tab. A main menu over a view of the hub. Text size, rarity marks and plain backgrounds. Mouse and keyboard only. Placeholder screens move to Unity's canvas system one group at a time.
+- Reason: Two looks and two drawing systems sat side by side, messages covered other things, and there was no main menu. Green, as in the concept art, is already the Uncommon colour.
+- Alternatives considered: Keeping today's floating map on M, which allows fighting with it open (the owner chose the tab). Separate screens. Controller support. A Journal tab, before there is a journal.
+
+### 2026-12-25: Stonework in four files, stored exactly (0.18.8)
+- Decision: The carved stonework is shared between four files by name, and Git stores it and the navigation data as binary.
+- Reason: The single file had passed GitHub's 100 MB limit. The rule for `.asset` files treats them as text, which had removed bytes from these binary ones, so safe copies up to 0.17.12 hold damaged stonework.
+- Alternatives considered: Git's large file storage (uses up the account's allowance at each change). Leaving the stonework out of Git (a fresh copy would need a rebuild before it could be played).
+
+### 2026-12-25: The cave's secrets and people (0.18.2 to 0.18.7)
+- Decision: The gate's key has its own dice, apart from the floor's, so each player looks for their own. Its chance starts at 1% a floor and rises 0.75 points for each expedition without it. The Gambler's crates are decided and saved when offered, cost one and a half times what they hold on average, and show the true odds, worked out from what can really be given. Garden pickings, crates and looks are each player's own; the gate, areas, stage and survivors follow the host.
+- Reason: Nobody should wait for ever, nor change a crate by reloading. A price above the average keeps finds from the dungeon worth more than gambling.
+- Alternatives considered: Buying without limit, or wagering items (rewards grinding, or loses a favourite weapon). A scene with the camera taken away for restoring (takes control from friends as well).
+
+### 2026-12-25: The hub becomes a cave (0.18.1)
+
+- **One tall cavern, no wider than the plaza was.** The owner asked for the feel of being deep in a cave, from two concept pictures. Height gives the scale, so traders stay close.
+- **Plain shapes first.** The owner approves size and routes before anything is finished, then one finished corner before the rest.
+- **Rooms keep their insides.** Each area was already built in its own frame, so only its place, height and shell change. `Cuts` in the Cavern file holds every place.
+- **The cave's rock has its own files** in `Models/Places/Cavern`, as the shared stonework file is near GitHub's size limit.
+
+### 2026-12-24: The nearest server, and no accidents in the hub (0.17.16)
+
+- **The host chooses the server, not Unity's library.** The owner saw 457 ms to a friend in the same region. The library measures the servers once, and if that fails it uses a fixed default without saying so. The game now measures twice, falls back on the PC's time zone, logs the figures and shows the server on the co-op board. Only the host's distance is measured, as the server is fixed before anyone joins.
+- **Things carried can't be used in the hub outside a bout.** Loading a gun is still allowed, as it wastes nothing, and dragging a kit is deliberate.
+- **Quests are filtered by what is open.** Requests already accepted are kept, and can be given up. Offers posted before the rule are replaced. Grave Wardens are rare in the Shallows, so requests for them wait for the Deep.
+
+### 2026-12-24: A joined player's shots are heard (0.17.14)
+
+Enemies think only in the host's game, and a joined player's shot was never told to it. The shooter's game now sends where it fired and how loud the gun is, and the host applies the usual hearing, two-room limit included. Bombs and thrown rocks needed nothing: they already land in every game.
+
+In 0.17.15 footsteps, which only beasts hear, go the same way. They are sent without a guarantee of arriving, as another step soon follows.
+
+### 2026-12-24: Before the fight, and the cost of a careful look (0.17.13)
+
+- **Noise is limited by rooms as well as metres.** The owner found that one shot at the start could bring a whole floor. No noise now carries more than two rooms, counted through doorways, so a shot still has a price without deciding the run.
+- **Ambushers are hidden, not disguised.** Bodies on the floor gave the room away. They can't be seen, heard or struck until the gates fall, on any player's screen, and rise from a burst of dust so nobody simply pops into view.
+- **Bosses and elites pace, but notice nobody.** They keep well away from the doorways, and wake exactly as they did: the Abbot when his doors seal, an elite when you come near or strike it.
+- **Mending and uncovering cost time instead of money or items.** Being stopped wastes nothing, as losing a kit to a stray blow would only teach players to repair in the hub. Armour patches take as long as a cleaning kit, though the owner named only kits and whetstones, so the three stay alike.
+- **The uncovering can no longer be skipped,** which reverses 0.17.4. What has been found can be taken at once, so in danger you choose what to leave.
+
 ### 2026-12-24: Graphics choices, and what they leave alone (0.17.12)
 
 Low, Medium and High set five parts at once: sharpness, shadows, shading in corners, surfaces, and lights and blood. Each can also be set alone. Low turns shadows off, as they cost the most. Fires fade nearer to the player but the light in a room, enemies and warnings are untouched, so nobody sees less danger on Low. High is exactly the look before this version.

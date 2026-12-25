@@ -10,6 +10,7 @@ namespace Deepfall.EditorTools
     {
         private static void CreateStoryItems(ItemSet set)
         {
+            CreateGateKey();
             set.Story = new[]
             {
                 QuestItem("Expedition Journal", "The surveyor's hand grows worse towards the end. For Ansel.", 1, 2, new Color(0.4f, 0.28f, 0.17f)),
@@ -48,7 +49,7 @@ namespace Deepfall.EditorTools
             }
         }
 
-        private static void BuildLibrary(Transform plaza, HubController controller, Deepfall.Net.HideoutShare hideout, float bearing, LevelMaterials m)
+        private static void BuildLibrary(Transform plaza, HubController controller, Deepfall.Net.HideoutShare hideout, LevelMaterials m)
         {
             Transform area = OpenArea(plaza, "Library", Progression.Area.Library, 1f, controller, hideout, m);
             House(area, 1f, m.Banner, m);
@@ -70,7 +71,7 @@ namespace Deepfall.EditorTools
             Prop(area, "Furniture/Chair", new Vector3(10.2f, 0f, -2.4f), 60f, solid: true);
             CreatePointLight("LibraryLight", area, new Vector3(12f, 2.6f, 0f), 7f, 2.6f);
             Npc(area, "Ansel the Scholar", "The Library: stories of what lies below", story, new Vector3(13.55f, 0f, 0f), -90f, m.Rag, m.Cloth, m);
-            SettleArea(area.parent, 1f, bearing);
+            SettleArea(area.parent, 1f);
         }
 
         /// <summary>Shelves full of books of every height, built here so they are there with or without the art pack.</summary>

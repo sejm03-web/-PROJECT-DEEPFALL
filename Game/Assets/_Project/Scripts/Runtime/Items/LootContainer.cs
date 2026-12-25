@@ -52,7 +52,13 @@ namespace Deepfall.Items
         /// <summary>Always holds something worth having (0.17.4: elites).</summary>
         public bool AlwaysWorthy { get; set; }
 
-        /// <summary>This player has already watched its contents come to light (0.17.4).</summary>
+        /// <summary>What this player had yet to uncover when they last stopped looking (0.17.13).</summary>
+        public System.Collections.Generic.HashSet<ItemStack> Covered { get; } = new System.Collections.Generic.HashSet<ItemStack>();
+
+        /// <summary>This player has begun to uncover its contents.</summary>
+        public bool Uncovered { get; set; }
+
+        /// <summary>This player has seen everything in it (0.17.4).</summary>
         public bool Revealed { get; set; }
 
         /// <summary>Its contents come to light one by one the first time: a chest, crate or body, not a store or a counter.</summary>

@@ -86,6 +86,9 @@ namespace Deepfall.Net
         /// <summary>To the host, which passes it on (0.5.7): a player's swing, shot, reload or throw, for the others to hear.</summary>
         public const string Sound = "df.sound";
 
+        /// <summary>A joined player to the host: I fired or took a step, here and this loud, for the enemies to hear (0.17.14).</summary>
+        public const string Noise = "df.noise";
+
         /// <summary>To the host, which passes it on (0.5.7): a player marked a spot for the others.</summary>
         public const string Ping = "df.ping";
 
@@ -132,7 +135,7 @@ namespace Deepfall.Net
         {
             SetOut, Descend, Extracted, RunOver, Danger, Spawn, Enemies, Strike, Hit, Door, Wall, Ambush, Effect,
             LootOpen, LootGrant, LootBusy, LootState, LootClose, ItemNew, ItemTake, ItemGrant, ItemGone, Body, Revive,
-            Hurt, Sound, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout, Freed, Shrine, Spar, Hands,
+            Hurt, Sound, Noise, Ping, Reviving, LeaveAsked, Extracting, Throw, Trap, Fire, Map, Mimic, Hideout, Freed, Shrine, Spar, Hands,
         };
     }
 

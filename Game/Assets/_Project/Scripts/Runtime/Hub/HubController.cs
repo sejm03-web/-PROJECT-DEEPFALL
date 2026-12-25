@@ -84,6 +84,7 @@ namespace Deepfall.Hub
             Deepfall.Combat.BladeStain.Clean();
             Blessed.Held = 0;
             Mastered.Use(_save, 0);
+            Deepfall.Core.SafeGround.Enter(() => SparringRing.Current != null && SparringRing.Current.IsFighting, ShowMessage);
             WearTestCape();
             SetTestStations();
 
@@ -740,6 +741,8 @@ namespace Deepfall.Hub
             SaveSystem.DeleteSlot(SaveSystem.Slot);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
+
+        private void OnDestroy() => Deepfall.Core.SafeGround.Leave();
 
         public void ShowMessage(string text)
         {

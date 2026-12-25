@@ -100,7 +100,7 @@ namespace Deepfall.EditorTools
         private static void BuildRecordsBoard(Transform hub, HubController controller, LevelMaterials m)
         {
             GameObject board = Noticeboard("RecordsBoard", "Furniture/RecordsBoard", hub, new Vector3(1.85f, 0f, -5.85f), 1f, 2.5f, m);
-            board.AddComponent<RecordsBoard>().Configure(controller, BuildCapeStand(hub, m));
+            board.AddComponent<RecordsBoard>().Configure(controller, null, false);
             Light light = CreatePointLight("RecordsBoardLight", hub, new Vector3(1.8f, 2.4f, -5.2f), 3f, 1.1f);
             light.color = new Color(1f, 0.85f, 0.6f);
         }

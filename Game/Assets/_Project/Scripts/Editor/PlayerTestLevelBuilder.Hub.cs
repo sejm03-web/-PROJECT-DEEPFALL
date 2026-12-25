@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// Builds the item catalogue and the hub scene: see the Plaza file for how it is laid out.
+    /// Builds the item catalogue and the hub scene: see the Cavern file for how it is laid out.
     /// </summary>
     public static partial class PlayerTestLevelBuilder
     {
@@ -40,6 +40,16 @@ namespace Deepfall.EditorTools
             return catalogue;
         }
 
+        /// <summary>Rebuilds the hub alone from what is already made, and pictures it: much quicker than every level.</summary>
+        public static void HubOnly()
+        {
+            PaintedPlaces.Begin();
+            BuildHubScene();
+            HubPictures.Cave();
+            HubPictures.Rooms();
+            HubPictures.Life();
+        }
+
         private static void BuildHubScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -55,7 +65,7 @@ namespace Deepfall.EditorTools
             Transform hub = new GameObject("Hub").transform;
             Mottled(m.MerchantGreen);
             Mottled(m.TrainerBlue);
-            BuildPlaza(hub, m);
+            BuildCavern(hub, m);
 
             var controllerObject = new GameObject("HubController");
             controllerObject.transform.SetParent(hub, false);
@@ -63,25 +73,27 @@ namespace Deepfall.EditorTools
             var hideout = controllerObject.AddComponent<Deepfall.Net.HideoutShare>();
             Assign(hideout, "hub", controller);
 
-            // Round the well: the portals to the north, everything else to the south, all in the gaps between the areas.
-            LootContainer stash = PlaceStash(hub, controller, 157.5f, m);
-            PlaceHearth(hub, 202.5f, m);
+            // Round the well, clear of the ways to the stairs, the portals and the rooms.
+            LootContainer stash = PlaceStash(hub, controller, 214f, m);
+            PlaceHearth(hub, controller, 150f, m);
             PlaceBoards(hub, controller, m);
-            Portal(hub, controller, hideout, ExpeditionRules.Shallows, -22.5f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
-            Portal(hub, controller, hideout, ExpeditionRules.Deep, 22.5f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
-            Portal(hub, controller, hideout, ExpeditionRules.Endless, -67.5f, m.Effect, new Color(0.55f, 0.6f, 1f), m);
-            Portal(hub, controller, hideout, ExpeditionRules.Abyss, 67.5f, m.Rag, new Color(0.75f, 0.35f, 1f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Shallows, -4.95f, m.Healing, new Color(0.5f, 1f, 0.55f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Deep, -1.65f, m.Danger, new Color(1f, 0.35f, 0.25f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Endless, 4.95f, m.Effect, new Color(0.55f, 0.6f, 1f), m);
+            Portal(hub, controller, hideout, ExpeditionRules.Abyss, 1.65f, m.Rag, new Color(0.75f, 0.35f, 1f), m);
 
-            // The areas, clockwise from north.
-            BuildCraftStations(hub, controller, hideout, items, 0f, 90f, m);
-            BuildLibrary(hub, controller, hideout, 45f, m);
-            BuildTrophyHall(hub, controller, hideout, 135f, m);
-            PlaceTraining(hub, controller, hideout, items, 180f, m);
-            Ruined(hub, "Garden", Deepfall.Progression.Area.Garden, 225f, controller, hideout, m);
-            PlaceMerchant(hub, controller, hideout, items, 270f, m);
-            BuildTraders(hub, controller, hideout, items, 315f, m);
+            // The areas. Cuts says where each stands.
+            BuildCraftStations(hub, controller, hideout, items, m);
+            BuildLibrary(hub, controller, hideout, m);
+            BuildTrophyHall(hub, controller, hideout, m);
+            PlaceTraining(hub, controller, hideout, items, m);
+            BuildGarden(hub, controller, hideout, m);
+            PlaceMerchant(hub, controller, hideout, items, m);
+            BuildTraders(hub, controller, hideout, items, m);
 
             PlazaDecor(hub, controller, hideout, m);
+            BuildGate(hub, controller, hideout, m);
+            BuildLife(hub, controller, hideout, m);
 
             Assign(controller, "catalogue", catalogue);
             Assign(controller, "stash", stash);
@@ -94,7 +106,7 @@ namespace Deepfall.EditorTools
             }
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-            player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -5.2f), Quaternion.identity);
+            player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -10f), Quaternion.identity);
             player.AddComponent<SparringGuard>();
 
             EditorSceneManager.SaveScene(scene, HubScenePath);
@@ -102,14 +114,5 @@ namespace Deepfall.EditorTools
             AssetDatabase.SaveAssets();
 
             Debug.Log($"DEEPFALL: built {HubScenePath}.");
-        }
-
-        /// <summary>An area with little more than walls yet.</summary>
-        private static void Ruined(Transform hub, string name, Deepfall.Progression.Area area, float bearing, HubController controller, Deepfall.Net.HideoutShare hideout, LevelMaterials m)
-        {
-            Transform restored = OpenArea(hub, name, area, 1f, controller, hideout, m);
-            House(restored, 1f, m.Banner, m);
-            SettleArea(restored.parent, 1f, bearing);
-        }
-    }
+        }    }
 }

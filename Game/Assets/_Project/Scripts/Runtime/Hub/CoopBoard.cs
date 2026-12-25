@@ -247,6 +247,12 @@ namespace Deepfall.Hub
             }
 
             GUILayout.Label($"Players: {CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}", _text);
+            string server = CoopRegion.Words(CoopSession.IsHost, CoopPing.Measure());
+            if (server != null)
+            {
+                GUILayout.Label($"<color=#a89f8c>{server}</color>", _text);
+            }
+
             if (!string.IsNullOrEmpty(CoopSession.Status))
             {
                 GUILayout.Label($"<color=#a89f8c>{CoopSession.Status}</color>", _text);

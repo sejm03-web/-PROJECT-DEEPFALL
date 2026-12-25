@@ -29,6 +29,7 @@ namespace Deepfall.Combat
 
         public static IEnumerator Run(Func<string, IEnumerator> snap)
         {
+            SafeGround.Lifted = true;
             PlayerPresence player = Players.Local;
             ItemCatalogue[] catalogues = Resources.FindObjectsOfTypeAll<ItemCatalogue>();
             if (player == null || catalogues.Length == 0)

@@ -55,6 +55,7 @@ namespace Deepfall.Tests
         public void AStoryGoesOnAPartAtATimeAndEndsOnce()
         {
             SaveData save = NewSave();
+            save.portals = new[] { 1, 1, 1, 1 };
             Story story = StoryRules.All[0];
             Assert.That(StoryRules.Begin(save, StoryRules.All[1], 1), Is.False, "needs a better Library");
             for (int i = 0; i < story.Steps.Length; i++)

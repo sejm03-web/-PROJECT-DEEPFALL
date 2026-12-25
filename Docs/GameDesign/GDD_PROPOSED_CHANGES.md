@@ -20,3 +20,13 @@
 |---|---|---|
 | 7, modes | Nothing about powers gained during a run | "Most floors hold an altar offering one of three blessings. They add up, and are lost on leaving or dying, so a long run grows powerful and going home gives that up." |
 | 7, modes | Nothing about growing skilled with a weapon | "Each of six weapon types has five ranks, earned by fighting with it and kept after death. The middle ranks bring small perks, never plain damage, and the last a finish that friends can see." |
+
+# Proposed GDD changes for 0.18
+
+**Not applied.** Approve, change or reject each one. The hub row for 0.11 above is replaced by the first of these.
+
+| Section | Now says | Proposed |
+|---|---|---|
+| 9, hub | A walkable hub with stash, traders, quest board and gates | "A great cave with rooms cut into the rock on three heights, round a fountain under a shaft of daylight. New saves begin with the Merchant and Medical. The other areas are sealed, each in its own way, until their keeper is rescued and the place restored. The cave grows lighter and fuller as they open, and survivors move in." |
+| 9, hub | Nothing about a garden | "The Garden gives each player a few ingredients after every expedition." |
+| 9, hub | Nothing about a hidden trader | "Behind an iron gate, whose key is a rare find, the Gambler offers three sealed crates after each expedition. The odds are shown. In-game coin only." |

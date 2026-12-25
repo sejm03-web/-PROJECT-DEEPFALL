@@ -71,6 +71,7 @@ namespace Deepfall.EditorTools
             ["DrownedLedger"] = (0.3f, BookLay),
             ["GarrisonRoll"] = (0.36f, FaceUp * Quaternion.Inverse(Quaternion.Euler(24f, -8f, 5f))),
             ["SmugglersChart"] = (0.36f, FaceUp * Quaternion.Inverse(Quaternion.Euler(24f, -8f, 5f))),
+            ["OldIronKey"] = (0.2f, FaceUp),
             ["PowderHorn"] = (0.3f, FaceUp),
             ["SilverChalice"] = (0.22f, Lengthways),
             ["SmugglersSatchel"] = (0.4f, FaceUp * Quaternion.Inverse(Quaternion.Euler(-10f, 16f, 0f))),

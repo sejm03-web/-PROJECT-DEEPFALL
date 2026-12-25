@@ -19,6 +19,7 @@ namespace Deepfall.UI
         private readonly HashSet<Bleeding> _noted = new HashSet<Bleeding>();
         private PlayerPresence _player;
         private PlayerFirearm _firearm;
+        private Deepfall.Items.PlayerInventory _inventory;
         private GUIStyle _text;
         private float _styledFor;
         private Texture2D _drop;
@@ -49,6 +50,7 @@ namespace Deepfall.UI
             {
                 _player = Players.Local;
                 _firearm = _player != null ? _player.GetComponentInChildren<PlayerFirearm>() : null;
+                _inventory = _player != null ? _player.GetComponentInChildren<Deepfall.Items.PlayerInventory>() : null;
                 PlayerCombat combat = _player != null ? _player.GetComponentInChildren<PlayerCombat>() : null;
                 if (combat != null)
                 {
@@ -75,7 +77,7 @@ namespace Deepfall.UI
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || _player == null || !_player.IsAlive || Cursor.lockState != CursorLockMode.Locked)
+            if (Event.current.type != EventType.Repaint || _player == null || !_player.IsAlive)
             {
                 return;
             }
@@ -86,6 +88,17 @@ namespace Deepfall.UI
                 _text.richText = true;
             }
 
+            if (_inventory != null && _inventory.IsMending)
+            {
+                DrawMending();
+            }
+
+            if (Cursor.lockState != CursorLockMode.Locked)
+            {
+                GUI.color = Color.white;
+                return;
+            }
+
             DrawWounds();
             if (_firearm != null && _firearm.Active)
             {
@@ -93,6 +106,19 @@ namespace Deepfall.UI
             }
 
             GUI.color = Color.white;
+        }
+
+        /// <summary>The work on a worn piece, under the middle of the view, or along the top with the inventory open.</summary>
+        private void DrawMending()
+        {
+            float middle = Screen.width * 0.5f;
+            float top = InventoryScreen.AnyOpen ? UiTheme.U(8f) : Screen.height * 0.5f + UiTheme.U(184f);
+            Say(new Rect(middle - UiTheme.U(300f), top, UiTheme.U(600f), UiTheme.U(28f)),
+                $"Mending {_inventory.MendingPiece.displayName}   {_inventory.MendingLeft:0.0} s", UiTheme.Parchment);
+            float width = UiTheme.U(340f), height = UiTheme.U(12f);
+            float x = middle - width * 0.5f, y = top + UiTheme.U(30f);
+            UiTheme.Fill(new Rect(x - 1f, y - 1f, width + 2f, height + 2f), new Color(0f, 0f, 0f, 0.65f));
+            UiTheme.Fill(new Rect(x, y, width * _inventory.MendingProgress, height), UiTheme.Gold);
         }
 
         private void DrawLoading()

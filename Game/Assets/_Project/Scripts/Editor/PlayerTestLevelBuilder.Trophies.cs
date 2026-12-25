@@ -9,7 +9,7 @@ namespace Deepfall.EditorTools
     /// <summary>The Trophy Hall (0.11.6): nine mounts and a rack for three weapons. Each trophy is built with the wall behind it and +z into the room.</summary>
     public static partial class PlayerTestLevelBuilder
     {
-        private static void BuildTrophyHall(Transform plaza, HubController controller, HideoutShare hideout, float bearing, LevelMaterials m)
+        private static void BuildTrophyHall(Transform plaza, HubController controller, HideoutShare hideout, LevelMaterials m)
         {
             Transform area = OpenArea(plaza, "TrophyHall", Progression.Area.TrophyHall, 1f, controller, hideout, m);
             House(area, 1f, m.Rag, m);
@@ -54,7 +54,7 @@ namespace Deepfall.EditorTools
             Assign(show, "places", places);
             CreatePointLight("RackLight", area, new Vector3(11.4f, 2.4f, -1.6f), 5f, 2.2f);
             CreatePointLight("TrophyLight", area, new Vector3(11.4f, 2.6f, 1.6f), 5f, 2.2f);
-            SettleArea(area.parent, 1f, bearing);
+            SettleArea(area.parent, 1f);
         }
 
         private static void PutTrophy(Transform area, HubController controller, HideoutShare hideout, Trophy trophy, Vector3 at, float yaw, LevelMaterials m, System.Action<Transform, LevelMaterials> build, bool standing = false)

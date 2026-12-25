@@ -150,7 +150,7 @@ namespace Deepfall.EditorTools
         // ---------------------------------------------------------------- Hub
 
         /// <summary>The blacksmith (north) and the armourer (south) share the smithy: a counter to trade at and a bench to work at.</summary>
-        private static void BuildTraders(Transform plaza, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet i, float bearing, LevelMaterials m)
+        private static void BuildTraders(Transform plaza, HubController controller, Deepfall.Net.HideoutShare hideout, ItemSet i, LevelMaterials m)
         {
             Transform hub = OpenArea(plaza, "Smithy", Progression.Area.Blacksmith, 1f, controller, hideout, m);
             House(hub, 1f, m.Rag, m);
@@ -202,7 +202,7 @@ namespace Deepfall.EditorTools
             }), new Vector3(13.4f, 0f, 3.52f), Quaternion.Euler(0f, 90f, 0f), 1f, PaintedPlaces.Materials[3]).AddComponent<BoxCollider>();
             Npc(hub, "Hild the Blacksmith", "Weapons, powder and repairs", blacksmith.GetComponent<LootContainer>(), new Vector3(13.85f, 0f, 3.5f), -90f, m.Cloth, m.Leather, m);
             Npc(hub, "Bram the Armourer", "Armour and mending", armourer.GetComponent<LootContainer>(), new Vector3(13.85f, 0f, -3.5f), -90f, m.Cloth, m.Leather, m);
-            SettleArea(hub.parent, 1f, bearing);
+            SettleArea(hub.parent, 1f);
         }
 
         /// <summary>A line about each piece of armour, for those without one (0.7.1).</summary>

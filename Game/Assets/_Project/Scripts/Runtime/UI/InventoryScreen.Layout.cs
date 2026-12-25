@@ -103,7 +103,7 @@ namespace Deepfall.UI
             frame.type = Image.Type.Sliced;
             frame.raycastTarget = false;
             RectTransform picture = NewRect("Picture", _figurePanel);
-            Stretch(picture, 14f);
+            Stretch(picture, FigureInset);
             picture.gameObject.AddComponent<RawImage>().raycastTarget = false;
             Text note = MakeText(_figurePanel, "Note", 15, TextAnchor.UpperCenter);
             note.color = UiTheme.Hex(0xb8ae9f);
@@ -127,7 +127,7 @@ namespace Deepfall.UI
         /// <summary>Places the backpack, then the pouch and the value line below it, for their current sizes.</summary>
         private void LayoutPlayerGrids()
         {
-            Arrange(inventory.OpenContainerTarget != null);
+            Arrange(inventory.OpenContainerTarget);
             FitToScreen();
         }
 

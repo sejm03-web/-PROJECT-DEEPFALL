@@ -76,6 +76,18 @@ namespace Deepfall.Tests
             Assert.That(plain, Is.Empty);
         }
 
+        /// <summary>GitHub refuses files over 100 MB and warns from 50.</summary>
+        [Test]
+        public void NoFileOfStoneworkIsTooBigToKeepSafe()
+        {
+            string[] files = System.IO.Directory.GetFiles("Assets/_Project/Models/Places", "Stonework*.asset");
+            Assert.That(files.Length, Is.EqualTo(4));
+            foreach (string file in files)
+            {
+                Assert.That(new System.IO.FileInfo(file).Length, Is.LessThan(50L * 1024 * 1024), file);
+            }
+        }
+
         [Test]
         public void CarvedStoneKeepsToItsBlock()
         {
@@ -85,7 +97,7 @@ namespace Deepfall.Tests
             {
                 foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (filter.sharedMesh == null || !AssetDatabase.GetAssetPath(filter.sharedMesh).EndsWith("Stonework.asset") || filter.name == "Ceiling"
+                    if (filter.sharedMesh == null || !AssetDatabase.GetAssetPath(filter.sharedMesh).Contains("/Stonework_") || filter.name == "Ceiling"
                         // Only what is carved from a block. Whole shapes, such as an arch, moss or water, are made at their own size.
                         || !System.Text.RegularExpressions.Regex.IsMatch(filter.sharedMesh.name, "^(Masonry|Paving|Timber|Solid|Vault|Pillar)_"))
                     {

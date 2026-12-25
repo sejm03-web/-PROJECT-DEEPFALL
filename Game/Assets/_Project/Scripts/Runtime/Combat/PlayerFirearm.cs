@@ -251,6 +251,11 @@ namespace Deepfall.Combat
                 return;
             }
 
+            if (Deepfall.Core.SafeGround.Refuses("No shooting up here. Try the sparring ring, where nothing is used up."))
+            {
+                return;
+            }
+
             if (gun.Stack.Loaded && !gun.Stack.Broken)
             {
                 gun.FireTimer = gun.Settings.fireDelay;
@@ -450,6 +455,7 @@ namespace Deepfall.Combat
 
             cameraKick.Kick(new Vector3(-settings.recoil * Deepfall.Progression.Mastered.KickFactor(visual), Random.Range(-1f, 1f), Random.Range(-2f, 2f)));
             EnemyHearing.MakeNoise(transform.position, settings.noiseRadius);
+            Deepfall.Net.CoopHooks.PlayerNoise?.Invoke(transform.position, settings.noiseRadius);
             Sound shot = SoundChoice.Shot(visual);
             GameAudio.Play2D(shot);
             Deepfall.Net.CoopHooks.PlayerSound?.Invoke(shot, from, 1f);

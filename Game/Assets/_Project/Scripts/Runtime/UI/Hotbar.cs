@@ -89,6 +89,10 @@ namespace Deepfall.UI
 
         private void Heal()
         {
+            if (Deepfall.Core.SafeGround.Refuses("Save it for below."))
+            {
+                return;
+            }
             if (!_inventory.TryFindHealing(out GridItem item, out InventoryGrid grid))
             {
                 return;

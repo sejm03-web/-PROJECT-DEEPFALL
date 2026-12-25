@@ -647,7 +647,7 @@ namespace Deepfall.EditorTools
 
         /// <summary>The skin of one person's hands: its picture, its relief, and how it shines (0.15.1).</summary>
         private static Material Hand(int person) =>
-            Pictured($"Hands_{person}", $"Hands_{person}.jpg", $"HandsRelief_{person}.jpg", person == 5 || person == 14 ? "HandsShine_F.png" : "HandsShine.png", 1f);
+            Pictured($"Hands_{person}", $"Hands_{person}.jpg", $"HandsRelief_{person}.jpg", person == 5 || person == 14 || person >= 22 && person <= 28 && person % 2 == 0 ? "HandsShine_F.png" : "HandsShine.png", 1f);
 
         private static Material Pictured(string name, string picture, string relief, string shine, float smooth)
         {

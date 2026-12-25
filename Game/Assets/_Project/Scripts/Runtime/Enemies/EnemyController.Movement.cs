@@ -17,6 +17,16 @@ namespace Deepfall.Enemies
         private void Enter(EnemyState state)
         {
             State = state;
+            if (state != EnemyState.Dormant)
+            {
+                Unveil();
+            }
+
+            if (state != EnemyState.Idle)
+            {
+                Pacing = false;
+            }
+
             _stunTime = 0f;
             StateTime = 0f;
             StateChanged?.Invoke(state);

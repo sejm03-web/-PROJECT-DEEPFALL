@@ -199,6 +199,10 @@ namespace Deepfall.Tests
             {
                 // No faster than a hand goes: about 3 metres a second at most.
                 Smooth(t => UseMotion.Left(use, t, place).Place, 3.3f * FigureReader.UseTime / 100f, use.ToString());
+                // Longer work is no quicker, never jumps, and begins and ends as the short one does.
+                Smooth(t => UseMotion.Left(use, UseMotion.At(t, 5f), place).Place, 3.3f * 5f / 100f, use + " for longer");
+                Assert.AreEqual(0f, UseMotion.At(0f, 5f), 0.001f);
+                Assert.AreEqual(1f, UseMotion.At(1f, 5f), 0.001f);
                 Assert.AreEqual(0f, UseMotion.Sure(0f), 0.001f);
                 Assert.AreEqual(0f, UseMotion.Sure(1f), 0.001f);
             }

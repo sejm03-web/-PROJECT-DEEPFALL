@@ -34,7 +34,7 @@ namespace Deepfall.EditorTools
                 NoCollider(Block(part, tier, Vector3.Min(At(x0, y0, z0), At(x1, y1, z1)), Vector3.Max(At(x0, y0, z0), At(x1, y1, z1)), material));
             Vector3 into = Vector3.left * side;
 
-            // 1: patched up. Boards nailed over the holes, a propped lintel, and cloth where the roof lets the damp in.
+            // 1: patched up. Boards nailed over the holes, a propped lintel.
             Transform patched = tiers[0];
             for (int i = 0; i < 4; i++)
             {
@@ -44,8 +44,6 @@ namespace Deepfall.EditorTools
 
             NoCollider(Box("Prop", patched, At(HallSide + 0.25f, 1.55f, 2.45f), new Vector3(0.16f, 3.2f, 0.16f), Quaternion.Euler(side * 9f, 0f, 0f), m.OldWood));
             NoCollider(Box("Prop", patched, At(HallSide + 0.25f, 1.55f, -2.5f), new Vector3(0.14f, 3.15f, 0.14f), Quaternion.Euler(side * -7f, 0f, 0f), m.Wood));
-            NoCollider(Box("Canvas", patched, At(HallSide + 1.6f, HouseHeight + 1.42f, 2.2f), new Vector3(2.6f, 0.08f, 2.2f), Quaternion.Euler(27f, 0f, side * 2f), m.Cloth));
-            NoCollider(Box("Canvas", patched, At(HallSide + 4.2f, HouseHeight + 1.5f, -2f), new Vector3(1.8f, 0.08f, 1.8f), Quaternion.Euler(-27f, 0f, 0f), m.Paper));
             for (int i = 0; i < 3; i++)
             {
                 NoCollider(Box("Boards", patched, At(BayFar - 0.06f, 1.5f + i * 0.4f, 2.6f), new Vector3(0.05f, 0.24f, 1.5f), Quaternion.Euler(i * 7 - 6, 0f, 0f), i == 1 ? m.OldWood : m.Wood));
@@ -60,32 +58,17 @@ namespace Deepfall.EditorTools
             {
                 Slab(proper, "Banner", HallSide - 0.1f, HallSide - 0.07f, 1.5f, 3.3f, z - 0.36f, z + 0.36f, banner);
                 Slab(proper, "BannerPole", HallSide - 0.14f, HallSide - 0.06f, 3.28f, 3.35f, z - 0.46f, z + 0.46f, m.OldWood);
-                Slab(proper, "Eaves", HallSide - 0.72f, BayFar + 0.8f, 3.78f, 3.96f, Mathf.Sign(z) * 4.93f - 0.07f, Mathf.Sign(z) * 4.93f + 0.07f, m.OldWood);
             }
 
             foreach (float z in new[] { -2.3f, 2.3f })
             {
                 Slab(proper, "LampArm", HallSide - 0.5f, HallSide, 3.32f, 3.4f, z - 0.03f, z + 0.03f, m.Metal);
-                Slab(proper, "Lamp", HallSide - 0.58f, HallSide - 0.36f, 2.96f, 3.26f, z - 0.11f, z + 0.11f, Glow("Hub_Lamp", new Color(1f, 0.78f, 0.42f)));
-                Slab(proper, "LampCap", HallSide - 0.62f, HallSide - 0.32f, 3.26f, 3.32f, z - 0.15f, z + 0.15f, m.Metal);
+                HungLantern(proper, At(HallSide - 0.46f, 3.32f, z), 0.1f, Glow("Hub_Lamp", new Color(1f, 0.78f, 0.42f)), m, 0.9f);
                 CreatePointLight("LampLight", proper, At(HallSide - 0.8f, 2.9f, z), 4.5f, 1.7f);
             }
 
-            foreach (float x in new[] { 10f, 12.4f })
-            {
-                Slab(proper, "Beam", x - 0.12f, x + 0.12f, HouseHeight - 0.24f, HouseHeight, -BayHalf, BayHalf, m.OldWood);
-            }
-
-            // 3: grand. A tower over the door, gilded banners, carpet and a great light.
+            // 3: grand. Gilded banners, carpet and a great light.
             Transform grand = tiers[2];
-            const float front = HallSide + 0.1f;
-            float ridge = HouseHeight + 0.2f + HouseHalf * Mathf.Tan(27f * Mathf.Deg2Rad);
-            Slab(grand, "Tower", front, front + 1.9f, HouseHeight + 0.2f, ridge + 1.7f, -0.95f, 0.95f, m.Wall);
-            Slab(grand, "TowerRim", front - 0.14f, front + 2.04f, ridge + 1.6f, ridge + 1.8f, -1.09f, 1.09f, m.Damp);
-            Slab(grand, "Window", front - 0.03f, front, ridge - 0.1f, ridge + 1f, -0.3f, 0.3f, m.Effect);
-            Slab(grand, "Sill", front - 0.1f, front, ridge - 0.22f, ridge - 0.1f, -0.42f, 0.42f, m.Damp);
-            Shape("Spire", grand, Turned("Hub_Spire", 4, new Vector2(1.75f, 0f), new Vector2(1.5f, 0.25f), new Vector2(0.35f, 2.6f), new Vector2(0f, 3.4f)), At(front + 0.95f, ridge + 1.8f, 0f), Quaternion.Euler(0f, 45f, 0f), 1f, m.Root);
-            CreatePointLight("TowerLight", grand, At(front - 0.9f, ridge + 0.5f, 0f), 6f, 2.4f).color = new Color(0.55f, 0.75f, 1f);
             foreach (float z in new[] { -3.75f, 3.75f })
             {
                 Slab(grand, "Gilding", HallSide - 0.13f, HallSide - 0.09f, 1.42f, 1.54f, z - 0.4f, z + 0.4f, Gilt);
@@ -93,7 +76,6 @@ namespace Deepfall.EditorTools
                 Shape("Finial", grand, Turned("Hub_Finial", 6, new Vector2(0.22f, 0f), new Vector2(0.12f, 0.3f), new Vector2(0.2f, 0.5f), new Vector2(0f, 1.3f)), At(HallSide + 0.2f, HouseHeight + 0.15f, Mathf.Sign(z) * 4.3f), Quaternion.identity, 1f, m.Damp);
             }
 
-            Slab(grand, "LintelTrim", HallSide - 0.12f, HallSide - 0.05f, 3.02f, 3.14f, -3.3f, 3.3f, Gilt);
             // Apart from the rest, as a decoration can take the place of either (0.11.9).
             Transform carpet = Group("Carpet", grand), chandelier = Group("Chandelier", grand);
             carpet.gameObject.AddComponent<Dressing>();

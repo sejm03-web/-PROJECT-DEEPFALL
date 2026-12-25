@@ -89,6 +89,7 @@ namespace Deepfall.EditorTools
                 case "AncientRelic": Relic(); return true;
                 case "BoneCharm": BoneCharm(); return true;
                 case "BrassCandlestick": Candlestick(); return true;
+                case "OldIronKey": Key(); return true;
                 case "ExpeditionJournal": Book(Surface.Leather, Surface.Brass, 0); return true;
                 case "WaterloggedHymnal": Book(Surface.RedWool, Surface.Silver, 1); return true;
                 case "DrownedLedger": Book(Surface.Wool, Surface.DarkIron, 2); return true;

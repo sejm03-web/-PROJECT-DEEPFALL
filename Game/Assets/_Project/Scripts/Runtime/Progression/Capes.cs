@@ -181,7 +181,7 @@ namespace Deepfall.Progression
                 names += (i == earned.Count - 1 ? " and " : ", ") + earned[i].Name;
             }
 
-            return $"New {(earned.Count == 1 ? "cape" : "capes")} earned: {names}. Choose what to wear at the board of records.";
+            return $"New {(earned.Count == 1 ? "cape" : "capes")} earned: {names}. Choose what to wear at the mirror.";
         }
     }
 }

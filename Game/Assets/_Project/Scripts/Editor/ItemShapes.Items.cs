@@ -87,6 +87,23 @@ namespace Deepfall.EditorTools
             }
         }
 
+        /// <summary>A great iron key (0.18.6), its bow a ring of three.</summary>
+        private void Key()
+        {
+            Turned(Surface.DarkIron, 7, new Vector3(0f, -0.8f, 0f), (0f, 0f), (0.07f, 0.02f), (0.07f, 1.0f), (0.12f, 1.04f), (0.12f, 1.12f), (0.06f, 1.16f), (0.06f, 1.24f), (0f, 1.25f));
+            foreach ((float x, float y) in new[] { (-0.15f, 0.56f), (0.15f, 0.56f), (0f, 0.78f) })
+            {
+                Ring(Surface.DarkIron, new Vector3(x, y, 0f), 0.16f, 0.055f, Quaternion.Euler(90f, 0f, 0f), 10);
+            }
+
+            foreach ((float y, float wide) in new[] { (-0.68f, 0.34f), (-0.54f, 0.24f), (-0.42f, 0.34f) })
+            {
+                Brick(Surface.DarkIron, new Vector3(wide * 0.5f, y, 0f), new Vector3(wide, 0.09f, 0.08f), 1f, Quaternion.identity);
+            }
+
+            Brick(Surface.Copper, new Vector3(0.1f, -0.55f, 0f), new Vector3(0.1f, 0.34f, 0.05f), 1f, Quaternion.identity);
+        }
+
         private void Candlestick()
         {
             Turned(Surface.Brass, 8, new Vector3(0f, -0.8f, 0f), (0f, 0f), (0.42f, 0f), (0.46f, 0.07f), (0.36f, 0.14f), (0.16f, 0.2f), (0.1f, 0.3f), (0.17f, 0.38f), (0.17f, 0.44f), (0.08f, 0.52f), (0.075f, 0.8f),

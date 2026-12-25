@@ -29,6 +29,36 @@ namespace Deepfall.Combat
     {
         private const float Taken = 0.1f, There = 0.29f, Done = 0.58f, Away = 0.81f, Back = 0.93f;
 
+        /// <summary>
+        /// Where the motion is for something that takes longer than a moment (0.17.13): it is fetched and put away at the
+        /// usual pace, and the work between goes back and forth for as long as it lasts.
+        /// </summary>
+        public static float At(float t, float seconds)
+        {
+            const float usual = Deepfall.Player.FigureReader.UseTime;
+            if (seconds <= usual + 0.05f)
+            {
+                return t;
+            }
+
+            float gone = Mathf.Clamp01(t) * seconds, left = seconds - gone;
+            float before = There * usual, after = (1f - Done) * usual;
+            if (gone <= before)
+            {
+                return gone / usual;
+            }
+
+            if (left <= after)
+            {
+                return 1f - left / usual;
+            }
+
+            float middle = seconds - before - after;
+            // An odd number of passes, so that it ends where the putting away begins.
+            int passes = Mathf.Max(0, Mathf.RoundToInt((middle / 0.62f - 1f) * 0.5f)) * 2 + 1;
+            return Mathf.Lerp(There, Done, Mathf.PingPong((gone - before) / middle * passes, 1f));
+        }
+
         /// <summary>Whether the thing is in the hand, <paramref name="t"/> (0 to 1) of the way through.</summary>
         public static bool InHand(float t) => t > Taken * 0.85f && t < Away;
 

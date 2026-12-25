@@ -259,7 +259,8 @@ namespace Deepfall.Player
                 damage *= Deepfall.World.ShallowWater.FallShare;
             }
 
-            if (damage > 0f && _health != null)
+            // Nobody is hurt by the heights of the hub (0.18.1).
+            if (damage > 0f && _health != null && !Deepfall.Dungeon.PlaceLook.AtHome)
             {
                 _slowed = settings.hardLandingTime;
                 DamageInfo info = DamageInfo.Environmental(damage);
@@ -296,7 +297,7 @@ namespace Deepfall.Player
             _slideTime = 0f;
             _slideDirection = way.normalized;
             Deepfall.Audio.GameAudio.Play2D(Deepfall.Audio.Sound.Land, 0.35f);
-            Deepfall.Enemies.EnemyHearing.Footstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(true, false, 1f));
+            Deepfall.Enemies.EnemyHearing.OwnFootstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(true, false, 1f));
         }
 
         private void UpdateSprint(Vector2 moveInput, bool grounded, float dt)

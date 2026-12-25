@@ -250,13 +250,18 @@ namespace Deepfall.EditorTools
             var usual = new System.Collections.Generic.List<GameObject>();
             foreach (Transform part in well)
             {
-                if (part.name == "Crystal" || part.name == "WellLight" || part.name.StartsWith("Beam_"))
+                if (part.name == "Keeper")
                 {
                     usual.Add(part.gameObject);
                 }
             }
 
             Transform[] centre = DecorPlace(hub, hideout, null, DecorKind.Centrepiece, usual.ToArray());
+            foreach (Transform each in centre)
+            {
+                Shape("Plinth", each, PaintedPlaces.FountainPlinth(), Vector3.zero, Quaternion.identity, 1f, PaintedPlaces.Materials[3]);
+            }
+
             Everflame(centre[0]);
             Mourner(centre[1], m);
             DrownedBell(centre[2], m);
@@ -332,7 +337,7 @@ namespace Deepfall.EditorTools
             NoCollider(Block("HangingTrim", corner, new Vector3(-0.6f, 1.35f, -0.395f), new Vector3(0.1f, 1.43f, -0.35f), RugGold));
             CreatePointLight("TableLight", corner, new Vector3(0.4f, 1.9f, 0.5f), 3.5f, 1.6f);
             Assign(table.AddComponent<DecorTable>(), "hub", controller);
-            Settle(corner, new Vector3(0f, 0f, -0.4f), Vector3.back, 124f, 10.2f);
+            Settle(corner, new Vector3(0f, 0f, -0.4f), Vector3.back, 240f, 9.6f);
         }
 
         /// <summary>A flat ring let into the paving.</summary>
@@ -382,7 +387,7 @@ namespace Deepfall.EditorTools
             CreatePointLight("BellLight", within, new Vector3(0f, 2.7f, 0f), 15f, 6f).color = new Color(0.35f, 0.9f, 0.8f);
         }
 
-        /// <summary>Lines from the well's middle out to a pole at each gap between two areas, hung with lanterns or flags.</summary>
+        /// <summary>Lines from the well's middle out to poles round the middle of the cave, hung with lanterns or flags.</summary>
         private static void Strings(Transform within, Material glow, LevelMaterials m)
         {
             Mesh lamp = Turned("Decor_StringLamp", 6, new Vector2(0.05f, 0f), new Vector2(0.11f, 0.08f), new Vector2(0.1f, 0.2f), new Vector2(0f, 0.27f));
@@ -391,7 +396,7 @@ namespace Deepfall.EditorTools
             for (int i = 0; i < 8; i++)
             {
                 Quaternion turn = Quaternion.Euler(0f, i * 45f + 22.5f, 0f);
-                Vector3 from = turn * Vector3.forward * 1.5f + Vector3.up * 5.6f, to = turn * Vector3.forward * (PlazaRim + 0.4f) + Vector3.up * 5f;
+                Vector3 from = turn * Vector3.forward * 1.5f + Vector3.up * 5.6f, to = turn * Vector3.forward * 10.3f + Vector3.up * 5f;
                 NoCollider(Box("Pole", within, new Vector3(to.x, 2.55f, to.z), new Vector3(0.13f, 5.1f, 0.13f), turn, m.OldWood));
                 Vector3 Along(float t) => Vector3.Lerp(from, to, t) + Vector3.down * (4f * t * (1f - t) * 1.2f);
                 const int parts = 7;

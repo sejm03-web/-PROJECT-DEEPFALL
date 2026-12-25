@@ -187,7 +187,7 @@ namespace Deepfall.Enemies
         /// <summary>The great bell was struck: stuns him if it hasn't recently. Returns true if it did.</summary>
         public bool TryBellStun()
         {
-            if (controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant ||
+            if (controller.State == EnemyState.Dead || controller.State == EnemyState.Dormant || controller.Pacing ||
                 !BossRules.BellReady(Time.time, _lastBellStun, bellCooldown))
             {
                 return false;

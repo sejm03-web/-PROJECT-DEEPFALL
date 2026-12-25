@@ -107,7 +107,7 @@ namespace Deepfall.Audio
                 Tread(volume);
                 float noise = _inventory != null ? _inventory.Equipment.NoiseMultiplier : 1f;
                 noise *= Deepfall.Progression.Blessed.StepFactor;
-                Deepfall.Enemies.EnemyHearing.Footstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(motor.IsSprinting, motor.IsCrouching, noise));
+                Deepfall.Enemies.EnemyHearing.OwnFootstep(transform.position, Deepfall.Enemies.BeastRules.FootstepRadius(motor.IsSprinting, motor.IsCrouching, noise));
             }
         }
 

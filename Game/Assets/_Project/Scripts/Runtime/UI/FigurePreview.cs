@@ -27,7 +27,8 @@ namespace Deepfall.UI
         private bool _dressed;
         private Color _cloth;
         private Deepfall.Progression.Cape _cape;
-        private float _turn = 200f;
+        // Turned so that what is in the right hand points across the picture, not out of it.
+        private float _turn = 162f;
         private int _face = -1;
 
         /// <summary>Someone else to show for now, while choosing who to play: as CharacterRules counts them, or 0 for yourself.</summary>
@@ -39,18 +40,37 @@ namespace Deepfall.UI
         {
             transform.SetParent(null);
             transform.SetPositionAndRotation(Stage, Quaternion.identity);
-            _picture = new RenderTexture(520, 900, 24) { name = "FigurePreview", antiAliasing = 4 };
-            eye.targetTexture = _picture;
+            Frame(520f / Tall);
             Show(false);
         }
 
-        private void OnDestroy()
+        private const int Tall = 900;
+
+        /// <summary>Takes the picture in this shape, as width over height, so that nobody is stretched to fit where it is shown.</summary>
+        public void Frame(float shape)
+        {
+            int wide = Mathf.Clamp(Mathf.RoundToInt(Tall * shape), 200, 1600);
+            if (_picture != null && _picture.width == wide)
+            {
+                return;
+            }
+
+            LetGo();
+            _picture = new RenderTexture(wide, Tall, 24) { name = "FigurePreview", antiAliasing = 4 };
+            eye.targetTexture = _picture;
+            eye.ResetAspect();
+        }
+
+        private void OnDestroy() => LetGo();
+
+        private void LetGo()
         {
             if (_picture != null)
             {
                 eye.targetTexture = null;
                 _picture.Release();
                 Destroy(_picture);
+                _picture = null;
             }
         }
 

@@ -66,6 +66,15 @@ namespace Deepfall.Dungeon
             }
         }
 
+        /// <summary>For testing builds: this very floor, with the boss at its end or without.</summary>
+        public void TestFloor(int seed, bool boss, int danger = 1)
+        {
+            dangerLevel = DungeonPopulation.ClampDanger(danger);
+            _forceBoss = boss;
+            Generate(seed);
+            _forceBoss = false;
+        }
+
         /// <summary>Changes the danger level and rebuilds the same layout with it (testing).</summary>
         public void SetDanger(int danger)
         {

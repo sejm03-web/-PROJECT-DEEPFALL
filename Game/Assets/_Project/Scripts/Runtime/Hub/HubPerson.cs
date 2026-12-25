@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Deepfall.Hub
 {
     /// <summary>What someone does while nobody is dealing with them.</summary>
-    public enum HubHabit { Wait, Hammer, Stitch, Count, Grind, Mix, Watch, Write }
+    public enum HubHabit { Wait, Hammer, Stitch, Count, Grind, Mix, Watch, Write, Sweep, Warm, Sit }
 
     /// <summary>
     /// Brings one of the hideout's people to life (0.12.11): they breathe, get on with their work, and look up from it when
@@ -30,6 +30,10 @@ namespace Deepfall.Hub
         }
 
         private Transform _low, _middle, _chest, _neck, _head;
+        private readonly Transform[] _legs = new Transform[4];
+        private Vector3 _from;
+        private Quaternion _faces = Quaternion.identity;
+        private float _sets, _walks, _gone = -1f, _raised;
         private Arm _left, _right;
         private float _size = 1f, _heed, _yaw, _nod, _phase;
         private bool _ready;
@@ -70,6 +74,10 @@ namespace Deepfall.Hub
             _chest = Bone("spine.003");
             _neck = Bone("spine.004");
             _head = Bone("spine.005");
+            _legs[0] = Bone("thigh.L");
+            _legs[1] = Bone("shin.L");
+            _legs[2] = Bone("thigh.R");
+            _legs[3] = Bone("shin.R");
             _left = Limb("L", -1f);
             _right = Limb("R", 1f);
             _size = _head != null ? transform.InverseTransformPoint(_head.position).y / 1.54f : 1f;
@@ -118,6 +126,8 @@ namespace Deepfall.Hub
                 {
                     HubHabit.Hammer => HubGrasp.Flat,
                     HubHabit.Write => HubGrasp.Flat,
+                    HubHabit.Sit => HubGrasp.Flat,
+                    HubHabit.Warm => HubGrasp.Flat,
                     HubHabit.Grind => HubGrasp.Cupped,
                     HubHabit.Count => HubGrasp.Cupped,
                     _ => HubGrasp.Loose,
@@ -127,8 +137,68 @@ namespace Deepfall.Hub
             return arm;
         }
 
+        /// <summary>Comes to their place on foot, from this far to their right (0.18.5).</summary>
+        public void Arrive(float far, float after, float takes)
+        {
+            Ready();
+            _faces = transform.localRotation;
+            _from = _faces * Vector3.right * far;
+            _sets = after;
+            _walks = takes;
+            _gone = 0f;
+            transform.localPosition = _from;
+        }
+
+        private void OnDisable()
+        {
+            if (_gone >= 0f)
+            {
+                Settle();
+            }
+        }
+
+        private void Settle()
+        {
+            _gone = -1f;
+            transform.SetLocalPositionAndRotation(Vector3.zero, _faces);
+            Stride(0f, 0f);
+        }
+
+        private void Walk()
+        {
+            _gone += Time.deltaTime;
+            float t = Mathf.Clamp01((_gone - _sets) / _walks), pace = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((1f - t) * 6f);
+            if (t >= 1f)
+            {
+                Settle();
+                return;
+            }
+
+            transform.localPosition = _from * (1f - t) + Vector3.up * (Mathf.Abs(Mathf.Sin(_gone * 6.4f)) * 0.018f * pace);
+            transform.localRotation = _faces * Quaternion.Euler(0f, -90f * (t < 0.82f ? 1f : (1f - t) / 0.18f), 0f);
+            Stride(Mathf.Sin(_gone * 6.4f) * 24f * pace, pace);
+        }
+
+        private void Stride(float swing, float pace)
+        {
+            if (_legs[0] == null)
+            {
+                return;
+            }
+
+            Turn(_legs[0], Quaternion.Euler(-swing, 0f, 0f));
+            Turn(_legs[1], Quaternion.Euler(-swing + (swing < 0f ? 26f : 8f) * pace, 0f, 0f));
+            Turn(_legs[2], Quaternion.Euler(swing, 0f, 0f));
+            Turn(_legs[3], Quaternion.Euler(swing + (swing > 0f ? 26f : 8f) * pace, 0f, 0f));
+        }
+
         private void LateUpdate()
         {
+            if (_gone >= 0f)
+            {
+                Walk();
+            }
+
             Camera eye = Camera.main;
             if (eye == null || (skin != null && !skin.isVisible) || Vector3.Distance(eye.transform.position, transform.position) > StillBeyond)
             {
@@ -152,6 +222,14 @@ namespace Deepfall.Hub
             bool seen = far < WatchFrom && Mathf.Abs(side) < 110f, near = far < Notice && seen;
             float ease = step <= 0f ? 1f : 1f - Mathf.Exp(-4.5f * step);
             _heed = Mathf.Lerp(_heed, near || habit == HubHabit.Wait || habit == HubHabit.Watch ? 1f : 0f, ease);
+
+            if (habit == HubHabit.Sit && _legs[0] != null)
+            {
+                Turn(_legs[0], Quaternion.Euler(-84f, -9f, 0f));
+                Turn(_legs[1], Quaternion.Euler(4f, -9f, 0f));
+                Turn(_legs[2], Quaternion.Euler(-84f, 9f, 0f));
+                Turn(_legs[3], Quaternion.Euler(-3f, 9f, 0f));
+            }
 
             float busy = 1f - _heed, breath = Mathf.Sin(time * 1.5f), shift = Mathf.Sin(time * 0.37f);
             Work(time, out Vector3 left, out Vector3 right, out float wrist, out float bend);
@@ -206,6 +284,7 @@ namespace Deepfall.Hub
         private void Rest(float breath, out Vector3 left, out Vector3 right)
         {
             Vector3 at = habit == HubHabit.Watch ? new Vector3(0.23f, 1.03f, 0.15f) : habit == HubHabit.Wait ? new Vector3(0.05f, 0.98f, 0.235f) : new Vector3(0.31f, 0.86f, 0.1f);
+            at = habit == HubHabit.Sit ? new Vector3(0.14f, 1.0f, 0.37f) : at;
             at.y += breath * 0.004f;
             left = new Vector3(-at.x, at.y, at.z);
             right = at;
@@ -225,6 +304,14 @@ namespace Deepfall.Hub
                     // Three blows, then a look at the work.
                     float at = Mathf.Repeat(t, 5.6f), beat = at / 0.95f;
                     float lift = beat < 3f ? Lift(Mathf.Repeat(beat, 1f)) : 0.12f;
+                    if (Application.isPlaying && _raised > 0.5f && lift < 0.2f && beat < 1.2f && _heed < 0.5f)
+                    {
+                        // The first blow of each three brings the ring of them all.
+                        Deepfall.Audio.GameAudio.PlayAt(Deepfall.Audio.Sound.AnvilWork, transform.position + Vector3.up, 0.4f, 24f);
+                        _raised = 0f;
+                    }
+
+                    _raised = lift < 0.2f ? 0f : Mathf.Max(_raised, lift);
                     right = Vector3.Lerp(new Vector3(0.1f, 1.12f, 0.43f), new Vector3(0.24f, 1.4f, 0.26f), lift);
                     wrist = Mathf.Lerp(62f, -18f, lift);
                     left = new Vector3(-0.12f, 1.05f, 0.42f);
@@ -267,6 +354,30 @@ namespace Deepfall.Hub
                     bend = Mathf.Lerp(7f, 0f, hold);
                     break;
                 }
+
+                case HubHabit.Sweep:
+                {
+                    float at = Mathf.Repeat(t / 1.7f, 1f), pull = at < 0.6f ? Mathf.SmoothStep(0f, 1f, at / 0.6f) : 1f - Mathf.SmoothStep(0f, 1f, (at - 0.6f) / 0.4f);
+                    right = new Vector3(Mathf.Lerp(0.2f, 0.02f, pull), 1.02f, Mathf.Lerp(0.27f, 0.36f, pull));
+                    left = new Vector3(Mathf.Lerp(0.08f, -0.1f, pull), 1.27f, Mathf.Lerp(0.27f, 0.33f, pull));
+                    bend = 13f;
+                    break;
+                }
+
+                case HubHabit.Warm:
+                {
+                    float rub = Mathf.Sin(t * 5f) * 0.02f * Mathf.Clamp01(Mathf.Sin(t * 0.5f) * 3f);
+                    left = new Vector3(-0.1f, 1.08f + rub, 0.44f);
+                    right = new Vector3(0.1f, 1.08f - rub, 0.44f);
+                    bend = 11f;
+                    break;
+                }
+
+                case HubHabit.Sit:
+                    left = new Vector3(-0.13f, 1.0f, 0.38f);
+                    right = new Vector3(0.13f, 1.0f, 0.38f);
+                    bend = 15f;
+                    break;
 
                 case HubHabit.Write:
                 {

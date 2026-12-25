@@ -17,11 +17,12 @@ namespace Deepfall.Net
         public int[] Portals;
         public int[] Trophies;
         public int[] Decor;
+        public int[] Gate = new int[1];
         public List<SavedItem> Rack;
 
         public static HideoutState Of(SaveData save) => new HideoutState
         {
-            Areas = save.areas, Found = save.areaFound, Portals = save.portals, Trophies = TrophyRules.Grades(save), Decor = save.decor, Rack = save.weaponRack,
+            Areas = save.areas, Found = save.areaFound, Portals = save.portals, Trophies = TrophyRules.Grades(save), Decor = save.decor, Gate = new[] { save.gateOpen }, Rack = save.weaponRack,
         };
 
         public byte[] Pack()
@@ -29,7 +30,7 @@ namespace Deepfall.Net
             using var memory = new MemoryStream();
             using (var writer = new BinaryWriter(memory))
             {
-                foreach (int[] part in new[] { Areas, Found, Portals, Trophies, Decor })
+                foreach (int[] part in new[] { Areas, Found, Portals, Trophies, Decor, Gate })
                 {
                     writer.Write((byte)part.Length);
                     writer.Write(part.Select(value => (byte)Mathf.Clamp(value, 0, 255)).ToArray());
@@ -60,6 +61,7 @@ namespace Deepfall.Net
                     Portals = ExpeditionRules.Mend(Next()),
                     Trophies = TrophyRules.Mend(Next(), TrophyRules.Count),
                     Decor = DecorRules.Mend(Next()),
+                    Gate = TrophyRules.Mend(Next(), 1),
                     Rack = TrophyRules.MendRack(reader.ReadItems()),
                 };
             }
@@ -105,6 +107,9 @@ namespace Deepfall.Net
         public int[] ShownTrophies => IsOwn ? TrophyRules.Grades(hub.Data) : _host.Trophies;
 
         public int[] ShownDecor => IsOwn ? hub.Data.decor : _host.Decor;
+
+        /// <summary>Whether the iron gate stands open here (0.18.6).</summary>
+        public bool GateOpen => IsOwn ? hub.Data.gateOpen > 0 : _host.Gate[0] > 0;
 
         public IReadOnlyList<SavedItem> ShownRack => IsOwn ? hub.Data.weaponRack : _host.Rack;
 

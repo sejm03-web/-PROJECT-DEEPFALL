@@ -138,6 +138,7 @@ namespace Deepfall.Net
             State = CoopState.Starting;
             Code = null;
             Status = host ? "Starting a session..." : "Joining...";
+            CoopRegion.Forget();
             try
             {
                 CreateNetwork(avatarPrefab);
@@ -146,7 +147,16 @@ namespace Deepfall.Net
                     await SignIn();
                     if (host)
                     {
-                        var options = new SessionOptions { MaxPlayers = SessionRules.MaxPlayers, IsPrivate = true }.WithRelayNetwork();
+                        Status = "Looking for the nearest server...";
+                        string server = await CoopRegion.Choose();
+                        if (this == null)
+                        {
+                            return;
+                        }
+
+                        Status = "Starting a session...";
+                        var options = new SessionOptions { MaxPlayers = SessionRules.MaxPlayers, IsPrivate = true }.WithRelayNetwork(server);
+                        options.SessionProperties[CoopRegion.Property] = new SessionProperty(CoopRegion.Tell(), VisibilityPropertyOptions.Member);
                         _session = await MultiplayerService.Instance.CreateSessionAsync(options);
                     }
                     else
@@ -167,6 +177,11 @@ namespace Deepfall.Net
 
                     _session.RemovedFromSession += OnRemovedFromSession;
                     Code = _session.Code;
+                    if (!host)
+                    {
+                        CoopRegion.Hear(_session.Properties.TryGetValue(CoopRegion.Property, out SessionProperty told) ? told.Value : null);
+                        Debug.Log($"DEEPFALL: co-op server: {CoopRegion.Id ?? "not told"}, {CoopRegion.HostDelay} ms from the host.");
+                    }
                 }
                 else
                 {

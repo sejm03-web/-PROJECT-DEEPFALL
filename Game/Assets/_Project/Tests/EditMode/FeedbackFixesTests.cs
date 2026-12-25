@@ -94,6 +94,16 @@ namespace Deepfall.Tests
                 GridItem stone = inventory.Backpack.Items[0];
 
                 Assert.That(inventory.Use(stone, inventory.Backpack), Is.True);
+                Assert.That(inventory.IsMending, Is.True);
+                inventory.StepMending(PlayerInventory.StoneSeconds - 0.1f);
+                Assert.That(sword.Condition, Is.EqualTo(0.2f), "it takes time");
+                Assert.That(inventory.Backpack.CountOf(whetstone), Is.EqualTo(2), "nothing used until it is done");
+                inventory.StopMending();
+                inventory.StepMending(1f);
+                Assert.That(sword.Condition, Is.EqualTo(0.2f), "stopped: nothing gained or lost");
+
+                Assert.That(inventory.Use(stone, inventory.Backpack), Is.True);
+                inventory.StepMending(PlayerInventory.StoneSeconds + 0.1f);
                 Assert.That(sword.Condition, Is.EqualTo(0.55f).Within(0.001f));
                 Assert.That(inventory.Backpack.CountOf(whetstone), Is.EqualTo(1));
 

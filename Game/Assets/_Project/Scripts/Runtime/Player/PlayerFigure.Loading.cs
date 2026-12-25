@@ -149,7 +149,9 @@ namespace Deepfall.Player
         /// <summary>How far the player's own weapon is brought across to be seen to.</summary>
         private float _busyAcross;
 
-        private float ActAt => _actTime / Mathf.Max(_signal.Seconds, 0.02f);
+        private float ActAt => _signal.Act == FigureAct.UseItem
+            ? UseMotion.At(_actTime / Mathf.Max(_signal.Seconds, 0.02f), _signal.Seconds)
+            : _actTime / Mathf.Max(_signal.Seconds, 0.02f);
 
         private bool Handles => !_down && (_signal.Act == FigureAct.ThrowDraw || _signal.Act == FigureAct.ThrowLoose || _signal.Act == FigureAct.UseItem);
 

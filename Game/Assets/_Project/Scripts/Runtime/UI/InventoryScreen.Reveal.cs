@@ -6,14 +6,31 @@ using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
-    /// <summary>When each thing in a chest comes to light (0.17.4): the plainest first, the best last.</summary>
+    /// <summary>
+    /// How the things in a chest come to light (0.17.4): one at a time, the plainest first and the best last, and the rarer
+    /// a thing is the longer it takes (0.17.13).
+    /// </summary>
     public static class RevealRules
     {
-        public const float Longest = 1.3f;
-        private const float Step = 0.15f;
+        /// <summary>Seconds to uncover one thing.</summary>
+        public static float Seconds(ItemRarity rarity) => rarity switch
+        {
+            ItemRarity.Common => 0.6f,
+            ItemRarity.Uncommon => 0.9f,
+            ItemRarity.Rare => 1.5f,
+            ItemRarity.Epic => 2.3f,
+            _ => 3.2f,
+        };
 
-        /// <summary>The extra wait before something Rare or better.</summary>
-        private const float Hush = 0.22f;
+        /// <summary>
+        /// What is still to be uncovered on looking again: the same things, or, where a friend's game has told this one
+        /// afresh what is there, as many of the best.
+        /// </summary>
+        public static List<ItemStack> Left(List<ItemStack> order, ICollection<ItemStack> covered)
+        {
+            List<ItemStack> left = order.FindAll(covered.Contains);
+            return left.Count > 0 || covered.Count == 0 ? left : order.GetRange(Mathf.Max(0, order.Count - covered.Count), Mathf.Min(order.Count, covered.Count));
+        }
 
         /// <summary>The order things are shown in.</summary>
         public static List<ItemStack> Order(IEnumerable<GridItem> items)
@@ -32,33 +49,13 @@ namespace Deepfall.UI
             });
             return order;
         }
-
-        /// <summary>When each is shown, in seconds from opening. Never longer than <see cref="Longest"/> in all.</summary>
-        public static float[] Times(IReadOnlyList<ItemStack> order)
-        {
-            var times = new float[order.Count];
-            float at = 0f;
-            for (int i = 0; i < order.Count; i++)
-            {
-                at += Step + (order[i].Definition.rarity >= ItemRarity.Rare ? Hush : 0f);
-                times[i] = at;
-            }
-
-            for (int i = 0; at > Longest && i < times.Length; i++)
-            {
-                times[i] *= Longest / at;
-            }
-
-            return times;
-        }
     }
 
     public sealed partial class InventoryScreen
     {
         private List<ItemStack> _revealing;
-        private float[] _revealTimes;
+        private LootContainer _revealingIn;
         private float _revealBegan;
-        private int _revealed;
 
         /// <summary>Something in the open chest has yet to come to light.</summary>
         private bool Revealing => _revealing != null;
@@ -71,58 +68,94 @@ namespace Deepfall.UI
                 return;
             }
 
-            container.Revealed = true;
             List<ItemStack> order = RevealRules.Order(container.Contents.Items);
-            if (order.Count == 0)
+            _revealing = container.Uncovered ? RevealRules.Left(order, container.Covered) : order;
+            _revealingIn = container;
+            container.Uncovered = true;
+            container.Covered.Clear();
+            foreach (ItemStack stack in _revealing)
             {
-                return;
-            }
-
-            _revealing = order;
-            _revealTimes = RevealRules.Times(order);
-            _revealBegan = Time.unscaledTime;
-            _revealed = 0;
-            foreach (ItemStack stack in order)
-            {
+                container.Covered.Add(stack);
                 _containerView.Hidden.Add(stack);
             }
 
-            _containerView.MarkDirty();
+            UncoverNext();
+        }
+
+        private void UncoverNext()
+        {
+            // Anything no longer there needs no uncovering.
+            while (_revealing.Count > 0 && !Holds(_containerView.Grid, _revealing[0]))
+            {
+                Bare(_revealing[0]);
+            }
+
+            if (_revealing.Count == 0)
+            {
+                _revealingIn.Revealed = true;
+                EndReveal();
+                return;
+            }
+
+            _revealBegan = Time.unscaledTime;
+            _containerView.Uncover(_revealing[0]);
+        }
+
+        private static bool Holds(InventoryGrid grid, ItemStack stack)
+        {
+            foreach (GridItem item in grid.Items)
+            {
+                if (item.Stack == stack)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Bare(ItemStack stack)
+        {
+            _revealing.Remove(stack);
+            _revealingIn.Covered.Remove(stack);
+            _containerView.Show(stack);
         }
 
         private void StepReveal()
         {
-            if (!Revealing)
+            if (!Revealing || _revealingIn == null || _containerView.Grid == null)
             {
                 return;
             }
 
-            while (_revealed < _revealing.Count && Time.unscaledTime - _revealBegan >= _revealTimes[_revealed])
+            ItemStack stack = _revealing[0];
+            ItemRarity rarity = stack.Definition.rarity;
+            float done = (Time.unscaledTime - _revealBegan) / RevealRules.Seconds(rarity);
+            _containerView.Sweep(Mathf.Clamp01(done));
+            if (done < 1f)
             {
-                ItemStack stack = _revealing[_revealed++];
-                _containerView.Show(stack);
-                ItemRarity rarity = stack.Definition.rarity;
-                GameAudio.Play2D(SoundChoice.Item(stack.Definition), 0.45f);
-                if (rarity >= ItemRarity.Rare)
-                {
-                    GameAudio.Play2D(rarity >= ItemRarity.Epic ? Sound.RewardTaken : Sound.ItemTrinket, rarity >= ItemRarity.Epic ? 0.7f : 0.6f);
-                }
+                return;
             }
 
-            if (_revealed >= _revealing.Count)
+            Bare(stack);
+            GameAudio.Play2D(SoundChoice.Item(stack.Definition), 0.45f);
+            if (rarity >= ItemRarity.Rare)
             {
-                EndReveal();
+                GameAudio.Play2D(rarity >= ItemRarity.Epic ? Sound.RewardTaken : Sound.ItemTrinket, rarity >= ItemRarity.Epic ? 0.7f : 0.6f);
             }
+
+            UncoverNext();
         }
 
-        /// <summary>Shows whatever is still hidden, at once.</summary>
+        /// <summary>Stops looking. What is still covered stays so on the container, for the next time it is opened.</summary>
         private void EndReveal()
         {
             _revealing = null;
-            if (_containerView != null && _containerView.Hidden.Count > 0)
+            _revealingIn = null;
+            if (_containerView != null)
             {
                 _containerView.Hidden.Clear();
-                _containerView.MarkDirty();
+                _containerView.Uncover(null);
             }
         }
 

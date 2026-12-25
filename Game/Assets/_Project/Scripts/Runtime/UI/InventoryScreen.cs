@@ -113,6 +113,7 @@ namespace Deepfall.UI
             inventory.GridsResized += OnGridsResized;
             inventory.ContainerClosed += OnContainerClosed;
             inventory.Equipment.Changed += OnEquipmentChanged;
+            inventory.PieceMended += OnPieceMended;
         }
 
         private void OnDisable()
@@ -121,6 +122,7 @@ namespace Deepfall.UI
             inventory.GridsResized -= OnGridsResized;
             inventory.ContainerClosed -= OnContainerClosed;
             inventory.Equipment.Changed -= OnEquipmentChanged;
+            inventory.PieceMended -= OnPieceMended;
         }
 
         private void Update()
@@ -156,17 +158,7 @@ namespace Deepfall.UI
 
             Keyboard keyboard = Keyboard.current;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-            if (Revealing && ((input.InteractPressedInMenu && Time.frameCount != _openedFrame) || (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-                || (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame))))
-            {
-                // In a hurry: everything at once. Only R goes on to take it.
-                EndReveal();
-                if (keyboard == null || !keyboard.rKey.wasPressedThisFrame)
-                {
-                    Refresh();
-                    return;
-                }
-            }
+
 
             StepReveal();
             if (escape || (input.InteractPressedInMenu && Time.frameCount != _openedFrame))
@@ -175,9 +167,9 @@ namespace Deepfall.UI
                 return;
             }
 
-            // R: quick loot, everything that fits from the open container (not a trader's counter).
+            // R: quick loot, everything uncovered so far that fits from the open container (not a trader's counter).
             if (keyboard != null && keyboard.rKey.wasPressedThisFrame && _drag == null && _merchant == null
-                && inventory.OpenContainerTarget != null && inventory.TakeAll(inventory.OpenContainerTarget.Contents) > 0)
+                && inventory.OpenContainerTarget != null && inventory.TakeAll(inventory.OpenContainerTarget.Contents, _containerView.Hidden.Contains) > 0)
             {
                 GameAudio.Play2D(Sound.Pickup, 0.7f);
                 _containerView.MarkDirty();

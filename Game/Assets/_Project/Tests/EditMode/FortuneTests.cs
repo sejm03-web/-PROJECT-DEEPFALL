@@ -114,7 +114,7 @@ namespace Deepfall.Tests
         }
 
         [Test]
-        public void TheBestComesToLightLastAndSoon()
+        public void TheBestComesToLightLastAndSlowest()
         {
             var grid = new InventoryGrid(8, 6);
             var random = new System.Random(3);
@@ -126,9 +126,17 @@ namespace Deepfall.Tests
                 Assert.GreaterOrEqual(order[i].Definition.rarity, order[i - 1].Definition.rarity);
             }
 
-            float[] times = RevealRules.Times(order);
-            Assert.That(times, Is.Ordered);
-            Assert.LessOrEqual(times[times.Length - 1], RevealRules.Longest + 0.001f);
+            for (ItemRarity rarity = ItemRarity.Common; rarity < ItemRarity.Legendary; rarity++)
+            {
+                Assert.Less(RevealRules.Seconds(rarity), RevealRules.Seconds(rarity + 1));
+            }
+
+            // Looking again goes on from where you left off, even if a friend's game has made the things afresh.
+            var covered = new HashSet<ItemStack>(order.GetRange(order.Count - 2, 2));
+            Assert.AreEqual(order.GetRange(order.Count - 2, 2), RevealRules.Left(order, covered));
+            var strangers = new HashSet<ItemStack> { new ItemStack(order[0].Definition), new ItemStack(order[0].Definition) };
+            Assert.AreEqual(order.GetRange(order.Count - 2, 2), RevealRules.Left(order, strangers));
+            Assert.IsEmpty(RevealRules.Left(order, new HashSet<ItemStack>()));
         }
 
         [Test]

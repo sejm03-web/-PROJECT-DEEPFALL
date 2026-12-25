@@ -17,6 +17,8 @@ namespace Deepfall.Progression
         /// <summary>Retrieve: the place whose chests hold it (a <see cref="Deepfall.Dungeon.DungeonPlace"/> name).</summary>
         public string Place;
         public int RewardCopper;
+        /// <summary>Optional: an expedition that must be open first (0.17.16).</summary>
+        public string Needs;
     }
 
     /// <summary>A story told over several expeditions, ending in something found nowhere else.</summary>
@@ -49,7 +51,7 @@ namespace Deepfall.Progression
                 Steps = new[]
                 {
                     new StoryStep { Title = "The surveyor's journal", Told = "The surveyor wrote everything down. If a journal survives, it is in the upper dungeon, where they made camp.", Task = "Find the Expedition Journal in a chest in the Dungeon, on the first floor of any expedition.", Kind = QuestKind.Retrieve, Target = "ExpeditionJournal", Place = "Dungeon", RewardCopper = 1500 },
-                    new StoryStep { Title = "What wears their armour", Told = "\"The big ones came at the second bell. They took Oster and Finch, and by morning Oster was standing guard with them.\" The Wardens did not kill the crew. They kept them.", Task = "Put two Grave Wardens to rest.", Kind = QuestKind.Hunt, Target = "GraveWarden", Count = 2, RewardCopper = 2500 },
+                    new StoryStep { Title = "What wears their armour", Told = "\"The big ones came at the second bell. They took Oster and Finch, and by morning Oster was standing guard with them.\" The Wardens did not kill the crew. They kept them.", Task = "Put two Grave Wardens to rest.", Kind = QuestKind.Hunt, Target = "GraveWarden", Needs = ExpeditionRules.Deep, Count = 2, RewardCopper = 2500 },
                     new StoryStep { Title = "The captain's seal", Told = "The last page is in another hand: \"I have the seal. They cannot leave while I have the seal.\" Halloran wrote that. Bring me the seal, and we will know what he locked in.", Task = "Find Halloran's Seal in a chest in the Dungeon.", Kind = QuestKind.Retrieve, Target = "Halloran'sSeal", Place = "Dungeon", RewardCopper = 3000 },
                 },
             },
@@ -89,10 +91,17 @@ namespace Deepfall.Progression
         /// <summary>The part being worked on, or null.</summary>
         public static SavedQuest Current(SaveData save, Story story) => save.quests.Find(quest => quest.story == story.Id);
 
+        /// <summary>The expedition to open before the next part can be done, or null.</summary>
+        public static Expedition Awaits(SaveData save, Story story)
+        {
+            string needs = IsOver(save, story) ? null : story.Steps[Done(save, story)].Needs;
+            return needs == null || ExpeditionRules.IsOpen(save.portals, needs) ? null : ExpeditionRules.Find(needs);
+        }
+
         /// <summary>Takes on the next part. False if it is already under way, over, or not yet open.</summary>
         public static bool Begin(SaveData save, Story story, int level)
         {
-            if (level < story.Level || IsOver(save, story) || Current(save, story) != null)
+            if (level < story.Level || IsOver(save, story) || Current(save, story) != null || Awaits(save, story) != null)
             {
                 return false;
             }

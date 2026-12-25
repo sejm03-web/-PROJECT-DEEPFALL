@@ -243,6 +243,36 @@ Better fights, a reason to go deeper and a reason to go again, from what is alre
 10. Money and prices (0.17.10). **Built; awaiting review.**
 11. Difficulty by depth (0.17.11). **Built; awaiting review.**
 12. Graphics choices for slower PCs, and a build for the group (0.17.12). **Built; awaiting review.**
+13. Playtest notes: mending and uncovering take time, noise carries two rooms, hidden ambushes, pacing bosses, chest and figure on the inventory screen (0.17.13). **Built; awaiting review.**
+14. Enemies hear joined players' gunshots (0.17.14) and beasts their footsteps (0.17.15). **Built; awaiting review.**
+15. The nearest co-op server, no accidental use in the hub, and only quests that can be done (0.17.16). **Built; awaiting review.**
+
+## Milestone 18: the cave sanctuary
+
+Asked for by the owner, from two concept pictures: a hub that feels deep underground, with places to unlock.
+
+1. The whole cave in plain shapes (0.18.1). **Layout approved.**
+2. One finished corner: fountain, light and smithy (0.18.2). **2 to 7 built; awaiting the owner's playtest. The full checks follow it.**
+3. The whole cavern finished (0.18.3).
+4. Every room its own place, and the Garden (0.18.4).
+5. Barriers, and the cave opening up in stages (0.18.5).
+6. The iron gate and the Gambler (0.18.6).
+7. Life, sound and the group build (0.18.7).
+8. Stonework split into four files, ready for a safe copy (0.18.8). **Built.**
+
+## Milestone 19: one interface
+
+Asked for by the owner, from their gothic interface concept. Approved pictures: `Docs/Art/Concept/UI_*.png`. Each step is played and approved before the next.
+
+1. The sample: frames, shared parts, Inventory and Map tabs, and the bars in play (0.19.1).
+2. Chests, stash, traders and spoils (0.19.2).
+3. The rest of the display in play: arrival, goals, messages, hints and bosses (0.19.3).
+4. Character, Quests and Settings tabs, the pause menu, text size and plain backgrounds (0.19.4).
+5. Hub menus, part 1: signs, crafting, gates and the other places (0.19.5).
+6. Hub menus, part 2: boards, mirror, trainer, altar and the end of a run (0.19.6).
+7. The main menu (0.19.7).
+8. Co-op screens and small things; the old drawing code goes (0.19.8).
+9. Full checks (0.19.9).
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

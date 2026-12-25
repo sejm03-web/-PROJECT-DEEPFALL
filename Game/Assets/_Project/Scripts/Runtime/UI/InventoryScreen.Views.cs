@@ -127,6 +127,49 @@ namespace Deepfall.UI
 
             private ItemStack _justShown;
 
+            /// <summary>What is being uncovered now, and the light creeping across it.</summary>
+            public ItemStack Uncovering { get; private set; }
+
+            private RectTransform _sweep;
+
+            public void Uncover(ItemStack stack)
+            {
+                Uncovering = stack;
+                _dirty = true;
+            }
+
+            /// <summary>How far through uncovering it, 0 to 1.</summary>
+            public void Sweep(float done)
+            {
+                if (_sweep != null)
+                {
+                    _sweep.anchorMax = new Vector2(done, 1f);
+                }
+            }
+
+            /// <summary>Something is there, but not yet what: a dark cloth over it.</summary>
+            private void Cover(GridItem item)
+            {
+                RectTransform rect = NewRect("Covered", Panel);
+                Box(rect, item.X * Cell + 2f, item.Y * Cell + 2f, item.Width * Cell - 4f, item.Height * Cell - 4f);
+                var cloth = rect.gameObject.AddComponent<Image>();
+                cloth.color = new Color(0.07f, 0.065f, 0.06f, 0.96f);
+                cloth.raycastTarget = false;
+                Tile(rect, UiTheme.Frame.Edge, new Color(0.45f, 0.42f, 0.37f, 0.55f));
+                if (item.Stack == Uncovering)
+                {
+                    _sweep = NewRect("Sweep", rect);
+                    _sweep.anchorMin = Vector2.zero;
+                    _sweep.anchorMax = new Vector2(0f, 1f);
+                    _sweep.offsetMin = _sweep.offsetMax = Vector2.zero;
+                    var light = _sweep.gameObject.AddComponent<Image>();
+                    light.color = new Color(0.55f, 0.47f, 0.32f, 0.05f);
+                    light.raycastTarget = false;
+                }
+
+                _itemViews.Add(rect.gameObject);
+            }
+
             public void Show(ItemStack stack)
             {
                 if (Hidden.Remove(stack))
@@ -168,6 +211,7 @@ namespace Deepfall.UI
                 {
                     if (Hidden.Contains(item.Stack))
                     {
+                        Cover(item);
                         continue;
                     }
 

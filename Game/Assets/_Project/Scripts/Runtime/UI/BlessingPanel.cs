@@ -117,9 +117,10 @@ namespace Deepfall.UI
 
             if (!IsOpen)
             {
-                if (InventoryScreen.AnyOpen && Blessed.Held != 0)
+                // At the top, clear of the hints along the bottom; the work of mending takes its place.
+                if (InventoryScreen.AnyOpen && Blessed.Held != 0 && !Mending())
                 {
-                    DrawHeld(Screen.height - UiTheme.U(56f));
+                    DrawHeld(UiTheme.U(14f));
                 }
 
                 return;
@@ -158,6 +159,12 @@ namespace Deepfall.UI
 
             GUI.Label(new Rect(0f, top + high + UiTheme.U(8f), Screen.width, UiTheme.U(26f)), "It lasts until you leave the dungeon or die.  [E] Not now", _small);
             DrawHeld(top + high + UiTheme.U(36f));
+        }
+
+        private static bool Mending()
+        {
+            Deepfall.Player.PlayerPresence me = Deepfall.Player.Players.Local;
+            return me != null && me.TryGetComponent(out Deepfall.Items.PlayerInventory carried) && carried.IsMending;
         }
 
         private void DrawHeld(float y)

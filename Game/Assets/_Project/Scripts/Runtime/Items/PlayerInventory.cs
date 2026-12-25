@@ -12,7 +12,7 @@ namespace Deepfall.Items
     /// track of which container is open.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerInventory : MonoBehaviour, IDamageFilter
+    public sealed partial class PlayerInventory : MonoBehaviour, IDamageFilter
     {
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private Health health;
@@ -135,6 +135,16 @@ namespace Deepfall.Items
         /// <summary>Raised when something is drunk, bound on or used up.</summary>
         public event Action ItemUsed;
 
+        /// <summary>How long what was last used takes, to be seen doing it. Set before <see cref="ItemUsed"/>.</summary>
+        public float UseSeconds { get; private set; } = Deepfall.Player.FigureReader.UseTime;
+
+        private void RaiseUsed(ItemDefinition item, float seconds)
+        {
+            LastUsed = item;
+            UseSeconds = seconds;
+            ItemUsed?.Invoke();
+        }
+
         /// <summary>What was last used. Set before <see cref="ItemUsed"/>.</summary>
         public ItemDefinition LastUsed { get; private set; }
 
@@ -150,6 +160,11 @@ namespace Deepfall.Items
             if (firearm != null)
             {
                 firearm.Fired += OnFired;
+            }
+
+            if (health != null)
+            {
+                health.DamageTaken += OnStruckWhileMending;
             }
 
             ApplyGear();
@@ -168,10 +183,18 @@ namespace Deepfall.Items
             {
                 firearm.Fired -= OnFired;
             }
+
+            if (health != null)
+            {
+                health.DamageTaken -= OnStruckWhileMending;
+            }
+
+            StopMending();
         }
 
         private void Update()
         {
+            StepMending(Time.deltaTime);
             if (OpenContainerTarget == null)
             {
                 return;
@@ -299,7 +322,7 @@ namespace Deepfall.Items
         /// Quick loot: takes everything from a container that fits on you, topping up matching stacks first.
         /// What doesn't fit stays behind. Returns how many items (stacks) moved at least partly.
         /// </summary>
-        public int TakeAll(InventoryGrid from)
+        public int TakeAll(InventoryGrid from, Predicate<ItemStack> leave = null)
         {
             if (from == null)
             {
@@ -310,6 +333,11 @@ namespace Deepfall.Items
             var items = new System.Collections.Generic.List<GridItem>(from.Items);
             foreach (GridItem item in items)
             {
+                if (leave != null && leave(item.Stack))
+                {
+                    continue;
+                }
+
                 if (TryPickUp(item.Stack))
                 {
                     moved++;
@@ -434,6 +462,12 @@ namespace Deepfall.Items
         {
             ItemDefinition definition = item.Stack.Definition;
 
+            // Up in the hub a stray click uses nothing up. A kit can still be dragged onto what needs it.
+            if ((definition.repairKit != RepairKit.None || definition.IsUsable) && Deepfall.Core.SafeGround.Here)
+            {
+                return false;
+            }
+
             if (definition.repairKit != RepairKit.None)
             {
                 ItemStack target = FieldRepair.Target(definition.repairKit, Equipment.All);
@@ -442,8 +476,12 @@ namespace Deepfall.Items
                     return false;
                 }
 
-                RepairWith(item.Stack, target);
-                from.NotifyChanged();
+                // It is a use for it even when your hands are full, so it isn't put away instead.
+                if (!IsMending)
+                {
+                    BeginMending(definition, target);
+                }
+
                 return true;
             }
 
@@ -460,8 +498,7 @@ namespace Deepfall.Items
                 item.Stack.Count--;
                 from.NotifyChanged();
                 GameAudio.Play2D(SoundChoice.Item(definition), 0.9f);
-                LastUsed = definition;
-                ItemUsed?.Invoke();
+                RaiseUsed(definition, Deepfall.Player.FigureReader.UseTime);
                 return true;
             }
 
@@ -477,7 +514,7 @@ namespace Deepfall.Items
         }
 
         /// <summary>
-        /// Uses one of a repair kit on this very piece (0.14.10), worn, carried or in the stash. Returns false, using nothing,
+        /// The end of the work: uses one of a repair kit on this very piece (0.14.10), worn, carried or in the stash. Returns false, using nothing,
         /// if the kit isn't for that kind of thing or it needs no mending.
         /// </summary>
         public bool RepairWith(ItemStack kit, ItemStack piece)
@@ -488,11 +525,9 @@ namespace Deepfall.Items
             }
 
             piece.Condition += kit.Definition.repairAmount;
-            LastUsed = kit.Definition;
             kit.Count--;
             GameAudio.Play2D(Sound.Repair, 0.8f);
             ApplyGear();
-            ItemUsed?.Invoke();
             return true;
         }
 

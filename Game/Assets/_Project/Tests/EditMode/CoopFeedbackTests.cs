@@ -46,9 +46,30 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void EveryMessageIsListedOrItNeverArrives()
+        {
+            foreach (System.Reflection.FieldInfo field in typeof(CoopMessage).GetFields())
+            {
+                if (field.IsLiteral)
+                {
+                    CollectionAssert.Contains(CoopMessage.All, field.GetRawConstantValue(), field.Name);
+                }
+            }
+        }
+
+        [Test]
         public void TeammatesHearGunshotsFurtherThanSwings()
         {
             Assert.That(CoopSounds.RangeOf(Sound.Gunshot), Is.GreaterThan(CoopSounds.RangeOf(Sound.Swing)));
+
+            byte[] noise = CoopSounds.WriteNoise(new Vector3(4f, 5f, 6f), 55f, 42);
+            using (System.IO.BinaryReader told = CoopCodec.Read(noise))
+            {
+                Assert.AreEqual(new Vector3(4f, 5f, 6f), told.ReadVector());
+                Assert.AreEqual(55f, told.ReadSingle());
+                Assert.AreEqual(42, told.ReadInt32());
+                Assert.IsFalse(told.ReadBoolean(), "a shot, not a step");
+            }
 
             byte[] sound = CoopSounds.Write(Sound.SwingHeavy, new Vector3(1f, 2f, 3f), 0.6f, 42);
             using var reader = CoopCodec.Read(sound);

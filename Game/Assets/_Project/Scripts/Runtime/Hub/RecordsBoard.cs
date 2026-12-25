@@ -16,8 +16,11 @@ namespace Deepfall.Hub
     public sealed class RecordsBoard : MonoBehaviour, IInteractable
     {
         [SerializeField] private HubController hub;
-        [SerializeField] private CapeStand stand;
+        [Tooltip("Only the mirror has one.")]
+        [SerializeField, Deepfall.Core.Optional] private CapeStand stand;
         [SerializeField, Min(1f)] private float reach = 3.5f;
+        [Tooltip("The mirror (0.18.3): who you are, your cape and your weapons' finish. Otherwise, the records.")]
+        [SerializeField] private bool looks;
 
         private enum Page
         {
@@ -44,13 +47,25 @@ namespace Deepfall.Hub
 
         public bool IsOpen { get; private set; }
 
-        public void Configure(HubController hub, CapeStand stand)
+        public bool IsMirror => looks;
+
+        public bool HasStand => stand != null;
+
+        public void Configure(HubController hub, CapeStand stand, bool mirror)
         {
             this.hub = hub;
             this.stand = stand;
+            looks = mirror;
         }
 
-        private void Start() => stand.Show(hub.WornCape);
+        private void Start()
+        {
+            _page = looks ? Page.Character : Page.Records;
+            if (looks)
+            {
+                stand.Show(hub.WornCape);
+            }
+        }
 
         /// <summary>Turns to the records or the capes.</summary>
         public void ShowCapes(bool capes) => Turn(capes ? Page.Capes : Page.Records);
@@ -65,8 +80,12 @@ namespace Deepfall.Hub
         {
             _page = page;
             _looking = null;
-            stand.Preview(page == Page.Capes);
-            stand.Show(hub.WornCape);
+            if (looks)
+            {
+                stand.Preview(page == Page.Capes);
+                stand.Show(hub.WornCape);
+            }
+
             ShowFigure(page == Page.Character);
         }
 
@@ -79,7 +98,7 @@ namespace Deepfall.Hub
             }
         }
 
-        public string GetPrompt(PlayerInteractor interactor) => "Character, capes and records";
+        public string GetPrompt(PlayerInteractor interactor) => looks ? "Mirror: your character, cape and weapons" : "Records";
 
         public bool CanInteract(PlayerInteractor interactor) => !IsOpen;
 
@@ -105,16 +124,23 @@ namespace Deepfall.Hub
             IsOpen = false;
             _input.MenuOpen = false;
             ShowFigure(false);
-            stand.Preview(false);
-            stand.Show(hub.WornCape);
+            if (looks)
+            {
+                stand.Preview(false);
+                stand.Show(hub.WornCape);
+            }
         }
 
         private void Update()
         {
             if (!IsOpen)
             {
-                // The figure beside the board wears what you wear.
-                stand.Show(hub.WornCape);
+                // The figure beside the mirror wears what you wear.
+                if (looks)
+                {
+                    stand.Show(hub.WornCape);
+                }
+
                 return;
             }
 
@@ -148,28 +174,28 @@ namespace Deepfall.Hub
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            float width = UiTheme.U(_page == Page.Records ? 640f : 900f);
+            float width = UiTheme.U(_page == Page.Records ? 640f : _page == Page.Character ? 1020f : 900f);
             UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.08f, width, Screen.height * 0.86f));
             GUILayout.Label(_page == Page.Capes ? "CAPES" : _page == Page.Mastery ? "WEAPON MASTERY" : _page == Page.Character ? "WHO YOU ARE" : "RECORDS", _title, GUILayout.Height(UiTheme.U(48f)));
             UiTheme.LayoutDivider();
             GUILayout.Space(UiTheme.U(8f));
             GUILayout.BeginHorizontal();
-            if (Tab("Character", _page == Page.Character))
+            if (looks && Tab("Character", _page == Page.Character))
             {
                 ShowCharacters();
             }
 
-            if (Tab("Records", _page == Page.Records))
+            if (!looks && Tab("Records", _page == Page.Records))
             {
                 ShowCapes(false);
             }
 
-            if (Tab("Mastery", _page == Page.Mastery))
+            if (looks && Tab("Mastery", _page == Page.Mastery))
             {
                 ShowMastery();
             }
 
-            if (Tab("Capes", _page == Page.Capes))
+            if (looks && Tab("Capes", _page == Page.Capes))
             {
                 ShowCapes(true);
             }
@@ -241,8 +267,8 @@ namespace Deepfall.Hub
             GUILayout.Label("<color=#9a9188>Everyone fights equally well: this changes your looks alone. Friends see your choice. A closed helm hides your face.</color>", _wrapped);
             GUILayout.EndVertical();
             GUILayout.Space(UiTheme.U(16f));
-            GUILayout.BeginVertical(GUILayout.Width(UiTheme.U(300f)));
-            Rect picture = GUILayoutUtility.GetRect(UiTheme.U(300f), UiTheme.U(519f), GUILayout.ExpandWidth(false));
+            GUILayout.BeginVertical(GUILayout.Width(UiTheme.U(400f)));
+            Rect picture = GUILayoutUtility.GetRect(UiTheme.U(400f), UiTheme.U(692f), GUILayout.ExpandWidth(false));
             if (_figure != null && _figure.Picture != null)
             {
                 GUI.DrawTexture(picture, _figure.Picture, ScaleMode.ScaleToFit, true);

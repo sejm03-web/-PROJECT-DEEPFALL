@@ -19,7 +19,16 @@ namespace Deepfall.EditorTools
 
         public static void Take() => Take(false);
 
-        private static void Take(bool boards)
+        /// <summary>The cave as a whole, from where people walk (0.18.1).</summary>
+        public static void Cave() => Take(false, true);
+
+        /// <summary>Every area at its first and last level, from its front and from just inside.</summary>
+        public static void Rooms() => Take(false, false, true);
+
+        /// <summary>The areas while shut, then the cave's people and secrets (0.18.7).</summary>
+        public static void Life() => Take(false, false, false, true);
+
+        private static void Take(bool boards, bool cave = false, bool rooms = false, bool life = false)
         {
             const int wide = 800, high = 450;
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Hub.unity", OpenSceneMode.Single);
@@ -98,6 +107,71 @@ namespace Deepfall.EditorTools
                 shots.Clear();
             }
 
+            if (life)
+            {
+                Object.FindAnyObjectByType<Deepfall.Player.PlayerMotor>(FindObjectsInactive.Include).gameObject.SetActive(false);
+                CaveStage stage = Object.FindAnyObjectByType<CaveStage>(FindObjectsInactive.Include);
+                Level(0);
+                stage.Show(2, 0f);
+                Shoot(new Vector3(0f, 1.7f, -10f), new Vector3(0f, 3f, 0f), 75f);
+                foreach (AreaSite site in sites.Where(s => s.Ruin != null))
+                {
+                    Vector3 middle = site.Ruin.GetComponentsInChildren<Renderer>().Select(r => r.bounds.center).Aggregate((a, b) => a + b) / site.Ruin.GetComponentsInChildren<Renderer>().Length;
+                    Vector3 out_ = new Vector3(-middle.x, 0f, -middle.z).normalized;
+                    float foot = site.transform.position.y;
+                    Shoot(new Vector3(middle.x, foot + 1.7f, middle.z) + out_ * 6.5f, new Vector3(middle.x, foot + 1.9f, middle.z), 75f);
+                }
+
+                Save("Hub_Shut", 3);
+                Level(3);
+                stage.Show(8, 0f);
+                foreach (Survivor one in Object.FindObjectsByType<Survivor>(FindObjectsInactive.Include))
+                {
+                    HubPerson person = one.transform.parent.GetComponentInChildren<HubPerson>(true);
+                    foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        skin.forceMatrixRecalculationPerRender = true;
+                    }
+
+                    Transform t = person.transform;
+                    person.Pose(1.1f, 0f, t.TransformPoint(new Vector3(0f, 1.6f, -30f)));
+                    Shoot(t.TransformPoint(new Vector3(0.75f, 1.6f, 1.7f)), t.TransformPoint(new Vector3(0f, 1f, 0.1f)), 66f);
+                }
+
+                IronGate gate = Object.FindAnyObjectByType<IronGate>(FindObjectsInactive.Include);
+                Transform way = gate.transform.parent;
+                Shoot(way.TransformPoint(new Vector3(0f, 1.7f, 12.2f)), way.TransformPoint(new Vector3(0f, 1.3f, 18f)), 70f);
+                way.Find("Den").gameObject.SetActive(true);
+                way.Find("Bars").gameObject.SetActive(false);
+                Shoot(way.TransformPoint(new Vector3(0f, 1.7f, 16.3f)), way.TransformPoint(new Vector3(0f, 1.2f, 19.5f)), 75f);
+                Transform looks = Object.FindObjectsByType<RecordsBoard>(FindObjectsInactive.Include).First(b => b.IsMirror).transform;
+                Shoot(looks.TransformPoint(Vector3.zero) + (new Vector3(-looks.position.x, 0f, -looks.position.z)).normalized * 3.6f + Vector3.up * 0.4f, looks.position, 75f);
+                Transform cat = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).First(t => t.name == "Cat");
+                Shoot(cat.position + new Vector3(-1.1f, 0.9f, 0.6f), cat.position, 50f);
+                Save("Hub_Life", 3);
+                return;
+            }
+
+            if (cave)
+            {
+                // The player's own hands and lantern would be in the way.
+                Object.FindAnyObjectByType<Deepfall.Player.PlayerMotor>(FindObjectsInactive.Include).gameObject.SetActive(false);
+                Shoot(new Vector3(0f, 1.7f, -10f), new Vector3(0f, 3f, 0f), 75f);
+                Shoot(new Vector3(0f, 1.7f, 9.5f), new Vector3(0f, 3f, 30f), 75f);
+                Shoot(new Vector3(-13.9f, 4.9f, 7.9f), new Vector3(6f, 1.5f, -2f), 75f);
+                Shoot(new Vector3(16.4f, 6.9f, -1f), new Vector3(-6f, 1f, 0f), 75f);
+                Shoot(new Vector3(-9.5f, 4.9f, 13.2f), new Vector3(6f, 4f, 15.4f), 75f);
+                Shoot(new Vector3(2f, 1.7f, -1f), new Vector3(14f, 3.4f, -3f), 75f);
+                Shoot(new Vector3(-4f, 1.7f, -2f), new Vector3(-16f, 3f, 5f), 75f);
+                Shoot(new Vector3(3f, 1.7f, 2f), new Vector3(-6f, 2f, -16f), 75f);
+                Shoot(new Vector3(4f, 1.7f, 3f), new Vector3(11f, 3f, 12f), 75f);
+                Shoot(new Vector3(0f, 1.7f, -8f), new Vector3(0f, 16f, 1f), 75f);
+                Shoot(new Vector3(-9.6f, 1.7f, 3f), new Vector3(-15.5f, 1.3f, 3.6f), 70f);
+                Shoot(new Vector3(0f, 17f, -6f), new Vector3(0f, 0f, 1f), 85f);
+                Save("Hub_Cave", 2);
+                return;
+            }
+
             if (boards)
             {
                 foreach (CapeStand stand in Object.FindObjectsByType<CapeStand>(FindObjectsInactive.Include))
@@ -134,6 +208,8 @@ namespace Deepfall.EditorTools
                 return;
             }
 
+            if (!rooms)
+            {
             // People: at work, and looking up.
             HubPerson[] people = Object.FindObjectsByType<HubPerson>(FindObjectsInactive.Exclude).OrderBy(p => p.Habit).ToArray();
             foreach (HubPerson person in people)
@@ -176,6 +252,9 @@ namespace Deepfall.EditorTools
 
             Shoot(new Vector3(-20f, 15f, -20f), new Vector3(0f, 0f, 0f), 60f);
             Save("Hub_Plaza", 2);
+            }
+
+            Object.FindAnyObjectByType<Deepfall.Player.PlayerMotor>(FindObjectsInactive.Include).gameObject.SetActive(false);
             foreach (int level in new[] { 1, 3 })
             {
                 Level(level);
@@ -189,9 +268,10 @@ namespace Deepfall.EditorTools
                     }
 
                     Vector3 middle = bounds.center, out_ = new Vector3(-middle.x, 0f, -middle.z).normalized;
-                    Vector3 stand = new Vector3(middle.x, 1.7f, middle.z) + out_ * 9f;
-                    Shoot(stand, new Vector3(middle.x, 2.5f, middle.z), 75f);
-                    Shoot(new Vector3(middle.x, 1.7f, middle.z) + out_ * 2.2f, new Vector3(middle.x, 1.35f, middle.z) - out_ * 4f, 85f);
+                    float foot = site.transform.position.y;
+                    Vector3 stand = new Vector3(middle.x, foot + 1.7f, middle.z) + out_ * 9f;
+                    Shoot(stand, new Vector3(middle.x, foot + 2.5f, middle.z), 75f);
+                    Shoot(new Vector3(middle.x, foot + 1.7f, middle.z) + out_ * 2.2f, new Vector3(middle.x, foot + 1.35f, middle.z) - out_ * 4f, 85f);
                 }
             }
 

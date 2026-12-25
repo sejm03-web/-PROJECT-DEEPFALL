@@ -81,6 +81,13 @@ namespace Deepfall.Hub
             ItemDefinition reward = done == story.Steps.Length - 1 ? Hub.FindItem(story.Reward) : null;
             GUILayout.Label($"Ansel offers {Money.Rich(step.RewardCopper)}{(reward != null ? $" and <color=#{ColorUtility.ToHtmlStringRGB(Rarity.Colour(reward.rarity))}>{reward.displayName}</color>" : string.Empty)}.", Text);
             GUILayout.EndScrollView();
+            Expedition awaited = quest == null ? StoryRules.Awaits(save, story) : null;
+            if (awaited != null)
+            {
+                GUILayout.Label($"<color=#a89f8c>You will only find this further down: restore the portal to {awaited.Title.Replace("The ", "the ")} first.</color>", Text);
+                return;
+            }
+
             if (quest == null)
             {
                 if (GUILayout.Button("Take this on", Button, GUILayout.Height(UiTheme.U(42f))) && StoryRules.Begin(save, story, level))

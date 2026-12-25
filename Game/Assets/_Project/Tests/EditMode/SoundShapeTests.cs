@@ -19,7 +19,7 @@ namespace Deepfall.Tests
         {
             var faults = new List<string>();
             int looked = 0;
-            foreach (Mesh mesh in Meshes("Pieces.asset").Concat(Meshes("Stonework.asset")))
+            foreach (Mesh mesh in Meshes("Pieces.asset").Concat(Enumerable.Range(0, 4).SelectMany(i => Meshes($"Stonework_{i}.asset"))))
             {
                 looked++;
                 if (mesh.vertices.Any(p => !(p.sqrMagnitude < 1e8f)) || mesh.uv.Any(p => !(p.sqrMagnitude < 1e8f)))

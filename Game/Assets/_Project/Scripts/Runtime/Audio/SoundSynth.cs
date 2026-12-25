@@ -202,6 +202,8 @@ namespace Deepfall.Audio
         RewardTaken,
         // 0.14.8: a barrel's lid coming off.
         BarrelOpen,
+        // 0.18.7: water falling, for as long as anyone listens.
+        WaterFall,
     }
 
     /// <summary>
@@ -372,6 +374,7 @@ namespace Deepfall.Audio
                 case Sound.FarStone:
                 case Sound.FarTimber:
                 case Sound.FarBell:
+                case Sound.WaterFall:
                     return Sound.Drip;
                 default:
                     return sound;

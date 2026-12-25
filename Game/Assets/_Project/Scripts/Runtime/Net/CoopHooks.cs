@@ -53,6 +53,12 @@ namespace Deepfall.Net
         /// <summary>The local player made a sound teammates should hear where they stand (0.5.7): sound, position, volume.</summary>
         public static Action<Deepfall.Audio.Sound, UnityEngine.Vector3, float> PlayerSound;
 
+        /// <summary>The local player fired (0.17.14): where, and how far enemies hear it. Thrown things burst in every game, and need no telling.</summary>
+        public static Action<UnityEngine.Vector3, float> PlayerNoise;
+
+        /// <summary>The local player took a step (0.17.15): where, and how far beasts hear it.</summary>
+        public static Action<UnityEngine.Vector3, float> PlayerStep;
+
         /// <summary>The local player threw something (0.7.2): what, from where, and how fast.</summary>
         public static Action<Deepfall.Combat.ThrowableDefinition, Vector3, Vector3> Thrown;
 
@@ -87,6 +93,8 @@ namespace Deepfall.Net
             IncenseThrown = null;
             PlayerStruck = null;
             PlayerSound = null;
+            PlayerNoise = null;
+            PlayerStep = null;
             ItemDropped = null;
             FriendRevived = null;
         }

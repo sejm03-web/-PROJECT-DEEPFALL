@@ -22,6 +22,11 @@ namespace Deepfall.Tests
         [Test]
         public void EveryoneHasSculptedHandsWithAPictureOfTheirOwn()
         {
+            foreach (MeshFilter held in OwnTownsfolk.Names.SelectMany(name => OwnTownsfolk.Find(name).GetComponentsInChildren<MeshFilter>(true)))
+            {
+                Assert.IsTrue(held.sharedMesh != null, $"{held.transform.root.name} holds a {held.name} with no shape");
+            }
+
             var skins = new HashSet<Texture>();
             int bare = 0;
             foreach (string name in OwnTownsfolk.Names)
@@ -49,7 +54,7 @@ namespace Deepfall.Tests
                 }
             }
 
-            Assert.AreEqual(5, bare);
+            Assert.AreEqual(14, bare);
         }
 
         [Test]

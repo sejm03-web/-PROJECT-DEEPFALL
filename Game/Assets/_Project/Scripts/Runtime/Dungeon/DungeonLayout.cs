@@ -84,6 +84,34 @@ namespace Deepfall.Dungeon
         public PlacedRoom Start => _mainPath.Count > 0 ? _mainPath[0] : null;
         public PlacedRoom Exit { get; internal set; }
 
+        /// <summary>How many doorways lie between two rooms, by the shortest way; a very large number if there is no way.</summary>
+        public int RoomsApart(PlacedRoom from, PlacedRoom to)
+        {
+            var steps = new Dictionary<PlacedRoom, int> { [from] = 0 };
+            var next = new Queue<PlacedRoom>();
+            next.Enqueue(from);
+            while (next.Count > 0)
+            {
+                PlacedRoom room = next.Dequeue();
+                if (room == to)
+                {
+                    return steps[room];
+                }
+
+                foreach (RoomLink link in room.Links)
+                {
+                    PlacedRoom beyond = link.Other(room);
+                    if (!steps.ContainsKey(beyond))
+                    {
+                        steps[beyond] = steps[room] + 1;
+                        next.Enqueue(beyond);
+                    }
+                }
+            }
+
+            return int.MaxValue;
+        }
+
         public PlacedRoom RoomAt(Vector2Int cell) => _cells.TryGetValue(cell, out PlacedRoom room) ? room : null;
 
         public bool Fits(RoomBlueprint blueprint, Vector2Int origin)

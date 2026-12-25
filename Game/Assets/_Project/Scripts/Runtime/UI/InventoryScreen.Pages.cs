@@ -17,6 +17,7 @@ namespace Deepfall.UI
 
         private float _page = 20f;
         private float _containerLeft = 320f;
+        private float _containerTop = PanelTop;
         private RectTransform _gearBoard;
         private RectTransform _statsBoard;
         private RectTransform _containerBoard;
@@ -142,9 +143,15 @@ namespace Deepfall.UI
         }
 
         /// <summary>Sets everything of yours in its place, for what is open and how large the backpack is.</summary>
-        private void Arrange(bool withContainer)
+        private void Arrange(LootContainer container)
         {
-            _page = withContainer ? -290f : 20f;
+            bool withContainer = container != null;
+            float bothGrids = (inventory.Backpack.Width + inventory.Pouch.Width) * Cell + 34f;
+            float half = Mathf.Max(310f, bothGrids * 0.5f + 32f);
+            InventoryGrid looked = withContainer ? container.Contents : null;
+            float framed = withContainer ? FrameWide(looked) : 0f;
+            // Your gear and what is open stand side by side about the middle of the screen (0.17.13).
+            _page = withContainer ? -(half * 2f + BoardGap + framed) * 0.5f + half : 20f;
             foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
             {
                 PlaceSlot(pair.Value, pair.Key);
@@ -161,24 +168,43 @@ namespace Deepfall.UI
             Place(_pouchNote.rectTransform, new Vector2(left + pack + 34f + pouch * 0.5f, top - inventory.Pouch.Height * Cell - 24f), new Vector2(pouch + 26f, 20f));
             float bottom = top - inventory.Backpack.Height * Cell;
             Place(_valueText.rectTransform, new Vector2(_page, bottom - 30f), new Vector2(both, 30f));
-            float half = Mathf.Max(310f, both * 0.5f + 32f);
             float high = PanelTop + 56f, low = bottom - 58f;
             Place(_gearBoard, new Vector2(_page, (high + low) * 0.5f), new Vector2(half * 2f, high - low));
-            _containerLeft = _page + half + 34f;
+            if (withContainer)
+            {
+                _containerLeft = _page + half + BoardGap + (framed - looked.Width * Cell) * 0.5f;
+                // Level with the middle of your gear, or from the top if it is as tall as that.
+                float tall = BoardHead + looked.Height * Cell + (HasButtons(container) ? 74f : 22f);
+                _containerTop = Mathf.Min(PanelTop, (high + low + tall) * 0.5f - BoardHead);
+            }
             Place(_statsBoard, new Vector2(_page - half - 10f - StatsWide * 0.5f, (high + low) * 0.5f), new Vector2(StatsWide, high - low));
             Place(_figurePanel, new Vector2(_page + half + 10f + 170f, (high + low) * 0.5f), new Vector2(340f, high - low));
+            if (preview != null)
+            {
+                // The picture is taken in the shape it is shown in: one made for another shape drew you out thin.
+                preview.Frame((340f - FigureInset * 2f) / (high - low - FigureInset * 2f));
+                _figurePanel.GetComponentInChildren<RawImage>(true).texture = preview.Picture;
+            }
             _statsBoard.gameObject.SetActive(!withContainer);
             _containerBoard.gameObject.SetActive(withContainer);
             _statsAge = 0f;
         }
 
+        private const float BoardGap = 16f;
+        private const float BoardHead = 74f;
+        private const float FigureInset = 14f;
+
+        private static float FrameWide(InventoryGrid grid) => Mathf.Max(grid.Width * Cell + 44f, 300f);
+
+        private static bool HasButtons(LootContainer container) =>
+            container.IsStash || container.GetComponent<IReputed>() != null || container.GetComponent<IContainerAction>() != null;
+
         /// <summary>The board behind an open chest, stash or trader: as large as its grid and what stands under that.</summary>
         private void FrameContainer(InventoryGrid grid, bool hasButtons)
         {
-            float wide = grid.Width * Cell + 44f;
-            float high = PanelTop + 56f, low = PanelTop - grid.Height * Cell - (hasButtons ? 74f : 22f);
+            float high = _containerTop + BoardHead, low = _containerTop - grid.Height * Cell - (hasButtons ? 74f : 22f);
             Vector2 middle = new Vector2(_containerLeft + grid.Width * Cell * 0.5f, (high + low) * 0.5f);
-            Place(_containerBoard, middle - _gearBoard.anchoredPosition, new Vector2(Mathf.Max(wide, 300f), high - low));
+            Place(_containerBoard, middle - _gearBoard.anchoredPosition, new Vector2(FrameWide(grid), high - low));
         }
 
         /// <summary>Your figures, looked at again a few times a second.</summary>

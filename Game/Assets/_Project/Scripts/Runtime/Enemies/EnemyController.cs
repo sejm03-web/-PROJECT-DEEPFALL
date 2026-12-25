@@ -227,6 +227,11 @@ namespace Deepfall.Enemies
 
         private void Update()
         {
+            if (Concealed)
+            {
+                KeepVeiled(Time.deltaTime);
+            }
+
             if (State == EnemyState.Dead)
             {
                 TickCorpse(Time.deltaTime);
@@ -263,7 +268,12 @@ namespace Deepfall.Enemies
             }
 
             bool targetValid = TargetIsValid;
-            CanSeeTarget = targetValid && CanSee();
+            if (Pacing)
+            {
+                CheckWake();
+            }
+
+            CanSeeTarget = targetValid && !Pacing && CanSee();
             if (CanSeeTarget)
             {
                 _lastKnownPosition = _target.position;

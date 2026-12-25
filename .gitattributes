@@ -35,3 +35,7 @@
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.dll filter=lfs diff=lfs merge=lfs -text
+
+# Unity keeps these .asset files in binary: changing line endings in them would damage them
+Game/Assets/_Project/Models/Places/*.asset -text -diff -merge
+*_NavMesh.asset -text -diff -merge

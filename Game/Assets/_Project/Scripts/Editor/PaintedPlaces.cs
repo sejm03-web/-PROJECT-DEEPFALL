@@ -17,6 +17,8 @@ namespace Deepfall.EditorTools
     {
         private const string Folder = "Assets/_Project/Models/Places";
         private const string Edition = "10";
+        /// <summary>The carved shapes are shared out between this many files: GitHub refuses any over 100 MB.</summary>
+        private const int StoneworkFiles = 4;
 
         private enum Way { Masonry, Paving, Timber, Solid, Vault, Pillar }
 
@@ -35,7 +37,7 @@ namespace Deepfall.EditorTools
         private static Material[] _materials;
         private static Dictionary<string, Mesh> _kept;
         private static readonly HashSet<string> _used = new HashSet<string>();
-        private static Object _store;
+        private static Object[] _stores;
 
         public static Material Of(DungeonPlace place) => Materials[place == DungeonPlace.Cathedral ? 1 : place == DungeonPlace.Fortress ? 2 : 0];
 
@@ -293,34 +295,16 @@ namespace Deepfall.EditorTools
 
         private static Mesh Keep(string name, System.Func<Mesh> make)
         {
-            const string path = Folder + "/Stonework.asset";
-            if (_kept == null || _store == null)
+            if (_kept == null || _stores == null)
             {
                 Directory.CreateDirectory(Folder);
+                // One file until 0.18.8, when it outgrew what GitHub accepts.
+                AssetDatabase.DeleteAsset(Folder + "/Stonework.asset");
                 _kept = new Dictionary<string, Mesh>();
-                _store = AssetDatabase.LoadMainAssetAtPath(path);
-                AssetImporter importer = AssetImporter.GetAtPath(path);
-                if (_store != null && (importer == null || importer.userData != Mark))
+                _stores = new Object[StoneworkFiles];
+                for (int i = 0; i < StoneworkFiles; i++)
                 {
-                    AssetDatabase.DeleteAsset(path);
-                    _store = null;
-                }
-
-                if (_store == null)
-                {
-                    AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<Stonework>(), path);
-                    _store = AssetDatabase.LoadMainAssetAtPath(path);
-                    importer = AssetImporter.GetAtPath(path);
-                    importer.userData = Mark;
-                    EditorUtility.SetDirty(importer);
-                }
-
-                foreach (Object each in AssetDatabase.LoadAllAssetsAtPath(path))
-                {
-                    if (each is Mesh had && had != _store)
-                    {
-                        _kept[had.name] = had;
-                    }
+                    _stores[i] = OpenStore($"{Folder}/Stonework_{i}.asset");
                 }
             }
 
@@ -331,18 +315,51 @@ namespace Deepfall.EditorTools
             }
 
             Mesh mesh = make();
-            AssetDatabase.AddObjectToAsset(mesh, _store);
+            AssetDatabase.AddObjectToAsset(mesh, _stores[StableHash(name) % StoneworkFiles]);
             _kept[name] = mesh;
             return mesh;
         }
 
-        private static string Mark => Edition + "/" + PlaceSurfaces.Sheet;
+        /// <summary>Opens one of the files of carved shapes and notes what is in it, starting it afresh if it is out of date.</summary>
+        private static Object OpenStore(string path)
+        {
+            Object store = AssetDatabase.LoadMainAssetAtPath(path);
+            AssetImporter importer = AssetImporter.GetAtPath(path);
+            if (store != null && (importer == null || importer.userData != Mark))
+            {
+                AssetDatabase.DeleteAsset(path);
+                store = null;
+            }
+
+            if (store == null)
+            {
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<Stonework>(), path);
+                store = AssetDatabase.LoadMainAssetAtPath(path);
+                importer = AssetImporter.GetAtPath(path);
+                importer.userData = Mark;
+                EditorUtility.SetDirty(importer);
+            }
+
+            foreach (Object each in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (each is Mesh had && had != store)
+                {
+                    _kept[had.name] = had;
+                }
+            }
+
+            return store;
+        }
+
+        /// <summary>Changes when the stonework is started afresh: anything keeping one of its shapes must then be made again.</summary>
+        internal static string Mark => StoneworkFiles + "/" + Edition + "/" + PlaceSurfaces.Sheet;
 
         /// <summary>Before a build: nothing has been asked for yet.</summary>
         public static void Begin()
         {
             _used.Clear();
             _kept = null;
+            _stores = null;
             _materials = null;
         }
 

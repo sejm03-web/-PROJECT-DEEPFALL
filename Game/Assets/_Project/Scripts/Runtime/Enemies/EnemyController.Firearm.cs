@@ -245,12 +245,17 @@ namespace Deepfall.Enemies
             }
 
             _startDormant = false;
-            if (State != EnemyState.Dormant)
+            if (State != EnemyState.Dormant && !Pacing)
             {
                 return;
             }
 
             LyingDormant = false;
+            if (Concealed)
+            {
+                _cooldown = Mathf.Max(_cooldown, FairWarning);
+            }
+
             if (!agent.enabled)
             {
                 StepOntoFloor();
@@ -271,7 +276,7 @@ namespace Deepfall.Enemies
         /// </summary>
         public bool HearNoise(Vector3 position)
         {
-            if (_puppet || State == EnemyState.Dead || State == EnemyState.Dormant)
+            if (_puppet || Pacing || State == EnemyState.Dead || State == EnemyState.Dormant)
             {
                 return false;
             }

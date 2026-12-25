@@ -18,6 +18,7 @@ namespace Deepfall.EditorTools
         private static Transform OpenArea(Transform plaza, string name, Area area, float side, HubController controller, HideoutShare hideout, LevelMaterials m)
         {
             Transform site = Area(name, plaza);
+            Hollow(site, side, area == Progression.Area.Training, m);
             Transform restored = Group("Restored", site);
             restored.gameObject.AddComponent<Dressing>();
 
@@ -31,7 +32,7 @@ namespace Deepfall.EditorTools
                 NoCollider(Block("Line", post, new Vector3(-0.3f, 1.2f + i * 0.09f, 0.14f), new Vector3(i == 3 ? 0.05f : 0.28f, 1.22f + i * 0.09f, 0.145f), m.Cloth));
             }
 
-            CreatePointLight("SignLight", post, new Vector3(0f, 2f, 0.7f), 2.6f, 1.1f);
+            CreatePointLight("SignLight", post, new Vector3(0f, 2f, 0.9f), 2.6f, 0.5f);
             var sign = board.AddComponent<AreaSign>();
             Assign(sign, "hub", controller);
             SetArea(sign, area);
@@ -44,6 +45,7 @@ namespace Deepfall.EditorTools
             {
                 Transform ruin = Ruin(site, side, 3 + (int)area * 7, m, area == Progression.Area.Training ? ArenaHalf : HouseHalf);
                 Assign(look, "ruin", ruin.gameObject);
+                Seal(site, ruin, side, site.name, area == Progression.Area.Training, m);
                 if (AreaRules.Person(area) != null)
                 {
                     Transform waiting = Group("Waiting", site);

@@ -66,6 +66,11 @@ namespace Deepfall.Combat
                 return;
             }
 
+            if (Deepfall.Core.SafeGround.Refuses("Best not throw that up here. Try the sparring ring, where nothing is used up."))
+            {
+                return;
+            }
+
             if (stamina != null && !stamina.Model.TrySpend(equipped.Definition.throwable.staminaCost))
             {
                 GameAudio.Play2D(Sound.UiDenied, 0.4f);

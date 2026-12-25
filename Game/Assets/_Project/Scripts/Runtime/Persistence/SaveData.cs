@@ -200,6 +200,19 @@ namespace Deepfall.Persistence
 
         public List<SavedReward> rewards = new List<SavedReward>();
 
+        /// <summary>The expedition after which the Garden was last picked (0.18.4).</summary>
+        public int gardenPicked = -1;
+
+        /// <summary>The iron gate (0.18.6): whether it is open, how many expeditions have looked for its key, and the last to do so.</summary>
+        public int gateOpen;
+        public int gateTries;
+        public int gateSoughtAt = -1;
+
+        /// <summary>The Gambler's three crates, the expedition they came after, and which are sold, one bit each.</summary>
+        public SavedReward crates = new SavedReward();
+        public int cratesAt = -1;
+        public int cratesTaken;
+
         // The other expeditions finished, and the portals mended (0.11.3), in the order of Progression.ExpeditionRules.All.
         public int shallowsCompleted;
         public int abyssCompleted;

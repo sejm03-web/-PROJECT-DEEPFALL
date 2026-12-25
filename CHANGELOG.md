@@ -6,6 +6,101 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 
 ## [Unreleased]
 
+## [0.18.8] - 2026-12-25
+
+### Changed
+- The carved stonework is kept in four files instead of one, which had grown too big for GitHub.
+
+### Fixed
+- Git no longer alters the binary stonework and navigation files when it stores them. Safe copies up to 0.17.12 hold damaged stonework; rebuilding the levels mends it.
+
+## [0.18.7] - 2026-12-25
+
+### Added
+- Up to eight survivors come to live in the cave as areas are restored. Each says a line, which changes with your progress.
+- Bats round the hole in the roof, moths about the lanterns, a cat by the fire, dust in the daylight, and banners that stir.
+- Falling water can be heard at the fountain and the chasm, with drips, far-off stones and a hollow echo. The smith's hammer rings.
+
+## [0.18.6] - 2026-12-25
+
+### Added
+- An iron gate shuts a low passage under the western ledge. Its key may be in any chest below, very rarely, and a little less rarely with each expedition that goes without it.
+- Behind the gate is the Gambler. After each expedition there are three sealed crates: a weapon, a piece of armour and a curiosity. The odds of each rarity are shown and are the ones used. In-game coin only.
+
+## [0.18.5] - 2026-12-25
+
+### Added
+- Each area not yet restored is shut in its own way: a rockfall, boards, a bricked-up arch, a portcullis, or stones and roots. A light shows beyond.
+- Restoring one takes about five seconds in your own view: what shut it shakes and falls in dust, the lights come on one after another, and whoever keeps it walks in. Friends see it too.
+- The cave changes in three stages, by how many areas are open: dark and bare, lived in, then lit and hung with banners.
+
+## [0.18.4] - 2026-12-25
+
+### Added
+- The Garden can be restored and has three levels. After each expedition it gives ingredients for the alchemist, more at higher levels.
+
+### Changed
+- Every room has its own walls, roof and front, and looks different at each of its three levels.
+
+## [0.18.3] - 2026-12-25
+
+### Added
+- A mirror, where you choose your character, cape and mastery look. The board of records now shows only records, and stands beside the fire.
+
+### Changed
+- All decorations have places in the cave. The hooded statue is the standard centrepiece, and today's others remain as choices.
+
+## [0.18.2] - 2026-12-25
+
+### Changed
+- The cave has rough, uneven rock, broken paving, boulders, stalactites, mushrooms and gravel, in place of plain shapes.
+- A hooded statue pours glowing water into the fountain, under a shaft of daylight. Falls and mist fill the chasm.
+
+## [0.18.1] - 2026-12-25
+
+### Changed
+- The hub is now one great cave, in plain shapes for judging its size and routes. Rooms are cut into the rock on three heights: Merchant, Medical, Training and Trophy Hall on the ground; Smithy, Crafting and Library along an upper ledge with a stair at each side; and the Garden above the portals.
+- A bridge crosses a chasm at the north end, with falling water and mist beyond. The four portals stand in a row on a raised terrace. An iron gate shuts a low passage under the western ledge.
+- Daylight falls through a hole in the roof onto the well. Existing saves keep everything they have opened.
+- Falls don't hurt in the hub.
+
+## [0.17.16] - 2026-12-24
+
+### Added
+- The co-op board shows which server a session goes through, and how far the host and you are from it.
+
+### Changed
+- Hosting now measures the servers itself and uses the nearest. If it can't measure them it goes by the PC's time zone, rather than a fixed server that may be on another continent.
+- In the hub, guns don't fire, nothing is thrown, and healing items and repair kits aren't used by a key or a click. The sparring ring still allows everything, and kits can still be dragged onto gear.
+- The quest board only offers what you can do: from traders whose place is restored, through portals you have open. Ansel's story waits for the Deep's portal before asking for Grave Wardens.
+
+### Fixed
+- An armour piece's tooltip left out its grade and reinforcement, and showed full protection when broken. It now shows what the piece really gives.
+
+## [0.17.15] - 2026-12-24
+
+### Fixed
+- Tunnel Hounds and Bloated Crawlers now hear the footsteps of players who joined, as they do the host's. Crouching, armour and blessings count as usual.
+
+## [0.17.14] - 2026-12-24
+
+### Fixed
+- Enemies now hear the gunshots of players who joined, as they do the host's.
+
+## [0.17.13] - 2026-12-24
+
+### Changed
+- Mending in the field takes time: 4 seconds with a whetstone, 5 with a cleaning kit or armour patches. A blow, or using your weapon, stops it, and nothing is used up until it is done. Friends see you at work.
+- Things in a chest or on a body are uncovered one at a time, more slowly, and the rarer they are the longer they take: from about half a second for something common to over three for something legendary. Take what you have found at any time; what you leave covered stays covered until you look again.
+- An open chest, stash or trader sits beside your gear, level with its middle, and the two together in the middle of the screen.
+- Gunshots, explosions and other loud noises rouse nobody more than two rooms away.
+- Ambush rooms look empty. Whoever lies in wait appears out of the dust as the gates slam, and can't strike for the first second.
+- Bosses and elites walk about their rooms until the fight starts.
+
+### Fixed
+- Your figure on the inventory screen was drawn out thin. It now has its true proportions.
+- The line listing your blessings no longer lies over the hints at the bottom of the inventory.
+
 ## [0.17.12] - 2026-12-24
 
 ### Added

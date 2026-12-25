@@ -379,8 +379,20 @@ PEOPLE = {
     # Ansel: old, bony and pale.
     17: dict(skin="SkinPale", age=0.98, veins=0.46, vein_tone=0.36, cords=0.80, knuckles=0.50, spots=0.34, grime=0.40, hair=0.12, shade=0x857f77, seed=17, palm=0xb88874),
 }
+# Those who move into the cave (0.18.7).
+PEOPLE.update({
+    21: dict(skin="Skin", age=0.15, veins=0.34, vein_tone=0.22, cords=0.45, knuckles=0.35, grime=0.85, seed=21, palm=0xc08e78, dry=0.30, bed=0xb88c7a),
+    22: dict(skin="SkinOlive", age=0.40, veins=0.22, vein_tone=0.20, cords=0.42, knuckles=0.42, grime=0.60, seed=22, palm=0xb98a70, dry=0.36, bed=0xb28a76),
+    23: dict(skin="SkinPale", age=0.85, veins=0.50, vein_tone=0.34, cords=0.62, knuckles=0.62, spots=0.24, grime=0.70, hair=0.16, shade=0x857f77, seed=23, palm=0xbb8c7a, dry=0.42, bed=0xb18c7c),
+    24: dict(skin="SkinDark", age=0.30, veins=0.28, vein_tone=0.18, cords=0.45, knuckles=0.24, grime=0.40, seed=24, palm=0xb8866c, paler=0.84, dry=0.22, bed=0xac7f6e),
+    25: dict(skin="Skin", age=0.50, veins=0.36, vein_tone=0.24, cords=0.45, knuckles=0.40, grime=0.50, seed=25, palm=0xc08e78, dry=0.26, bed=0xb88c7a),
+    26: dict(skin="SkinPale", age=0.15, veins=0.30, vein_tone=0.28, cords=0.45, knuckles=0.40, grime=0.75, seed=26, palm=0xc3937f, dry=0.20, bed=0xb98f80),
+    27: dict(skin="SkinDark", age=0.30, veins=0.42, vein_tone=0.26, cords=0.66, knuckles=0.24, grime=0.65, seed=27, palm=0xb8866c, paler=0.84, dry=0.30, bed=0xac7f6e),
+    28: dict(skin="SkinOlive", age=0.95, veins=0.42, vein_tone=0.32, cords=0.60, knuckles=0.52, spots=0.28, grime=0.50, seed=28, palm=0xb58a72, dry=0.32, bed=0xae8a76),
+    29: dict(skin="SkinOlive", age=0.55, veins=0.36, vein_tone=0.26, cords=0.68, knuckles=0.36, grime=0.25, seed=29, palm=0xb98a70, dry=0.18, bed=0xb28a76),
+})
 # Whose hands are the woman's shape.
-HERS = (5, 14)
+HERS = (5, 14, 22, 24, 26, 28)
 
 
 def for_the_game(asked):

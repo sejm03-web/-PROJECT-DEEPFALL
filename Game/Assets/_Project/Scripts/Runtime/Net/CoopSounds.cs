@@ -17,12 +17,18 @@ namespace Deepfall.Net
         private void OnEnable()
         {
             CoopHooks.PlayerSound += OnLocalSound;
+            CoopHooks.PlayerNoise += OnLocalNoise;
+            CoopHooks.PlayerStep += OnLocalStep;
+            CoopLink.On(CoopMessage.Noise, OnNoise);
             CoopLink.On(CoopMessage.Sound, OnSound);
         }
 
         private void OnDisable()
         {
             CoopHooks.PlayerSound -= OnLocalSound;
+            CoopHooks.PlayerNoise -= OnLocalNoise;
+            CoopHooks.PlayerStep -= OnLocalStep;
+            CoopLink.Off(CoopMessage.Noise, OnNoise);
             CoopLink.Off(CoopMessage.Sound, OnSound);
         }
 
@@ -57,6 +63,46 @@ namespace Deepfall.Net
                 GameAudio.PlayAt(sound, position, volume, RangeOf(sound));
             }
         }
+
+        /// <summary>The enemies here only follow the host's, which must be told of a shot to hear it.</summary>
+        private void OnLocalNoise(Vector3 position, float radius) => Tell(position, radius, step: false);
+
+        /// <summary>A step lost on the way matters little: another follows.</summary>
+        private void OnLocalStep(Vector3 position, float radius) => Tell(position, radius, step: true);
+
+        private static void Tell(Vector3 position, float radius, bool step)
+        {
+            if (radius > 0f && CoopSession.Active && !CoopSession.IsHost)
+            {
+                CoopLink.Send(CoopMessage.Noise, WriteNoise(position, radius, CoopPlace.Here, step), reliable: !step);
+            }
+        }
+
+        private void OnNoise(ulong sender, byte[] data)
+        {
+            using BinaryReader reader = CoopCodec.Read(data);
+            Vector3 position = reader.ReadVector();
+            float radius = Mathf.Clamp(reader.ReadSingle(), 0f, LoudRange);
+            if (!CoopSession.IsHost || reader.ReadInt32() != CoopPlace.Here)
+            {
+                return;
+            }
+
+            bool step = reader.ReadBoolean();
+            int heard = step ? Deepfall.Enemies.EnemyHearing.Footstep(position, radius) : Deepfall.Enemies.EnemyHearing.MakeNoise(position, radius);
+            if (ThrowTrial.Wanted)
+            {
+                Debug.Log($"DEEPFALL: co-op: a friend's {(step ? "step" : "shot")}, heard {radius:0} m off, roused {heard}.");
+            }
+        }
+
+        public static byte[] WriteNoise(Vector3 position, float radius, int place, bool step = false) => CoopCodec.Write(writer =>
+        {
+            writer.WriteVector(position);
+            writer.Write(radius);
+            writer.Write(place);
+            writer.Write(step);
+        });
 
         public static byte[] Write(Sound sound, Vector3 position, float volume, int place) => CoopCodec.Write(writer =>
         {

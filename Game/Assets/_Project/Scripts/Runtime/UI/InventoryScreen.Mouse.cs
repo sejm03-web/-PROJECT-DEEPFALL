@@ -114,7 +114,7 @@ namespace Deepfall.UI
                 if (view.TryGetCell(pointer, out int x, out int y))
                 {
                     GridItem item = view.Grid.GetItemAt(x, y);
-                    if (item == null || IsWares(view.Grid))
+                    if (item == null || IsWares(view.Grid) || view.Hidden.Contains(item.Stack))
                     {
                         return;
                     }
@@ -207,6 +207,13 @@ namespace Deepfall.UI
                 }
 
                 GridItem under = view.Grid.GetItemAt(x, y);
+                if (under != null && view.Hidden.Contains(under.Stack))
+                {
+                    GameAudio.Play2D(Sound.UiDenied, 0.6f);
+                    Return(drag);
+                    return;
+                }
+
                 if (under != null && Mended(drag, under.Stack))
                 {
                     view.Grid.NotifyChanged();
@@ -239,7 +246,7 @@ namespace Deepfall.UI
 
                 // Into another grid (the stash, say): join any part-filled pile of the same thing first (0.5.7), and only
                 // what is left over goes where it was dropped.
-                if (drag.SourceGrid != view.Grid && !drag.Split)
+                if (drag.SourceGrid != view.Grid && !drag.Split && view.Hidden.Count == 0)
                 {
                     view.Grid.TopUp(drag.Stack);
                     if (drag.Stack.Count == 0)
@@ -322,22 +329,32 @@ namespace Deepfall.UI
         }
 
         /// <summary>
-        /// A whetstone, cleaning kit or armour patches dropped onto a piece mends that piece (0.14.10). What is left of the
-        /// stack goes back where it was. Returns false if this isn't a kit for that, so that the drop goes on as usual.
+        /// A whetstone, cleaning kit or armour patches dropped onto a piece sets to work on that piece (0.14.10). Returns false if this isn't a kit for that, so that the drop goes on as usual.
         /// </summary>
         private bool Mended(Drag drag, ItemStack piece)
         {
-            if (!inventory.RepairWith(drag.Stack, piece))
+            if (!FieldRepair.CanMend(drag.Stack, piece))
             {
                 return false;
             }
 
-            if (drag.Stack.Count > 0)
+            // The kit goes back where it was, and is used up from there once the work is done (0.17.13).
+            ItemDefinition kit = drag.Stack.Definition;
+            Return(drag);
+            inventory.BeginMending(kit, piece);
+            return true;
+        }
+
+        private void OnPieceMended()
+        {
+            foreach (SlotView view in _slots.Values)
             {
-                Return(drag);
+                view.Dirty = true;
             }
 
-            return true;
+            _backpackView.MarkDirty();
+            _pouchView.MarkDirty();
+            _containerView.MarkDirty();
         }
 
         private void CancelDrag()
@@ -489,6 +506,10 @@ namespace Deepfall.UI
             if (_containerView.TryGetCell(pointer, out x, out y))
             {
                 GridItem item = _containerView.Grid.GetItemAt(x, y);
+                if (item != null && _containerView.Hidden.Contains(item.Stack))
+                {
+                    return;
+                }
                 if (item != null && _merchant != null)
                 {
                     _merchant.TryBuyOne(item, inventory);

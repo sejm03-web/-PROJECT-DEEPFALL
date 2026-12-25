@@ -81,6 +81,58 @@ namespace Deepfall.Tests
             Assert.That(QuestRules.Offers(save).Any(q => q.template == kept.template), Is.False, "no repeat of an accepted quest");
         }
 
+        /// <summary>A new player has the merchant and the medic, and the Shallows (0.17.16).</summary>
+        [Test]
+        public void OnlyWhatCanBeDoneIsOffered()
+        {
+            SaveData save = NewSave();
+            save.areas = new int[save.areas.Length];
+            save.areas[(int)Area.Merchant] = 1;
+            save.areas[(int)Area.Blacksmith] = 1;
+            save.portals = ExpeditionRules.Mend(null);
+            for (int i = 0; i < save.reputation.Length; i++)
+            {
+                save.reputation[i] = 100;
+            }
+
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int seed = 0; seed < 60; seed++)
+            {
+                QuestRules.Refresh(save, new System.Random(seed));
+                foreach (SavedQuest offer in QuestRules.Offers(save))
+                {
+                    seen.Add(offer.template);
+                    Assert.That(offer.trader, Is.Not.EqualTo((int)Trader.Medic).And.Not.EqualTo((int)Trader.Alchemist), offer.title);
+                    Assert.That(offer.expedition, Is.Null.Or.EqualTo(ExpeditionRules.Shallows), offer.title);
+                }
+            }
+
+            Assert.That(seen, Does.Contain("hollows"));
+            Assert.That(seen.Intersect(new[] { "ledger", "endless4", "satchel1", "lodestone", "deep", "warden", "linen", "bottles" }), Is.Empty);
+
+            // One posted before the rule is taken down.
+            save.quests.Add(Quest("endless4"));
+            Assert.That(QuestRules.NeedsRefresh(save), Is.True);
+
+            save.portals = new[] { 1, 1, 1, 1 };
+            Assert.That(QuestRules.CanDo(save, QuestRules.AllTemplates.First(t => t.Id == "warden")), Is.True);
+            Assert.That(QuestRules.CanDo(save, QuestRules.AllTemplates.First(t => t.Id == "endless4")), Is.True);
+        }
+
+        [Test]
+        public void AStoryWaitsForThePortalItNeeds()
+        {
+            SaveData save = NewSave();
+            save.portals = ExpeditionRules.Mend(null);
+            Story story = StoryRules.Find("firstexpedition");
+            Assert.That(StoryRules.Awaits(save, story), Is.Null, "the first part is in the Shallows");
+            save.storyParts[0] = 1;
+            Assert.That(StoryRules.Awaits(save, story).Name, Is.EqualTo(ExpeditionRules.Deep));
+            Assert.That(StoryRules.Begin(save, story, 3), Is.False);
+            save.portals = new[] { 1, 1, 0, 0 };
+            Assert.That(StoryRules.Begin(save, story, 3), Is.True);
+        }
+
         [Test]
         public void NoMoreThanThreeAtOnce()
         {
@@ -167,6 +219,7 @@ namespace Deepfall.Tests
         public void TheSatchelChainWidensTheBackpack()
         {
             SaveData save = NewSave();
+            save.portals = new[] { 1, 1, 1, 1 };
             Assert.That(QuestRules.NextSatchelStep(save), Is.Null, "not before merchant level 3");
             save.reputation[(int)Trader.Merchant] = 45;
             Assert.That(QuestRules.NextSatchelStep(save).Id, Is.EqualTo("satchel1"));
