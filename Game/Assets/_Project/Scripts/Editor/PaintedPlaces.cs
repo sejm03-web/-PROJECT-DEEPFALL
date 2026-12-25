@@ -363,6 +363,28 @@ namespace Deepfall.EditorTools
             _materials = null;
         }
 
+        /// <summary>
+        /// Counts the shapes held by something made in an earlier build as still used, so that <see cref="End"/> doesn't drop
+        /// them (0.19.7: six people of the hub lost their tools that way). False if any are already gone.
+        /// </summary>
+        public static bool Still(GameObject made)
+        {
+            bool whole = true;
+            foreach (MeshFilter each in made.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (each.sharedMesh == null)
+                {
+                    whole = false;
+                }
+                else
+                {
+                    _used.Add(each.sharedMesh.name);
+                }
+            }
+
+            return whole;
+        }
+
         /// <summary>After a build: drops stonework no room uses any more.</summary>
         public static void End()
         {

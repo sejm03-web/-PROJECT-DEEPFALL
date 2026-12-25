@@ -14,11 +14,11 @@ namespace Deepfall.Hub
 
         public override Station Station => station;
 
-        protected override string Title => StationRules.Name(station).ToUpperInvariant();
+        protected override string Title => StationRules.Name(station);
 
         protected override string Words => station == Station.Medical
-            ? "Clean linen, clean water and a steady hand. "
-            : "Stand well back from anything that hisses. ";
+            ? "Clean linen, clean water and a steady hand."
+            : "Stand well back from anything that hisses.";
 
         public override string GetPrompt(PlayerInteractor interactor)
         {

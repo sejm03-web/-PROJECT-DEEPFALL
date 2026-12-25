@@ -1,17 +1,20 @@
+using System;
+using System.Collections.Generic;
 using Deepfall.Audio;
 using Deepfall.Dungeon;
+using Deepfall.Net;
 using Deepfall.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
     /// <summary>
-    /// Escape pauses the game: time stops, sound pauses and the mouse is freed. Offers the
-    /// settings page, abandoning the expedition (in the dungeon
-    /// only; counts as a death) and quitting. A placeholder drawn with Unity's immediate-mode GUI;
-    /// the look comes later. Runs before the inventory screen so that Escape closes an open
-    /// inventory rather than pausing.
+    /// Escape pauses the game: time stops, sound pauses and the mouse is freed (0.5.1, remade in 0.19.4). Offers the settings,
+    /// with none of the character screen's other tabs, so nobody can sort their pack while paused; abandoning the expedition
+    /// (in the dungeon only; counts as a death); and quitting. Runs before the character screen, so that Escape closes that
+    /// rather than pausing.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PauseMenu : MonoBehaviour
@@ -22,14 +25,12 @@ namespace Deepfall.UI
         private DungeonRunner _runner;
         private Deepfall.Hub.HubController _hub;
         private bool _confirmingAbandon;
+        private bool _testing;
+        private MenuPage _page;
+        private string _pageShows;
+        private Canvas _settingsCanvas;
         private SettingsPanel _settings;
         private bool _inSettings;
-        private bool _awaitedKey;
-        private bool _testing;
-        private GUIStyle _title;
-        private float _styledFor;
-        private GUIStyle _label;
-        private GUIStyle _button;
 
         public bool IsPaused { get; private set; }
 
@@ -43,10 +44,8 @@ namespace Deepfall.UI
             }
 
             AudioListener.volume = GameSettings.Volume;
-            Camera eye = Camera.main;
-            DisplaySettings.Look(eye);
-            _settings = new SettingsPanel(look, eye);
-            _testing = System.Array.Exists(System.Environment.GetCommandLineArgs(), arg => arg.StartsWith("-deepfall"));
+            DisplaySettings.Look(Camera.main);
+            _testing = Array.Exists(Environment.GetCommandLineArgs(), arg => arg.StartsWith("-deepfall"));
         }
 
         /// <summary>Switching to another window pauses (0.7.1), so the click or key that brings you back doesn't fire or dodge.</summary>
@@ -64,44 +63,55 @@ namespace Deepfall.UI
             {
                 Resume();
             }
+
+            if (_settingsCanvas != null)
+            {
+                Destroy(_settingsCanvas.gameObject);
+            }
         }
 
         private void Update()
         {
-            // The Escape that stops waiting for a new key shouldn't also close the page.
-            bool awaited = _awaitedKey;
-            _awaitedKey = ControlKeys.Waiting >= 0;
             Keyboard keyboard = Keyboard.current;
-            if (awaited || keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
+            // The Escape that stops waiting for a new key shouldn't also close the page.
+            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !ControlKeys.Settling;
+            if (!IsPaused)
             {
+                // Another menu (the inventory) is open and closes itself on Escape; nothing to pause when dead.
+                if (escape && !input.MenuOpen && input.ControlsEnabled && !LoadingScreen.Up)
+                {
+                    Pause();
+                }
+
                 return;
             }
 
-            if (IsPaused)
+            if (_inSettings)
             {
-                if (_confirmingAbandon)
-                {
-                    _confirmingAbandon = false;
-                }
-                else if (_inSettings)
+                if (escape)
                 {
                     CloseSettings();
                 }
                 else
                 {
-                    Resume();
+                    _settings.Step();
                 }
 
                 return;
             }
 
-            // Another menu (the inventory) is open and closes itself on Escape; nothing to pause when dead.
-            if (input.MenuOpen || !input.ControlsEnabled)
+            if (escape)
             {
+                Back();
                 return;
             }
 
-            Pause();
+            if (_pageShows != Shows())
+            {
+                Lay();
+            }
+
+            _page.Step();
         }
 
         public void Pause()
@@ -112,19 +122,7 @@ namespace Deepfall.UI
             input.Paused = true;
             input.MenuOpen = true;
             GameAudio.Play2D(Sound.PauseOpen, 0.6f, ignorePause: true);
-        }
-
-        /// <summary>Opens the settings page.</summary>
-        public void ShowSettings(SettingsPanel.Tab tab)
-        {
-            _settings.Page = tab;
-            _inSettings = true;
-        }
-
-        private void CloseSettings()
-        {
-            _settings.Leave();
-            _inSettings = false;
+            Lay();
         }
 
         public void Resume()
@@ -136,6 +134,7 @@ namespace Deepfall.UI
 
             IsPaused = false;
             _confirmingAbandon = false;
+            Drop();
             Deepfall.Core.GameClock.SetPaused(false);
             input.Paused = false;
             input.MenuOpen = false;
@@ -143,137 +142,157 @@ namespace Deepfall.UI
             GameAudio.Play2D(Sound.PauseClose, 0.6f, ignorePause: true);
         }
 
-        private void OnGUI()
+        /// <summary>Out of the question asked, or out of the menu.</summary>
+        private void Back()
         {
-            if (!IsPaused)
-            {
-                return;
-            }
-
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(34, UiTheme.Unit), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _label = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(18 + 2, UiTheme.Unit), wordWrap = true };
-                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(20 + 1, UiTheme.Unit) };
-            }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            if (_inSettings)
-            {
-                if (!_settings.Draw())
-                {
-                    _inSettings = false;
-                }
-
-                return;
-            }
-
-            float width = UiTheme.U(420f);
-            float height = UiTheme.U(_confirmingAbandon ? 520f : Deepfall.Net.CoopSession.Active ? 640f : _runner != null ? 430f : _hub != null ? 440f : 385f);
-            var area = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-            UiTheme.BeginBoard(area);
-
             if (_confirmingAbandon)
             {
-                DrawAbandonConfirmation();
+                Ask(false);
             }
             else
             {
-                DrawMain();
-            }
-
-            GUILayout.EndArea();
-        }
-
-        private void DrawMain()
-        {
-            GUILayout.Label("PAUSED", _title, GUILayout.Height(UiTheme.U(60f)));
-            UiTheme.LayoutDivider();
-            GUILayout.Space(UiTheme.U(10f));
-
-            if (Button("Resume"))
-            {
                 Resume();
-                return;
-            }
-
-            if (Button("Settings"))
-            {
-                ShowSettings(SettingsPanel.Tab.Sound);
-                return;
-            }
-
-            if (Deepfall.Net.CoopSession.Active)
-            {
-                GUILayout.Space(UiTheme.U(20f));
-                GUILayout.Label(Deepfall.Net.CoopSession.IsHost
-                    ? $"Co-op: hosting, code {Deepfall.Net.CoopSession.Code} ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause."
-                    : $"Co-op: joined ({Deepfall.Net.CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}). The world keeps running while you pause.", _label);
-                if (Deepfall.Net.CoopSession.IsHost && Button("Copy the join code"))
-                {
-                    GUIUtility.systemCopyBuffer = Deepfall.Net.CoopSession.Code;
-                }
-
-                if (Button(Deepfall.Net.CoopSession.IsHost ? "End the co-op session" : "Leave the co-op session"))
-                {
-                    Deepfall.Net.CoopSession.Leave();
-                }
-            }
-
-            GUILayout.Space(UiTheme.U(30f));
-            if (_runner != null && Button("Abandon expedition"))
-            {
-                _confirmingAbandon = true;
-            }
-
-            if (_hub != null && Deepfall.Hub.HubController.CanChangeSlot && Button("Change save slot"))
-            {
-                Resume();
-                _hub.OpenSlots();
-                return;
-            }
-
-            if (Button("Open save folder"))
-            {
-                Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/'));
-            }
-
-            if (Button("Quit game"))
-            {
-                Quit();
             }
         }
 
-        private void DrawAbandonConfirmation()
+        /// <summary>Asks whether to abandon the expedition, or goes back to the menu.</summary>
+        public void Ask(bool abandon)
         {
-            GUILayout.Label("Abandon the expedition?", _title, GUILayout.Height(UiTheme.U(60f)));
-            UiTheme.LayoutDivider();
-            GUILayout.Label("It counts as a death: you lose everything you carry except your pouch, and return to the hub.", _label);
-            GUILayout.Space(UiTheme.U(20f));
-            if (Button("Abandon"))
+            _confirmingAbandon = abandon;
+            Lay();
+        }
+
+        // ------------------------------------------------------------ Settings
+
+        /// <summary>Opens the settings, on a board of their own.</summary>
+        public void ShowSettings(SettingsPanel.Section section)
+        {
+            if (_settings == null)
+            {
+                _settingsCanvas = UiKit.Layer(new GameObject("Paused settings"), 21);
+                UiKit.Dim(_settingsCanvas.transform, 0.93f);
+                _settings = new SettingsPanel(UiKit.Page("Page", _settingsCanvas.transform), look, Camera.main, "Back", CloseSettings);
+            }
+
+            _settingsCanvas.enabled = true;
+            _inSettings = true;
+            _settings.Show(true);
+            _settings.Turn(section);
+            Drop();
+        }
+
+        private void CloseSettings()
+        {
+            _settings.Leave();
+            _settings.Show(false);
+            _settingsCanvas.enabled = false;
+            _inSettings = false;
+            Lay();
+        }
+
+        // ------------------------------------------------------------ The menu
+
+        private void Drop()
+        {
+            _page?.Destroy();
+            _page = null;
+        }
+
+        /// <summary>Everything the menu depends on, to notice when it has to be laid out again.</summary>
+        private string Shows() =>
+            $"{_confirmingAbandon} {Reading.Version} {CoopSession.Active} {CoopSession.IsHost} {CoopSession.PlayerCount} {CoopSession.Code}";
+
+        private void Lay()
+        {
+            Drop();
+            _pageShows = Shows();
+            if (_confirmingAbandon)
+            {
+                LayQuestion();
+                return;
+            }
+
+            const float wide = 560f, button = 50f, step = 60f, top = 96f;
+            string party = null;
+            var above = new List<(string, Action)> { ("Resume", Resume), ("Settings", () => ShowSettings(SettingsPanel.Section.Sound)) };
+            var middle = new List<(string, Action)>();
+            if (CoopSession.Active)
+            {
+                string count = $"{CoopSession.PlayerCount} of {SessionRules.MaxPlayers}";
+                party = (CoopSession.IsHost ? $"You are hosting, with the code <color=#d9b45a>{CoopSession.Code}</color> ({count}).\n" : $"You have joined a friend ({count}).\n")
+                    + "The world keeps running while you pause.";
+                if (CoopSession.IsHost)
+                {
+                    middle.Add(("Copy the join code", () => GUIUtility.systemCopyBuffer = CoopSession.Code));
+                }
+
+                middle.Add((CoopSession.IsHost ? "End the co-op session" : "Leave the co-op session", () => CoopSession.Leave()));
+            }
+
+            var below = new List<(string, Action)>();
+            if (_runner != null)
+            {
+                below.Add(("Abandon expedition", () => Ask(true)));
+            }
+
+            if (_hub != null && Deepfall.Hub.HubController.CanOpenMenu)
+            {
+                below.Add(("Main menu", () =>
+                {
+                    Resume();
+                    _hub.OpenMenu();
+                }));
+            }
+
+            below.Add(("Open save folder", () => Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/'))));
+            below.Add(("Quit game", Quit));
+
+            float words = party != null ? Reading.Of(20) * 1.25f * (Reading.TextSize > 0 ? 4f : 3f) : 0f;
+            float high = top + (above.Count + middle.Count + below.Count) * step + (party != null ? words + 44f : 0f) + 24f + 74f;
+            _page = new MenuPage("Paused", wide, high, Resume, "Resume");
+            RectTransform body = _page.Fresh();
+            float y = top;
+            void Buttons(List<(string Words, Action Act)> all)
+            {
+                foreach ((string name, Action act) in all)
+                {
+                    _page.Button(body, name, 80f, y, wide - 160f, button, act);
+                    y += step;
+                }
+            }
+
+            Buttons(above);
+            if (party != null)
+            {
+                UiKit.Rule(body, wide * 0.5f, y + 8f, wide - 140f);
+                Text told = UiKit.Words(body, "Party", 20, TextAnchor.MiddleCenter, UiKit.Soft);
+                told.text = party;
+                UiKit.At(told.rectTransform, 50f, y + 22f, wide - 100f, words);
+                y += words + 44f;
+                Buttons(middle);
+            }
+
+            UiKit.Rule(body, wide * 0.5f, y + 6f, wide - 140f);
+            y += 24f;
+            Buttons(below);
+            _page.Show(true);
+        }
+
+        private void LayQuestion()
+        {
+            const float wide = 720f, high = 330f;
+            _page = new MenuPage("Abandon the expedition?", wide, high, Back, "Go back");
+            RectTransform body = _page.Fresh();
+            Text words = UiKit.Words(body, "Words", 22, TextAnchor.MiddleCenter, UiTheme.Parchment);
+            words.text = "It counts as a death: you lose everything you carry except your pouch, and return to the hub.";
+            UiKit.At(words.rectTransform, 70f, 92f, wide - 140f, 96f);
+            _page.Button(body, "Abandon", wide * 0.5f - 230f, 204f, 220f, 48f, () =>
             {
                 Resume();
                 _runner.Abandon();
-            }
-
-            if (Button("Go back"))
-            {
-                _confirmingAbandon = false;
-            }
-        }
-
-        private bool Button(string text)
-        {
-            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(UiTheme.U(44f)));
-            if (pressed)
-            {
-                GameAudio.Play2D(Sound.UiClick, 0.6f, ignorePause: true);
-            }
-
-            return pressed;
+            });
+            _page.Button(body, "Go back", wide * 0.5f + 10f, 204f, 220f, 48f, Back);
+            _page.Show(true);
         }
 
         private static void Quit()

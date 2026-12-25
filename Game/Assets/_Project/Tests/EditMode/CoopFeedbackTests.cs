@@ -73,7 +73,7 @@ namespace Deepfall.Tests
 
             byte[] sound = CoopSounds.Write(Sound.SwingHeavy, new Vector3(1f, 2f, 3f), 0.6f, 42);
             using var reader = CoopCodec.Read(sound);
-            Assert.That((Sound)reader.ReadByte(), Is.EqualTo(Sound.SwingHeavy));
+            Assert.That((Sound)reader.ReadUInt16(), Is.EqualTo(Sound.SwingHeavy));
             Assert.That(reader.ReadVector(), Is.EqualTo(new Vector3(1f, 2f, 3f)));
             Assert.That(reader.ReadSingle(), Is.EqualTo(0.6f));
             Assert.That(reader.ReadInt32(), Is.EqualTo(42));

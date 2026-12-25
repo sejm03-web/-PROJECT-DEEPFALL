@@ -186,9 +186,12 @@ namespace Deepfall.Player
             // The weight goes back, and then in behind the blow.
             float back = stage < 0f ? Mathf.SmoothStep(0f, 1f, stage + 1f) : stage < 1f ? 1f - Mathf.SmoothStep(0f, 1f, stage * 2f) : 0f;
             float into = stage < 0f || stage > 2f ? 0f : stage < 1f ? Mathf.SmoothStep(0f, 1f, stage * 1.4f) : 1f - Mathf.SmoothStep(0f, 1f, stage - 1f);
-            hold.Lean = (heavy ? -9f : -3f) * back + (heavy ? 20f : 10f) * into;
+            // A hammer bends the whole body: the knees give as it lands, and it is slow to straighten up again.
+            float heft = SwingMotion.Heft(weapon);
+            into = heft > 1f && stage > 1f && stage <= 2f ? 1f - Mathf.SmoothStep(0f, 1f, (stage - 1.2f) / 0.8f) : into;
+            hold.Lean = ((heavy ? -9f : -3f) * back + (heavy ? 20f : 10f) * into) * heft;
             hold.Ahead = (heavy ? 0.14f : 0.09f) * into;
-            hold.Sink += (heavy ? 0.06f : 0f) * into;
+            hold.Sink += ((heavy ? 0.06f : 0f) + 0.08f * (heft - 1f)) * into;
             hold.Brace = stage > 1f && stage < 3f ? Mathf.Lerp(1f, 0.5f, stage - 1f) : 1f;
             return true;
         }
@@ -227,7 +230,10 @@ namespace Deepfall.Player
             hold.Elbow = moment.elbow;
             hold.Twist = moment.trunk;
             hold.Brace = 0.5f;
-            hold.LeftHangs = 1f - moment.leftSure;
+            // A left hand with nothing to do here hangs, or with a weapon for both it is on the haft.
+            bool two = TwoHanded(weapon);
+            hold.LeftGrips = two ? 1f - moment.leftSure : 0f;
+            hold.LeftHangs = two ? 0f : 1f - moment.leftSure;
             hold.Left = moment.left - Shoulders;
             hold.LeftThumb = moment.leftThumb;
             hold.LeftFist = moment.leftFist;

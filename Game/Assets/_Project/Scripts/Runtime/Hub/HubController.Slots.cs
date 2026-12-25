@@ -1,5 +1,4 @@
 using Deepfall.Persistence;
-using Deepfall.Player;
 using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,80 +6,75 @@ using UnityEngine.SceneManagement;
 namespace Deepfall.Hub
 {
     /// <summary>
-    /// Choosing between the three saves (0.8.10). The hub behind the screen is the save last played; nothing is written
-    /// while the choice is open, and picking another save loads the hub afresh.
+    /// The main menu over the hub (0.19.8), and the choice between the three saves in it (0.8.10). The hub behind the menu is
+    /// the save last played; nothing is written while the menu is open, and picking another save loads the hub afresh.
     /// </summary>
     public sealed partial class HubController
     {
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static bool _slotChosen;
+        private static bool _begun;
 
-        private SaveSlotScreen _slots;
+        private MainMenu _menu;
         private bool _slotLost;
-        private string _titleAfterSlots;
-        private string _messageAfterSlots;
+        private bool _newsWaits;
+        private string _titleAfterMenu;
+        private string _messageAfterMenu;
 
-        public SaveSlotScreen Slots => _slots;
+        public MainMenu Menu => _menu;
 
-        /// <summary>Once per launch, and never for an automated test, which has a save of its own.</summary>
-        private static bool AsksForSlot =>
-            !_slotChosen && !Application.isBatchMode && !SaveSystem.UsesTestSave && !Deepfall.Net.FigureTrial.Watching;
+        /// <summary>
+        /// Once per launch, and never for an automated test, which goes straight in with a save of its own, unless it asks for
+        /// the menu with -deepfallMenu.
+        /// </summary>
+        private static bool OpensOnMenu =>
+            !_begun && !Application.isBatchMode && !Deepfall.Net.FigureTrial.Watching
+            && (!SaveSystem.UsesTestSave || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-deepfallMenu") >= 0);
 
-        /// <summary>The saves can only be changed alone: a co-op group is made of the players' saves as they are.</summary>
-        public static bool CanChangeSlot => !Deepfall.Net.CoopSession.Active;
+        /// <summary>The menu and its saves are for one player alone: a co-op group is made of the players' saves as they are.</summary>
+        public static bool CanOpenMenu => !Deepfall.Net.CoopSession.Active;
 
-        /// <summary>Opens the choice of saves from the pause menu.</summary>
-        public void OpenSlots()
+        /// <summary>Back to the main menu, from the pause menu.</summary>
+        public void OpenMenu()
         {
-            if (_slots != null || !CanChangeSlot)
+            if (_menu == null && CanOpenMenu)
             {
-                return;
+                SaveNow();
+                _menu = MainMenu.Open(this);
             }
-
-            SaveNow();
-            ShowSlots(canGoBack: true);
         }
 
-        private void ShowSlots(bool canGoBack)
+        public void DeleteSlot(int slot)
         {
-            _slots = new SaveSlotScreen(canGoBack);
-            _slots.Chosen += ChooseSlot;
-            _slots.Closed += CloseSlots;
-            _slots.Deleted += slot =>
-            {
-                SaveSystem.DeleteSlot(slot);
-                if (slot == SaveSystem.Slot)
-                {
-                    _slotLost = true;
-                    _slots.CanGoBack = false;
-                }
-            };
+            SaveSystem.DeleteSlot(slot);
+            _slotLost |= slot == SaveSystem.Slot;
         }
 
+        /// <summary>Goes on with a save: into this hub, or into another loaded for it.</summary>
         public void ChooseSlot(int slot)
         {
-            _slotChosen = true;
+            _begun = true;
             if (slot == SaveSystem.Slot && !_slotLost)
             {
-                CloseSlots();
+                if (_menu != null)
+                {
+                    _menu.Leave(AfterMenu);
+                }
+
                 return;
             }
 
             _leaving = true;
             SaveSystem.Slot = slot;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            LoadingScreen.ToHub(SceneManager.GetActiveScene().name);
         }
 
-        private void CloseSlots()
+        private void AfterMenu()
         {
-            _slots = null;
-            HoldMouse(false);
             SaveNow();
-            string title = _titleAfterSlots, message = _messageAfterSlots;
-            _titleAfterSlots = _messageAfterSlots = null;
-            if (title != null || message != null || _summary != null)
+            if (_newsWaits)
             {
-                Greet(title, message);
+                _newsWaits = false;
+                Greet(_titleAfterMenu, _messageAfterMenu);
             }
         }
 
@@ -94,15 +88,6 @@ namespace Deepfall.Hub
             else
             {
                 ShowMessage(message ?? "The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
-            }
-        }
-
-        private static void HoldMouse(bool held)
-        {
-            PlayerInputHandler input = Players.Local != null ? Players.Local.GetComponent<PlayerInputHandler>() : null;
-            if (input != null && input.MenuOpen != held)
-            {
-                input.MenuOpen = held;
             }
         }
     }

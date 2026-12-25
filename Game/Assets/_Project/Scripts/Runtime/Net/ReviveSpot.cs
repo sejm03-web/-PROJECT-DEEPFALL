@@ -16,7 +16,8 @@ namespace Deepfall.Net
         public bool CanInteract(PlayerInteractor interactor)
         {
             PlayerPresence self = interactor.GetComponent<PlayerPresence>();
-            return _avatar != null && _avatar.IsDowned && self != null && self.IsAlive;
+            return _avatar != null && _avatar.IsDowned && self != null && self.IsAlive
+                && !(interactor.TryGetComponent(out CoopReviver reviver) && reviver.IsReviving);
         }
 
         public void Interact(PlayerInteractor interactor)

@@ -14,6 +14,24 @@ namespace Deepfall.UI
     {
         // ------------------------------------------------------------ Mouse
 
+        /// <summary>Lights the tab under the pointer, and turns to it on a click.</summary>
+        private bool HandleTabs()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null || _drag != null || _turning || !_tabs.Over(mouse.position.ReadValue(), out MenuTab tab) || !mouse.leftButton.wasPressedThisFrame)
+            {
+                return false;
+            }
+
+            if (tab != _shownTab)
+            {
+                GameAudio.Play2D(Sound.UiClick, 0.6f);
+                TurnTo(tab);
+            }
+
+            return true;
+        }
+
         private void HandleMouse(Keyboard keyboard)
         {
             Mouse mouse = Mouse.current;
@@ -26,6 +44,7 @@ namespace Deepfall.UI
 
             if (_drag != null)
             {
+                DaggerPointer.Lit();
                 if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
                 {
                     _drag.Rotated = !_drag.Rotated;
@@ -50,6 +69,7 @@ namespace Deepfall.UI
             }
 
             UpdateTooltip(pointer);
+            LightButtons(pointer);
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
@@ -583,30 +603,10 @@ namespace Deepfall.UI
             }
         }
 
-        private bool OverAnyPanel(Vector2 pointer)
-        {
-            if (_healSlot.Contains(pointer) || Pressed(_figurePanel, pointer) || Pressed(_itemsTab, pointer) || Pressed(_weaponsTab, pointer))
-            {
-                return true;
-            }
-
-            foreach (GridView view in GridViews())
-            {
-                if (RectTransformUtility.RectangleContainsScreenPoint(view.Panel, pointer))
-                {
-                    return true;
-                }
-            }
-
-            foreach (SlotView slot in _slots.Values)
-            {
-                if (RectTransformUtility.RectangleContainsScreenPoint(slot.Panel, pointer))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        /// <summary>Over the board, the tabs or what stands along the foot: only beyond all of them is something dropped.</summary>
+        private bool OverAnyPanel(Vector2 pointer) =>
+            RectTransformUtility.RectangleContainsScreenPoint(_board, pointer) || _tabs.Contains(pointer) || _hotbar.Contains(pointer)
+            || RectTransformUtility.RectangleContainsScreenPoint(_healthBar.Rect, pointer) || RectTransformUtility.RectangleContainsScreenPoint(_staminaBar.Rect, pointer)
+            || RectTransformUtility.RectangleContainsScreenPoint(_riskPlate, pointer);
     }
 }

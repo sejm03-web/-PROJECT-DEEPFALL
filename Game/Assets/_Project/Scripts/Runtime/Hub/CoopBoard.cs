@@ -1,38 +1,28 @@
+using System.Linq;
 using Deepfall.Audio;
 using Deepfall.Interaction;
 using Deepfall.Net;
-using Deepfall.Player;
 using Deepfall.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Deepfall.Hub
 {
     /// <summary>
     /// The co-op board by the hub gate (5.1): host a session and share its join code, or type in a friend's code to
-    /// join theirs. Also hosts or joins on this PC or network by address, for testing without Unity Cloud. A
-    /// placeholder drawn with Unity's immediate-mode GUI, like the trainer. Closes with Escape or by walking away.
+    /// join theirs. Also hosts or joins on this PC or network by address, for testing without Unity Cloud.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public sealed class CoopBoard : MonoBehaviour, IInteractable
+    public sealed class CoopBoard : HubMenu
     {
         [SerializeField] private GameObject avatarPrefab;
-        [SerializeField, Min(1f)] private float reach = 3.5f;
 
-        private PlayerInputHandler _input;
-        private Transform _player;
+        private const float Side = 52f;
+
         private string _code = string.Empty;
         private string _address = string.Empty;
         private string _name;
-        private bool _showTesting;
-        private GUIStyle _title;
-        private float _styledFor;
-        private GUIStyle _text;
-        private GUIStyle _button;
-        private GUIStyle _field;
-        private GUIStyle _big;
-
-        public bool IsOpen { get; private set; }
+        private bool _testing;
 
         /// <summary>
         /// For automated testing: started with -deepfallCoopHost, the game hosts on this PC; with -deepfallCoopJoin
@@ -88,181 +78,162 @@ namespace Deepfall.Hub
             }
         }
 
-        public string GetPrompt(PlayerInteractor interactor) => CoopSession.Active ? "Co-op session" : "Play together (co-op)";
+        protected override string Title => "Play Together";
+        protected override Vector2 Board => new Vector2(1180f, _testing && !CoopSession.Active ? 850f : 760f);
+        protected override bool UseCloses => false;
+        protected override string Shows => $"{CoopSession.State} {CoopSession.Code} {CoopSession.Status} {string.Join(",", CoopAvatar.All.Select(friend => friend.PlayerName))}";
 
-        public bool CanInteract(PlayerInteractor interactor) => !IsOpen;
+        public override string GetPrompt(PlayerInteractor interactor) => CoopSession.Active ? "Co-op session" : "Play together (co-op)";
 
-        public void Interact(PlayerInteractor interactor)
+        protected override void Opened(PlayerInteractor interactor) => _name = GameSettings.PlayerName;
+
+        protected override void Closed() => Remember();
+
+        protected override void Fill(MenuPage page, RectTransform body)
         {
-            _input = interactor.GetComponent<PlayerInputHandler>();
-            _player = interactor.transform;
-            _name = GameSettings.PlayerName;
-            IsOpen = true;
-            _input.MenuOpen = true;
-        }
-
-        public void Close()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            GameSettings.PlayerName = _name;
-            GameSettings.Save();
-            _input.MenuOpen = false;
-        }
-
-        private void Update()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            // Not closed by E, which is a letter a join code may need.
-            Keyboard keyboard = Keyboard.current;
-            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-            bool far = _player == null || Vector3.Distance(_player.position, transform.position) > reach;
-            if (escape || far || !_input.ControlsEnabled || !_input.MenuOpen)
-            {
-                Close();
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17 + 2, UiTheme.Unit), richText = true, wordWrap = true };
-                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(18 + 1, UiTheme.Unit) };
-                _field = new GUIStyle(UiTheme.Field) { fontSize = UiTheme.FontSize(20, UiTheme.Unit) };
-                _big = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(40, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            float width = UiTheme.U(560f);
-            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.12f, width, Screen.height * 0.8f));
-            GUILayout.Label("PLAY TOGETHER", _title, GUILayout.Height(UiTheme.U(50f)));
-            UiTheme.LayoutDivider();
-
-            GUILayout.Label("Your name", _text);
-            _name = GUILayout.TextField(_name ?? string.Empty, Deepfall.Net.SessionRules.MaxNameLength, _field, GUILayout.Height(UiTheme.U(34f)));
-            GUILayout.Space(UiTheme.U(12f));
-
+            const float top = 124f;
+            float wide = page.Wide - Side * 2f;
+            UiParts.Line(body, Side, top, 220f, 48f, "Your name", 23, UiKit.Soft);
+            page.Controls.Field(body, Side + 200f, top, 420f, 48f, 23, Deepfall.Net.SessionRules.MaxNameLength, () => _name, name => _name = name, "Type your name", Remember);
+            UiParts.Line(body, Side + 644f, top, wide - 644f, 48f, "Friends see it over your head.", 20, UiKit.Quiet);
+            const float under = top + 78f;
+            UiKit.Rule(body, page.Wide * 0.5f, under - 12f, wide);
             switch (CoopSession.State)
             {
                 case CoopState.Starting:
-                    GUILayout.Label(CoopSession.Status, _text);
+                    UiParts.Lines(body, Side, under + 120f, wide, CoopSession.Status, 24, UiKit.Bright, TextAnchor.UpperCenter);
                     break;
                 case CoopState.Hosting:
                 case CoopState.Joined:
-                    DrawInSession();
+                    FillSession(page, body, under, wide);
                     break;
                 default:
-                    DrawOffline();
+                    FillOffline(page, body, under, wide);
                     break;
             }
-
-            GUILayout.Space(UiTheme.U(16f));
-            if (Button("Close (Esc)"))
-            {
-                Close();
-            }
-
-            GUILayout.EndArea();
         }
 
-        private void DrawOffline()
+        private void FillOffline(MenuPage page, RectTransform body, float y, float wide)
         {
-            GUILayout.Label("Up to four players walk the hub together. Expeditions together arrive in a later update.", _text);
-            if (!string.IsNullOrEmpty(CoopSession.Status))
-            {
-                GUILayout.Label($"<color=#f0d890>{CoopSession.Status}</color>", _text);
-            }
+            const float gap = 32f, high = 296f;
+            float each = (wide - gap) * 0.5f;
+            bool told = !string.IsNullOrEmpty(CoopSession.Status);
+            UiParts.Lines(body, Side, y + 8f, wide, told ? CoopSession.Status : "Up to four players share a hub and go below together.", 21, told ? UiTheme.Gold : UiKit.Soft, TextAnchor.UpperCenter);
+            y += 74f;
 
-            GUILayout.Space(UiTheme.U(8f));
-            if (Button("Host a session"))
+            RectTransform host = Card(body, Side, y, each, high, "Host a session", "Friends come to your hub. You get a code to send them.");
+            page.Button(host, "Host a session", 30f, high - 82f, each - 60f, 52f, () =>
             {
                 Remember();
                 CoopSession.HostOnline(avatarPrefab);
-            }
+                Refill();
+            });
 
-            GUILayout.Space(UiTheme.U(10f));
-            GUILayout.Label("Join a friend: type their code", _text);
-            GUILayout.BeginHorizontal();
-            _code = GUILayout.TextField(_code, 12, _field, GUILayout.Height(UiTheme.U(40f)));
-            if (GUILayout.Button("Join", _button, GUILayout.Width(UiTheme.U(120f)), GUILayout.Height(UiTheme.U(40f))))
+            RectTransform join = Card(body, Side + each + gap, y, each, high, "Join a friend", "Type the code they sent you, or paste it with Ctrl\u00a0+\u00a0V.");
+            void Join()
             {
-                Click();
                 Remember();
                 CoopSession.JoinOnline(avatarPrefab, _code);
+                Refill();
             }
 
-            GUILayout.EndHorizontal();
+            page.Controls.Field(join, 30f, high - 152f, each - 60f, 54f, 28, 12, () => _code, code => _code = code, "Their code", Join);
+            page.Controls.Button(join, "Join", 30f, high - 82f, each - 60f, 52f, Join, () => !string.IsNullOrWhiteSpace(_code));
 
-            GUILayout.Space(UiTheme.U(14f));
-            _showTesting = GUILayout.Toggle(_showTesting, "  Testing: play on this PC or network (no code)", _text);
-            if (!_showTesting)
+            y += high + 24f;
+            UiParts.Line(body, Side, y, wide - 180f, UiControls.High, "Testing: play on this PC or network, without a code", 20, UiKit.Quiet);
+            page.Controls.Switch(body, Side + wide - 160f, y, () => _testing, on =>
+            {
+                _testing = on;
+                Refill(true);
+            });
+            if (!_testing)
             {
                 return;
             }
 
-            if (Button("Host on this PC or network"))
+            y += 56f;
+            page.Button(body, "Host on this PC or network", Side, y, each, 48f, () =>
             {
                 Remember();
                 CoopSession.HostDirect(avatarPrefab);
-            }
-
-            GUILayout.Label("Join by address (leave blank for this PC)", _text);
-            GUILayout.BeginHorizontal();
-            _address = GUILayout.TextField(_address, 40, _field, GUILayout.Height(UiTheme.U(40f)));
-            if (GUILayout.Button("Join", _button, GUILayout.Width(UiTheme.U(120f)), GUILayout.Height(UiTheme.U(40f))))
+                Refill();
+            });
+            void JoinHere()
             {
-                Click();
                 Remember();
                 CoopSession.JoinDirect(avatarPrefab, _address);
+                Refill();
             }
 
-            GUILayout.EndHorizontal();
+            float x = Side + each + gap;
+            page.Controls.Field(body, x, y, each - 140f, 48f, 21, 40, () => _address, address => _address = address, "Address, or blank for this PC", JoinHere);
+            page.Button(body, "Join there", x + each - 128f, y, 128f, 48f, JoinHere);
         }
 
-        private void DrawInSession()
+        private static RectTransform Card(RectTransform body, float x, float y, float wide, float high, string title, string words)
         {
-            GUILayout.Label(CoopSession.IsHost ? "You are hosting. Join code:" : "In a session. Code:", _text);
-            GUILayout.Label(CoopSession.Code ?? "-", _big, GUILayout.Height(UiTheme.U(60f)));
-            if (CoopSession.IsHost && Button("Copy the code"))
+            RectTransform card = UiParts.Card(body, x, y, wide, high);
+            UiKit.Header(card, wide * 0.5f, 18f, wide - 60f, title, 25);
+            UiParts.Line(card, 30f, 76f, wide - 60f, 62f, words, 20, UiKit.Soft, TextAnchor.UpperCenter);
+            UiKit.Frame(card, "Frame");
+            return card;
+        }
+
+        private void FillSession(MenuPage page, RectTransform body, float y, float wide)
+        {
+            const float gap = 32f, high = 326f;
+            float each = (wide - gap) * 0.5f;
+            RectTransform code = Card(body, Side, y + 6f, each, high, CoopSession.IsHost ? "You are hosting" : "In a session", CoopSession.IsHost ? "Send your friends this code:" : "Its code, for others who would join:");
+            UiParts.Line(code, 30f, 112f, each - 60f, 76f, CoopSession.Code ?? "-", 44, UiTheme.Gold, TextAnchor.MiddleCenter, true);
+            page.Button(code, "Copy the code", 90f, 206f, each - 180f, 46f, () =>
             {
                 GUIUtility.systemCopyBuffer = CoopSession.Code;
-            }
-
-            GUILayout.Label($"Players: {CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}", _text);
-            string server = CoopRegion.Words(CoopSession.IsHost, CoopPing.Measure());
-            if (server != null)
+                Notices.Say("The code is copied. Paste it to your friends.");
+            }, !string.IsNullOrEmpty(CoopSession.Code));
+            Text server = UiParts.Line(code, 24f, 262f, each - 48f, 52f, string.Empty, 19, UiKit.Quiet, TextAnchor.MiddleCenter);
+            float asked = -1f;
+            page.Controls.Look(() =>
             {
-                GUILayout.Label($"<color=#a89f8c>{server}</color>", _text);
+                if (Time.unscaledTime >= asked)
+                {
+                    asked = Time.unscaledTime + 1f;
+                    server.text = CoopRegion.Words(CoopSession.IsHost, CoopPing.Measure()) ?? string.Empty;
+                }
+            });
+
+            RectTransform party = UiParts.Card(body, Side + each + gap, y + 6f, each, high);
+            UiKit.Header(party, each * 0.5f, 18f, each - 60f, $"Players  {CoopSession.PlayerCount} of {Deepfall.Net.SessionRules.MaxPlayers}", 25);
+            float down = 84f;
+            foreach (CoopAvatar friend in CoopAvatar.All)
+            {
+                UiKit.Sign(party, "Stud", 44f, down + 22f, 1.3f).color = Color.Lerp(CoopAvatar.ColourFor(friend.OwnerClientId), Color.white, 0.2f);
+                UiParts.Line(party, 68f, down, each - 98f, 44f, friend.PlayerName, 23, UiKit.Bright);
+                down += 52f;
             }
 
+            UiKit.Frame(party, "Frame");
+            y += high + 24f;
             if (!string.IsNullOrEmpty(CoopSession.Status))
             {
-                GUILayout.Label($"<color=#a89f8c>{CoopSession.Status}</color>", _text);
+                UiParts.Line(body, Side, y, wide, 34f, CoopSession.Status, 20, UiKit.Quiet, TextAnchor.MiddleCenter);
             }
 
-            GUILayout.Space(UiTheme.U(8f));
-            if (Button(CoopSession.IsHost ? "End the session" : "Leave the session"))
+            page.Button(body, CoopSession.IsHost ? "End the session" : "Leave the session", (page.Wide - 320f) * 0.5f, y + 42f, 320f, 48f, () =>
             {
                 CoopSession.Leave();
-            }
+                Refill();
+            });
+        }
+
+        /// <summary>For automated testing: a session on this PC alone, which never raises a firewall prompt.</summary>
+        internal void HostHere() => CoopSession.HostDirect(avatarPrefab, thisPcOnly: true);
+
+        /// <summary>Shows or hides the ways to play without a code.</summary>
+        internal void ShowTesting(bool shown)
+        {
+            _testing = shown;
+            Refill(true);
         }
 
         private void Remember()
@@ -272,20 +243,11 @@ namespace Deepfall.Hub
             _name = GameSettings.PlayerName;
         }
 
-        private bool Button(string text)
-        {
-            bool pressed = GUILayout.Button(text, _button, GUILayout.Height(UiTheme.U(44f)));
-            if (pressed)
-            {
-                Click();
-            }
-
-            return pressed;
-        }
-
-        private static void Click() => GameAudio.Play2D(Sound.UiClick, 0.6f);
-
         /// <summary>Sets the figure players appear as; used when the hub is built.</summary>
-        public void Configure(GameObject avatarPrefab) => this.avatarPrefab = avatarPrefab;
+        public void Configure(HubController hub, GameObject avatarPrefab)
+        {
+            Hub = hub;
+            this.avatarPrefab = avatarPrefab;
+        }
     }
 }

@@ -15,6 +15,122 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 
 ## Decisions
 
+### 2026-12-25: A heavy weapon leads the body
+- Decision: The war hammer keeps its times, but its head trails the hands, falls behind the shoulder before an overhead blow and carries the hands down once it has landed. It is drawn from over the right shoulder.
+- Reason: The owner chose a heavier look at the same times, and approved the hammer from films and a trial build as the first of the remaining weapons.
+- Alternatives considered: Slower blows, which would change the balance; keeping the hands in view after a heavy blow, which looked light.
+- Each blow reaches within a centimetre of where it did and crosses the middle of the view within 0.02 seconds of before. How heavy a weapon moves is set in one place, `HEFT` in `Game/ArtSource/blows.py`, which also stops a forearm being wrung and keeps an approved blow from being looked for afresh.
+
+### 2026-12-25: The sounds of drinking, binding and lighting
+- Decision: Each touch of the hand is a sound of its own, sixteen in all, played at the moment the movement makes it (`UseMotion.Moments`, `SoundChoice.Heard`). The draught is drunk in three full swallows, which set its length at 3.1 seconds. The player's own arms and friends' figures play them from the same place, `PlayerFigure.Hearing.cs`, so nothing extra is sent; friends hear only the louder ones. All of it is recorded, CC0, and made by `sounds_using.py`. Approved in play the same day.
+- Reason: The owner asked for the movements to be paced to the sounds, chose fuller swallows over quicker ones, and wanted two or three swallows with no breath after. One long recording could not stop when the player is cut short, or follow a change of pace.
+- Alternatives considered: A 2.7 second draught with three quick swallows; a breath out at the end; bottle sounds only.
+
+### 2026-12-25: Healing takes time, and bombs are lit
+- Decision: What heals more takes longer. A bandage or cloth patch takes 1.8 seconds and works as it is pulled tight (1.03); a potion takes 3.1 and works at the third swallow (2.24). Cut short before that, nothing is healed and nothing is lost. A firebomb or powder grenade is lit as it is drawn and leaves the hand at 0.5 seconds, not 0.35.
+- Reason: The owner liked the movements and asked for them to be slower, "just to add more tension", and the potion slower still "because it heals more". They then chose the longer, fuller swallows over film with sound.
+- Alternatives considered: Everything at 1.4 seconds, as it was; a potion of 2.7 seconds with quicker swallows; a separate step to light a bomb.
+- What friends see has its own pose behind the same hands (`PlayerFigure.Seen.cs`). First person was right, but from outside only the hands moved, which looked strange. Every new movement is to be judged from a friend's side too, close up.
+- The moments that are felt and heard are named in `UseMotion.Moments`, so sounds follow the hand if a pace changes.
+
+### 2026-12-25: The dagger's, club's, war hammer's and fists' sounds
+- Decision: Each has the cutlass's 22 sounds in a voice of its own, and the dagger a 23rd for its backstab. The dagger is a small bare blade, quick and light with a short ting; the club a dull, close knock of timber; the hammer the deepest, a thud with its iron kept short, which breaks through plate; the fists a dry, close smack. Approved in play the same day. All of it is recorded, CC0, and made by `sounds_melee.py`. The number of a sound now takes two bytes in co-op, as there are more than 255. Friends must therefore all have the same version of the game: an older copy would misread the sounds it is sent, and nothing checks for this yet.
+- Reason: The owner chose the plainer version of each, after asking for "every single weapon" to be distinct from the next and for sounds that tell what a blow did and how the guard stands.
+- Alternatives considered: A quieter knife with hardly any ring; a bigger, deeper club; a hammer whose iron rings on; deeper, duller body blows for the fists (the B versions).
+
+### 2026-12-25: The start-up: a long fall, then the name is struck and forged
+- Decision: When the game opens, the player falls down a deep shaft and through a fire, into a hall of the dungeon. There a dagger drops and strikes the stone, a thorned briar grows from it to make the D of DEEPFALL, and the other letters rise red-hot and cool to silver in turn. The mouse pointer is a dagger, silver, and gold over anything that can be clicked. The game icon is the same dagger and briar with fire behind it.
+- Reason: The owner chose the fall and this ending from pictures and a rough moving sample. One mark, the dagger and briar, then runs through the start-up, the icon and the pointer.
+- Alternatives considered: Letters that fall down the shaft with the player; the name standing in a fire that sinks; a briar that drags the letters out of the floor; an ember, opening doors, or a Hollow in the dark instead of the fall.
+- The fall runs into the hall without a cut: flames close round the player, the view tips up through them, and the hall shows as they thin. The owner found the first version, a straight cut, "very jarring".
+- The hall is built and painted as the game's rooms are, from the dungeon's own sheet of painted stone, so that the title belongs to the game. It was plain grey columns before. The walls stay dark, and the lights on the name don't touch them, so the name is the brightest thing.
+- The pointer: the "waisted blade", which narrows, flares and ends in a ring, chosen by trying it over the main menu against a slimmer, straighter dagger.
+- The icon: "half-cooled", which joins the owner's two favourites. The blade burns at the tip and is silver by the guard. A plainer drawing without the frame is used below 48 pixels.
+
+The owner approved the interface, start-up scene and menus in the game the same day: "UI and start screen and menus look amazing".
+
+### 2026-12-25: The musket's and blunderbuss's sounds
+- Decision: Both follow the approved pistol, each with a voice of its own. The musket is one hard crack with a deep roll of about two seconds; the blunderbuss a broad, short roar of several shotguns with a little lead after. Both are a step louder than the pistol and deeper. The musket's rod goes down in three pushes, the blunderbuss takes loose lead, and their locks are heavier. They share only the flask, the pan, the long rod's slide and the misfire. All of it is recorded, CC0, and made by `sounds_longguns.py`.
+- Reason: The owner wants the guns to sound similar but "every single weapon" to be distinct from the next, and chose the deeper, less crackly version of each.
+- Alternatives considered: A brighter musket and a rougher blunderbuss with more lead (the B versions); a musket that is only a bigger pistol; a blunderbuss that stops dead.
+
+### 2026-12-25: Damaged armour approved, and players and armour go into the game
+- Decision: the owner approved the near-breaking and broken versions of all 17 pieces from pictures ("It looks absolutely fantastic, and it's exactly the design language that I want"), and asked for the five players and all the armour, damage included, to go into the game.
+- A piece looks near breaking below a quarter of its condition, when the inventory already marks it red, and broken at nothing, when it stops protecting. Each piece changes by itself.
+- Damage is a changed shape with pale padding showing, not rust, because rust already marks Plain gear.
+- Friends must see it too, so a player's figure also tells friends how worn each piece is.
+- In the game from 0.20.4. Fine armour wears the approved colours exactly. Plain is rusty and dusty, Superior brighter, and Exquisite polished, with blued shadows on steel and oxblood leather. This is new, and for the owner to judge.
+- A damaged shape is fetched in the background the first time a piece comes to that, so it appears a moment after the blow rather than holding up the fight.
+- The iron helm no longer counts as hiding the face, as there are eyes to be seen in it.
+
+### 2026-12-25: All 17 pieces of armour approved
+- Decision: the owner approved the other 16 pieces from pictures ("They look absolutely fantastic. Very good job on the armor"), so the whole set is settled.
+- The owner also asked for armour that looks damaged when it is close to breaking, so that a friend can see it and say so. The owner saw the steel cuirass near breaking and broken, and asked for both states on every piece in that style.
+- Not in the game yet.
+
+### 2026-12-25: The steel cuirass is the pattern for all armour
+- Decision: the owner approved the new steel cuirass from pictures ("I absolutely love what you've done with the steel cuirass") and asked for the rest to be made the same way.
+- It is made of true layers over a padded coat: breast and back with a keel, a pointed second plate, collar, stepped shoulders, hoops, and thigh plates that swing with the coat.
+- Kept: skeleton, slots, and how each piece fits with the others, on both the man's and the woman's build.
+- Cost: shoulder and thigh plates need a few extra bones of their own when the armour goes into the game. Whole figures are lighter than today's.
+- Not in the game yet.
+
+### 2026-12-25: The players' new look, and rags of their own
+- Decision: the red-haired sellsword in his starting rags is the pattern for the five players. The owner chose to have the other four made in his style.
+- Each player gets rags of their own, where today all five share one set. Friends in co-op can then be told apart by outline as well as by sash colour.
+- Kept: skeleton, height, and the exact shape and painting of the hands, so grips and animations still fit.
+- Cost: when they go into the game, the figure must pick its shirt, sleeves, breeches and foot wraps by player, and those files grow.
+- **Approved:** the owner is happy with all five (25 December 2026), rags of their own included. Not in the game yet. Armour comes next, one sample first.
+
+### 2026-12-25: The pistol's sounds, "Hard and heavy"
+- Decision: The pistols use the owner's chosen draft E. The shot is one deep, hard blow that is over quickly, and the ramrod knocks with solid wood. The lock snaps in the 0.12 seconds the shot already took, empty and misfire sound different, and a loaded pistol clicks as it is drawn. All three pistols and the brigands' share the sounds. The musket and blunderbuss keep theirs until they are remade. All of it is recorded, CC0, and made by `sounds_pistol.py`.
+- Reason: The owner asked for guns that are fuller, bassier and harder, and less loud and crackly, with a ramrod that is deeper and more purposeful. The crackle was hiss in old film recordings, so clean cannons and guns now carry the weight, with a real flintlock smoothed inside them.
+- Alternatives considered: Three first drafts (A "Old flintlock", B "Smoke and thunder", C "Hard crack"), too loud and crackly with a twanging ramrod; and D "Deep and round", the same shot with a longer roll.
+
+### 2026-12-25: The pistols, and the hand that loads them
+
+- Decision: the owner approved the pistol's new movements, and then its left hand. The thumb of the hand holding the pistol draws the cock, while the other hand steadies the barrel from below. The flask comes in level from the side and is tipped at the last moment, for the muzzle and for the pan.
+- Reason: a real pistol is cocked with the thumb. The old left hand reached over the barrel to do it, and flipped over to prime, which bent the wrist further than a wrist goes.
+- How: the hand is worked out from what it holds, as before. A change of weapon now carries the left hand over from wherever it was. The grips round the barrel and on the ball are set by eye, so that what was approved is what is in the game.
+- Later: the cock and frizzen are one piece with the lock and can't be seen to move. That needs a change to the model.
+
+### 2026-12-25: The new interface and the new bodies are approved in play (0.20.1)
+- Decision: the interface built from 0.19.1 to 0.19.10 is the game's look for every screen, and the 13 enemies and 16 hub people stay as they are in 0.20.1. The owner played 0.20.1 and said: "New UI works properly, and the new models have come into the game perfectly, so very happy with that."
+- Reason: both were approved from pictures first and are now confirmed in the game.
+- Still open: the full set of tests hasn't been run over the new models yet, and nothing from 0.19.1 on is committed. The owner asked to hold that while the other work goes on.
+
+### 2026-12-25: The new enemies and hub people in the game (0.20.1)
+- **Approved in play** by the owner on 25 December 2026: the enemies and hub people now make one theme, and the remaining models keep going in that direction (`Docs/Art/STYLE_GUIDE.md`, "One theme for everyone").
+- **All in one go, before any more are made**, as the owner asked: 13 enemies and 16 people.
+- **A sheet of tones.** Each colour is one narrow band from dark to light, and a facet is one place on it, so everyone shares a single material. The colours are in `ArtSource/Tones.txt`, exactly as in the approved pictures; the old painted sheet stays for weapons, players and items.
+- **Cloth, plates and jaws move by code** (`LooseParts`), after whatever moves the body, so it works with today's movement and with later animation. Cloth pauses out of sight, moves every second or third frame from 8 metres, and hangs still beyond 26.
+- **No piece of cloth turns faster than 600 degrees a second.** The walk-and-fight trial found strips and shoulder plates flicking from one place to another in a single frame; this, and plates that follow an arm past half a circle, stopped it.
+- **Enemies are photographed in the built game** with `-deepfallFoes` beside part "look" (`FoeTour`): every kind as the player meets it, and what ten of them cost a frame.
+- **Measured** on the owner's PC at Low, 1920 by 1080: 0.20.1 against 0.19.10 on floor 2618 is the same within the spread between runs (half the frames under 1.6 ms for both with nothing else running, 2.4 and 2.5 ms with another copy open). Ten new enemies fighting in view add about 1 ms a frame, of which their cloth is 0.2 to 0.6 ms. Not measured on an older PC.
+- **Tints are gone from the Hollows.** Each now has its own painted skin, where the Drowned and Hulking used to be the same skin coloured over.
+- **The hub's hands have no lighter versions for far away any more.** The new people are about two fifths lighter than the old, so nothing is gained by it.
+
+### 2026-12-25: How the interface is checked (0.19.10)
+- Decision: A change to a screen is checked by photographing it in the built game at 1920 by 1080, 2560 by 1440 and 2560 by 1080, at the normal and the largest text size, and by working its menu with the trials of `Tools/screens.ps1`. What friends see is checked by `Tools/pair.ps1`, two copies playing a trip together. Speed is measured on one fixed floor against an older build, with nothing else running.
+- Reason: The two copies found faults that neither the tests nor one copy alone could: names missing below, words left on the screen and a view sinking through the floor.
+- Measured: 0.19.9 against 0.18.7 on floor 2618, at 1920 by 1080 on the owner's PC. With three friends on screen half the frames took under 1.9 ms (2.1 before) and 99% under 2.6 ms (3.2 before). A big fight was the same, held at 144 frames a second for the trial. Memory made each frame in a fight fell from 17.1 to 10.2 KB.
+- Alternatives considered: Checking by eye in play only (slow, and the largest text and other screen shapes are easily forgotten).
+
+### 2026-12-25: The cutlass sounds like bare steel
+- Decision: The cutlass's sounds are "Bare blade": almost only real steel and real cuts, with a noticeable metallic twang on every swing, hit and block, kept subtle. The twang is one real sword's ring, so the weapon has one voice. How long it rings says what the blow did, and how clear it rings says how strong your guard is. No added thumps, no air made from noise and no voices. Each of the other weapons gets a set of its own by the same approach.
+- Reason: The owner chose it from five drafts laid over the new animations: "exactly what I'm looking for", and "it works great with the animations". Weapons should report more to the player and fit the game.
+- Alternatives considered: "Old steel" and "Dead weight" (deep and heavy, with grunts) did not sound like a sword and were too bombastic. "Light ring" and "Springy twang" kept the older sounds underneath.
+
+### 2026-12-25: What comes and goes in play, and the end of the old drawing (0.19.9)
+- Decision: Everything that is only on the screen while it goes on (helping up, breaking a lock, a countdown, a hand being played, being down, watching a friend, the gesture wheel, the words over a death) is one part of the interface, `Moments`. Whoever it belongs to asks for it each frame, and it is gone when nobody asks. Unity's old immediate drawing (`OnGUI`) is no longer used anywhere, and a test keeps it out.
+- Reason: Each had its own drawing code, which lay over every menu, ignored the text size and could be left behind on the screen.
+- Alternatives considered: A small screen of its own for each (more code, and nothing to stop two from covering each other).
+
+### 2026-12-25: The main menu and the loading screen (0.19.8)
+- Decision: The game opens on a main menu laid over the player's own hub, seen by an eye of its own across the plaza. It is part of the hub's scene, not a scene of its own. Nothing is written to a save while it is open. The pause menu in the hub leads back to it, except in a co-op session. A loading screen covers every change between the hub and the floors, with a picture taken in the game. It shows no progress bar, because the game stands still while a floor is made and a bar would only be for show.
+- Reason: The owner asked for a proper main menu and loading screen in the same look, and for the theme to run on from the menu into the hub without a break.
+- Alternatives considered: A scene of its own for the menu (slower to start, and it would not show the player's own hub). Joining friends from the menu: the owner chose to keep that at the co-op board.
+
 ### 2026-12-25: How the player moves, and the cutlass as the sample
 - Decision: Movement gets a heavier look at the same times, with blows after Dark and Darker and hands after Hunt: Showdown. A weapon gathers early and hangs loaded, whips through late, then carries past and sinks. Swings are still worked out by `Game/ArtSource/blows.py`, so what is seen is what hits. Drawing, drinking, lighting bombs and idle moments are keyed in Blender (`Game/ArtSource/Moves`) and baked by `Tools/moves.ps1`. The owner approved the cutlass as the sample; the other weapons follow its style.
 - Changing weapons takes 0.35 to 0.65 seconds by weight, in place of 0.45 for all, and nothing can be done until the new one is up. Dearer swaps for the hammer and long guns are a small change of balance, chosen by the owner.
@@ -22,6 +138,60 @@ Entries older than the two Phase 2 entries cite section numbers from GDD v1.0; G
 - Reason: The owner found swings, reloads, throws and healing all lacking. They were correct but looked calculated, with little build-up or follow-through.
 - Alternatives considered: Slower or snappier blows, which would have meant balancing every enemy again. Being able to act a quarter of a second into a swap, which would have made swapping stronger. Recorded motion, as clips of hands and reloads with a clear licence are rare.
 - Agreed for later: potions and bandages work at the swallow and are kept if interrupted; bombs are lit within today's throwing time.
+
+### 2026-12-25: The game's theme is The Long Stair and Embers
+- Decision: "The Long Stair and Embers" is the theme of the whole game. It plays in the main menu and is the hub's only music, carrying on from one to the other without a break. Later music should share its tune: eight bars in D minor that step slowly downwards (`STAIR` in `Game/ArtSource/realband.py`), over low cellos and a distant organ.
+- Reason: The owner called it "genuinely fantastic" and expects it to "become a staple of the game's musical identity".
+- Alternatives considered: The Long Stair or Low Embers by itself. A darker version for the menu. Low Embers in turn with it in the hub. Keeping the two older hub tunes, which were livelier than the hub is meant to be; they can be made again with `Game/ArtSource/hearth.py`.
+
+### 2026-12-25: Tavern songs kept for a tavern, a sombre hub, and only real instruments
+- Decision: "Last Orders" and "The Rolling Barrel" are finished as tavern music and wait outside the project until there is a tavern to play them in. The hub and main menu are to have sombre music instead, still being chosen. New music is played only on CC0 recordings of real instruments, led by plucked strings and drums, by `Game/ArtSource/realband.py`.
+- Reason: The owner found the lively songs right for a tavern but too upbeat for the hub, and didn't want a digital sound.
+- Alternatives considered: The lively songs in the hub. Instruments made in code, as in today's hub music. Hiring a musician, or using a music program.
+- A tavern is the owner's idea, not yet designed or on the roadmap.
+
+### 2026-12-25: The hub's boards and the altar (0.19.6)
+- Decision: The quest board, trainer, board of records, mirror and co-op board are `HubMenu`s like the other places. The end of a run and passing news share one kind of board, which lies over any other menu. The altar's choice has a board of its own that neither dims the game nor hides your health, because the game goes on behind it. While a name or code is typed, the game's own keys rest.
+- Reason: One base closes every menu in the same ways, and what is learnt in one holds in the next. Typing used to walk the player about.
+- Alternatives considered: Dimming the game behind the altar too (foes could come up unseen).
+
+### 2026-12-25: Photographs in the hub's menus (0.19.5)
+- Decision: The pictures of places, portals, decorations, people, crates and foes in the hub's menus are photographs of the game's own models, taken by `MenuPictures` whenever the hub or the whole level is rebuilt, and kept in `Resources/UI/Places`. The menus on `HubMenu` are all laid out on the shared board, from the parts in `UiKit` and `UiParts`, and its old drawing code is gone.
+- Reason: A sign can show what a place will become, and the pictures can never fall behind the models. A photograph costs nothing to draw, where a second camera in the hub would.
+- Alternatives considered: Live views from a camera (slower, and a place not yet restored isn't there to look at). Drawn pictures (would need redoing with each change to the hub).
+
+### 2026-12-25: Settings, text size and plain backgrounds (0.19.4)
+- Decision: One settings board is used both as a tab of the character screen, where the game goes on, and as a page of the pause menu, where time stops and no other tab can be reached. Text size makes small words up to a quarter larger and leaves the largest titles alone; lists scroll and squares shrink a little to make room. Plain backgrounds put words on solid dark backs. Both take effect at once, through `Reading`, which every shared part goes through. Menus read the mouse through one class of our own, `UiControls`, not Unity's event system, which the plan had suggested.
+- Reason: Nobody should be able to sort their pack while paused. Making every word larger by the same share would push titles off their boards. Controllers aren't planned, so the event system would bring a second way of handling clicks beside the inventory's own and nothing else.
+- Alternatives considered: Scaling the whole interface up (boards already fill the screen). Settings only in the pause menu, as before.
+
+### 2026-12-25: The people of the hideout remade in the enemies' style
+- Decision: All 16 hub people will be remade to match the new enemies, one at a time, in `Builds/ModelWork`. The owner chose faces cut in clear planes over each person's own lifelike head, with natural eyes and living skin; the same person in a richer outfit, still known at a glance; and Hild the Blacksmith first. Hild is finished as the sample, and the owner approved her on 25 December 2026. The other 15 were then made to her pattern and approved the same day, and the owner asked for all the new models so far, enemies and people, to go into the game before any more are made.
+- Kept from today's models: bone names, height, the shape of the hands (within about 1 mm), piece names, and blinking, frowning and glancing, so their work in the hub still fits. New: a jaw with teeth, bones for hanging cloth, and stiff shoulder plates, as on the enemies.
+- Reason: Smooth people beside angular enemies and weapons looked as though they came from two games. Earlier hand-made faces were turned down as ghoulish, so the lifelike base stays beneath the planes.
+- Alternatives considered: Keeping today's faces on new bodies (smooth heads on angular bodies). New outfits from scratch (people would no longer be recognised).
+
+### 2026-12-25: The Hollows remade, closer to the concept art (plan: one batch with the other enemies)
+- Decision: The four Hollows are remade by script in the same angular, painted style, with a tone for each facet and a skin tint for each kind. The owner approved the concept of all four and the finished Hollow, which now set the look for later monsters (see "The dead" in the style guide). The other nine enemies are remade in the same way, from concepts the owner has also approved (see "The other enemies"). All thirteen are finished in the work folder and checked in Blender, not yet in Unity. The owner approved the finished look of all of them, and plans attack and defence animations later. None goes into the game until all are finished; then all go in together. They keep their joints, heights and hand sizes, and get a painted sheet of their own. Thin parts have no painted light edge, as each edge doubles or trebles a part's triangles.
+- Reason: The monsters were furthest from the concept art: one flat olive skin, upright outlines, and four kinds that looked alike. The shared painted sheet is full, and a separate one leaves the weapons and everything else as they are.
+- Alternatives considered: Today's look with more detail. A new style (everything, weapons included, would need redoing). A Hollow dressed as a dead delver, or in today's clothes. One skin colour for all four. The Hollow alone first, in 0.20.1 (the interface work continues in the same folder, and one batch means one rebuild and one round of testing).
+- Prepared for animation at the owner's request, and approved by them on 25 December 2026, in Blender only: armour plates are stiff, with helper bones under the shoulder plates of the Barrow Knight, Grave Warden and Brigand; long cloth hangs on chains of bones that swing and lie on the floor; every enemy with a mouth showing has a jaw bone (the Mimic uses its lid); the Crawler, Mimic and Wraith have skeletons of their own; the Hound's tail has bones. The first 32 bones of the men and the Hound are unchanged, so today's movement still fits. The prepared files are in `Builds/ModelWork/ready/`, and `sway.py` there is the pattern for the game's cloth code. Tested in nine fighting poses for the men and five for the rest.
+- Still to do in the game for this: code to move the cloth, shoulder helpers and jaws, and to move the Crawler, Mimic and Wraith by their new skeletons. The slot for recorded motion (`IRecordedMotion`) is there, but nothing uses it, and the weapon arm still follows the code. The four fingers still move as one. The Abbot's and Knight's hems can dip 4 to 6 cm into the floor in the deepest crouch.
+
+### 2026-12-25: What shows in play, and for how long (0.19.3)
+- Decision: The corner map is the only thing always on show down below. The floor, danger and score come up under it for six seconds when one of them changes, goals for seven, and messages for four to nine seconds by their length. Messages wait while a menu is open, unless the menu has already repeated them. Picking something up is said there too, as in the approved picture. The hub's corner keeps only the purse.
+- Reason: The owner chose "only what matters now". The Map page always has the floor, danger, Fortune and score, and the board of records has the rest.
+- Alternatives considered: Danger always on show. One message at a time in the middle, as before (it covered the enemy).
+
+### 2026-12-25: Every screen in the new look, and a loading screen (0.19.2)
+- Decision: The whole interface will follow the look of 0.19.1, which the owner approved in the game. A loading screen joins the main menu in 0.19.7. Hub menus are made on one shared board, `MenuPage`, starting with the Chest of Spoils.
+- Reason: The owner asked for one design throughout. Today the picture freezes while the next place loads, with nothing to say so.
+- Alternatives considered: Bringing the main menu forward (its Settings page has to be made first, in 0.19.4).
+
+### 2026-12-25: How the new interface is built (0.19.1)
+- Decision: Every frame, bar and sign is one picture made by `Game/ArtSource/uiframes.py`, cut up at run time by `UiArt`. Screens are laid out in units on a page of 1920 by 1080 and scaled by the smaller of the screen's height and width. The display in play and the character screen build themselves when the game starts, so the level builder only connects them to the player. A backpack or stash with more rows gets smaller squares, never below 40 units.
+- Reason: One picture keeps drawing cheap and the look the same everywhere. A page that always fits needs no layout of its own for each screen shape.
+- Alternatives considered: Frames drawn in code, as before (too plain for the approved look). Scrolling the backpack (hides what you carry).
 
 ### 2026-12-25: One interface, redesigned (plan for 0.19.1 to 0.19.9)
 - Decision: Ornate thorned silver frames on menus and a slim display in play, following the owner's gothic concept art but painted, not pixel art. Gold marks what is selected. Character, Inventory, Quests, Map and Settings share one tabbed screen, and M opens its Map tab. A main menu over a view of the hub. Text size, rarity marks and plain backgrounds. Mouse and keyboard only. Placeholder screens move to Unity's canvas system one group at a time.

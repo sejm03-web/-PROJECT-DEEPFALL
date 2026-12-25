@@ -48,6 +48,7 @@ namespace Deepfall.EditorTools
             HubPictures.Cave();
             HubPictures.Rooms();
             HubPictures.Life();
+            MenuPictures.Take();
         }
 
         private static void BuildHubScene()

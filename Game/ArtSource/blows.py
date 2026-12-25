@@ -286,10 +286,19 @@ REACH = json.load(open(os.path.join(HERE, "Blows", "reach.json")))
 QUICKEST = 25
 
 
-def strike(t):
+# What sets a heavy weapon apart: how evenly it gathers speed (0 whips late, 1 steadily), how far it carries on past, how far it
+# sinks, how much more the trunk turns behind it, how far its head trails the hands as it is heaved back, and by kind of
+# blow: how many degrees further its head falls behind the shoulder, how low it takes the hands once it has landed,
+# and how far the right forearm may be turned by then, the upper arm's share with it.
+# One the owner has approved is only eased from where it stands, never looked for afresh: keeps.
+LIGHT = dict(even=0.0, carry=CARRY, sink=SINK, trunk=1.0, trails=0.0, falls={}, drops={}, turns={}, keeps=False)
+HEFT = {"WarHammer": dict(even=0.25, carry=0.36, sink=0.12, trunk=1.18, trails=0.16, falls={9: 48, 3: 22}, drops={9: -0.40, 3: -0.34}, turns={9: 72, 3: 72}, keeps=True)}
+
+
+def strike(t, even=0.0):
     """How far along its path a blow is. The hand leads and the blade lags behind it at first, then whips through and is
     quickest where it hits, a third quicker than a steady swing would be; it is still moving as it ends."""
-    return t * t * (-0.542 + 4.184 * t - 2.642 * t * t)
+    return t * t * ((1 - even) * (-0.542 + 4.184 * t - 2.642 * t * t) + even * (2 - t))
 
 
 # How fast it is still going as it ends.
@@ -340,6 +349,8 @@ OTHER = {0: ((0.05, 0.07, -0.03), (0, 0.28, 0), (-0.02, -0.09, 0.02), (0, -0.35,
 
 def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None):
     way = manner(weapon, kind, start, end)
+    heft = HEFT.get(weapon.name, LIGHT)
+    way["trunk"] = [(t, q * heft["trunk"]) for t, q in way["trunk"]]
     wind, active, back = length
     rest, held = rest
     when = np.array([-wind * (1 - t) for t in WIND] + [active * t for t in STRIKE] + [active + back * t for t in BACK])
@@ -351,12 +362,12 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
         # After it lands it carries on the same way at the speed it had, slowing.
         t = np.asarray(t)
         late = np.maximum(t - 1, 0)
-        u = strike(np.clip(t, 0, 1)) + CARRY * (1 - np.exp(-SPEED_LEFT * late * back / (active * CARRY)))
+        u = strike(np.clip(t, 0, 1), heft["even"]) + heft["carry"] * (1 - np.exp(-SPEED_LEFT * late * back / (active * heft["carry"])))
         mix = lambda k: start[k] + (end[k] - start[k]) * u
         along = basis(mix("yaw"), mix("pitch"), 0 * u)[2]
         off = start["off"] + (end["off"] - start["off"]) * np.asarray(u)[..., None]
         # Its own weight takes it down as it slows.
-        off = off - np.array([0, 1, 0]) * (SINK * smooth(late / 0.3))[..., None]
+        off = off - np.array([0, 1, 0]) * (heft["sink"] * smooth(late / 0.3))[..., None]
         return weapon.pivot + off + along * (mix("ext") + blade)[..., None], along
     tips, points = old(stage, weapon.tip)
     ahead, _ = old(np.clip(stage + 0.02, 0, 1), weapon.tip)
@@ -374,6 +385,10 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
     later = 1 - seen
     high = 0.16 if kind in (3, 9) and not way["stab"] else 0.04
     lie = 0.2 if way["stab"] else 0.45
+    drop = heft["drops"].get(kind)
+    dropped = np.interp(stage, [0.85, 1.05, 1.4, 1.7], [0, 1, 1, 0]) if drop is not None else np.zeros(n)
+    low = 0.5 + 0.45 * dropped
+    anchor = None
     if first is not None:
         _, kept, right0, up0, along0, _ = grips(weapon, first[0][None], first[1])
         early = np.interp(stage, [-1, -0.55, -0.2, 0], [0, 1, 0.7, 0])[:, None]
@@ -431,7 +446,12 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
                     apart = (0.05 + 0.5 * (1 - share)) * (2.5 if way["stab"] else 1)
                     r.append((hand[:, i + 1] - (hand[:, 0] + (hand[:, len(WIND)] - hand[:, 0]) * share))[:, None] / (apart * 1.2))
                     if not way["stab"]:
-                        r.append((along[:, i + 1] - along[:, len(WIND)])[:, None] / (apart * 5))
+                        # A heavy head is still on its way up when the hands have got there.
+                        fall = heft["falls"].get(kind, 0)
+                        last = along[:, len(WIND)] if not fall else np.broadcast_to(basis(start["yaw"], start["pitch"] - fall, 0.0)[2], along[:, 0].shape)
+                        behind = gathered(stage[i] - heft["trails"])
+                        lags = last if not heft["trails"] else norm(along[:, 0] + (last - along[:, 0]) * behind)
+                        r.append((along[:, i + 1] - lags)[:, None] / (apart * (5 if not heft["trails"] else 3)))
             if first is not None:
                 firm = np.where(hits, 0.004, 0.03)[:, None]
                 r += [(hand[:, 1:-1] - kept) / firm, (along[:, 1:-1] - lying) / firm / 4, (up[:, 1:-1] - up0) * hits[:, None] / 0.02]
@@ -447,8 +467,12 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
             one += [over(np.abs(v[:, inner, 6 if j == 0 else 8]), 80) / 12 for j in range(len(arms))]
             h = hand[:, inner]
             deep = np.maximum(h[..., 2], 0.05)
-            one += [over(np.abs(h[..., 0]) / deep, 0.85) * seen / 0.15, over(-h[..., 1] / deep, 0.5) * seen / 0.08, over(0.2 - h[..., 2], 0) * seen / 0.05]
-            one += [over(-h[..., 1] / np.maximum(deep, 0.3), 0.5) * later / 0.07, over(np.abs(h[..., 0]) - 0.44, 0) / 0.04, over(0.14 - h[..., 2], 0) / 0.04, over(h[..., 1] - 0.3, 0) / 0.05]
+            one += [over(np.abs(h[..., 0]) / deep, 0.85) * seen / 0.15, over(-h[..., 1] / deep, low) * seen / 0.08, over(0.2 - h[..., 2], 0) * seen / 0.05]
+            one += [over(-h[..., 1] / np.maximum(deep, 0.3), low) * later / 0.07, over(np.abs(h[..., 0]) - 0.44, 0) / 0.04, over(0.14 - h[..., 2], 0) / 0.04, over(h[..., 1] - 0.3, 0) / 0.05]
+            if anchor is not None:
+                one += [(h - anchor)[..., q] / 0.05 for q in range(3)]
+            if drop is not None:
+                one.append(over(h[..., 1] - drop, 0) * dropped / 0.04)
             if not way["stab"] and kind != 3 and kind != 9:
                 # A cut across goes below the middle of the view, so the arm never hides what is being struck.
                 one.append(over(h[..., 1] / np.maximum(deep, 0.3) + 0.3, 0) * np.interp(stage, [0.1, 0.35, 1.3, 1.6], [0, 1, 1, 0]) / 0.06)
@@ -466,6 +490,9 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
                 elif kind == 5:
                     # A counter ends palm down: the forearm starts to turn back as soon as it has landed.
                     one.append(over(np.abs(a.turned), 45) * np.interp(stage, [1.05, 1.25, 2], [0, 1, 1]) / 4)
+                if kind in heft["turns"] and i == 0:
+                    # Hanging straight down from a straight arm, a heavy head would wring it.
+                    one.append(over(np.abs(a.turned + 0.6 * a.rolled), heft["turns"][kind]) * np.interp(stage, [0.95, 1.15, 2], [0, 1, 1]) / 4)
             for share in (0.15, 0.5, 1.0):
                 spot = h + along[:, inner] * weapon.tip * share
                 one.append(over(0.3 - np.linalg.norm(spot, axis=-1), 0) / 0.03)
@@ -480,7 +507,7 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
     def begin(swivel, spin, late):
         x0, base = np.zeros((n, VARS)), np.zeros((n, 3, 3))
         for i, s in enumerate(stage):
-            u = strike(np.clip(s, 0, 1))
+            u = strike(np.clip(s, 0, 1), heft["even"])
             home = 1 - smooth(1 + s) if s < 0 else smooth(s - 1) if s > 1 else 0.0
             p = {k: start[k] + (end[k] - start[k]) * u for k in ("yaw", "pitch", "roll", "ext")}
             off = start["off"] + (end["off"] - start["off"]) * u
@@ -516,6 +543,7 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
         row = known[np.rint(at).astype(int)]
         x0, turn = np.zeros((n, VARS)), np.stack([matrix(q) for q in row[:, 3:7]])
         x0[:, :3], x0[:, 6], x0[:, 7], x0[:, 8] = row[:, :3], row[:, 8], row[:, 7], row[:, 9]
+        anchor = row[:, :3] if heft["keeps"] and kind not in heft["turns"] else None
         fresh = begin
 
         def begin(*how):
@@ -527,7 +555,7 @@ def blow(weapon, kind, length, start, end, rest, first=None, trim=0.0, warm=None
         # Rolling the forearm over as the blow goes through, either way.
         ways += [(0, 0, 150), (0, 0, -150), (30, 40, 110), (30, -40, -110)]
     if known is not None:
-        ways.append((None,))
+        ways = [(None,)] if heft["keeps"] else ways + [(None,)]
     for begun in ways:
         x, base = begin(*begun)
         shared = np.zeros(3)

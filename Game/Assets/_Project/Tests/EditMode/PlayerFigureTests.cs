@@ -329,7 +329,7 @@ namespace Deepfall.Tests
                 int looked = 0;
                 foreach (SkinnedMeshRenderer piece in avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
-                    if (piece.name != "Shirt" && !(piece.name.StartsWith("Chest ") && !piece.name.EndsWith(" F")))
+                    if (!(piece.name.StartsWith("Shirt of") && !piece.name.EndsWith(" 5")) && !(piece.name.StartsWith("Chest ") && !piece.name.EndsWith(" F")))
                     {
                         continue;
                     }

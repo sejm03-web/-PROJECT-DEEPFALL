@@ -38,6 +38,7 @@ namespace Deepfall.Player
         private AttackPhase _phase;
         private bool _drawing;
         private int _stage = -1;
+        private float _stageDone;
 
         public FigureReader(GameObject player)
         {
@@ -124,9 +125,9 @@ namespace Deepfall.Player
         public FigureSignal Read(float dt)
         {
             _onceLeft -= dt;
-            if (_once == FigureAct.UseItem && _mending && !_inventory.IsMending)
+            if (_once == FigureAct.UseItem && ((_mending && !_inventory.IsMending) || (!_mending && _onceLeft > 0f && _inventory.UseCutShort)))
             {
-                // Called away from mending, or done with it.
+                // Called away from it, or done with mending.
                 _mending = false;
                 _onceLeft = 0f;
             }
@@ -157,10 +158,17 @@ namespace Deepfall.Player
             _drawing = drawing;
 
             FigureAct act = Choose(drawing, out float seconds);
+            if (_once == FigureAct.UseItem && act != FigureAct.UseItem)
+            {
+                // Whatever the hands were doing, they have left it for something else and don't go back to it.
+                _onceLeft = 0f;
+            }
+
             AttackPhase phase = _combat != null && _combat.IsAttacking ? _combat.Timeline.Phase : AttackPhase.None;
             bool again = phase != _phase && phase == AttackPhase.Windup;
             _phase = phase;
             int stage = -1;
+            float done = 0f;
             if (act == FigureAct.Reload || act == FigureAct.ReloadLeft)
             {
                 // Each step is begun afresh, so the others see the same one at the same time.
@@ -168,13 +176,16 @@ namespace Deepfall.Player
                 stage = Mathf.Min(_firearm.Reload.Stage, stages.Length - 1);
                 if (stage >= 0)
                 {
-                    seconds = stages[stage].duration * (1f - _firearm.Reload.StageProgress);
+                    done = _firearm.Reload.StageProgress;
+                    seconds = stages[stage].duration * (1f - done);
                     _signal.Step = (byte)stages[stage].action;
                 }
             }
 
-            again |= stage != _stage;
+            // A step lost to a blow begins again for them too.
+            again |= stage != _stage || done < _stageDone - 0.01f;
             _stage = stage;
+            _stageDone = done;
             if (act == FigureAct.ThrowDraw)
             {
                 _signal.Item = Number(_throwing.Equipped != null ? _throwing.Equipped.Definition : null);
@@ -232,7 +243,7 @@ namespace Deepfall.Player
 
             if (drawing)
             {
-                seconds = PlayerThrowing.WindUpTime;
+                seconds = _throwing.WindUpSeconds;
                 return FigureAct.ThrowDraw;
             }
 
@@ -306,6 +317,7 @@ namespace Deepfall.Player
             {
                 ItemStack piece = inventory != null ? inventory.Equipment.Get(slot) : null;
                 gear.SetWornGrade(part, piece != null ? piece.Grade : 0);
+                gear.SetDamage(part, piece != null ? piece.Condition : 1f);
             }
 
             gear.Model = (byte)(weapon != null ? weapon.look : 0);

@@ -85,8 +85,10 @@ namespace Deepfall.Combat
                 yield return (name + "_shot", hold, Shot);
                 yield return (name + "_reload", hold, Reload);
                 yield return (name + "_draw", () => Hold(item, "Cutlass"), Swap);
+                yield return (name + "_cut_short", () => Hold(item, "Cutlass"), LoadingCutShort);
             }
 
+            yield return ("pair_reload", () => Hold("FlintlockPistol", "FlintlockPistol"), PairReload);
             foreach ((string name, string item) in new[] { ("firebomb", "Firebomb"), ("grenade", "PowderGrenade"), ("rock", "Rock"), ("javelin", "Javelin"), ("axe", "ThrowingAxe"), ("knife", "ThrowingKnife") })
             {
                 yield return ("throw_" + name, () => Hold("Cutlass", null, item), Throw);
@@ -97,6 +99,17 @@ namespace Deepfall.Combat
                 yield return (name, () => Hold("Cutlass"), () => Use(item));
             }
 
+            yield return ("strong_potion", () => Hold("Musket"), () => Use("StrongPotion"));
+            yield return ("cloth", () => Hold("Cutlass"), () => Use("Cloth"));
+            // The same with other weapons in the other hand.
+            foreach (string held in new[] { "Dagger", "FlintlockPistol", "WarHammer", "Musket", null })
+            {
+                string with = held ?? "Fists";
+                yield return ("bandage_" + with, () => Hold(held), () => Use("Bandage"));
+                yield return ("potion_" + with, () => Hold(held), () => Use("HealthPotion"));
+            }
+
+            yield return ("heal_cut_short", () => Hold("Cutlass"), HealCutShort);
             yield return ("standing", () => Hold("Cutlass"), () => Wait(6f));
             yield return ("walking", () => Hold("Cutlass"), Walk);
         }
@@ -115,7 +128,11 @@ namespace Deepfall.Combat
             string tried = Argument("-deepfallFilmFrom");
             if (tried != null)
             {
-                BlowBook.Try(File.ReadAllLines(Path.Combine(tried, "Blows/Cutlass.txt")), WeaponVisual.Cutlass);
+                foreach ((string file, WeaponVisual weapon) in new[] { ("Cutlass", WeaponVisual.Cutlass), ("Dagger", WeaponVisual.Dagger), ("Club", WeaponVisual.Club), ("WarHammer", WeaponVisual.Hammer), ("Fists", WeaponVisual.Fists) })
+                {
+                    BlowBook.Try(File.ReadAllLines(Path.Combine(tried, "Blows/" + file + ".txt")), weapon);
+                }
+
                 var moves = ScriptableObject.CreateInstance<MoveBook>();
                 JsonUtility.FromJsonOverwrite(File.ReadAllText(Path.Combine(tried, "Moves/moves.json")), moves);
                 MoveBook.Try(moves);
@@ -203,6 +220,15 @@ namespace Deepfall.Combat
             eye.transform.position = at + new Vector3(1.15f, 1.55f, 2.5f);
             eye.transform.LookAt(at + new Vector3(0f, 1.12f, 0.15f));
             eye.fieldOfView = 46f;
+            // -deepfallFilmFriend 40,1.7 looks at the friend from so many degrees round to their left, and so many metres off.
+            string[] from = (Argument("-deepfallFilmFriend") ?? string.Empty).Split(',');
+            if (from.Length == 2 && float.TryParse(from[0], out float round) && float.TryParse(from[1], out float off))
+            {
+                eye.transform.position = at + new Vector3(0f, 1.5f, 0f) + Quaternion.Euler(0f, -round, 0f) * Vector3.forward * off;
+                eye.transform.LookAt(at + new Vector3(0f, 1.25f, 0.08f));
+                lamp.transform.position = at + new Vector3(0f, 2.8f, 0f) + Quaternion.Euler(0f, 25f - round, 0f) * Vector3.forward * 2.2f;
+            }
+
             eye.nearClipPlane = 0.05f;
             eye.targetTexture = new RenderTexture(FriendWide, High, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Camera own = player.GetComponentInChildren<Camera>();
@@ -222,6 +248,10 @@ namespace Deepfall.Combat
             var eyes = new RenderTexture(EyesWide, High, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             FigureGear worn = default;
             bool dressed = false;
+            OwnBody ownBody = Object.FindAnyObjectByType<OwnBody>();
+            PlayerFigure own = ownBody != null ? ownBody.GetComponentInChildren<PlayerFigure>() : null;
+            var joints = new System.Text.StringBuilder("frame,step,progress,lx,ly,lt,rx,ry,rt,px,py,pz,turn,forearm,missed,fx,fy,ft,fpx,fpy,fpz\n");
+            Quaternion lastHand = Quaternion.identity, lastArm = Quaternion.identity;
             for (int frame = 0; s_rolling; frame++)
             {
                 if (friend != null)
@@ -238,6 +268,25 @@ namespace Deepfall.Combat
                 }
 
                 yield return new WaitForEndOfFrame();
+                if (own != null)
+                {
+                    own.Wrists(out Vector3 wristR, out Vector3 wristL);
+                    own.OwnPalms(out _, out Vector3 palm);
+                    own.OwnLeftArm(out Quaternion handL, out Quaternion armL);
+                    Vector3 friendL = Vector3.zero, friendAt = Vector3.zero;
+                    if (friend != null)
+                    {
+                        friend.Wrists(out _, out friendL);
+                        friend.OwnPalms(out _, out friendAt);
+                        friendAt = friend.transform.InverseTransformPoint(friendAt);
+                    }
+
+                    Quaternion view = Quaternion.Inverse(s_motor.transform.rotation);
+                    Vector3 at = view * (palm - s_motor.transform.position);
+                    joints.AppendLine(FormattableString.Invariant($"{frame},{(s_gun.IsReloading ? s_gun.ReloadStep.ToString() : "-")},{s_gun.ReloadProgress:0.000},{wristL.x:0},{wristL.y:0},{wristL.z:0},{wristR.x:0},{wristR.y:0},{wristR.z:0},{at.x:0.000},{at.y:0.000},{at.z:0.000},{Quaternion.Angle(lastHand, view * handL):0.0},{Quaternion.Angle(lastArm, view * armL):0.0},{PlayerFigure.ThumbMissed * 1000f:0},{friendL.x:0},{friendL.y:0},{friendL.z:0},{friendAt.x:0.000},{friendAt.y:0.000},{friendAt.z:0.000}"));
+                    (lastHand, lastArm) = (view * handL, view * armL);
+                }
+
                 Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
                 Graphics.Blit(shot, eyes);
                 Object.Destroy(shot);
@@ -250,6 +299,7 @@ namespace Deepfall.Combat
                 yield return null;
             }
 
+            File.WriteAllText(Path.Combine(folder, "joints.csv"), joints.ToString());
             Object.Destroy(page);
             Object.Destroy(eyes);
         }
@@ -411,6 +461,23 @@ namespace Deepfall.Combat
             yield return Wait(0.6f);
         }
 
+        /// <summary>The one in the left hand, which the right hand loads.</summary>
+        private static IEnumerator PairReload()
+        {
+            s_bag.Equipment.Get(EquipSlot.Weapon).Loaded = false;
+            s_bag.Backpack.TryAdd(new ItemStack(s_items.Find("PowderandShot"), 4));
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            float until = Time.time + 20f;
+            yield return Wait(0.3f);
+            while (!s_bag.Equipment.Get(EquipSlot.Weapon).Loaded && Time.time < until)
+            {
+                yield return null;
+            }
+
+            Release();
+            yield return Wait(1f);
+        }
+
         private static IEnumerator Reload()
         {
             s_bag.Equipment.Get(EquipSlot.Weapon).Loaded = false;
@@ -425,6 +492,28 @@ namespace Deepfall.Combat
 
             Release();
             yield return Wait(0.8f);
+        }
+
+        /// <summary>Let go of while pouring, struck while ramming, and left for the other weapon while pouring again.</summary>
+        private static IEnumerator LoadingCutShort()
+        {
+            s_bag.Equipment.Get(EquipSlot.Weapon).Loaded = false;
+            s_bag.Backpack.TryAdd(new ItemStack(s_items.Find("PowderandShot"), 4));
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            yield return Wait(1.9f);
+            Release();
+            yield return Wait(0.6f);
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            yield return Wait(3.6f);
+            Strike(6f);
+            yield return Wait(0.3f);
+            Release();
+            yield return Wait(0.5f);
+            InputSystem.QueueStateEvent(s_keys, new KeyboardState(Key.R));
+            yield return Wait(1.2f);
+            Release();
+            yield return Tap(Key.Q);
+            yield return Wait(1.2f);
         }
 
         private static IEnumerator Throw()
@@ -447,6 +536,35 @@ namespace Deepfall.Combat
                 s_health.ApplyDamage(new DamageInfo(60f, null, Vector3.zero, s_combat.transform.position, 0f));
             }
 
+            if (item == "Cloth")
+            {
+                s_health.GetComponent<Bleeding>().Model.Begin();
+            }
+
+            Take(item);
+            yield return Wait(Mathf.Max(1.4f, s_bag.UseSeconds) + 0.5f);
+        }
+
+        /// <summary>A blow before the cork is out, an attack on the way to the lips, and a dodge from a bandage half wound.</summary>
+        private static IEnumerator HealCutShort()
+        {
+            s_health.ApplyDamage(new DamageInfo(70f, null, Vector3.zero, s_combat.transform.position, 0f));
+            Take("HealthPotion");
+            yield return Wait(0.7f);
+            s_health.ApplyDamage(new DamageInfo(2f, null, Vector3.forward, s_combat.transform.position, 0f));
+            yield return Wait(0.8f);
+            Take("HealthPotion");
+            yield return Wait(1.2f);
+            yield return Click(MouseButton.Left);
+            yield return Wait(1f);
+            Take("Bandage");
+            yield return Wait(0.75f);
+            yield return Tap(Key.LeftAlt);
+            yield return Wait(1f);
+        }
+
+        private static void Take(string item)
+        {
             var stack = new ItemStack(s_items.Find(item));
             s_bag.Backpack.TryAdd(stack);
             foreach (GridItem each in s_bag.Backpack.Items)
@@ -457,8 +575,6 @@ namespace Deepfall.Combat
                     break;
                 }
             }
-
-            yield return Wait(Mathf.Max(1.4f, s_bag.UseSeconds) + 0.5f);
         }
 
         /// <summary>Walking and striking.</summary>

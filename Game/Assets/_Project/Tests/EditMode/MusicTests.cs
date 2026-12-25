@@ -70,6 +70,14 @@ namespace Deepfall.Tests
         }
 
         [Test]
+        public void TheThemeIsNeverCutShortInTheHub()
+        {
+            Assert.That(MusicRules.Everything, Does.Contain(MusicRules.Theme));
+            float times = MusicRules.HubPiece / Resources.Load<AudioClip>("Music/" + MusicRules.Theme).length;
+            Assert.That(times, Is.EqualTo(Mathf.Round(times)).Within(0.01f), "it would fade part-way through");
+        }
+
+        [Test]
         public void ItIsMostlyQuietBelow()
         {
             var spell = new QuietSpell(4);

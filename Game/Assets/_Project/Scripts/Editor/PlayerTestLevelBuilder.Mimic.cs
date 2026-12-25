@@ -98,42 +98,36 @@ namespace Deepfall.EditorTools
             Piece(dressing, "Furniture/Chest", Vector3.zero, 0f, new Vector3(size.x / model.x, size.y / model.y, size.z / model.z));
             dressing.Hide(box.GetComponent<Renderer>());
 
-            Dictionary<string, Mesh> shapes = CreatureShapes.Make();
-            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Mimic"))
-            {
-                shapes[part.Key] = part.Value;
-            }
-
-            Material painted = PaintedSurfaces.Materials()[0];
-            GameObject Shape(string name, Transform parent, string mesh, Vector3 at, Vector3 scale, Quaternion turn, Material material)
-            {
-                var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-                part.transform.SetParent(parent, false);
-                part.transform.SetLocalPositionAndRotation(at, turn);
-                part.transform.localScale = scale;
-                part.GetComponent<MeshFilter>().sharedMesh = shapes[mesh];
-                part.GetComponent<MeshRenderer>().sharedMaterial = material;
-                return part;
-            }
-
+            // Its flesh hangs on bones of its own (0.20.1). The lid's bone goes with the lid, wherever the game hangs that.
             const float rim = 0.42f;
             Transform mouth = Group("Mouth", shell);
+            Transform upper = Group("UpperTeeth", shell);
             Transform lid = Group("Lid", shell);
             lid.localPosition = new Vector3(0f, rim, -size.z * 0.5f + 0.04f);
-            Transform upper = Group("UpperTeeth", lid);
-            Shape("Gums", mouth, "MimicMouth", Vector3.zero, Vector3.one, Quaternion.identity, painted);
-            Shape("Arms", mouth, "MimicArms", Vector3.zero, Vector3.one, Quaternion.identity, painted);
-            Shape("Gums", upper, "MimicLid", Vector3.zero, Vector3.one, Quaternion.identity, painted);
+            (Dictionary<string, Transform> bones, Dictionary<string, SkinnedMeshRenderer> skins, _) = OwnMonsters.Beast("Mimic", shell);
+            bones["lid"].SetParent(lid, true);
+            skins["MimicMouth"].transform.SetParent(mouth, false);
+            skins["MimicArms"].transform.SetParent(mouth, false);
+            skins["MimicLid"].transform.SetParent(upper, false);
 
-            // What gives it away: one tooth over the lip, always.
-            Shape("Tell", lid, "MimicTell", new Vector3(0.31f, 0.02f, 0.775f), Vector3.one, Quaternion.identity, painted);
+            Mesh ball = CreatureShapes.Make()["Boil"];
+            GameObject Eye(string name, Vector3 at, float across)
+            {
+                var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                part.transform.SetParent(mouth, false);
+                part.transform.localPosition = at;
+                part.transform.localScale = Vector3.one * across;
+                part.GetComponent<MeshFilter>().sharedMesh = ball;
+                part.GetComponent<MeshRenderer>().sharedMaterial = m.HollowEyes;
+                return part;
+            }
 
             Transform eyes = Group("Eyes", body);
             eyes.localPosition = new Vector3(0f, 0.65f, 0.3f);
             var warning = new List<Object>
             {
-                Shape("Eye_L", mouth, "Boil", new Vector3(-0.2f, rim + 0.06f, -0.12f), Vector3.one * 0.1f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
-                Shape("Eye_R", mouth, "Boil", new Vector3(0.22f, rim + 0.07f, -0.12f), Vector3.one * 0.08f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Eye("Eye_L", new Vector3(-0.2f, rim + 0.06f, -0.12f), 0.1f).GetComponent<Renderer>(),
+                Eye("Eye_R", new Vector3(0.22f, rim + 0.07f, -0.12f), 0.08f).GetComponent<Renderer>(),
             };
             Transform weaponPivot = Group("WeaponPivot", eyes);
             Transform hand = Group("Hand", weaponPivot);

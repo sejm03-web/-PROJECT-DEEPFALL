@@ -16,13 +16,19 @@ namespace Deepfall.Combat
         private static float Push(float seconds, float greatest) =>
             seconds <= 0f ? 0f : seconds / greatest * Mathf.Exp(1f - seconds / greatest);
 
-        /// <summary>How far the muzzle climbs, in degrees.</summary>
-        public static float Climb(float seconds, bool longGun) => (longGun ? 9f : 25f) * Push(seconds, longGun ? 0.05f : 0.055f);
+        /// <summary>How far the muzzle climbs, in degrees. A pistol snaps up, then its weight takes it a little below where it was held.</summary>
+        public static float Climb(float seconds, bool longGun) => longGun ? 9f * Push(seconds, 0.05f) : 27f * Push(seconds, 0.042f) - Sinks(seconds) * 4.5f;
+
+        /// <summary>A pistol sinking under its own weight once the kick is spent, 0 to 1.</summary>
+        private static float Sinks(float seconds) => Push(seconds - 0.16f, 0.13f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, Over, seconds)));
+
+        /// <summary>How far a pistol twists in the hand, in degrees: only the wrist holds it.</summary>
+        public static float Twist(float seconds, bool longGun) => longGun ? 0f : 5f * Push(seconds, 0.06f);
 
         /// <summary>How far the hand goes back and up as the elbow folds, in metres.</summary>
         public static Vector3 Hand(float seconds, bool longGun) => longGun
             ? new Vector3(0f, 0.012f * Push(seconds, 0.09f), -0.05f * Push(seconds, 0.06f))
-            : new Vector3(0f, 0.045f * Push(seconds, 0.1f), -0.085f * Push(seconds, 0.075f));
+            : new Vector3(0f, 0.045f * Push(seconds, 0.09f) - 0.016f * Sinks(seconds), -0.09f * Push(seconds, 0.065f));
 
         /// <summary>How far the shoulder is driven back, in metres.</summary>
         public static float Shoulder(float seconds, bool longGun) => (longGun ? 0.045f : 0.025f) * Push(seconds, longGun ? 0.075f : 0.11f);
@@ -34,7 +40,7 @@ namespace Deepfall.Combat
         public static WeaponPose Kick(float seconds, bool longGun)
         {
             Vector3 hand = Hand(seconds, longGun);
-            return new WeaponPose(0f, -Climb(seconds, longGun), 0f, hand.z, new Vector3(0f, hand.y, 0f), 0f)
+            return new WeaponPose(0f, -Climb(seconds, longGun), Twist(seconds, longGun), hand.z, new Vector3(0f, hand.y, 0f), 0f)
             {
                 arm = new ArmPose { Trunk = Trunk(seconds, longGun), Shoulder = new Vector3(0f, 0f, -Shoulder(seconds, longGun)), Press = Squeeze(seconds), Sure = 1f },
             };

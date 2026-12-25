@@ -69,6 +69,12 @@ namespace Deepfall.Net
                 Head = 4, Chest = 4, Hands = 1, Legs = 4, Boots = 1, Grades = 0x1B1,
                 Weapon = (byte)WeaponVisual.Cutlass,
             };
+            // Whole, then close to breaking, then broken, and round again (0.20.4).
+            foreach (FigurePart part in Enum.GetValues(typeof(FigurePart)))
+            {
+                gear.SetDamage(part, (beat % 3) switch { 1 => 0.1f, 2 => 0f, _ => 1f });
+            }
+
             if (now.act == FigureAct.FireLeft || now.act == FigureAct.ReloadLeft)
             {
                 gear.Weapon = (byte)WeaponVisual.Pistol;

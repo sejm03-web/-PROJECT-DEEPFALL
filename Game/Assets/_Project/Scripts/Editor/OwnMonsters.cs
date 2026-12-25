@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Deepfall.EditorTools
 {
     /// <summary>
-    /// The game's own monsters (0.12.5): reads each shape modelled in ArtSource/monsters.py, paints it from the shared sheet,
+    /// The game's own monsters (0.12.5): reads each shape in ArtSource/Monsters, paints it facet by facet (0.20.1),
     /// and makes a prefab with the bones the enemies' movement looks for. Nothing here comes from an art pack.
     /// </summary>
     public static class OwnMonsters
@@ -25,21 +25,26 @@ namespace Deepfall.EditorTools
 
         public static string[] Names() => Directory.GetFiles(Source, "*.txt").Select(Path.GetFileNameWithoutExtension).Where(n => !n.EndsWith("Parts")).OrderBy(n => n).ToArray();
 
-        /// <summary>The shapes of something that is not built like a man, for the game to move part by part.</summary>
-        public static Dictionary<string, Mesh> Parts(string name)
+        /// <summary>
+        /// The model of something that is not built like a man (0.20.1), with a skeleton of its own for the game to move, under
+        /// a part of its prefab.
+        /// </summary>
+        public static (Dictionary<string, Transform> bones, Dictionary<string, SkinnedMeshRenderer> skins, LooseParts loose) Beast(string name, Transform root)
         {
             Directory.CreateDirectory(Folder);
-            return OwnPeople.Shapes($"{Source}/{name}Parts.txt", Folder);
+            string source = $"{Source}/{name}Parts.txt";
+            (Dictionary<string, Transform> bones, SkinnedMeshRenderer[] skins) = OwnPeople.Assemble(source, root, Folder, PaintedTones.Material());
+            return (bones, skins.ToDictionary(s => s.name), OwnPeople.Loosen(source, bones, root.gameObject));
         }
 
         /// <summary>Makes every monster whose shape has changed since it was last made.</summary>
         public static void Build()
         {
             Directory.CreateDirectory(Folder);
-            Material painted = PaintedSurfaces.Materials()[0];
+            Material painted = PaintedTones.Material();
             foreach (string name in Names())
             {
-                string source = $"{Source}/{name}.txt", mark = PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks;
+                string source = $"{Source}/{name}.txt", mark = $"2/{PaintedTones.Mark}/{File.GetLastWriteTimeUtc(source).Ticks}";
                 AssetImporter kept = AssetImporter.GetAtPath(PrefabPath(name));
                 if (kept != null && kept.userData == mark)
                 {
@@ -80,6 +85,7 @@ namespace Deepfall.EditorTools
             }
 
             measured.SetHeight(height);
+            OwnPeople.Loosen(source, bones, root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(name));
             Object.DestroyImmediate(root);
         }

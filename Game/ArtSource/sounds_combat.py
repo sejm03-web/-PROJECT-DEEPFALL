@@ -63,9 +63,6 @@ def shot(crack_, body_, depth, tail, seconds, seed):
     return room(drive(d, 2.2), 1.5, 0.2, 2600, seed)
 
 
-if 'Gun library ready' in globals() or any('gunlib/x' in p.replace('\\', '/') for p in files.values()):
-    exec(compile(open(os.path.join(here, 'sounds_guns.py'), encoding='utf-8').read(), 'sounds_guns', 'exec'), globals())
-
 boom = ['cannon_02', 'cannon_01', 'cannon_04']
 save('Explosion', [room(mix((drive(piece(boom[i], 1.4, 1.35, high=7000), 2.5), -8, 0), (piece('Chunky Explosion', 2.4, 1.0 + 0.1 * i, high=5000), -11, 0), (thump(46, 0.75, 0.4), -6, 0), (piece('NenadSimic', 3.0, 1.0, start=0.1 + 0.1 * i), -15, 0.05),
                          (piece('bfh1_rock_falling_03', 0.85, 1.3), -25, 0.45), (piece('bfh1_rock_falling_01', 0.9, 1.2), -26, 0.75 + 0.1 * i)), 1.8, 0.25, 2200, i) for i in range(3)], -7.5)

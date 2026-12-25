@@ -36,9 +36,10 @@ namespace Deepfall.EditorTools
 
         public static GameObject Find(string name)
         {
-            string source = $"{Source}/{name}.txt", mark = $"9/{PaintedPlaces.Mark}/" + PaintedSurfaces.Sheet + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
+            string source = $"{Source}/{name}.txt", mark = $"10/{PaintedPlaces.Mark}/{PaintedTones.Mark}/" + File.GetLastWriteTimeUtc(source).Ticks, path = PrefabPath(name);
             AssetImporter kept = AssetImporter.GetAtPath(path);
-            if (kept == null || kept.userData != mark)
+            var made = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (kept == null || kept.userData != mark || made == null || !PaintedPlaces.Still(made))
             {
                 Directory.CreateDirectory(Folder);
                 Make(name, source, path);
@@ -53,7 +54,8 @@ namespace Deepfall.EditorTools
         private static void Make(string name, string source, string path)
         {
             var root = new GameObject(name);
-            (Dictionary<string, Transform> bones, SkinnedMeshRenderer[] skins) = OwnPeople.Assemble(source, root.transform, Folder, PaintedSurfaces.Materials()[1]);
+            (Dictionary<string, Transform> bones, SkinnedMeshRenderer[] skins) = OwnPeople.Assemble(source, root.transform, Folder, PaintedTones.Material());
+            OwnPeople.Loosen(source, bones, root);
             foreach (SkinnedMeshRenderer skin in skins)
             {
                 // Always the same size, so the game needn't measure them again every frame.

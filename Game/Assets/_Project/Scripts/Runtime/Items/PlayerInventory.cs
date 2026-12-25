@@ -190,11 +190,13 @@ namespace Deepfall.Items
             }
 
             StopMending();
+            StopTaking();
         }
 
         private void Update()
         {
             StepMending(Time.deltaTime);
+            StepTaking(Time.deltaTime);
             if (OpenContainerTarget == null)
             {
                 return;
@@ -492,13 +494,8 @@ namespace Deepfall.Items
                     return false;
                 }
 
-                health.Heal(definition.healAmount);
-                bleeding.Stop();
-                Deepfall.Core.Poisoned.Cure(this);
-                item.Stack.Count--;
-                from.NotifyChanged();
-                GameAudio.Play2D(SoundChoice.Item(definition), 0.9f);
-                RaiseUsed(definition, Deepfall.Player.FigureReader.UseTime);
+                // It is a use for it even when your hands are full, so it isn't put away instead.
+                BeginTaking(definition, item.Stack);
                 return true;
             }
 

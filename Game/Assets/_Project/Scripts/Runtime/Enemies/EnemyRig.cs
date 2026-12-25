@@ -25,6 +25,7 @@ namespace Deepfall.Enemies
         private Transform _hips;
         private Transform _chest;
         private Transform _head;
+        private Deepfall.World.LooseParts _loose;
         private Limb _armR;
         private Limb _armL;
         private Limb _legL;
@@ -110,6 +111,7 @@ namespace Deepfall.Enemies
             rig._chest = shoulderR.parent;
             rig._hips = thighL.parent;
             rig._head = DeepestSpine(rig._chest);
+            rig._loose = model.GetComponent<Deepfall.World.LooseParts>();
             rig.Remember(body);
             rig.BindGrip();
             rig.BindProwl(body, model);

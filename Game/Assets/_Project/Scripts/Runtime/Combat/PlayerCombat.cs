@@ -57,8 +57,6 @@ namespace Deepfall.Combat
         [SerializeField, Min(0f)] private float guardBreakDuration = 0.8f;
         [Tooltip("Recovery is this much longer when a swing is stopped by a wall.")]
         [SerializeField, Min(1f)] private float wallStrikeRecoveryScale = 1.4f;
-        [Tooltip("Seconds to bring the weapon back up after lowering it to see to something. Drawing one takes as long as DrawRules says.")]
-        [SerializeField, Min(0f)] private float switchDuration = 0.45f;
 
         private readonly AttackTimeline _timeline = new AttackTimeline();
         private SwingTracer _tracer;
@@ -292,6 +290,11 @@ namespace Deepfall.Combat
                     {
                         _state = State.Blocking;
                         _guardRaisedAt = Time.time;
+                        if (SoundChoice.GuardUp(CurrentWeapon.visual) is Sound raised)
+                        {
+                            GameAudio.Play2D(raised);
+                        }
+
                         if (Time.time - _openHitAt < CounterRules.Meant)
                         {
                             _openHitAt = -10f;
@@ -370,6 +373,11 @@ namespace Deepfall.Combat
                         _awaitBlockRelease = true;
                         _guardLoweredAt = Time.time;
                         _guardRanOut = true;
+                        if (SoundChoice.GuardFails(CurrentWeapon.visual) is Sound sinking)
+                        {
+                            GameAudio.Play2D(sinking);
+                        }
+
                         cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
                     }
 
@@ -408,7 +416,6 @@ namespace Deepfall.Combat
 
             // The swap equips the other weapon (which resets the state). It can't be used until it has been drawn.
             _state = State.Switching;
-            _occupied = false;
             _switchTimer = DrawRules.Seconds(CurrentWeapon.visual);
         }
 
@@ -418,22 +425,6 @@ namespace Deepfall.Combat
         {
             _swapQueued = true;
             _swapHow = how;
-        }
-
-        /// <summary>
-        /// Lowers the weapon for a moment to do something else, such as binding a wound. Refused unless idle.
-        /// </summary>
-        public bool TryOccupy(float seconds)
-        {
-            if (_state != State.Idle)
-            {
-                return false;
-            }
-
-            _state = State.Switching;
-            _occupied = true;
-            _switchTimer = seconds;
-            return true;
         }
 
         /// <summary>How fast holding a block drains the guard, from 1 (a cape slows it).</summary>
@@ -537,7 +528,7 @@ namespace Deepfall.Combat
                     motor.Push(transform.forward * (attack.lungeDistance / Mathf.Max(0.05f, attack.active)), attack.active);
                 }
 
-                Sound swing = SoundChoice.Swing(CurrentWeapon.visual, _isHeavy || _isCounter);
+                Sound swing = SoundChoice.Swing(CurrentWeapon.visual, _isHeavy, _isCounter);
                 GameAudio.Play2D(swing, 0.7f);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(swing, transform.position, 0.7f);
             }
@@ -636,6 +627,7 @@ namespace Deepfall.Combat
                 Deepfall.Progression.Mastered.Learn(weapon.visual, Mathf.Min(had, damage), enemy.Definition != null && enemy.Definition.isElite);
             }
 
+            bool killed = enemy != null && enemy.Health.IsDead;
             HitLanded?.Invoke();
             ThrowableDefinition fire = weapon.heavyFire != null ? weapon.heavyFire : enemy != null && Deepfall.Progression.Blessed.With(Deepfall.Progression.Blessing.Embers) ? Deepfall.Progression.Blessed.Ember : null;
             if (_isHeavy && fire != null)
@@ -648,7 +640,7 @@ namespace Deepfall.Combat
             if (!onShield)
             {
                 // A shield rings for itself.
-                Sound landed = SoundChoice.Hit(weapon.visual, backstab || _isHeavy || _isCounter, Struck.Of(target));
+                Sound landed = SoundChoice.Hit(weapon.visual, backstab || _isHeavy || _isCounter, Struck.Of(target), killed, backstab);
                 GameAudio.PlayAt(landed, point);
                 Deepfall.Net.CoopHooks.PlayerSound?.Invoke(landed, point, 0.9f);
             }
@@ -658,7 +650,6 @@ namespace Deepfall.Combat
                 Backstabbed?.Invoke();
             }
 
-            bool killed = enemy != null && enemy.Health.IsDead;
             StruckMatter matter = onShield ? StruckMatter.Armour : Struck.Of(target);
             if (enemy != null && matter != StruckMatter.Armour && !enemy.Definition.ghostly)
             {
@@ -688,8 +679,9 @@ namespace Deepfall.Combat
         {
             _endedEarly = true;
             _timeline.InterruptToRecovery(wallStrikeRecoveryScale);
-            GameAudio.Play2D(Sound.HitWall, 0.8f);
-            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.HitWall, transform.position + Vector3.up, 0.7f);
+            Sound met = SoundChoice.Wall(CurrentWeapon.visual);
+            GameAudio.Play2D(met, 0.8f);
+            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(met, transform.position + Vector3.up, 0.7f);
             _bite.Land(_lastSwingPose, CurrentWeapon.visual, StruckMatter.Stone, 0.03f);
             cameraKick.Kick(new Vector3(1.5f, Random.Range(-1f, 1f), 0f));
         }
@@ -749,20 +741,21 @@ namespace Deepfall.Combat
 
                 stamina.Model.Restore(Deepfall.Progression.Mastered.BlockRefund(weapon.visual));
                 _counterUntil = Time.time + CounterRules.Window;
-                GameAudio.Play2D(Sound.PerfectBlock);
+                GameAudio.Play2D(SoundChoice.PerfectBlock(weapon.visual));
                 Deepfall.Core.ScoreEvents.Award(Deepfall.Core.ScoreRules.PerfectBlock, "Perfect block");
                 _bite.Jar(0.7f);
                 cameraKick.Kick(new Vector3(0.6f, 0f, Random.Range(-0.5f, 0.5f)));
             }
             else if (outcome == BlockOutcome.Blocked)
             {
-                GameAudio.Play2D(SoundChoice.Block(weapon.visual), 0.8f);
+                bool tired = Mathf.Min(stamina.Model.Normalised, GuardMeter.Normalised) < SoundChoice.TiredArm;
+                GameAudio.Play2D(SoundChoice.Block(weapon.visual, tired), 0.8f);
                 _bite.Jar(1.2f);
                 cameraKick.Kick(new Vector3(1.5f, 0f, Random.Range(-1f, 1f)));
             }
             else if (outcome == BlockOutcome.GuardBroken)
             {
-                GameAudio.Play2D(Sound.GuardBreak);
+                GameAudio.Play2D(SoundChoice.GuardBreak(weapon.visual));
                 _state = State.GuardBroken;
                 _guardBrokenTimer = guardBreakDuration;
                 cameraKick.Kick(new Vector3(-4f, Random.Range(-2f, 2f), 0f));
@@ -872,8 +865,7 @@ namespace Deepfall.Combat
 
             if (_state == State.Switching)
             {
-                float raised = 1f - Mathf.Clamp01(_switchTimer / Mathf.Max(0.01f, switchDuration));
-                return _occupied ? WeaponPose.Blend(Lowered(weapon), weapon.Idle, Ease(raised)) : Standing(weapon);
+                return Standing(weapon);
             }
 
             if (weapon.isFirearm)

@@ -3,6 +3,7 @@ using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Items;
+using Deepfall.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
@@ -69,7 +70,7 @@ namespace Deepfall.EditorTools
                 cloth = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "WraithShroud" };
             }
 
-            cloth.SetTexture("_BaseMap", PaintedSurfaces.Materials()[0].GetTexture("_BaseMap"));
+            cloth.SetTexture("_BaseMap", PaintedTones.Material().GetTexture("_BaseMap"));
             cloth.SetFloat("_Surface", 1f);
             cloth.SetFloat("_Blend", 0f);
             cloth.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -130,54 +131,37 @@ namespace Deepfall.EditorTools
             Assign(controller, "health", health);
             Assign(controller, "body", hull);
 
-            Dictionary<string, Mesh> shapes = CreatureShapes.Make();
-            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Wraith"))
-            {
-                shapes[part.Key] = part.Value;
-            }
-
-            Material painted = PaintedSurfaces.Materials()[0];
+            // One body on bones of its own (0.20.1): the shroud and its rags are faint, the face and hands are not.
             Material cloth = WraithMaterial();
             var clothes = new List<Object>();
-            Renderer Shape(string name, Transform parent, string mesh, Vector3 at, Vector3 scale, Quaternion turn, Material material)
+            (Dictionary<string, Transform> bones, Dictionary<string, SkinnedMeshRenderer> skins, LooseParts loose) = OwnMonsters.Beast("Wraith", shell);
+            foreach (SkinnedMeshRenderer skin in skins.Values)
+            {
+                skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (skin.name != "WraithFace" && skin.name != "WraithHands")
+                {
+                    skin.sharedMaterial = cloth;
+                    clothes.Add(skin);
+                }
+            }
+
+            Mesh ball = CreatureShapes.Make()["Boil"];
+            Renderer Eye(string name, float x)
             {
                 var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-                part.transform.SetParent(parent, false);
-                part.transform.SetLocalPositionAndRotation(at, turn);
-                part.transform.localScale = scale;
-                part.GetComponent<MeshFilter>().sharedMesh = shapes[mesh];
+                part.transform.SetParent(shell, false);
+                part.transform.localPosition = new Vector3(x, 1.6112f, 0.1622f);
+                part.transform.localScale = Vector3.one * 0.026f;
+                part.transform.SetParent(bones["head"], true);
+                part.GetComponent<MeshFilter>().sharedMesh = ball;
                 var renderer = part.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
+                renderer.sharedMaterial = m.HollowEyes;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (material == cloth)
-                {
-                    clothes.Add(renderer);
-                }
-
                 return renderer;
             }
 
-            Shape("Shroud", shell, "WraithRobe", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
-            Transform head = Group("Head", shell);
-            head.localPosition = new Vector3(0f, 1.62f, 0.06f);
-            Shape("Hood", head, "WraithHood", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
-            Shape("Face", head, "WraithFace", new Vector3(0f, -0.02f, 0.04f), Vector3.one, Quaternion.identity, painted);
-            var warning = new List<Object>
-            {
-                Shape("Eye_L", head, "Boil", new Vector3(-0.030f, -0.007f, 0.098f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes),
-                Shape("Eye_R", head, "Boil", new Vector3(0.030f, -0.007f, 0.098f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes),
-            };
-
-            Transform Arm(string name, float side)
-            {
-                Transform arm = Group(name, shell);
-                arm.localPosition = new Vector3(0.24f * side, 1.36f, 0.04f);
-                Shape("Sleeve", arm, "WraithSleeve", Vector3.zero, Vector3.one, Quaternion.identity, cloth);
-                Shape("Claw", arm, "WraithHand", Vector3.zero, new Vector3(side, 1f, 1f), Quaternion.identity, painted);
-                return arm;
-            }
-
-            Transform left = Arm("Arm_L", -1f), right = Arm("Arm_R", 1f);
+            var warning = new List<Object> { Eye("Eye_L", -0.0312f), Eye("Eye_R", 0.0312f) };
+            Transform left = bones["arm.L.1"], right = bones["arm.R.1"];
             var glow = new GameObject("Glow").AddComponent<Light>();
             glow.transform.SetParent(shell, false);
             glow.transform.localPosition = new Vector3(0f, 1.2f, 0.5f);
@@ -205,6 +189,7 @@ namespace Deepfall.EditorTools
                 Assign(wraith, "rightArm", right);
                 Assign(wraith, "cloth", clothes.ToArray());
                 Assign(wraith, "glow", glow);
+                Assign(wraith, "loose", loose);
             });
             return AssetDatabase.LoadAssetAtPath<GameObject>(WraithPrefabPath);
         }

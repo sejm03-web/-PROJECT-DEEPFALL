@@ -42,6 +42,8 @@ namespace Deepfall.Player
             /// <summary>0 to 1: hands follow where the player looks, rather than the chest.</summary>
             public float Aims;
             public float Nod;
+            /// <summary>The head turned to the right, in degrees, for what the hands are at.</summary>
+            public float Look;
             /// <summary>0 to 1: one hand is loading the gun the other holds; and that is a long gun stood on its butt (0.14.6).</summary>
             public float Works;
             public float Stands;
@@ -75,6 +77,7 @@ namespace Deepfall.Player
                 Kneel = Mathf.Lerp(a.Kneel, b.Kneel, t),
                 Aims = Mathf.Lerp(a.Aims, b.Aims, t),
                 Nod = Mathf.Lerp(a.Nod, b.Nod, t),
+                Look = Mathf.Lerp(a.Look, b.Look, t),
                 Works = Mathf.Lerp(a.Works, b.Works, t),
                 Stands = Mathf.Lerp(a.Stands, b.Stands, t),
                 Worked = Mathf.Lerp(a.Worked, b.Worked, t),
@@ -186,6 +189,8 @@ namespace Deepfall.Player
         {
             _from = _hold;
             _actTime = 0f;
+            _newInHand = false;
+            _loadWhim = Random.value;
         }
 
         private void Stow(bool stowed)
@@ -241,6 +246,7 @@ namespace Deepfall.Player
             _stepTime = dt;
             Track(dt);
             _actTime += dt;
+            Hear(dt);
             StepLife(dt);
             _breath = Mathf.Repeat(_breath + dt * (_down ? 0.45f : 0.24f), 1f);
             _crouch = Ease(_crouch, _signal.Has(FigureStance.Crouching) ? 1f : 0f, 9f, dt);
@@ -255,6 +261,9 @@ namespace Deepfall.Player
             _hold = Going(_signal, _actTime, _down);
             Pose();
         }
+
+        /// <summary>In a change of weapons, the new one has come and the old one gone.</summary>
+        private bool _newInHand;
 
         /// <summary>A weapon to be drawn from its sheath isn't seen until the hand has got to it.</summary>
         private bool Reaches(in FigureSignal signal, float time)
@@ -279,6 +288,12 @@ namespace Deepfall.Player
         /// <summary>Where the body is on its way from the last act to this one.</summary>
         private Hold Going(in FigureSignal signal, float time, bool down)
         {
+            if (_newInHand && signal.Act == FigureAct.Draw)
+            {
+                // The new weapon can get here a moment before its time, and mustn't be seen being put away.
+                time = Mathf.Max(time, (signal.Seconds - DrawRules.Settle) * DrawRules.Away + 0.0001f);
+            }
+
             Reach(!_own && !down && signal.Act == FigureAct.Draw && Reaches(signal, time));
             if (_own)
             {
@@ -286,6 +301,7 @@ namespace Deepfall.Player
                 // A player's own trunk turns just as the blow in view needs it to, and does no more than that.
                 float sure = _held.TrunkSure * (1f - _busy);
                 own.Twist = Mathf.Lerp(own.Twist, _held.Trunk, sure);
+                own.Twist = Mathf.Lerp(own.Twist, LeftTrunk, _busyAct == FigureAct.UseItem || IsBomb ? _busy : 0f);
                 own.Lean *= 1f - _held.TrunkSure;
                 own.Sink *= 1f - _held.TrunkSure;
                 own.Ahead *= 1f - _held.TrunkSure;
@@ -316,14 +332,22 @@ namespace Deepfall.Player
                     _from = _hold;
                 }
 
-                Hold now = Hold.Lerp(_from, drawn, Mathf.SmoothStep(0f, 1f, (time < half ? time : time - half) / 0.07f));
+                // Something heavy held low by both hands is lifted into the movement, not snatched.
+                float into = time < half && drawn.LeftGrips + _from.LeftGrips > 0f ? half : 0.07f;
+                Hold now = Hold.Lerp(_from, drawn, Mathf.SmoothStep(0f, 1f, (time < half ? time : time - half) / into));
                 if (time < half)
                 {
+                    // The left hand takes longer over it: it may be up at the muzzle with a rod.
+                    Hold leaving = _from.LeftGrips > 0.5f && drawn.Works <= 0f ? drawn : Hold.Lerp(_from, drawn, Mathf.SmoothStep(0f, 1f, time / (_from.Works > 0.3f ? 0.25f : half)));
+                    (now.Left, now.LeftHangs, now.LeftThumb, now.LeftFist, now.Works) = (leaving.Left, leaving.LeftHangs, leaving.LeftThumb, leaving.LeftFist, leaving.Works);
                     return now;
                 }
 
                 // It is a new weapon from the first, so it lies as it did in its sheath and only the hand has to get there.
-                (drawn.Right, drawn.Left, drawn.Twist, drawn.Elbow) = (now.Right, now.Left, now.Twist, now.Elbow);
+                (drawn.Right, drawn.Twist, drawn.Elbow) = (now.Right, now.Twist, now.Elbow);
+                float there = Mathf.Clamp01((time - half) / 0.2f);
+                Hold over = Hold.Lerp(_from, drawn, _from.Works > 0.02f ? 1f - (1f - there) * (1f - there) : Mathf.SmoothStep(0f, 1f, there));
+                (drawn.Left, drawn.LeftHangs, drawn.LeftThumb, drawn.LeftFist, drawn.Works) = (over.Left, over.LeftHangs, over.LeftThumb, over.LeftFist, over.Works);
                 return drawn;
             }
 
@@ -331,8 +355,33 @@ namespace Deepfall.Player
         }
 
         /// <summary>The pose for an act, with one pistol or two.</summary>
-        private Hold Heading(in FigureSignal signal, float time, bool down) =>
-            Paired && !down && HoldsPair(signal.Act) ? PairHold(signal.Act, time, (ReloadAction)signal.Step) : Target(signal.Act, (WeaponVisual)_gear.Weapon, time, down, signal.Swing, (ReloadAction)signal.Step);
+        private Hold Heading(in FigureSignal signal, float time, bool down)
+        {
+            Hold hold = Paired && !down && HoldsPair(signal.Act) ? PairHold(signal.Act, time, (ReloadAction)signal.Step) : Target(signal.Act, (WeaponVisual)_gear.Weapon, time, down, signal.Swing, (ReloadAction)signal.Step);
+            if (!down && IsBomb && ThrowMotion.IsDrawn && (signal.Act == FigureAct.ThrowDraw || signal.Act == FigureAct.ThrowLoose))
+            {
+                // The arm has a movement of its own, from where it was and back again. The body only turns behind it.
+                bool loose = signal.Act == FigureAct.ThrowLoose;
+                float at = Mathf.Clamp01(time / Mathf.Max(signal.Seconds, 0.02f));
+                hold = Idle((WeaponVisual)_gear.Weapon);
+                hold.Twist = 1.6f * ThrowMotion.Trunk(true, loose, at);
+                hold.Lean = loose ? 12f * (1f - Mathf.SmoothStep(0f, 1f, at)) : -8f * at;
+                hold.Brace = 1f;
+            }
+
+            if (!down && !_own)
+            {
+                float through = time / Mathf.Max(signal.Seconds, 0.02f);
+                Partake(ref hold, signal.Act, Mathf.Clamp01(signal.Act == FigureAct.UseItem ? UseMotion.At(_itemUse, through, signal.Seconds) : through));
+            }
+
+            if (!down && (signal.Act == FigureAct.Reload || signal.Act == FigureAct.ReloadLeft))
+            {
+                Answer(ref hold, signal, time);
+            }
+
+            return hold;
+        }
 
         private static float Ease(float value, float to, float sharpness, float dt) => Mathf.Lerp(value, to, 1f - Mathf.Exp(-sharpness * dt));
 
@@ -495,7 +544,7 @@ namespace Deepfall.Player
             }
 
             float nod = Mathf.Lerp(_pitch, 22f + breath * 5f, _lying) + _hold.Nod;
-            Quaternion look = Quaternion.Euler(nod, _hold.Twist * 0.12f, roll * 0.3f) * Quaternion.Euler(_jolt.At * -0.7f);
+            Quaternion look = Quaternion.Euler(nod, _hold.Twist * 0.12f + _hold.Look, roll * 0.3f) * Quaternion.Euler(_jolt.At * -0.7f);
             Turn(_neck, Quaternion.Slerp(chest, look, 0.55f));
             Turn(_head, look);
 
@@ -631,7 +680,7 @@ namespace Deepfall.Player
             if (_hold.Works > 0f && _rightLoads)
             {
                 loading = leftLoaded ? Loading(leftGun - second * HandHold.GunPalm(false), second, 1f) : Loading(gripAt - point * HandHold.GunPalm(((WeaponVisual)_gear.Weapon).IsLongGun()), point, 1f);
-                rightHand = HandHold.Lerp(rightHand, loading, _hold.Works);
+                rightHand = HandHold.Lerp(rightHand, loading, _hold.Works * (1f - _load.Idle));
             }
 
             Reach(_armR, 1f, rightHand, body.rotation * elbow, armed || _hold.Works > 0f || _hold.Worked > 0.5f);
@@ -700,14 +749,16 @@ namespace Deepfall.Player
             if (_hold.Works > 0f && !_rightLoads)
             {
                 loading = Loading(grip.position, grip.rotation, -1f);
-                leftHand = HandHold.Lerp(leftHand, loading, _hold.Works);
+                leftHand = HandHold.Lerp(leftHand, loading, _hold.Works * (1f - _load.Idle));
             }
 
             // Throwing or using something: the hand is turned as in the player's own view, though a throw is drawn larger (0.15.2).
             TakeItem();
             if (Attend(out HandHold busy, BusyPlace(armed)))
             {
-                busy.Place = _busyAct == FigureAct.UseItem ? busy.Place : left;
+                busy.Place = _busyAct == FigureAct.UseItem ? busy.Place : IsBomb && ThrowMotion.IsDrawn ? busy.Place + frame * ThrowMotion.Larger(_busyAct == FigureAct.ThrowLoose, _busyAt) : left;
+                Meet(ref busy, frame);
+                leftElbow = Vector3.Lerp(leftElbow, new Vector3(-1f, -0.2f, 0.05f), Reaching);
                 leftHand = HandHold.Lerp(leftHand, busy, _busy);
             }
 
@@ -718,10 +769,27 @@ namespace Deepfall.Player
                 gripLeft.SetPositionAndRotation(palm - second * HandHold.GunPalm(false), second);
             }
 
+            if (_hold.Works > 0f && _load.Cocking > 0f)
+            {
+                ref HandHold holds = ref rightHand;
+                Transform held = grip;
+                if (_rightLoads)
+                {
+                    holds = ref leftHand;
+                    held = gripLeft;
+                }
+
+                holds.ThumbAt = held.TransformPoint(ReloadMotion.SpurAt(_load.Drawn));
+                holds.ThumbOut = _load.Cocking * _hold.Works;
+            }
+
+            FindLip(leftHand);
+            ThumbToCork(ref leftHand);
             Curl(false, rightHand);
             Curl(true, leftHand, _signal.Act == FigureAct.Point, _signal.Act == FigureAct.ShowScissors && _actTime > 1.45f);
             ShowTools(leftLoaded ? gripLeft.position : grip.position, leftLoaded ? second : point, loading);
             PlaceItem();
+            Tend();
         }
 
         /// <summary>Reaches for a hold. One that grips brings its palm right onto it.</summary>
@@ -897,6 +965,10 @@ namespace Deepfall.Player
             _stepTime = 10f;
             _hold = Going(signal, actTime, down);
             Pose();
+            if (_loose != null)
+            {
+                _loose.Rehearse(30);
+            }
         }
     }
 }

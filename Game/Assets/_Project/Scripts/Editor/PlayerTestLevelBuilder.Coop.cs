@@ -32,14 +32,14 @@ namespace Deepfall.EditorTools
         }
 
         /// <summary>The co-op board, between the Shallow and Deep gates.</summary>
-        private static void BuildCoopBoard(Transform hub, GameObject avatarPrefab, LevelMaterials m)
+        private static void BuildCoopBoard(Transform hub, HubController controller, GameObject avatarPrefab, LevelMaterials m)
         {
             // It faces the other way from the rest: turned round, in a group of its own.
             Transform stand = Group("Stand", hub);
             stand.SetLocalPositionAndRotation(new Vector3(-2.5f, 0f, 5.65f), Quaternion.Euler(0f, 180f, 0f));
             stand.gameObject.AddComponent<Dressing>();
             GameObject board = Noticeboard("CoopBoard", "Furniture/FellowshipBoard", stand, Vector3.zero, 0.8f, 2.4f, m);
-            board.AddComponent<CoopBoard>().Configure(avatarPrefab);
+            board.AddComponent<CoopBoard>().Configure(controller, avatarPrefab);
             Light light = CreatePointLight("CoopBoardLight", hub, new Vector3(-2.5f, 2.4f, 5f), 3f, 1.2f);
             light.color = new Color(1f, 0.85f, 0.6f);
         }

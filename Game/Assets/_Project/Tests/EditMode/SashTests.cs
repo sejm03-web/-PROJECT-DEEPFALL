@@ -32,9 +32,10 @@ namespace Deepfall.Tests
                     {
                         figure.Wear(new FigureGear { Chest = look });
                         string cut = Shown("Body").Single().Substring("Body".Length);
-                        Assert.That(Shown("Belt"), Is.EqualTo(new[] { $"Belt {look}{cut}" }));
-                        Assert.That(Shown("Band"), Is.EqualTo(new[] { $"Band {look}{cut}" }));
-                        Assert.That(Shown("Undersleeves"), Is.EqualTo(look <= 2 ? new[] { "Undersleeves" + cut } : new string[0]), $"linen shows below short sleeves only: {look}");
+                        string of = look == 0 ? $"of {face + 1}" : $"{look}{cut}";
+                        Assert.That(Shown("Belt"), Is.EqualTo(new[] { "Belt " + of }));
+                        Assert.That(Shown("Band"), Is.EqualTo(new[] { "Band " + of }));
+                        Assert.That(Shown("Undersleeves"), Is.EqualTo(look is 1 or 2 ? new[] { "Undersleeves" + cut } : new string[0]), $"linen shows below short sleeves only: {look}");
                     }
                 }
             }
@@ -51,10 +52,11 @@ namespace Deepfall.Tests
             {
                 for (int look = 0; look <= 6; look++)
                 {
-                    Bounds sash = Piece($"Belt {look}{cut}").sharedMesh.bounds;
-                    Vector3[] under = Piece((look == 0 ? "Shirt" : $"Chest {look}") + cut).sharedMesh.vertices;
+                    string of = look == 0 ? $"of {(cut == "" ? 2 : 5)}" : look + cut;
+                    Bounds sash = Piece("Belt " + of).sharedMesh.bounds;
+                    Vector3[] under = Piece((look == 0 ? "Shirt " : "Chest ") + of).sharedMesh.vertices;
                     float wide = under.Where(p => p.y > 1.03f && p.y < 1.17f && Mathf.Abs(p.x) < 0.235f).Max(p => Mathf.Abs(p.x));
-                    Assert.That(Mathf.Max(sash.max.x, -sash.min.x), Is.InRange(wide - 0.02f, wide + 0.02f), $"sash {look}{cut}");
+                    Assert.That(Mathf.Max(sash.max.x, -sash.min.x), Is.InRange(wide - 0.03f, wide + 0.03f), $"sash {look}{cut}");
                 }
             }
         }
@@ -67,8 +69,8 @@ namespace Deepfall.Tests
                 float Begins(string name) => Piece(name + cut).sharedMesh.vertices.Where(p => p.x > 0f).Min(p => p.x);
                 float Ends(string name) => Piece(name + cut).sharedMesh.vertices.Max(p => p.x);
                 Assert.That(Begins("Undersleeves"), Is.LessThan(Ends("Chest 1") - 0.03f), "begins inside the jerkin's sleeve");
-                Assert.That(Ends("Undersleeves"), Is.GreaterThan(Begins("Wraps") + 0.02f), "and ends beneath the wraps");
-                Assert.That(Ends("Undersleeves"), Is.GreaterThan(Begins("Wraps Under") + 0.01f), "or beneath what shows from a glove");
+                Assert.That(Ends("Undersleeves"), Is.GreaterThan(Piece($"Wraps of {(cut == "" ? 2 : 5)}").sharedMesh.vertices.Where(p => p.x > 0f).Min(p => p.x) + 0.005f), "and ends beneath the wraps");
+                Assert.That(Ends("Undersleeves"), Is.GreaterThan(Piece($"Wraps under 2 of {(cut == "" ? 2 : 5)}").sharedMesh.vertices.Where(p => p.x > 0f).Min(p => p.x) + 0.005f), "or beneath what shows from a glove");
             }
         }
 

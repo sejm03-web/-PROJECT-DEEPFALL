@@ -1,3 +1,4 @@
+using System.Linq;
 using Deepfall.Audio;
 using Deepfall.Core;
 using Deepfall.Dungeon;
@@ -5,27 +6,25 @@ using Deepfall.Player;
 using Deepfall.Progression;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
     /// <summary>
-    /// The choice at an altar (0.17.7): three cards, by mouse or with 1, 2 and 3. The game goes on meanwhile, and it
-    /// closes with Escape or E, by walking away, or the moment you are hurt.
+    /// The choice at an altar (0.17.7): three cards, by mouse or with 1, 2 and 3. The game goes on meanwhile, and nothing dims
+    /// it. It closes with Escape or the use key, by walking away, or the moment you are hurt.
     /// </summary>
     public sealed class BlessingPanel : MonoBehaviour
     {
-        private const float Reach = 3.5f;
+        private const float Reach = 3.5f, CardWide = 350f, Gap = 22f, Side = 44f, Top = 96f, High = 420f;
 
+        private readonly UiControls _controls = new UiControls();
         private BlessingAltar _altar;
         private DungeonRunner _runner;
         private PlayerInputHandler _input;
         private Health _health;
+        private GameObject _made;
         private int _openedFrame;
-        private float _styledFor;
-        private GUIStyle _title;
-        private GUIStyle _name;
-        private GUIStyle _text;
-        private GUIStyle _small;
 
         public bool IsOpen => _altar != null;
 
@@ -51,6 +50,7 @@ namespace Deepfall.UI
                 panel._health.DamageTaken += panel.OnHurt;
                 panel._openedFrame = Time.frameCount;
                 panel._input.MenuOpen = true;
+                panel.Lay();
                 GameAudio.Play2D(Sound.UiClick, 0.6f);
             }
 
@@ -64,6 +64,8 @@ namespace Deepfall.UI
                 _altar = null;
                 _health.DamageTaken -= OnHurt;
                 _input.MenuOpen = false;
+                _controls.Clear();
+                Destroy(_made);
             }
         }
 
@@ -95,96 +97,88 @@ namespace Deepfall.UI
                     return;
                 }
             }
+
+            if (Time.frameCount != _openedFrame)
+            {
+                _controls.Step(GameClock.IsPaused);
+            }
         }
 
         private void Choose(int index)
         {
             BlessingAltar altar = _altar;
+            Blessing chosen = altar.Offer[index];
             Close();
-            _runner.Bless(altar, altar.Offer[index]);
+            _runner.Bless(altar, chosen);
         }
 
-        private void OnGUI()
+        // ------------------------------------------------------------ How it looks
+
+        private void Lay()
         {
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _title = UiTheme.Variant(UiTheme.Heading, 30, UiTheme.Parchment, TextAnchor.MiddleCenter);
-                _name = UiTheme.Variant(UiTheme.Heading, 26, UiTheme.Parchment, TextAnchor.MiddleCenter);
-                _text = UiTheme.Variant(UiTheme.Body, 19, UiTheme.Parchment, TextAnchor.UpperCenter);
-                _text.wordWrap = true;
-                _small = UiTheme.Variant(UiTheme.Small, 17, UiTheme.Hex(0xd6ccbd), TextAnchor.MiddleCenter);
-            }
-
-            if (!IsOpen)
-            {
-                // At the top, clear of the hints along the bottom; the work of mending takes its place.
-                if (InventoryScreen.AnyOpen && Blessed.Held != 0 && !Mending())
-                {
-                    DrawHeld(UiTheme.U(14f));
-                }
-
-                return;
-            }
-
             int count = _altar.Offer.Count;
-            float card = UiTheme.U(330f), gap = UiTheme.U(24f), high = UiTheme.U(250f);
-            float left = (Screen.width - count * card - (count - 1) * gap) * 0.5f;
-            float top = Screen.height * 0.32f;
-            UiTheme.Panel(new Rect(left - gap, top - UiTheme.U(76f), count * card + (count - 1) * gap + gap * 2f, high + UiTheme.U(150f)));
-            GUI.Label(new Rect(0f, top - UiTheme.U(64f), Screen.width, UiTheme.U(40f)), "Choose a blessing", _title);
+            float wide = Mathf.Max(760f, count * CardWide + (count - 1) * Gap + Side * 2f);
+            string held = Held();
+            float under = held != null ? Popup.High(held, wide - Side * 2f, 20) + 14f : 0f, tall = Top + High + 92f + under;
+            _made = new GameObject("Blessing choice");
+            UiKit.Layer(_made, 20);
+            RectTransform page = UiKit.Page("Page", _made.transform);
+            float x = (UiKit.PageWide - wide) * 0.5f, y = Mathf.Max(60f, (UiKit.PageHigh - tall) * 0.42f);
+            RectTransform board = UiKit.Hide(page, "Hide", x, y, wide, tall);
+            UiKit.Thorns(page, x, y, wide, tall);
+            UiKit.Header(board, wide * 0.5f, 18f, wide - 160f, "Choose a blessing", 32);
+            float left = (wide - count * CardWide - (count - 1) * Gap) * 0.5f;
             for (int i = 0; i < count; i++)
             {
-                BlessingRules.Entry entry = BlessingRules.Of(_altar.Offer[i]);
-                Color colour = BlessingRules.Colour(entry.Kind);
-                var rect = new Rect(left + i * (card + gap), top, card, high);
-                bool over = rect.Contains(Event.current.mousePosition);
-                UiTheme.Plate(rect);
-                GUI.color = new Color(colour.r, colour.g, colour.b, over ? 0.2f : 0.07f);
-                GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                GUI.color = colour;
-                GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, UiTheme.U(over ? 5f : 3f)), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                float inset = UiTheme.U(18f);
-                GUI.Label(new Rect(rect.x, rect.y + UiTheme.U(20f), card, UiTheme.U(26f)), BlessingRules.KindName(entry.Kind), _small);
-                GUI.Label(new Rect(rect.x, rect.y + UiTheme.U(50f), card, UiTheme.U(40f)), entry.Name, _name);
-                GUI.Label(new Rect(rect.x + inset, rect.y + UiTheme.U(104f), card - inset * 2f, UiTheme.U(100f)), entry.Text, _text);
-                GUI.Label(new Rect(rect.x, rect.yMax - UiTheme.U(38f), card, UiTheme.U(26f)), $"[{i + 1}]", _small);
-                if (over && Event.current.type == EventType.MouseDown && Event.current.button == 0)
-                {
-                    Event.current.Use();
-                    Choose(i);
-                    return;
-                }
+                Card(board, i, left + i * (CardWide + Gap));
             }
 
-            GUI.Label(new Rect(0f, top + high + UiTheme.U(8f), Screen.width, UiTheme.U(26f)), "It lasts until you leave the dungeon or die.  [E] Not now", _small);
-            DrawHeld(top + high + UiTheme.U(36f));
-        }
-
-        private static bool Mending()
-        {
-            Deepfall.Player.PlayerPresence me = Deepfall.Player.Players.Local;
-            return me != null && me.TryGetComponent(out Deepfall.Items.PlayerInventory carried) && carried.IsMending;
-        }
-
-        private void DrawHeld(float y)
-        {
-            if (Blessed.Held == 0)
+            float foot = Top + High + 14f;
+            if (held != null)
             {
-                return;
+                UiParts.Lines(board, Side, foot, wide - Side * 2f, held, 20, UiKit.Soft, TextAnchor.UpperCenter);
             }
 
-            var line = new System.Text.StringBuilder("Blessed with: ");
-            bool first = true;
-            foreach (Blessing held in BlessingRules.Each(Blessed.Held))
-            {
-                BlessingRules.Entry entry = BlessingRules.Of(held);
-                line.Append(first ? string.Empty : ", ").Append($"<color=#{ColorUtility.ToHtmlStringRGB(BlessingRules.Colour(entry.Kind))}>{entry.Name}</color>");
-                first = false;
-            }
-
-            _small.richText = true;
-            GUI.Label(new Rect(0f, y, Screen.width, UiTheme.U(26f)), line.ToString(), _small);
+            foot += under;
+            var leave = new KeySign(board, 20);
+            leave.Say(_input.InteractBindingDisplay, "Not now");
+            UiParts.Line(board, Side + 4f, foot + 12f, wide - Side * 2f - leave.Wide - 30f, 34f, "It lasts until you leave the dungeon or die.", 20, UiKit.Quiet);
+            leave.At(wide - Side - leave.Wide - 4f, foot + 12f + (34f - leave.High) * 0.5f);
+            _controls.Area(UiKit.At(UiKit.Rect("Leave", board), wide - Side - leave.Wide - 16f, foot + 4f, leave.Wide + 24f, 50f), Close);
         }
+
+        private void Card(RectTransform board, int index, float x)
+        {
+            const float inside = 24f;
+            BlessingRules.Entry entry = BlessingRules.Of(_altar.Offer[index]);
+            Color colour = BlessingRules.Colour(entry.Kind), bright = Color.Lerp(colour, Color.white, 0.3f);
+            RectTransform card = UiParts.Card(board, x, Top, CardWide, High);
+            Image wash = UiKit.Fill(card, "Wash", Color.clear);
+            UiKit.Stretch(wash.rectTransform);
+            Image glow = UiKit.Sign(card, "Glow", CardWide * 0.5f, 78f, 1.5f), stud = UiKit.Sign(card, "Stud", CardWide * 0.5f, 78f, 3.4f);
+            glow.color = new Color(colour.r, colour.g, colour.b, 0.55f);
+            stud.color = bright;
+            UiParts.Line(card, inside, 132f, CardWide - inside * 2f, 30f, BlessingRules.KindName(entry.Kind), 20, bright, TextAnchor.MiddleCenter);
+            Text name = UiParts.Line(card, inside, 164f, CardWide - inside * 2f, 42f, entry.Name, 28, UiTheme.Parchment, TextAnchor.MiddleCenter, true);
+            UiKit.Rule(card, CardWide * 0.5f, 218f, CardWide - 70f);
+            UiParts.Line(card, inside, 236f, CardWide - inside * 2f, 122f, entry.Text, 22, UiKit.Bright, TextAnchor.UpperCenter);
+            var key = new KeySign(card, 21);
+            key.Say((index + 1).ToString(), "Take it");
+            key.At((CardWide - key.Wide) * 0.5f, High - 46f);
+            Image frame = UiKit.Frame(card, "Frame");
+            void Light(bool on)
+            {
+                wash.color = new Color(colour.r, colour.g, colour.b, on ? 0.16f : 0.05f);
+                frame.color = on ? new Color(1f, 0.86f, 0.52f) : Color.white;
+                name.color = on ? UiTheme.Hex(0xf0d890) : UiTheme.Parchment;
+            }
+
+            Light(false);
+            _controls.Area(card, () => Choose(index), Light);
+        }
+
+        /// <summary>The blessings held already, each in its colour, or null.</summary>
+        private static string Held() => Blessed.Held == 0 ? null
+            : "Blessed with  " + string.Join(",  ", BlessingRules.Each(Blessed.Held).Select(BlessingRules.Of).Select(entry => UiParts.In(Color.Lerp(BlessingRules.Colour(entry.Kind), Color.white, 0.2f), entry.Name)));
     }
 }

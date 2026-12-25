@@ -71,7 +71,8 @@ namespace Deepfall.Hub
         private static bool Joined => CoopSession.Active && !CoopSession.IsHost;
 
         protected override string Title => "The Ring";
-        protected override float Height => 0.8f;
+        protected override Vector2 Board => IsOn ? new Vector2(760f, 400f) : new Vector2(1330f, 900f);
+        protected override string Shows => $"{IsOn} {_foe} {Hub.AreaLevel(Area.Training)}";
 
         public override string GetPrompt(PlayerInteractor interactor) => IsOn ? "The ring: end the bout" : "The ring: practise or spar, at no cost";
 
@@ -110,40 +111,63 @@ namespace Deepfall.Hub
 
         // ------------------------------------------------------------ The menu
 
-        protected override void DrawBody()
+        protected override void Fill(MenuPage page, RectTransform body)
         {
-            GUILayout.Label("Nothing here is lost or gained. Your gear, ammunition and health are given back when you leave the ring, yield or win.", Text);
-            GUILayout.Space(UiTheme.U(6f));
+            const float side = 56f;
+            float wide = page.Wide - side * 2f, top = 108f;
             if (IsOn)
             {
-                GUILayout.Label(_foe == SparringRules.Dummies ? "Someone is practising." : $"A bout with the {SparringRules.Foes[_foe].Name} is on.", Text);
-                if (GUILayout.Button("End it", Button, GUILayout.Height(UiTheme.U(40f))))
+                top += UiParts.Lines(body, side, top + 20f, wide, _foe == SparringRules.Dummies ? "Someone is practising." : $"A bout with the {SparringRules.Foes[_foe].Name} is on.", 23, UiTheme.Parchment, TextAnchor.UpperCenter) + 50f;
+                page.Button(body, "End it", (page.Wide - 260f) * 0.5f, top, 260f, 54f, () =>
                 {
                     Ask(End);
                     Close();
-                }
-
+                });
                 return;
             }
 
-            Choice(SparringRules.Dummies, "Practise on the dummies");
-            for (int i = 0; i < SparringRules.Foes.Count; i++)
+            top += UiParts.Lines(body, side, top, wide, "Nothing here is lost or gained. Your gear, ammunition and health are given back when you leave the ring, yield or win.", 20, UiKit.Quiet, TextAnchor.UpperCenter) + 16f;
+            const int across = 4;
+            const float gap = 18f;
+            float each = (wide - gap * (across - 1)) / across, high = (page.High - 104f - top - gap) * 0.5f;
+            for (int i = 0; i <= SparringRules.Foes.Count; i++)
             {
-                Choice(i, $"Spar with a {SparringRules.Foes[i].Name}");
+                Choice(page, body, i - 1, side + i % across * (each + gap), top + i / across * (high + gap), each, high);
             }
         }
 
-        private void Choice(int foe, string label)
+        /// <summary>One who can be fought, or the dummies, on a card with their picture.</summary>
+        private void Choice(MenuPage page, RectTransform body, int foe, float x, float y, float wide, float high)
         {
+            const float inside = 14f, button = 42f;
+            bool dummies = foe == SparringRules.Dummies;
             string blocker = SparringRules.Blocker(Hub.Data, foe, Hub.AreaLevel(Area.Training));
-            GUI.enabled = blocker == null;
-            if (GUILayout.Button(blocker == null ? label : $"{label}: {char.ToLowerInvariant(blocker[0]) + blocker.Substring(1)}", Button, GUILayout.Height(UiTheme.U(40f))))
+            float name = Reading.Of(23) + 8f, picture = high - inside * 2f - name - button - 10f;
+            RectTransform card = UiParts.Card(body, x, y, wide, high);
+            UnityEngine.UI.RawImage photo = UiParts.Photo(card, dummies ? PlaceArt.Area(Area.Training, Mathf.Clamp(Hub.AreaLevel(Area.Training), 1, AreaRules.MaxLevel)) : PlaceArt.Foe(SparringRules.Foes[foe].Enemy),
+                inside, inside, wide - inside * 2f, picture, null, false, true);
+            if (blocker != null)
             {
-                Ask(foe);
-                Close();
+                photo.color = new Color(0.42f, 0.42f, 0.47f);
+                UiKit.Sign(card, "Lock", wide * 0.5f, inside + picture * 0.5f, 1.3f);
             }
 
-            GUI.enabled = true;
+            UiParts.Line(card, inside, inside + picture + 4f, wide - inside * 2f, name, dummies ? "The dummies" : SparringRules.Foes[foe].Name, 23, blocker == null ? UiKit.Bright : UiKit.Quiet, TextAnchor.MiddleCenter);
+            float foot = high - inside - button;
+            if (blocker != null)
+            {
+                UiParts.Line(card, inside, foot, wide - inside * 2f, button, blocker, 19, UiKit.Quiet, TextAnchor.MiddleCenter);
+            }
+            else
+            {
+                page.Button(card, dummies ? "Practise" : "Spar", (wide - 180f) * 0.5f, foot, 180f, button, () =>
+                {
+                    Ask(foe);
+                    Close();
+                });
+            }
+
+            UiParts.Edge(card, blocker != null);
         }
 
         // ------------------------------------------------------------ Beginning and ending, on the host

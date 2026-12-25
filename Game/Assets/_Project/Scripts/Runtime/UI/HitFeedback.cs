@@ -8,9 +8,9 @@ namespace Deepfall.UI
     /// <summary>
     /// Feedback for hits, so a fight can be read: damage numbers float up from whatever is hurt (coloured
     /// by whether armour soaked some of it or an exposed enemy took extra), a marker flicks at the
-    /// crosshair when your blow lands, and the edge of the screen flashes red on the side you were hit
-    /// from, with the damage you took shown by your health bar. Created automatically when the game
-    /// starts; numbers can be turned off in the pause menu.
+    /// crosshair when your blow lands, and the edge of the screen glows red on the side you were hit
+    /// from (<see cref="DangerMarks"/>), with the damage you took shown by your health bar. Created automatically
+    /// when the game starts; numbers can be turned off in the pause menu.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class HitFeedback : MonoBehaviour
@@ -27,7 +27,6 @@ namespace Deepfall.UI
 
         private const float NumberLife = 0.9f;
         private const float MarkerLife = 0.15f;
-        private const float FlashLife = 0.6f;
 
         private static readonly Color NormalColour = new Color(0.95f, 0.93f, 0.88f);
         private static readonly Color ExposedColour = new Color(1f, 0.82f, 0.25f);
@@ -46,9 +45,9 @@ namespace Deepfall.UI
 
         private readonly List<Number> _numbers = new List<Number>();
         private float _marker = 1f;
-        private float _flash = 1f;
-        private float _flashAngle;
-        private GUIStyle _style;
+        private readonly List<UnityEngine.UI.Text> _texts = new List<UnityEngine.UI.Text>();
+        private Canvas _canvas;
+        private CanvasGroup _cross;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -56,6 +55,25 @@ namespace Deepfall.UI
             var feedback = new GameObject("HitFeedback");
             feedback.AddComponent<HitFeedback>();
             DontDestroyOnLoad(feedback);
+        }
+
+        private void Awake()
+        {
+            _canvas = UiKit.Layer(gameObject, UiKit.InPlay);
+            // Four short strokes round the crosshair.
+            RectTransform cross = UiKit.Rect("Marker", transform);
+            cross.anchorMin = cross.anchorMax = new Vector2(0.5f, 0.5f);
+            cross.sizeDelta = Vector2.zero;
+            _cross = cross.gameObject.AddComponent<CanvasGroup>();
+            _cross.alpha = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                float turn = 45f + 90f * i;
+                RectTransform stroke = UiKit.Fill(cross, "Stroke", Color.white).rectTransform;
+                stroke.sizeDelta = new Vector2(9f, 2f);
+                stroke.localRotation = Quaternion.Euler(0f, 0f, turn);
+                stroke.anchoredPosition = new Vector2(Mathf.Cos(turn * Mathf.Deg2Rad), Mathf.Sin(turn * Mathf.Deg2Rad)) * 14f;
+            }
         }
 
         /// <summary>How a hit compares with the blow that caused it.</summary>
@@ -135,8 +153,7 @@ namespace Deepfall.UI
                     forward.y = 0f;
                     if (to.sqrMagnitude > 0.01f && forward.sqrMagnitude > 0.01f)
                     {
-                        _flashAngle = Vector3.SignedAngle(forward, to, Vector3.up);
-                        _flash = 0f;
+                        DangerMarks.Struck(Vector3.SignedAngle(forward, to, Vector3.up));
                     }
                 }
 
@@ -206,7 +223,6 @@ namespace Deepfall.UI
         {
             float dt = Time.deltaTime;
             _marker += dt;
-            _flash += dt;
             for (int i = _numbers.Count - 1; i >= 0; i--)
             {
                 Number n = _numbers[i];
@@ -221,117 +237,62 @@ namespace Deepfall.UI
             }
         }
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            float unit = Screen.height / 1080f;
-            if (_style == null)
-            {
-                _style = new GUIStyle(UiTheme.Body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                _style.normal.textColor = Color.white;
-            }
-
-            DrawFlash(unit);
-            DrawMarker(unit);
-            DrawNumbers(unit);
-            GUI.color = Color.white;
-        }
-
-        private void DrawFlash(float unit)
-        {
-            if (_flash >= FlashLife)
+            _canvas.enabled = (_numbers.Count > 0 || _marker < MarkerLife) && !Screens.Full && !GameClock.IsPaused;
+            if (!_canvas.enabled)
             {
                 return;
             }
 
-            float alpha = 0.55f * (1f - _flash / FlashLife);
-            GUI.color = new Color(0.8f, 0.05f, 0.03f, alpha);
-            float thick = 40f * unit;
-            float a = _flashAngle;
-            Rect bar;
-            if (a > -45f && a < 45f)
+            _cross.alpha = _marker < MarkerLife ? 0.9f * (1f - _marker / MarkerLife) : 0f;
+            while (_texts.Count < _numbers.Count)
             {
-                bar = new Rect(Screen.width * 0.25f, 0f, Screen.width * 0.5f, thick);
-            }
-            else if (a >= 45f && a <= 135f)
-            {
-                bar = new Rect(Screen.width - thick, Screen.height * 0.25f, thick, Screen.height * 0.5f);
-            }
-            else if (a <= -45f && a >= -135f)
-            {
-                bar = new Rect(0f, Screen.height * 0.25f, thick, Screen.height * 0.5f);
-            }
-            else
-            {
-                bar = new Rect(Screen.width * 0.25f, Screen.height - thick, Screen.width * 0.5f, thick);
-            }
-
-            GUI.DrawTexture(bar, Texture2D.whiteTexture);
-        }
-
-        private void DrawMarker(float unit)
-        {
-            if (_marker >= MarkerLife)
-            {
-                return;
-            }
-
-            GUI.color = new Color(1f, 1f, 1f, 0.9f * (1f - _marker / MarkerLife));
-            Vector2 c = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-            float gap = 7f * unit, length = 8f * unit, width = 2f * unit;
-            foreach (Vector2 d in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
-            {
-                Vector2 start = c + d * gap;
-                Matrix4x4 saved = GUI.matrix;
-                GUIUtility.RotateAroundPivot(d.x * d.y > 0f ? 45f : -45f, start);
-                GUI.DrawTexture(new Rect(start.x + (d.x > 0f ? 0f : -length), start.y - width * 0.5f, length, width), Texture2D.whiteTexture);
-                GUI.matrix = saved;
-            }
-        }
-
-        private void DrawNumbers(float unit)
-        {
-            if (_numbers.Count == 0)
-            {
-                return;
+                UnityEngine.UI.Text made = UiKit.Shaded(UiKit.Words(transform, "Number", 30, TextAnchor.MiddleCenter, Color.white));
+                made.horizontalOverflow = HorizontalWrapMode.Overflow;
+                made.rectTransform.sizeDelta = new Vector2(40f, 40f);
+                _texts.Add(made);
             }
 
             Camera view = Camera.main;
-            foreach (Number n in _numbers)
+            for (int i = 0; i < _texts.Count; i++)
             {
-                float t = n.Age / NumberLife;
-                Vector2 point;
-                if (n.OnScreen)
+                bool shown = i < _numbers.Count && Place(_texts[i], _numbers[i], view);
+                if (_texts[i].gameObject.activeSelf != shown)
                 {
-                    // Just above the health bar in the bottom-left corner.
-                    point = new Vector2(Screen.width * 0.17f + n.Screen.x * unit, Screen.height * 0.86f - 40f * unit * t);
+                    _texts[i].gameObject.SetActive(shown);
                 }
-                else
-                {
-                    if (view == null)
-                    {
-                        continue;
-                    }
-
-                    Vector3 screen = view.WorldToScreenPoint(n.World + Vector3.up * (0.6f * t));
-                    if (screen.z <= 0f)
-                    {
-                        continue;
-                    }
-
-                    point = new Vector2(screen.x, Screen.height - screen.y);
-                }
-
-                int size = Mathf.RoundToInt((n.OnScreen ? 26f : 30f) * unit);
-                _style.fontSize = size;
-                Color colour = n.Colour;
-                colour.a = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
-                var rect = new Rect(point.x - size * 5f, point.y - size, size * 10f, size * 2f);
-
-                GUI.color = new Color(0f, 0f, 0f, colour.a * 0.8f);
-                GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), n.Text, _style);
-                GUI.color = colour;
-                GUI.Label(rect, n.Text, _style);
             }
+        }
+
+        private static bool Place(UnityEngine.UI.Text text, in Number n, Camera view)
+        {
+            float t = n.Age / NumberLife;
+            Vector3 at;
+            if (n.OnScreen)
+            {
+                // Rising past the end of the health bar, clear of the guard bar and the party list over it.
+                float unit = UiTheme.Unit;
+                at = new Vector3((440f + n.Screen.x) * unit, (134f + 40f * t) * unit, 0f);
+            }
+            else
+            {
+                at = view != null ? view.WorldToScreenPoint(n.World + Vector3.up * (0.6f * t)) : Vector3.back;
+                if (at.z <= 0f)
+                {
+                    return false;
+                }
+
+                at.z = 0f;
+            }
+
+            Color colour = n.Colour;
+            colour.a = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
+            text.text = n.Text;
+            text.fontSize = Reading.Of(n.OnScreen ? 27 : 31);
+            text.color = colour;
+            text.rectTransform.position = at;
+            return true;
         }
     }
 }

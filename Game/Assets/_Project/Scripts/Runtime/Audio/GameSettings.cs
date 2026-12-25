@@ -126,7 +126,7 @@ namespace Deepfall.Audio
             set => PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, MinSensitivity, MaxSensitivity));
         }
 
-        /// <summary>Whether damage numbers float up from hits. On unless the player turns them off.</summary>
+        /// <summary>The corner map: 0 hidden, then small, medium and large.</summary>
         public static int MapSize { get => Mathf.Clamp(PlayerPrefs.GetInt(MapSizeKey, 2), 0, 3); set => PlayerPrefs.SetInt(MapSizeKey, Mathf.Clamp(value, 0, 3)); }
 
         /// <summary>Whether a line of help appears the first time something matters (0.13.5). On by default.</summary>
@@ -138,6 +138,17 @@ namespace Deepfall.Audio
 
         private const string HintsKey = "deepfall.hints";
 
+        /// <summary>How large words are: 0 normal, 1 large, 2 largest (0.19.4).</summary>
+        public static int TextSize { get => Mathf.Clamp(PlayerPrefs.GetInt(TextSizeKey, 0), 0, 2); set => PlayerPrefs.SetInt(TextSizeKey, Mathf.Clamp(value, 0, 2)); }
+
+        private const string TextSizeKey = "deepfall.textSize";
+
+        /// <summary>Whether words stand on plain dark backs (0.19.4). Off unless turned on.</summary>
+        public static bool PlainBacks { get => PlayerPrefs.GetInt(PlainBacksKey, 0) != 0; set => PlayerPrefs.SetInt(PlainBacksKey, value ? 1 : 0); }
+
+        private const string PlainBacksKey = "deepfall.plainBacks";
+
+        /// <summary>Whether damage numbers float up from hits. On unless the player turns them off.</summary>
         public static bool DamageNumbers
         {
             get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;

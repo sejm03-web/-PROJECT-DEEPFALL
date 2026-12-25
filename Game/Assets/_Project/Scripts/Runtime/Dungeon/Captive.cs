@@ -28,7 +28,6 @@ namespace Deepfall.Dungeon
         private float _progress;
         private float _leaveIn = -1f;
         private GameObject _person;
-        private GUIStyle _style;
 
         public Area Area { get; private set; }
         public bool IsFree { get; private set; }
@@ -115,24 +114,10 @@ namespace Deepfall.Dungeon
             {
                 _breaker = null;
                 Break();
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (_breaker == null)
-            {
                 return;
             }
 
-            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(18, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
-            float width = UiTheme.U(320f), x = (Screen.width - width) / 2f, y = Screen.height * 0.62f;
-            GUI.Label(new Rect(x, y - UiTheme.U(28f), width, UiTheme.U(26f)), "Breaking the lock: stay close", _style);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(x, y, width, UiTheme.U(14f)), Texture2D.whiteTexture);
-            GUI.color = new Color(0.85f, 0.7f, 0.4f);
-            GUI.DrawTexture(new Rect(x + UiTheme.U(2f), y + UiTheme.U(2f), (width - UiTheme.U(4f)) * Mathf.Clamp01(_progress / BreakTime), UiTheme.U(10f)), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            Moments.Work("Breaking the lock: stay close", _progress / BreakTime, UiTheme.Gold);
         }
     }
 }

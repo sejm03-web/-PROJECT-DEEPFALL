@@ -58,7 +58,10 @@ namespace Deepfall.Audio
         /// <summary>On a new floor, this long before its piece begins.</summary>
         public const float ArrivalPause = 5f;
 
-        /// <summary>In the hub: how long each piece plays, and the pause before the next.</summary>
+        /// <summary>The game's own theme, The Long Stair and Embers: heard in the main menu and the hub.</summary>
+        public const string Theme = "Theme";
+
+        /// <summary>In the hub: how long the theme plays, which must be a whole number of times through, and the pause before it returns.</summary>
         public const float HubPiece = 220f;
         public const float HubPause = 20f;
 
@@ -124,7 +127,7 @@ namespace Deepfall.Audio
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static readonly string[] Everything =
         {
-            "Hub_1", "Hub_2", "Dungeon_1", "Cathedral_1", "Fortress_1", "Boss_1", "Fight_Pulse", "Fight_Tension", "Fight_Drums", "Air_Dungeon", "Air_Cathedral", "Air_Fortress",
+            Theme, "Dungeon_1", "Cathedral_1", "Fortress_1", "Boss_1", "Fight_Pulse", "Fight_Tension", "Fight_Drums", "Air_Dungeon", "Air_Cathedral", "Air_Fortress",
         };
     }
 

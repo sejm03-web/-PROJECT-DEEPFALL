@@ -60,6 +60,9 @@ namespace Deepfall.Combat
         /// <summary>How far the weapon is brought across the view, for the other hand to see to it with a stone or a rag (0.15.2).</summary>
         public float Lain { get; set; }
 
+        /// <summary>How far the trunk is turned behind a throw, or what the left hand is doing, in degrees to the right.</summary>
+        public float LeftTrunk { get; set; }
+
         /// <summary>The left hand is throwing or using something, so it has no gun in it.</summary>
         public bool LeftBusy { get; set; }
 
@@ -99,13 +102,21 @@ namespace Deepfall.Combat
 
             // Between the two pistols, the hands change over: one is put up before the other is brought down.
             reloading &= _workOnLeft == firearm.LoadingLeft;
+            HandOver(combat.ShownWeapon, dt);
             Follow(combat.ShownWeapon, combat.CurrentPose, combat.SwingingOffHand, combat.IsAttacking, dt);
             WorkHands(combat.ShownWeapon, reloading && firearm.IsReloading, firearm.ReloadStep, firearm.ReloadProgress, dt);
         }
 
+        /// <summary>How far apart two sheaths are, in metres, for the hand not to be drawn going between them.</summary>
+        private const float FarOff = 0.3f;
+
         /// <summary>Moves the weapon (or fists) towards where they should be.</summary>
         private void Follow(WeaponDefinition weapon, WeaponPose target, bool offHand, bool attacking, float dt)
         {
+            // From one sheath to another a long way off, as from the shoulder to the belt, both are out of view: the hand is
+            // simply there, or it would be seen to rush past.
+            bool sheathed = combat.IsChanging && _weapon != null && _weapon != weapon && MoveBook.Find(_weapon.visual, MoveKind.PutAway) != null
+                && MoveBook.Find(weapon.visual, MoveKind.Draw) != null && (_shown.Reach - target.Reach).sqrMagnitude > FarOff * FarOff;
             _weapon = weapon;
             _attacking = attacking;
             SetActive(clubVisual, weapon.visual == WeaponVisual.Club);
@@ -132,6 +143,10 @@ namespace Deepfall.Combat
                 _initialised = true;
                 _right.Set(right);
                 _left.Set(left);
+            }
+            else if (sheathed)
+            {
+                _right.Set(right);
             }
 
             // A shot goes off all at once.

@@ -264,15 +264,17 @@ Asked for by the owner, from two concept pictures: a hub that feels deep undergr
 
 Asked for by the owner, from their gothic interface concept. Approved pictures: `Docs/Art/Concept/UI_*.png`. Each step is played and approved before the next.
 
-1. The sample: frames, shared parts, Inventory and Map tabs, and the bars in play (0.19.1).
-2. Chests, stash, traders and spoils (0.19.2).
-3. The rest of the display in play: arrival, goals, messages, hints and bosses (0.19.3).
-4. Character, Quests and Settings tabs, the pause menu, text size and plain backgrounds (0.19.4).
-5. Hub menus, part 1: signs, crafting, gates and the other places (0.19.5).
-6. Hub menus, part 2: boards, mirror, trainer, altar and the end of a run (0.19.6).
-7. The main menu (0.19.7).
-8. Co-op screens and small things; the old drawing code goes (0.19.8).
-9. Full checks (0.19.9).
+1. The sample: frames, shared parts, Inventory and Map tabs, and the bars in play (0.19.1). **Built, and its look approved.**
+2. Chests, stash, traders and spoils (0.19.2). **Built and approved.**
+3. The rest of the display in play: arrival, goals, messages, hints and bosses (0.19.3). **Built and approved.**
+4. Character, Quests and Settings tabs, the pause menu, text size and plain backgrounds (0.19.4). **Built and approved.**
+5. Hub menus, part 1: signs, crafting, gates and the other places (0.19.5). **Built and approved.**
+6. Hub menus, part 2: boards, mirror, trainer, altar and the end of a run (0.19.6). **Done, approved in play.**
+7. One build of the new cutlass animations, the theme music and the interface so far (0.19.7). **Done, approved in play.**
+8. The main menu, save slots and a loading screen between the hub and the floors (0.19.8). **Done, approved in play.**
+9. Co-op screens and small things; the old drawing code goes (0.19.9). **Done, approved in play.**
+10. Full checks (0.19.10). **Done, approved in play.**
+11. A mouse pointer, a game icon and a start-up scene of our own, all built on the dagger and briar. **Chosen by the owner (waisted blade, half-cooled, "Struck and forged"); done (0.20.2), and its look approved.**
 
 ## Phase 2: World, identity and discovery (proposed direction)
 

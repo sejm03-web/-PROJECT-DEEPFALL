@@ -41,15 +41,16 @@ namespace Deepfall.Tests
                 foreach (float cycle in new[] { 0f, 0.3f, 0.7f, 0.9f })
                 {
                     legs.Pose(cycle, Vector3.forward, 1f);
-                    foreach (Transform lower in crawler.GetComponentsInChildren<Transform>().Where(t => t.name == "Limb_Lower"))
+                    foreach (Transform lower in crawler.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("leg.") && t.name.EndsWith(".3")))
                     {
-                        Vector3 foot = lower.TransformPoint(0f, 0f, 0.5f);
-                        Assert.That(foot.y, Is.InRange(-0.02f, 0.22f), $"at {cycle}");
+                        // The wrist of a paw that lies flat is about 7 cm up.
+                        Assert.That(lower.position.y, Is.InRange(0.05f, 0.27f), $"at {cycle}");
                     }
                 }
 
-                float front = crawler.GetComponentsInChildren<MeshFilter>().Where(m => m.name == "Head" || m.name == "Sac")
-                    .Max(m => m.GetComponent<Renderer>().bounds.max.z);
+                var skin = crawler.GetComponentInChildren<SkinnedMeshRenderer>();
+                Vector3[] points = skin.sharedMesh.vertices;
+                float front = skin.sharedMesh.boneWeights.Select((w, i) => (skin.bones[w.boneIndex0].name, points[i].z)).Where(p => p.name == "head" || p.name == "jaw" || p.name == "sac").Max(p => p.z);
                 Assert.That(front, Is.LessThan(crawler.GetComponent<CapsuleCollider>().radius + 0.2f));
                 Assert.That(crawler.GetComponentsInChildren<MeshFilter>().All(m => m.sharedMesh != null), "every part has a shape without any art pack");
             }
@@ -124,6 +125,8 @@ namespace Deepfall.Tests
         public void WhatAFallenPlayerWoreSurvivesBeingSent()
         {
             var wore = new FigureGear { Head = 1, Chest = 5, Hands = 2, Legs = 11, Boots = 10, Weapon = 3, Model = 1, Grade = 2 };
+            wore.SetDamage(FigurePart.Chest, 0f);
+            wore.SetDamage(FigurePart.Boots, 0.1f);
             byte[] data = CoopCodec.Write(writer => writer.WriteGear(wore));
             using BinaryReader reader = CoopCodec.Read(data);
             Assert.That(reader.ReadGear(), Is.EqualTo(wore));

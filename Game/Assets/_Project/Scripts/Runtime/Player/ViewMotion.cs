@@ -98,8 +98,8 @@ namespace Deepfall.Player
 
             bool striking = _combat.IsAttacking && _combat.Timeline.IsRunning;
             float stage = !striking ? 2f : _combat.Phase == AttackPhase.Windup ? _combat.Timeline.PhaseProgress - 1f : _combat.Timeline.PhaseProgress + (_combat.Phase == AttackPhase.Recovery ? 1f : 0f);
-            float turned = striking || (_combat.IsChanging && !_combat.CurrentWeapon.isFirearm) ? _combat.CurrentPose.arm.Trunk : 0f;
-            Vector3 thrown = _thrown.Step(striking ? SwingMotion.Weight(stage, _combat.IsHeavyAttack) : Vector3.zero, 26f, dt);
+            float turned = striking || (_combat.IsChanging && !_combat.CurrentWeapon.isFirearm) ? _combat.CurrentPose.arm.Trunk : weapon.LeftTrunk;
+            Vector3 thrown = _thrown.Step(striking ? SwingMotion.Weight(stage, _combat.IsHeavyAttack, SwingMotion.Heft(_combat.CurrentWeapon.visual)) : Vector3.zero, 26f, dt);
             Vector3 rolled = _rolled.Step(new Vector3(0f, 0f, Mathf.Clamp(turned * -0.045f, -1.8f, 1.8f)), 26f, dt);
             view.Shift += thrown * strength;
             view.Roll = (_lean + rolled.z) * strength;

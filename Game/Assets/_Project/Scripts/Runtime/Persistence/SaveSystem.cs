@@ -9,6 +9,8 @@ namespace Deepfall.Persistence
     {
         public bool Empty;
         public bool Unreadable;
+        /// <summary>Who plays it, as CharacterRules counts them; 0 if never chosen.</summary>
+        public int Character;
         public int Copper;
         public int DeepestFloor;
         public int Expeditions;
@@ -79,6 +81,7 @@ namespace Deepfall.Persistence
                 {
                     return new SlotSummary
                     {
+                        Character = data.character,
                         Copper = data.copper,
                         DeepestFloor = data.deepestFloor,
                         Expeditions = data.expeditions,

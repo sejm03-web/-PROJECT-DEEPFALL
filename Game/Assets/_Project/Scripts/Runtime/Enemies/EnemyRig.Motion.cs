@@ -277,6 +277,7 @@ namespace Deepfall.Enemies
 
             if (_controller.State == EnemyState.Dead)
             {
+                Mouth(EnemyState.Dead, dt);
                 Fall(dt);
                 return;
             }
@@ -300,6 +301,35 @@ namespace Deepfall.Enemies
             Unsettle();
             Pose(dt, true);
             Settle(dt);
+            Mouth(_state, dt);
+        }
+
+        /// <summary>Its jaw (0.20.1): slack at rest, wide as it strikes or reels, and fallen open in death.</summary>
+        private void Mouth(EnemyState state, float dt)
+        {
+            if (_loose == null)
+            {
+                return;
+            }
+
+            float rest = _loose.JawAtRest, open;
+            switch (state)
+            {
+                case EnemyState.Attacking:
+                    open = _phase == AttackPhase.Windup ? Mathf.Lerp(rest, 0.9f, _progress) : _phase == AttackPhase.Active ? 1f : _phase == AttackPhase.Recovery ? Mathf.Lerp(1f, rest, _progress) : rest;
+                    break;
+                case EnemyState.Noticing: case EnemyState.Staggered:
+                    open = 0.85f;
+                    break;
+                case EnemyState.Dead:
+                    open = 0.6f;
+                    break;
+                default:
+                    open = rest * (1f + 0.25f * Mathf.Sin(_breath * 1.7f)) + (state == EnemyState.Chasing ? 0.12f : 0f);
+                    break;
+            }
+
+            _loose.Jaw = dt > 0f ? Mathf.Lerp(_loose.Jaw, open, 1f - Mathf.Exp(-12f * dt)) : open;
         }
 
         /// <summary>
@@ -321,6 +351,11 @@ namespace Deepfall.Enemies
             _wounded = wounded;
             _look = _body.forward;
             Pose(0f, false);
+            Mouth(state, 0f);
+            if (_loose != null)
+            {
+                _loose.Rehearse();
+            }
         }
 
         /// <summary>Logs where the limbs ended up, for checking poses in the editor.</summary>

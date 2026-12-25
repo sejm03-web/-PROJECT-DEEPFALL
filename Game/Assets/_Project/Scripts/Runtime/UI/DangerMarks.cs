@@ -8,18 +8,26 @@ namespace Deepfall.UI
 {
     /// <summary>
     /// A faint glow at the edge of the screen for a blow or shot coming from out of view (0.17.2): at the left, the right,
-    /// or below for behind. Can be turned off in Settings.
+    /// or below for behind. Can be turned off in Settings. A blow that lands lights its edge the same way, only stronger
+    /// (0.19.3), and that always shows.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class DangerMarks : MonoBehaviour
     {
         private const float LookEvery = 0.4f;
         private static readonly Color Glow = new Color(0.85f, 0.2f, 0.1f);
 
-        private readonly float[] _shown = new float[3];
-        private readonly float[] _wanted = new float[3];
+        private const int Edges = 4;
+        private const float StruckLasts = 0.6f;
+
+        private static readonly float[] Blows = new float[Edges];
+
+        private readonly float[] _shown = new float[Edges];
+        private readonly float[] _wanted = new float[Edges];
+        private readonly UnityEngine.UI.Image[] _glows = new UnityEngine.UI.Image[Edges];
+        private Canvas _canvas;
         private EnemyController[] _enemies = new EnemyController[0];
         private float _lookAt;
-        private Texture2D _soft;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -28,6 +36,31 @@ namespace Deepfall.UI
             marks.AddComponent<DangerMarks>();
             DontDestroyOnLoad(marks);
         }
+
+        private void Awake()
+        {
+            _canvas = UiKit.Layer(gameObject, 5);
+            // Left, right, below and ahead: the middle of each lies on its edge of the screen, so only half of it shows.
+            Vector2[] from = { new Vector2(0f, 0.18f), new Vector2(1f, 0.18f), new Vector2(0.26f, 0f), new Vector2(0.26f, 1f) };
+            Vector2[] to = { new Vector2(0f, 0.82f), new Vector2(1f, 0.82f), new Vector2(0.74f, 0f), new Vector2(0.74f, 1f) };
+            for (int i = 0; i < Edges; i++)
+            {
+                _glows[i] = UiKit.Picture(transform, "Glow");
+                RectTransform rect = _glows[i].rectTransform;
+                rect.anchorMin = from[i];
+                rect.anchorMax = to[i];
+                rect.sizeDelta = i < 2 ? new Vector2(370f, 0f) : new Vector2(0f, 300f);
+                rect.anchoredPosition = Vector2.zero;
+            }
+
+            _canvas.enabled = false;
+        }
+
+        /// <summary>The edge a blow landed from: like <see cref="Edge"/>, but one from ahead has a side as well.</summary>
+        public static int StruckEdge(float angle) => Mathf.Abs(angle) < 45f ? 3 : Mathf.Abs(angle) > 135f ? 2 : angle < 0f ? 0 : 1;
+
+        /// <summary>Lights the edge a blow came from, this many degrees to the right of straight ahead.</summary>
+        public static void Struck(float angle) => Blows[StruckEdge(angle)] = 1f;
 
         /// <summary>Which edge something at this angle to the view belongs at: 0 left, 1 right, 2 below, or -1 if it is in view.</summary>
         public static int Edge(float angle, float halfView)
@@ -93,68 +126,17 @@ namespace Deepfall.UI
                 }
             }
 
-            for (int i = 0; i < _shown.Length; i++)
+            bool any = false;
+            for (int i = 0; i < Edges; i++)
             {
                 _shown[i] = Mathf.MoveTowards(_shown[i], _wanted[i], Time.unscaledDeltaTime * (_wanted[i] > _shown[i] ? 7f : 3f));
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (Event.current.type != EventType.Repaint || Cursor.lockState != CursorLockMode.Locked || _shown[0] + _shown[1] + _shown[2] <= 0.01f)
-            {
-                return;
+                Blows[i] = Mathf.MoveTowards(Blows[i], 0f, Time.unscaledDeltaTime / StruckLasts);
+                float strength = Mathf.Max(0.55f * _shown[i], 0.8f * Blows[i]);
+                any |= strength > 0.01f;
+                _glows[i].color = new Color(Glow.r, Glow.g, Glow.b, strength);
             }
 
-            float w = Screen.width, h = Screen.height, deep = h * 0.17f;
-            Draw(new Rect(-deep, h * 0.18f, deep * 2f, h * 0.64f), _shown[0]);
-            Draw(new Rect(w - deep, h * 0.18f, deep * 2f, h * 0.64f), _shown[1]);
-            Draw(new Rect(w * 0.26f, h - deep * 0.8f, w * 0.48f, deep * 1.6f), _shown[2]);
-            GUI.color = Color.white;
-        }
-
-        private void Draw(Rect rect, float strength)
-        {
-            if (strength <= 0.01f)
-            {
-                return;
-            }
-
-            GUI.color = new Color(Glow.r, Glow.g, Glow.b, 0.55f * strength);
-            GUI.DrawTexture(rect, Soft, ScaleMode.StretchToFill, true);
-        }
-
-        private Texture2D Soft
-        {
-            get
-            {
-                if (_soft == null)
-                {
-                    const int size = 64;
-                    _soft = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-                    for (int y = 0; y < size; y++)
-                    {
-                        for (int x = 0; x < size; x++)
-                        {
-                            float r = new Vector2((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f).magnitude;
-                            float a = Mathf.Clamp01(1f - r);
-                            _soft.SetPixel(x, y, new Color(1f, 1f, 1f, a * a * (3f - 2f * a)));
-                        }
-                    }
-
-                    _soft.Apply(false, true);
-                }
-
-                return _soft;
-            }
-        }
-
-        private void OnDestroy()
-        {
-            if (_soft != null)
-            {
-                Destroy(_soft);
-            }
+            _canvas.enabled = any && Screens.Playing;
         }
     }
 }

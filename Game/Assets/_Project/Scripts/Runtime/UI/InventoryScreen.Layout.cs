@@ -1,115 +1,180 @@
 using System.Collections.Generic;
-using System.Text;
-using Deepfall.Audio;
 using Deepfall.Items;
-using Deepfall.Player;
-using Deepfall.World;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
     public sealed partial class InventoryScreen
     {
-        // ------------------------------------------------------------ Layout
+        // ------------------------------------------------------------ Layout (0.19.1)
+        // One page of 1920 by 1080 units, scaled to the screen by the canvas: tabs along the top, a thorned board under them
+        // split into columns, and what you need to survive along the foot.
+
+        private const float BoardX = UiKit.BoardX;
+        private const float BoardY = UiKit.BoardY;
+        private const float BoardWide = UiKit.BoardWide;
+        private const float BoardHigh = UiKit.BoardHigh;
 
         private void BuildLayout()
         {
             font = UiTheme.Font;
-            _root = NewRect("Inventory", transform);
-            Stretch(_root);
+            UiKit.Fit(GetComponentInParent<Canvas>());
+            _root = UiKit.Stretch(UiKit.Rect("Inventory", transform));
             _root.SetAsLastSibling();
-            Image dim = _root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.02f, 0.018f, 0.02f, 0.8f);
-            dim.raycastTarget = false;
+            UiKit.Dim(_root, 0.93f);
+            _page = UiKit.Page("Page", _root);
 
-            BuildPages();
-            _backpackView = new GridView(_root, "Backpack", new Vector2(-240f, PanelTop), CellColour);
-            _backpackView.SetGrid(inventory.Backpack);
-            _backpackTitle = Title(_root, "Backpack", new Vector2(0f, 280f));
-
-            _pouchView = new GridView(_root, "Pouch", new Vector2(-240f, -185f), new Color(0.12f, 0.1f, 0.05f, 0.9f));
-            _pouchView.SetGrid(inventory.Pouch);
-            _pouchTitle = Title(_root, "Pouch", new Vector2(0f, -155f));
-            _pouchTitle.alignment = TextAnchor.LowerCenter;
-
-            _containerView = new GridView(_root, "Container", new Vector2(_containerLeft, PanelTop), CellColour);
-            _containerTitle = Title(_root, string.Empty, new Vector2(0f, 280f));
-
-            _actionButton = NewRect("ActionButton", _root);
-            Image actionFrame = _actionButton.gameObject.AddComponent<Image>();
-            actionFrame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Button);
-            actionFrame.type = Image.Type.Sliced;
-            _actionLabel = MakeText(_actionButton, "Label", 22, TextAnchor.MiddleCenter);
-            Stretch(_actionLabel.rectTransform);
-            _actionButton.gameObject.SetActive(false);
-            _stashAllButton = MakeButton("StashAll", "Stash all");
-            _stackButton = MakeButton("Stack", "Stack matching");
-            _itemsTab = MakeButton("ItemsTab", "Items");
-            _weaponsTab = MakeButton("WeaponsTab", "Weapons");
-            _standing = MakeText(_root, "Standing", 18, TextAnchor.UpperCenter);
-            _standing.gameObject.SetActive(false);
-            _purse = MakeText(_root, "Purse", 24, TextAnchor.MiddleRight);
-            _purse.color = UiTheme.Gold;
-            _purse.gameObject.SetActive(false);
-
-            foreach (EquipSlot slot in Equipment.Slots)
+            _inventoryPage = UiKit.Stretch(UiKit.Rect("InventoryPage", _page));
+            _board = UiKit.Hide(_inventoryPage, "Hide", BoardX, BoardY, BoardWide, BoardHigh);
+            BuildColumns();
+            RectTransform thorns = UiKit.Thorns(_inventoryPage, BoardX, BoardY, BoardWide, BoardHigh);
+            for (int i = 0; i < _uprights.Length; i++)
             {
-                _slots[slot] = new SlotView(_root, slot.ToString(), SlotName(slot), SlotPlace(slot).size, font);
+                _uprights[i] = UiKit.Upright(thorns, 100f, BoardHigh);
             }
 
-            // Which healing item the 3 key uses (0.7.1).
-            _healSlot = new SlotView(_root, "QuickHeal", "Healing", SlotPlace(EquipSlot.None).size, font, "3");
-            BuildFigure();
+            _mapPage = UiKit.Stretch(UiKit.Rect("MapPage", _page));
+            _mapPage.gameObject.SetActive(false);
+            _tabs = new UiTabs(_page);
+            BuildFoot();
+            foreach (RectTransform button in new[] { _actionButton, _stashAllButton, _stackButton, _itemsTab, _weaponsTab })
+            {
+                _faces.Add((button, button.GetComponentInChildren<Image>(), button.GetComponentInChildren<Text>()));
+            }
 
-            _valueText = MakeText(_root, "Value", 20, TextAnchor.MiddleCenter);
-            Place(_valueText.rectTransform, new Vector2(0f, -335f), new Vector2(1000f, 30f));
-
-            Text hint = MakeText(_root, "Hint", 16, TextAnchor.MiddleCenter);
-            _hint = hint;
-            hint.color = UiTheme.Hex(0xb8ae9f);
-            hint.text = "Drag to move · R rotates while dragging · Drop on a slot to equip · Drag a healing item onto the healing slot to keep it on 3 · Drag outside to drop\n" +
-                        "Right-click: use, equip or take · Ctrl + drag takes one from a stack, Shift + drag takes half · Drag a repair kit onto what you want mended · Tab or Esc to close";
-            Place(hint.rectTransform, new Vector2(0f, -512f), new Vector2(1300f, 50f));
-
-            _ghost = NewRect("DragGhost", _root);
+            _ghost = UiKit.Rect("DragGhost", _root);
             _ghost.anchorMin = _ghost.anchorMax = new Vector2(0.5f, 0.5f);
             _ghost.pivot = new Vector2(0f, 1f);
             _ghostImage = _ghost.gameObject.AddComponent<Image>();
             _ghostImage.raycastTarget = false;
-            RectTransform ghostIcon = NewRect("Icon", _ghost);
-            Stretch(ghostIcon, 3f);
-            _ghostIcon = ghostIcon.gameObject.AddComponent<Image>();
-            _ghostIcon.preserveAspect = true;
-            _ghostIcon.raycastTarget = false;
-            _ghostLabel = MakeText(_ghost, "Label", 14, TextAnchor.LowerRight);
-            Outlined(_ghostLabel);
-            Stretch(_ghostLabel.rectTransform, 4f);
-            _tooltip = new TooltipView(_root);
+            _ghostIcon = UiKit.Fill(_ghost, "Icon", Color.white);
+            _ghostLabel = UiKit.Shaded(UiKit.Words(_ghost, "Label", 18, TextAnchor.LowerRight, UiTheme.Parchment));
+            UiKit.Stretch(_ghostLabel.rectTransform, 5f, 2f);
             _ghost.gameObject.SetActive(false);
-            LayoutPlayerGrids();
+            Arrange(null);
         }
 
-        private static string SlotName(EquipSlot slot) =>
-            slot == EquipSlot.Weapon ? "Primary" : slot == EquipSlot.Sidearm ? "Secondary" : slot.ToString();
+        private RectTransform Column(string name, float wide) =>
+            UiKit.At(UiKit.Rect(name, _inventoryPage), BoardX, BoardY, wide, BoardHigh);
 
-        /// <summary>You, in what you're wearing, where a container would be when none is open. Drag to turn round.</summary>
-        private void BuildFigure()
+        private void BuildColumns()
         {
-            _figurePanel = NewRect("Figure", _root);
-            Image frame = _figurePanel.gameObject.AddComponent<Image>();
-            frame.sprite = BoardArt.Board;
-            frame.type = Image.Type.Sliced;
-            frame.raycastTarget = false;
-            RectTransform picture = NewRect("Picture", _figurePanel);
-            Stretch(picture, FigureInset);
-            picture.gameObject.AddComponent<RawImage>().raycastTarget = false;
-            Text note = MakeText(_figurePanel, "Note", 15, TextAnchor.UpperCenter);
-            note.color = UiTheme.Hex(0xb8ae9f);
+            _statsColumn = Column("Condition", StatsWide);
+            UiKit.Header(_statsColumn, StatsWide * 0.5f, 16f, 280f, "Condition");
+
+            _gearColumn = Column("Equipment", GearWide);
+            UiKit.Header(_gearColumn, GearWide * 0.5f, 16f, 360f, "Equipment");
+            foreach (EquipSlot slot in Equipment.Slots)
+            {
+                _slots[slot] = new SlotView(_gearColumn, slot.ToString(), SlotName(slot), SlotPlace(slot));
+            }
+
+            UiKit.Rule(_gearColumn, GearWide * 0.5f, 556f, 400f);
+            // Which healing item the 3 key uses (0.7.1).
+            _healSlot = new SlotView(_gearColumn, "QuickHeal", string.Empty, SlotPlace(EquipSlot.None), "3");
+            Caption(EquipSlot.None, "Healing");
+            Caption(EquipSlot.Throwable, "Throwable");
+            Caption(EquipSlot.Accessory, "Accessory");
+
+            _packColumn = Column("Pack", PackWide);
+            _backpackView = new GridView(_packColumn, "Backpack");
+            _backpackView.SetGrid(inventory.Backpack);
+            Heading(_packColumn, PackLeft, "Backpack");
+            _pouchView = new GridView(_packColumn, "Pouch");
+            _pouchView.SetGrid(inventory.Pouch);
+            _pouchTitle = Heading(_packColumn, 0f, "Pouch");
+            _pouchNote = UiKit.Words(_packColumn, "PouchNote", 18, TextAnchor.UpperCenter, UiKit.Quiet);
+            _pouchNote.text = "Kept if you die";
+            _details = new DetailsView(_packColumn);
+
+            _figurePanel = Column("Figure", FigureWide);
+            var picture = UiKit.At(UiKit.Rect("Picture", _figurePanel), 12f, 12f, FigureWide - 24f, BoardHigh - 24f).gameObject.AddComponent<RawImage>();
+            picture.raycastTarget = false;
+            _figure = picture;
+            // It melts into the hide on every side rather than ending in an edge.
+            Fade(picture.rectTransform, new Vector2(0f, 0.5f), 0f, 70f, BoardHigh - 24f);
+            Fade(picture.rectTransform, new Vector2(1f, 0.5f), 180f, 70f, BoardHigh - 24f);
+            Fade(picture.rectTransform, new Vector2(0.5f, 0f), 90f, 130f, FigureWide - 24f);
+            Fade(picture.rectTransform, new Vector2(0.5f, 1f), -90f, 90f, FigureWide - 24f);
+            _who = UiKit.Shaded(UiKit.Header(_figurePanel, FigureWide * 0.5f, 16f, 320f, string.Empty));
+            Text note = UiKit.Shaded(UiKit.Words(_figurePanel, "Note", 18, TextAnchor.MiddleCenter, UiKit.Quiet));
             note.text = "Drag to turn";
-            Stretch(note.rectTransform, 24f);
-            _figurePanel.gameObject.SetActive(false);
+            UiKit.At(note.rectTransform, 0f, BoardHigh - 50f, FigureWide, 24f);
+
+            _containerColumn = Column("Container", ContainerWide);
+            _containerTitle = UiKit.Header(_containerColumn, ContainerWide * 0.5f, 16f, 520f, string.Empty);
+            _containerView = new GridView(_containerColumn, "Container");
+            _actionButton = UiKit.Button(_containerColumn, "ActionButton", string.Empty);
+            _actionLabel = _actionButton.GetComponentInChildren<Text>();
+            _stashAllButton = UiKit.Button(_containerColumn, "StashAll", "Stash all");
+            _stackButton = UiKit.Button(_containerColumn, "Stack", "Stack matching");
+            _itemsTab = UiKit.Button(_containerColumn, "ItemsTab", "Items");
+            _weaponsTab = UiKit.Button(_containerColumn, "WeaponsTab", "Weapons");
+            _standing = UiKit.Words(_containerColumn, "Standing", 19, TextAnchor.MiddleCenter, UiKit.Soft);
+            _purse = UiKit.Words(_containerColumn, "Purse", 22, TextAnchor.MiddleCenter, UiTheme.Gold);
+            _takeAll = new KeySign(_containerColumn);
+            // What a trader has to say to a sale stood behind this screen, unseen (0.19.2).
+            _told = UiKit.Words(_containerColumn, "Told", 19, TextAnchor.MiddleCenter, UiTheme.Gold);
+        }
+
+        /// <summary>Darkens one side of a picture into the board behind it.</summary>
+        private static void Fade(RectTransform picture, Vector2 side, float turn, float deep, float along)
+        {
+            Image shade = UiKit.Picture(picture, "Shade");
+            Reading.Keep(shade, plain => shade.color = plain ? Reading.PlainBack : UiTheme.Hex(0x131215));
+            RectTransform rect = shade.rectTransform;
+            rect.anchorMin = rect.anchorMax = side;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(deep, along);
+            rect.localRotation = Quaternion.Euler(0f, 0f, turn);
+        }
+
+        private static Text Heading(RectTransform column, float x, string words)
+        {
+            Text title = UiKit.Words(column, "Heading", 28, TextAnchor.MiddleLeft, UiTheme.Gold, true);
+            title.text = words;
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.At(title.rectTransform, x, 16f, 200f, 36f);
+            return title;
+        }
+
+        /// <summary>What a small slot is for, under it.</summary>
+        private void Caption(EquipSlot slot, string words)
+        {
+            Rect at = SlotPlace(slot);
+            Text caption = UiKit.Words(_gearColumn, "Caption", 19, TextAnchor.UpperCenter, UiKit.Quiet);
+            caption.text = words;
+            UiKit.At(caption.rectTransform, at.x - 24f, at.yMax + 10f, at.width + 48f, 26f);
+        }
+
+        private static string SlotName(EquipSlot slot) => slot switch
+        {
+            EquipSlot.Weapon => "Primary",
+            EquipSlot.Sidearm => "Secondary",
+            // These two are named underneath.
+            EquipSlot.Throwable => string.Empty,
+            EquipSlot.Accessory => string.Empty,
+            _ => slot.ToString(),
+        };
+
+        /// <summary>Your health, stamina and hotbar, and what you stand to lose: the same on every page.</summary>
+        private void BuildFoot()
+        {
+            UiKit.Sign(_page, "Heart", 87f, 949f);
+            UiKit.Sign(_page, "Bolt", 87f, 995f);
+            _healthBar = new UiBar(_page, "Health", 330f, 26, UiKit.Health);
+            UiKit.At(_healthBar.Rect, 126f, 936f, 330f, 26f);
+            _staminaBar = new UiBar(_page, "Stamina", 330f, 26, UiKit.Stamina);
+            UiKit.At(_staminaBar.Rect, 126f, 982f, 330f, 26f);
+            inventory.TryGetComponent(out _health);
+            inventory.TryGetComponent(out _stamina);
+            _hotbar = new HotbarView(_page, 776f, 926f, 86f, 94f, true);
+            _riskPlate = UiKit.Hide(_page, "Risk", 1500f, 936f, 360f, 68f);
+            UiKit.Frame(_riskPlate, "Frame");
+            _valueText = UiKit.Shrinks(UiKit.Words(_riskPlate, "Value", 21, TextAnchor.MiddleCenter, UiTheme.Parchment), 18);
+            UiKit.Stretch(_valueText.rectTransform, 14f, 3f);
         }
 
         private void ShowFigure(bool shown)
@@ -119,136 +184,18 @@ namespace Deepfall.UI
             _turning = false;
             if (preview != null)
             {
+                // The picture is taken in the shape it is shown in: one made for another shape drew you out thin.
+                preview.Frame((FigureWide - 24f) / (BoardHigh - 24f));
                 preview.Show(shown);
-                _figurePanel.GetComponentInChildren<RawImage>().texture = preview.Picture;
+                _figure.texture = preview.Picture;
             }
         }
 
-        /// <summary>Places the backpack, then the pouch and the value line below it, for their current sizes.</summary>
-        private void LayoutPlayerGrids()
-        {
-            Arrange(inventory.OpenContainerTarget);
-            FitToScreen();
-        }
+        /// <summary>Lays out your own grids again, for their current sizes.</summary>
+        private void LayoutPlayerGrids() => ShowContainer(inventory.OpenContainerTarget);
 
-        /// <summary>
-        /// Enlarges the whole screen as far as it fits (up to <see cref="MaxScale"/>), leaving room for the item
-        /// details along the top and the hints along the bottom, so it fills the monitor whatever is open.
-        /// </summary>
-        private void FitToScreen()
-        {
-            Rect screen = ((RectTransform)_root.parent).rect;
-            if (screen.width <= 0f || screen.height <= 0f)
-            {
-                return;
-            }
+        private static RectTransform NewRect(string name, Transform parent) => UiKit.Rect(name, parent);
 
-            var min = new Vector2(float.MaxValue, float.MaxValue);
-            var max = new Vector2(float.MinValue, float.MinValue);
-            void Include(RectTransform r, float above)
-            {
-                if (r == null || !r.gameObject.activeSelf)
-                {
-                    return;
-                }
-
-                var corners = new Vector3[4];
-                r.GetLocalCorners(corners);
-                foreach (Vector3 corner in corners)
-                {
-                    Vector2 p = (Vector2)r.localPosition + (Vector2)corner;
-                    min = Vector2.Min(min, p);
-                    max = Vector2.Max(max, p + Vector2.up * above);
-                }
-            }
-
-            // Grids carry a title above them.
-            Include(_gearBoard, 0f);
-            Include(_statsBoard, 0f);
-            Include(_containerView.Panel, 50f);
-            Include(_figurePanel, 0f);
-            Include(_actionButton, 0f);
-            Include(_stashAllButton, 0f);
-            Include(_stackButton, 0f);
-            Include(_standing.rectTransform, 0f);
-            const float top = 60f;     // kept clear of the screen's top edge (webcams sit there)
-            const float bottom = 70f;  // hints
-            const float side = 30f;
-            float halfWidth = screen.width * 0.5f;
-            float halfHeight = screen.height * 0.5f;
-            float scale = MaxScale;
-            if (max.y > 0f) scale = Mathf.Min(scale, (halfHeight - top) / max.y);
-            if (min.y < 0f) scale = Mathf.Min(scale, (halfHeight - bottom) / -min.y);
-            if (max.x > 0f) scale = Mathf.Min(scale, (halfWidth - side) / max.x);
-            if (min.x < 0f) scale = Mathf.Min(scale, (halfWidth - side) / -min.x);
-            // A backpack with every row bought makes a tall page.
-            scale = Mathf.Max(0.78f, scale);
-
-            _root.localScale = new Vector3(scale, scale, 1f);
-            // The hints stay at the screen's bottom edge.
-            Place(_hint.rectTransform, new Vector2(0f, -(halfHeight - 32f) / scale), new Vector2(1300f, 50f));
-        }
-
-        private Text Title(RectTransform parent, string text, Vector2 position)
-        {
-            Text title = MakeText(parent, "Title", 24, TextAnchor.LowerLeft);
-            title.font = UiTheme.TitleFont;
-            title.color = UiTheme.Gold;
-            title.text = text;
-            Place(title.rectTransform, position + new Vector2(0f, 20f), new Vector2(480f, 34f));
-            return title;
-        }
-
-        private RectTransform MakeButton(string name, string label)
-        {
-            RectTransform button = NewRect(name, _root);
-            Image frame = button.gameObject.AddComponent<Image>();
-            frame.sprite = UiTheme.FrameSprite(UiTheme.Frame.Button);
-            frame.type = Image.Type.Sliced;
-            Text text = MakeText(button, "Label", 20, TextAnchor.MiddleCenter);
-            Stretch(text.rectTransform);
-            text.text = label;
-            button.gameObject.SetActive(false);
-            return button;
-        }
-
-        private Text MakeText(Transform parent, string name, int size, TextAnchor alignment)
-        {
-            RectTransform rect = NewRect(name, parent);
-            var text = rect.gameObject.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.alignment = alignment;
-            text.color = UiTheme.Parchment;
-            text.supportRichText = true;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            return text;
-        }
-
-        private static RectTransform NewRect(string name, Transform parent)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            return (RectTransform)go.transform;
-        }
-
-        private static void Stretch(RectTransform rect, float inset = 0f)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(inset, inset);
-            rect.offsetMax = new Vector2(-inset, -inset);
-        }
-
-        /// <summary>Positions a rect by its centre, relative to the screen centre.</summary>
-        private static void Place(RectTransform rect, Vector2 centre, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = centre;
-            rect.sizeDelta = size;
-        }
+        private static void Stretch(RectTransform rect, float inset = 0f) => UiKit.Stretch(rect, inset, inset);
     }
 }

@@ -216,12 +216,13 @@ namespace Deepfall.Net
             }
 
             writer.Write(gear.Grades);
+            writer.Write(gear.Damage);
         }
 
         public static Deepfall.Player.FigureGear ReadGear(this BinaryReader reader) => new Deepfall.Player.FigureGear
         {
             Head = reader.ReadByte(), Chest = reader.ReadByte(), Hands = reader.ReadByte(), Legs = reader.ReadByte(), Boots = reader.ReadByte(),
-            Weapon = reader.ReadByte(), Model = reader.ReadByte(), Grade = reader.ReadByte(), Grades = reader.ReadUInt16(),
+            Weapon = reader.ReadByte(), Model = reader.ReadByte(), Grade = reader.ReadByte(), Grades = reader.ReadUInt16(), Damage = reader.ReadUInt16(),
         };
 
         public static Vector3 ReadVector(this BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());

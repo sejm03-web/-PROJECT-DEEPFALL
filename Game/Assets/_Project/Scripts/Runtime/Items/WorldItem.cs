@@ -178,7 +178,10 @@ namespace Deepfall.Items
             }
 
             Sound sound = SoundChoice.Item(stack.Definition);
-            if (inventory.TryPickUp(stack) && stack.Count == 0)
+            int before = stack.Count;
+            bool some = inventory.TryPickUp(stack);
+            Deepfall.UI.Notices.Took(stack, before);
+            if (some && stack.Count == 0)
             {
                 GameAudio.Play2D(sound, 0.8f);
                 Destroy(gameObject);

@@ -26,7 +26,6 @@ namespace Deepfall.Net
         private int _size = 1;
         private int _captive;
         private float _countdown = -1f;
-        private GUIStyle _style;
 
         /// <summary>True while the group is counting down to set out.</summary>
         public static bool SettingOut => _instance != null && _instance._countdown >= 0f;
@@ -156,6 +155,7 @@ namespace Deepfall.Net
             _countdown -= Time.unscaledDeltaTime;
             if (_countdown > 0f)
             {
+                Moments.Banner(Deepfall.Progression.ExpeditionRules.Find(_expedition)?.Title ?? _expedition, $"Everyone sets out in {Mathf.CeilToInt(_countdown)}", true);
                 return;
             }
 
@@ -202,23 +202,6 @@ namespace Deepfall.Net
             {
                 runner.HostRunEnded(why);
             }
-        }
-
-        private void OnGUI()
-        {
-            if (_countdown < 0f)
-            {
-                return;
-            }
-
-            _style ??= new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(28, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            var rect = new Rect(0f, Screen.height * 0.28f, Screen.width, UiTheme.U(50f));
-            string text = $"Setting out for {_expedition} in {Mathf.CeilToInt(_countdown)}...";
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            GUI.Label(new Rect(rect.x + UiTheme.U(2f), rect.y + UiTheme.U(2f), rect.width, rect.height), text, _style);
-            GUI.color = new Color(1f, 0.85f, 0.55f);
-            GUI.Label(rect, text, _style);
-            GUI.color = Color.white;
         }
     }
 }

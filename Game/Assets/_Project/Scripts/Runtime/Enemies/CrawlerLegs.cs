@@ -14,21 +14,27 @@ namespace Deepfall.Enemies
         private const float Stride = 0.42f;
         private const float Lift = 0.17f;
 
+        /// <summary>How high its wrist is when the paw lies flat.</summary>
+        private const float PawHeight = 0.075f;
+
         [Serializable]
         public struct Leg
         {
             public Transform upper;
             public Transform lower;
-            [Tooltip("Where it joins the body, and where its foot rests, in the body's space.")]
-            public Vector3 joint;
+            public Transform paw;
+            [Tooltip("Where its paw rests, in the body's space.")]
             public Vector3 foot;
+            [Tooltip("How the bones were made to lie, undone.")]
+            public Quaternion upperRest;
+            public Quaternion lowerRest;
             [Range(0f, 1f)] public float phase;
         }
 
         [SerializeField] private Transform body;
         [SerializeField] private Leg[] legs = new Leg[0];
         [SerializeField] private float upperLength = 0.36f;
-        [SerializeField] private float lowerLength = 0.5f;
+        [SerializeField] private float lowerLength = 0.44f;
 
         private Vector3 _last;
         private bool _placed;
@@ -42,12 +48,20 @@ namespace Deepfall.Enemies
 
         public float FootSpeed => _velocity.magnitude;
 
-        public void Configure(Transform body, Leg[] legs, float upperLength, float lowerLength)
+        /// <summary>Takes limbs whose bones still lie as they were made (0.20.1).</summary>
+        public void Configure(Transform body, Leg[] legs)
         {
             this.body = body;
             this.legs = legs;
-            this.upperLength = upperLength;
-            this.lowerLength = lowerLength;
+            for (int i = 0; i < legs.Length; i++)
+            {
+                Vector3 joint = body.InverseTransformPoint(legs[i].upper.position), knee = body.InverseTransformPoint(legs[i].lower.position), paw = body.InverseTransformPoint(legs[i].paw.position);
+                legs[i].foot = new Vector3(paw.x, PawHeight, paw.z);
+                legs[i].upperRest = Quaternion.Inverse(Quaternion.LookRotation(knee - joint, Vector3.forward));
+                legs[i].lowerRest = Quaternion.Inverse(Quaternion.LookRotation(paw - knee, Vector3.forward));
+                upperLength = Vector3.Distance(joint, knee);
+                lowerLength = Vector3.Distance(knee, paw);
+            }
         }
 
         private void LateUpdate()
@@ -75,19 +89,19 @@ namespace Deepfall.Enemies
         {
             foreach (Leg leg in legs)
             {
-                Vector3 foot = leg.foot + Step(cycle + leg.phase, way) * walking;
+                Vector3 step = Step(cycle + leg.phase, way) * walking, foot = leg.foot + step, joint = body.InverseTransformPoint(leg.upper.position);
                 Vector3 outward = new Vector3(leg.foot.x, 0f, leg.foot.z * 0.4f).normalized;
-                Vector3 knee = Knee(leg.joint, foot, upperLength, lowerLength, Vector3.up + outward * 0.7f);
-                Aim(leg.upper, leg.joint, knee);
-                Aim(leg.lower, knee, foot);
+                Vector3 knee = Knee(joint, foot, upperLength, lowerLength, Vector3.up + outward * 0.7f);
+                Aim(leg.upper, knee - joint, Vector3.forward, leg.upperRest);
+                Aim(leg.lower, foot - knee, Vector3.forward, leg.lowerRest);
+
+                // The paw lies along the floor with its claws just down, and hangs as it is lifted.
+                Vector3 flat = new Vector3(foot.x - joint.x, 0f, foot.z - joint.z + 0.1f).normalized;
+                Aim(leg.paw, flat + Vector3.down * (0.16f + step.y * 3f), Vector3.up, leg.lowerRest);
             }
         }
 
-        private static void Aim(Transform part, Vector3 from, Vector3 to)
-        {
-            part.localPosition = from;
-            part.localRotation = Quaternion.LookRotation(to - from, Vector3.forward);
-        }
+        private void Aim(Transform bone, Vector3 along, Vector3 up, Quaternion rest) => bone.rotation = body.rotation * Quaternion.LookRotation(along, up) * rest;
 
         /// <summary>How far a foot is from its resting place: sliding back while planted, then swung forward and up.</summary>
         public static Vector3 Step(float cycle, Vector3 way)

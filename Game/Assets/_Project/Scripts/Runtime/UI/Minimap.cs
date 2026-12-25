@@ -5,13 +5,13 @@ using Deepfall.Dungeon;
 using Deepfall.Net;
 using Deepfall.Player;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
     /// <summary>
-    /// The map (0.8.11): a small one in the corner that turns with you, and the whole floor on M. Only rooms somebody in
+    /// The map (0.8.11): a small one in the corner that turns with you, and the whole floor on its page of the character screen
+    /// (M, since 0.19.1). Only rooms somebody in
     /// the group has been in are drawn: each game says which rooms its own player has found, and the host tells everyone.
     /// Friends and pings are marked; enemies never are.
     /// </summary>
@@ -35,18 +35,30 @@ namespace Deepfall.UI
         private Canvas _canvas;
         private Drawing _corner;
         private Drawing _whole;
-        private RectTransform _wholePanel;
-        private Text _legend;
+        private RectTransform _page;
+        private Text _floorName;
+        private Text _floorFacts;
         private Sprite _dot;
         private Sprite _arrow;
         private float _nextLook;
-        private bool _open;
         private FloorMap _toldOf;
         private int _told;
         private float _nextTell;
 
-        /// <summary>True while the whole floor is shown.</summary>
-        public bool IsOpen => _open;
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        private static Minimap _current;
+
+        /// <summary>True where there is a floor to map: in the dungeon, not up in the hub.</summary>
+        public static bool HasFloor => _current != null && _current._runner != null && _current._runner.Map != null;
+
+        /// <summary>Lays the whole floor out on a page of the character screen.</summary>
+        public static void ShowOn(RectTransform page)
+        {
+            if (HasFloor)
+            {
+                _current.BuildPage(page);
+            }
+        }
 
         public static void Attach(DungeonRunner runner)
         {
@@ -57,15 +69,6 @@ namespace Deepfall.UI
             }
 
             map._nextLook = 0f;
-        }
-
-        public void Open(bool open)
-        {
-            if (_open != open)
-            {
-                _open = open;
-                GameAudio.Play2D(open ? Sound.PauseOpen : Sound.PauseClose, 0.35f);
-            }
         }
 
         private void Update()
@@ -88,28 +91,16 @@ namespace Deepfall.UI
                 Share(map);
             }
 
-            Keyboard keyboard = Keyboard.current;
-            bool busy = InventoryScreen.AnyOpen || Deepfall.Core.GameClock.IsPaused;
-            if (busy)
-            {
-                _open = false;
-            }
-            else if (keyboard != null && keyboard.mKey.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked)
-            {
-                Open(!_open);
-            }
-
             if (_canvas == null)
             {
                 Build();
             }
 
+            bool whole = InventoryScreen.MapOpen && _page != null, busy = !Screens.Playing;
             float width = Sizes[Mathf.Clamp(GameSettings.MapSize, 0, Sizes.Length - 1)];
             _canvas.scaleFactor = UiTheme.Unit;
-            _canvas.enabled = !busy && (_open || width > 0f);
-            _corner.Frame.gameObject.SetActive(!_open && width > 0f);
-            _wholePanel.gameObject.SetActive(_open);
-            if (!_canvas.enabled)
+            _canvas.enabled = !busy && width > 0f;
+            if (!_canvas.enabled && !whole)
             {
                 return;
             }
@@ -120,10 +111,12 @@ namespace Deepfall.UI
             Vector3 centre = alive || eye == null ? (self != null ? self.transform.position : Vector3.zero) : eye.position;
             float heading = eye != null ? eye.eulerAngles.y : 0f;
             Vector2 at = _runner.ToMap(centre);
-            if (_open)
+            if (whole)
             {
+                _floorName.text = Descent.FloorLabel(_runner.Floor, _runner.MaxFloors);
+                _floorFacts.text = $"Danger {_runner.DangerLevel} of {_runner.DangerCeiling} here  ·  Score {_runner.Score:N0}\n{_runner.FortuneLine}";
                 Rect extent = map.Extent();
-                float cell = Mathf.Min(96f, Mathf.Min(1000f / (extent.width + 1f), 700f / (extent.height + 1f)));
+                float cell = Mathf.Min(110f, Mathf.Min((MapWide - 60f) / (extent.width + 1f), (MapHigh - 60f) / (extent.height + 1f)));
                 _whole.Show(map, extent.center, at, 0f, heading, cell);
                 Mark(_whole);
             }
@@ -135,9 +128,25 @@ namespace Deepfall.UI
             }
         }
 
-        private void OnEnable() => CoopLink.On(CoopMessage.Map, OnFound);
+        private void OnEnable()
+        {
+            _current = this;
+            CoopLink.On(CoopMessage.Map, OnFound);
+        }
 
-        private void OnDisable() => CoopLink.Off(CoopMessage.Map, OnFound);
+        private void OnDisable()
+        {
+            CoopLink.Off(CoopMessage.Map, OnFound);
+            if (_current == this)
+            {
+                _current = null;
+            }
+
+            if (_page != null)
+            {
+                Destroy(_page.gameObject);
+            }
+        }
 
         /// <summary>Says what is found when that changes, and now and then besides, for a friend who was still arriving.</summary>
         private void Share(FloorMap map)
@@ -220,28 +229,75 @@ namespace Deepfall.UI
             canvas.transform.SetParent(transform, false);
             _canvas = canvas.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = UiKit.InPlay;
             _dot = Shape("MapDot", (x, y) => 1f - Mathf.Clamp01((new Vector2(x, y).magnitude - 0.84f) / 0.12f));
             _arrow = Shape("MapArrow", (x, y) => y < -0.8f || y > 0.92f ? 0f : Mathf.Clamp01((0.68f * (0.92f - y) / 1.72f - Mathf.Abs(x)) * 14f) * (Mathf.Abs(x) < (-0.35f - y) * 1.1f ? 0f : 1f));
 
-            RectTransform corner = Panel("Corner", canvas.transform, new Vector2(1f, 1f), 0.62f);
-            corner.anchoredPosition = new Vector2(-UiTheme.EdgeMargin, -UiTheme.EdgeMargin - 168f);
-            _corner = new Drawing(corner, _arrow, 6f);
+            RectTransform corner = Panel("Corner", canvas.transform, new Vector2(1f, 1f), 0.86f);
+            corner.anchoredPosition = new Vector2(-UiTheme.EdgeMargin, -UiTheme.EdgeMargin);
+            _corner = new Drawing(corner, _arrow, 4f);
+            UiKit.Frame(corner, "Frame");
+        }
 
-            _wholePanel = Panel("Whole", canvas.transform, new Vector2(0.5f, 0.5f), 0.93f);
-            _wholePanel.sizeDelta = new Vector2(1080f, 820f);
-            RectTransform inner = Child("Inner", _wholePanel);
-            inner.sizeDelta = new Vector2(1040f, 730f);
-            inner.anchoredPosition = new Vector2(0f, 25f);
-            _whole = new Drawing(inner, _arrow, 0f);
-            _legend = Child("Legend", _wholePanel).gameObject.AddComponent<Text>();
-            _legend.rectTransform.sizeDelta = new Vector2(1040f, 40f);
-            _legend.rectTransform.anchoredPosition = new Vector2(0f, -375f);
-            _legend.font = UiTheme.Font;
-            _legend.fontSize = 19;
-            _legend.alignment = TextAnchor.MiddleCenter;
-            _legend.color = UiTheme.Parchment;
-            _legend.raycastTarget = false;
-            _legend.text = "<color=#73db8c>◆</color> Way out      <color=#8cbff2>◆</color> Stairs down      <color=#d0503c>◆</color> Boss      <color=#d9b45a>▬</color> Not yet explored      [M] Close";
+        private const float MapWide = 1420f;
+        private const float MapHigh = 768f;
+
+        /// <summary>The map's page (0.19.1): the floor on the left, and on the right where you are and what the marks mean.</summary>
+        private void BuildPage(RectTransform page)
+        {
+            if (_page != null)
+            {
+                return;
+            }
+
+            if (_canvas == null)
+            {
+                Build();
+            }
+
+            _page = UiKit.Stretch(UiKit.Rect("Floor", page));
+            const float left = 60f, top = 136f, wide = 1800f, side = wide - MapWide;
+            UiKit.Hide(_page, "Hide", left, top, wide, MapHigh);
+            _whole = new Drawing(UiKit.At(UiKit.Rect("Map", _page), left, top, MapWide, MapHigh), _arrow, 14f);
+            RectTransform facts = UiKit.At(UiKit.Rect("Facts", _page), left + MapWide, top, side, MapHigh);
+            _floorName = UiKit.Header(facts, side * 0.5f, 16f, side - 40f, string.Empty, 26);
+            _floorFacts = UiKit.Words(facts, "Danger", 21, TextAnchor.UpperCenter, UiKit.Soft);
+            _floorFacts.lineSpacing = 1.25f;
+            UiKit.At(_floorFacts.rectTransform, 28f, 82f, side - 56f, 96f);
+            // Larger words may take another line.
+            float y = 216f + 24f * Reading.TextSize;
+            UiKit.Rule(facts, side * 0.5f, y - 24f, side - 80f);
+            Key(facts, ref y, "You", _arrow, UiTheme.Parchment, 22f, 0f);
+            Key(facts, ref y, "A friend, in their colour", _dot, CoopAvatar.ColourFor(1), 14f, 0f);
+            Key(facts, ref y, "A spot somebody marked", null, CoopAvatar.ColourFor(1), 14f, 45f);
+            Key(facts, ref y, "Way out", null, PadColour, 14f, 45f);
+            Key(facts, ref y, "Stairs down", null, StairsColour, 14f, 45f);
+            Key(facts, ref y, "Boss", null, UiTheme.Danger, 17f, 45f);
+            Key(facts, ref y, "Not yet explored", null, Unknown, 8f, 0f, 20f);
+            UiKit.Rule(facts, side * 0.5f, y + 14f, side - 80f);
+            Text note = UiKit.Words(facts, "Note", 19, TextAnchor.UpperCenter, UiKit.Quiet);
+            note.text = "Only rooms that you or a friend have been in are drawn. Enemies are never marked.";
+            UiKit.At(note.rectTransform, 34f, y + 36f, side - 68f, 80f);
+            var close = new KeySign(facts);
+            close.Say("M", "Close");
+            close.At((side - close.Wide) * 0.5f, 714f);
+            UiKit.Upright(UiKit.Thorns(_page, left, top, wide, MapHigh), MapWide, MapHigh);
+        }
+
+        /// <summary>A mark of the map with what it stands for beside it.</summary>
+        private static void Key(RectTransform facts, ref float y, string means, Sprite sprite, Color colour, float size, float tilt, float high = 0f)
+        {
+            Image mark = UiKit.Fill(facts, "Mark", colour);
+            mark.sprite = sprite;
+            RectTransform rect = mark.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(62f, -y - 16f);
+            rect.sizeDelta = new Vector2(size, high > 0f ? high : size);
+            rect.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            Text words = UiKit.Words(facts, "Means", 20, TextAnchor.MiddleLeft, UiKit.Soft);
+            words.text = means;
+            UiKit.At(words.rectTransform, 92f, y, 276f, 32f);
+            y += 38f;
         }
 
         private static RectTransform Panel(string name, Transform parent, Vector2 anchor, float strength)

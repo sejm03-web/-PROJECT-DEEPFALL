@@ -4,9 +4,157 @@ All notable changes to PROJECT: DEEPFALL are recorded here, newest first.
 
 Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, and the last goes up by one with each reviewed set of changes (a roadmap step or a fix). The first number stays 0 until a public release. The version is shown in the top-left corner of the game.
 
-## [Unreleased]
+## [0.20.5] - 2026-12-25
+
+The war hammer moves with its weight. Attack times, reach and damage are as they were.
+
+### Changed
+- War hammer blows: the head trails behind the hands, then whips through. The body leans and sinks further into them, and is slower to straighten.
+- The heavy blow, and the overhead one that ends three quick blows, drop the hammer behind the shoulder. Its weight then takes your hands down before you heave it back up.
+- The hammer is drawn from over the right shoulder, with the left hand catching the haft, and is put away the same way.
+- Your view leans further with a hammer than with lighter weapons, under the view motion setting.
+
+### Fixed
+- A friend's left hand no longer jumps when they change to or from the hammer.
+- The weapon you change to no longer flashes across the view when one is carried at the shoulder and the other at the belt.
+
+## [0.20.4] - 2026-12-25
+
+The players and all their armour are remade in the style of the new enemies and hub people, and armour shows when it is about to break. Protection, wear, weight and prices are as they were.
 
 ### Added
+- Armour looks battered once it is below a quarter of its condition, and in ruins when it has broken: dents, splits, hanging straps and missing plates. All 17 pieces do, on both builds, and friends see it on you as you see it on them.
+- Coats, skirts and sashes swing as you move, and shoulder plates ride on the arm rather than bending with it.
+
+### Changed
+- All five players have new faces, hair and starting rags, each with an outfit of their own.
+- All 17 pieces of armour are new models. How well made a piece is shows in its metal, leather and cloth: rusty and dusty when Plain, polished when Exquisite.
+- A face can be seen in the iron helm. Only the Templar's helm hides it.
+- Armour lying on the ground and in the inventory is the same new model.
+
+## [0.20.3] - 2026-12-25
+
+Healing takes time, and bombs are lit before they fly. Damage and how much each item heals are as they were.
+
+### Changed
+- Potions are uncorked with the thumb, drunk in three swallows and thrown aside. You are healed at the third swallow, 2.24 seconds in, and a draught takes 3.1 seconds in all.
+- A bandage is wound once round the forearm, pulled tight and tucked in, and stays on the arm for a while. A cloth patch is pressed on hard. Both work as they are pulled or pressed tight, 1.03 seconds in, and take 1.8 seconds.
+- Healing that is cut short, by a blow, an attack, a block, a dodge or a change of weapon, does nothing and uses nothing up.
+- An item pressed up to half a second before your hands are free is used as soon as they are.
+- Firebombs and powder grenades are lit as they are drawn back, and leave the hand after 0.5 seconds rather than 0.35.
+- Potions, bandages, cloth patches and bombs have sounds of their own, each heard as the hand does it: the cork, three swallows and the empty bottle on the floor; the cloth wound and pulled tight; the soft catch of a firebomb and the fizz of a grenade's fuse. They stop if you are cut short, and friends close by hear them.
+- Friends are seen to take part with the whole body: they look at the work, tip the head back to drink, hold a wounded arm up to be bound, and lean into a throw.
+
+## [0.20.2] - 2026-12-25
+
+The game opens on a scene of its own, with an icon and a mouse pointer to match. Every weapon sounds new, and the pistols move in the approved way. Reload times, damage and aim are as they were.
+
+### Changed
+- All three pistols are drawn, put away, fired and loaded with new movements. A shot kicks harder and settles heavily, and the gun gives to the flask, the ball and the ramrod.
+- Loading looks different each time in small ways.
+- The hand that loads a pistol is new. It steadies the barrel while the other thumb draws back the cock, brings the flask in level, holds the ball between finger and thumb, and keeps its wrist straight.
+- The free hand beside a pistol hangs half closed.
+- The flask reaches the pan a little later as you prime.
+- The pistols have new sounds, "Hard and heavy": one deep, hard blow for the shot, quieter and with far less crackle than before, and firm wooden knocks for the ramrod. Brigands' pistols fire with the same shot.
+- The musket and blunderbuss have new sounds, each its own. The musket is a hard crack with a deep roll that carries for two seconds; the blunderbuss a broad, short roar with a little of its lead after. Both are deeper than the pistol and a step louder, and a little quieter than they were.
+- The musket's long rod goes down in three pushes and knocks home. The blunderbuss takes a handful of loose lead, which packs down under the rod. Both have heavier locks than the pistol.
+- The dagger, club, war hammer and fists have new sounds, so that every weapon is told from the next: the short ting of a small blade, a dull knock of timber, a deep thud with its iron kept short, and the dry smack of bare knuckles.
+- Each touch of a pistol's loading is heard as the hand makes it: the flask, the ball, the rod drawn, pushed down, knocked three times and put back.
+
+### Added
+- A start-up scene: a long fall down a shaft and through a fire, into a hall of the dungeon's own stone, arches and red banners. There a dagger strikes, a thorned briar grows from it to make the D of DEEPFALL, and the other letters rise red-hot and cool to silver. Any key skips it. Unity's logo no longer shows.
+- A game icon: the dagger and briar, still glowing from the forge. The smallest sizes have a plainer picture of their own.
+- A mouse pointer: a silver dagger, which turns gold over anything you can click. It is larger on larger screens.
+- The lock is heard to snap just before a gun's shot.
+- An empty gun snaps dry. A misfire fizzes in the pan instead, so the two can't be confused.
+- A loaded gun clicks to full cock as it comes up. An empty one stays silent.
+- Putting any weapon away is heard, and so are bare fists coming up.
+- Every melee weapon tells what its blow did, as the cutlass does: flesh, bone, armour, wood, stone and a killing blow each sound different. A dagger's backstab sounds like no other blow: in to the hilt, and out again.
+- Every melee weapon tells how your guard stands. It is heard going up and giving out, blocks sound looser as you tire, and a perfect block leaves the enemy's blade ringing for as long as you can counter.
+
+### Fixed
+- The left hand no longer jumps from the ramrod to the belt, or from one weapon to the next. Friends see the same.
+- Loading that is broken off eases back, instead of starting again in a jump.
+
+## [0.20.1] - 2026-12-25
+
+New bodies for every enemy and everyone in the hub, in one look: cut into clear planes, each with a tone of its own.
+
+### Changed
+- All thirteen enemies are new: the Hollow, Ravenous, Drowned and Hulking Hollows, Brigand, Cutthroat, Tunnel Hound, Bloated Crawler, Mimic, Wraith, Barrow Knight, Grave Warden and Carrion Abbot. Each kind has its own build, skin and clothes, so you can tell them apart by outline. What they do, how hard they hit and where they can be hit have not changed.
+- All sixteen people of the hub are new: the traders, the survivors who move in, and the Gambler. They are the same people in richer clothes, with the tools of their trade about them.
+- The heads in the trophy hall are cut from the new enemies.
+
+### Added
+- Clothes move: skirts, aprons, capes, rags and the hound's tail swing as they walk, keep off their legs, and lie along the floor when they kneel or fall.
+- Jaws move: the dead gape as they strike, reel or notice you, and hang open when they die.
+- The Crawler, Mimic and Wraith have skeletons of their own. The Crawler rears up with its jaws wide before it bursts, the Mimic reaches with its arms and draws in its tongue as it bites, and the Wraith bends its whole body into a blow.
+
+## [0.19.10] - 2026-12-25
+
+The full checks of the new interface, and what they turned up.
+
+### Changed
+- The line of thanks on the main menu stands on the dark side, under the choices. Over the lit fountain it could hardly be read.
+
+### Added
+- A playtest checklist for the whole interface (`Tests/M19_Interface_Checklist.md`), and the interface in the technical design.
+
+### Checked
+- Every screen at 1920 by 1080, 2560 by 1440 and ultrawide 2560 by 1080, at the normal and the largest text size.
+- Every menu worked by mouse and keyboard: 118 steps.
+- The speed against 0.18.7 on the same floor: the same, or a little faster.
+
+## [0.19.9] - 2026-12-25
+
+The co-op screens in the new look, the last of the old interface gone, and a voice of its own for the cutlass.
+
+### Added
+- The cutlass has a voice of its own: real steel with the ring of a real sword in every swing, hit and block, in place of the sounds it shared with the dagger.
+- You can hear what a blow did. A light cut rings briefly, a heavy one longer and a killing blow longest, and flesh, bone, armour, wood and stone each sound different.
+- You can hear how your guard stands: it going up, a clear ring when you are strong, a rattle when you are tiring, and the blade sinking when you have held it too long. After a perfect block the ring lasts for as long as you can counter.
+- A sound for putting the cutlass away, and one of its own for a counter.
+- For making the game: `-deepfallHeard` writes the name of every sound effect to the log as it plays.
+
+### Changed
+- The party list stands above your own health, with each friend's name, colour, health bar and blessings, and is wider and easier to read.
+- Friends' names over their heads, and the marks friends point out, are in the new look and follow the text size.
+- Being down shows your time left as a bar, which turns green while a friend helps you up.
+- Helping a friend up and breaking a captive's lock show how far along you are on the same small slip under the crosshair.
+- The gesture wheel, rock, paper, scissors, the countdown to an expedition, watching friends once you are dead, and the words over your death are remade to match. The countdown and a hand being played no longer cover each other.
+- Every one of them steps aside for a menu, and follows the text size.
+- "You died" comes up with what killed you under it, and your health, hotbar and crosshair step aside.
+- The cutlass's rush of air now comes as the blade passes. The heavy's used to come after the blow had landed.
+
+### Fixed
+- "You died" no longer stays on the screen while you watch your friends.
+- The view no longer sinks through the floor when you bleed out.
+- The prompt to help a friend up goes away while you are helping them.
+
+### Removed
+- The old way of drawing the interface. Nothing uses it any more.
+
+## [0.19.8] - 2026-12-25
+
+The game opens on a main menu, and a loading screen covers the way between the hub and the floors.
+
+### Added
+- A main menu over your own hub by firelight, with the theme playing: Continue (or New game), Save slots, Settings, Credits and Quit. Arrow keys and Enter work as well as the mouse. The music carries on into the hub.
+- "Main menu" in the hub's pause menu. Your game is saved first, and Continue puts you back where you stood. It isn't there in a co-op session.
+- A loading screen with a picture of where you are going, its floor and danger, and something worth knowing.
+
+### Changed
+- The save slots are three cards in the new look, each with the face of who plays it, their purse, deepest floor and expeditions. They follow the text size and plain backgrounds.
+
+### Removed
+- The welcome popup, and "Change save slot" in the pause menu: the main menu does both.
+
+## [0.19.7] - 2026-12-25
+
+New cutlass animations and weapon changes, the game's own theme music and the interface so far, together in one build.
+
+### Added
+- The game's own theme, "The Long Stair and Embers", played on real instruments: guitar, cellos, harp, double bass and a distant organ. It is now the hub's only music, and is ready for the main menu (0.19.8).
 - Changing weapons is now seen: the old one is put away and the new one drawn. The cutlass has a draw of its own, across from the left hip; the others are lowered and raised for now. Friends see it too.
 - Each quick blow with the cutlass has two versions, so a run of them never looks stamped out. Where and when it hits is the same in both.
 - For making the game: `Tools/film.ps1` films any movement in the built game, and `Builds/Films/compare.html` plays it beside how it was, slowed down or frame by frame. `Tools/moves.ps1` puts movements keyed in Blender into the game.
@@ -17,6 +165,148 @@ Versions are numbered 0.MILESTONE.CHANGE: the middle number is the milestone, an
 - Changing weapons takes as long as the new one is heavy: 0.35 seconds for fists and the dagger, 0.45 for the cutlass and pistols as before, 0.5 for the club and 0.65 for the war hammer and long guns.
 - A guard comes up more firmly, and a blow on it jolts the hand, then the arm and the body. Friends see it too.
 - Your view leans up to 1.8 degrees with your own blows. It follows the view motion setting and never moves your aim.
+
+### Removed
+- The hub's two earlier tunes, a jig and a walking song.
+
+### Fixed
+- Hild, Bram, Maud, Ansel, Iva and the Alchemist hold their tools again. They had been empty-handed since 0.19.1.
+
+## [0.19.6] - 2026-12-25
+
+The second half of the hub's menus in the new look: the quest board, records, mirror, trainer and co-op board, the altar's choice and the end of a run.
+
+### Added
+- The quest board shows each trader's face with how far they trust you and what the next level brings. Every quest is on a card with its picture, progress and reward.
+- The end of a run is laid out on the new board: your haul counting up, your finest find, new records, your company, what you learnt and what is within reach.
+- In a co-op session the board lists who is there, in their colours.
+- A code can be pasted with Ctrl + V, and Enter joins.
+
+### Changed
+- The trainer shows every upgrade at once, with what it gives now, what comes next and its price.
+- At the mirror, pointing at a character or cape tries it on, and a click chooses it. The capes and characters stand larger beside the list.
+- The altar's three blessings are larger, each in its colour. The game still goes on behind them, and nothing dims it.
+- News, such as a cape earned, comes on a small board. Escape or Enter closes it, as they do the end of a run.
+- The names over people in the hub are in the new lettering.
+- All of these follow the text size and plain backgrounds.
+
+### Fixed
+- Typing a name or a code no longer walks you about.
+- The altar shows the key you've chosen for "Not now", not always E.
+- The co-op board said that expeditions together were still to come.
+
+### Known
+- The save slots and the welcome still have the old look, until the main menu. The names, bars and signs of co-op come after it.
+
+## [0.19.5] - 2026-12-25
+
+The first half of the hub's menus in the new look: signs, benches, portals, the Gambler, the weapon rack, decorations, the ring and Ansel's stories.
+
+### Added
+- Signs show how a place looks now and how it will look once you've built it, with what it costs as a list: what you need, what you have and how many you are short.
+- Portals show themselves broken and restored, with the dangers to choose from, or the price of restoring them.
+- Every decoration has a picture of it in place, side by side with the others that fit there.
+- The benches show what you are wearing with its wear, the price of repairing and reinforcing beside each, and what you have of everything a recipe takes.
+- The Gambler's crates, the ring's opponents and Ansel have pictures. A crate you open shows what was in it.
+
+### Changed
+- These menus follow the text size and plain backgrounds.
+- What you can't use yet is dimmed with a lock and says what it needs. What you have too little of is red.
+- An open menu keeps up by itself when your purse or a friend changes something, and a list stays where you had scrolled it.
+
+### Fixed
+- Pressing the use key to close a menu could open it again at once.
+
+### Known
+- The quest board, board of records, mirror, trainer, co-op board, conversations, altar and the end of a run still have the old look. They are next.
+
+## [0.19.4] - 2026-12-25
+
+The Character, Quests and Settings tabs, the pause menu, and words that are easier to read.
+
+### Added
+- Character tab: how far each sort of weapon is mastered and what its ranks bring, the blessings you hold, and your records.
+- Quests tab: every quest you've taken on, how far along it is and what it pays, with what to do next beside them.
+- Settings tab. The game goes on behind it; the settings in the pause menu still stop the game when you play alone.
+- Text size: normal, large or largest. Lists scroll where larger words need more room.
+- Plain backgrounds: words stand on solid dark backs, in play and in menus.
+- Each setting says what it does when you point at it.
+
+### Changed
+- Settings have sliders, switches and lists in place of buttons that changed when clicked. Graphics has a page of its own.
+- The pause menu and the question before abandoning an expedition are in the new look.
+- Two things sharing a key are named under the list of keys, as well as shown in red.
+- The blessings you hold are listed on the Character tab, not along the foot of the inventory.
+- Names, countdowns and other old panels no longer show over the pause menu.
+
+### Fixed
+- An item with much to say about it had its words drawn very small, or cut short, under the backpack. They now take up more room first.
+- A long hint could reach into the goals at the left. It takes a second line instead.
+
+### Known
+- Hub menus and co-op screens still have the old look, and don't follow the text size yet.
+
+## [0.19.3] - 2026-12-25
+
+The rest of the display in play in the new look.
+
+### Added
+- On reaching a floor, its name stands across the top for a few seconds, with the floor, danger, Fortune and a word about who lives there.
+- Picking something up says what and how many ("Took 12 Shot").
+- An elite's or boss's health bar shows what your last blow took, draining away.
+- The Map page shows your score.
+
+### Changed
+- Messages stack down the left edge, newest on top, and longer ones stay longer. They used to cover the middle of the screen, one at a time.
+- Goals show on a soft shade at the top left. They are hidden while you extract, when the countdown says it all.
+- The corner map has a silver frame and sits in the corner itself. The floor, danger and score show under it for a few seconds when one of them changes.
+- The countdown on the way out, first-time hints, and the reload and mending bars are remade in the new look.
+- A blow lights the edge of the screen it came from with a soft glow, not a solid red bar.
+- In the hub, the top right corner shows only your purse. Expeditions, escapes and deaths are on the board of records.
+- Nothing of the display in play shows behind an open menu.
+- The testing keys are listed under the goals, in testing builds only.
+
+### Fixed
+- The mending bar lay across the hotbar when gear was mended with the inventory open.
+
+## [0.19.2] - 2026-12-25
+
+Chests, stash, traders and spoils in the new look.
+
+### Added
+- The Chest of Spoils shows its three rewards side by side on cards, with each one's picture, figures, traits and worth.
+- An emptied chest or body says so.
+- Buttons and the stash's tabs light up under the pointer.
+
+### Changed
+- In a chest, "Take all that has come to light" becomes "Take all that fits" once everything has.
+- Goals, the purse, the party list, names and marks stand aside while a menu in the new look is open, so they no longer lie over it.
+
+### Fixed
+- A trader's answers, such as "No room in your backpack" or a price you can't meet, were hidden while trading. They now stand under the trader's goods.
+
+## [0.19.1] - 2026-12-25
+
+The first part of the new interface: a sample to judge the look by.
+
+### Added
+- Frames, bars, slots, buttons and small signs in the approved gothic look, all drawn for this game.
+- Tabs along the top of the character screen. Inventory and Map work now. Character, Quests and Settings are dim until their pages are made.
+- The Map tab: the whole floor, with the floor's name, its danger, what you have found and what each mark means.
+- Small diamonds on every item for its rarity: one for Uncommon, two for Rare, three for Epic and four for Legendary.
+- Your health, stamina and hotbar show along the foot of the character screen, as the game goes on while it is open.
+
+### Changed
+- The inventory: larger slots laid out as they are worn, your condition on the left and you on the right.
+- An item's details have a place of their own under the backpack, so they no longer cover anything. They also say what the mouse would do with it. With nothing pointed at, the controls stand there instead.
+- M opens the Map tab instead of a map over the game. You can still walk with it open, but not look round or fight. The corner map is unchanged.
+- In play, health and stamina are at the bottom left, slimmer, with what ails you beside them. The weapon in hand is named at the bottom right without a box.
+- The hotbar stands back when nothing is happening, and comes up when you are hurt, on guard, or something in it changes.
+- Something is only dropped when it is let go beyond the board, not in a gap between two parts of it.
+- On screens narrower than 16:9, everything is sized to fit across.
+
+### Fixed
+- The prompt, crosshair, weapon and hotbar no longer show faintly behind open menus.
 
 ## [0.18.8] - 2026-12-25
 

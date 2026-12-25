@@ -48,6 +48,11 @@ namespace Deepfall.Player
         /// <summary>The row waiting for a key to be pressed, or -1.</summary>
         public static int Waiting { get; private set; } = -1;
 
+        /// <summary>
+        /// Waiting for a key, or only just given one: the same press must not also work the page, or close it (0.19.4).
+        /// </summary>
+        public static bool Settling => Waiting >= 0 || UnityEngine.Time.unscaledTime - _heardAt < 0.25f;
+
         /// <summary>Takes up the player's controls, with any keys they have changed.</summary>
         public static void Use(InputActionMap map)
         {
@@ -153,7 +158,11 @@ namespace Deepfall.Player
                 .WithControlsExcluding("<Pointer>/position").WithControlsExcluding("<Keyboard>/anyKey")
                 .WithCancelingThrough("<Keyboard>/escape")
                 .OnMatchWaitForAnother(0.05f)
-                .OnCancel(_ => StopListening())
+                .OnCancel(_ =>
+                {
+                    StopListening();
+                    _heardAt = UnityEngine.Time.unscaledTime;
+                })
                 .OnComplete(_ =>
                 {
                     FreeSpares(action.bindings[binding].effectivePath);

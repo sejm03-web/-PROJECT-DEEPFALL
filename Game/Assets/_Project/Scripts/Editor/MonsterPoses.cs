@@ -84,6 +84,11 @@ namespace Deepfall.EditorTools
                 dressing.Apply(Deepfall.World.DressingCatalogue.Active);
             }
 
+            foreach (SkinnedMeshRenderer skinned in enemy.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                skinned.forceMatrixRecalculationPerRender = true;
+            }
+
             Renderer[] eyes = System.Array.FindAll(enemy.GetComponentsInChildren<Renderer>(), Embers.IsEye);
             new Embers(eyes, name).Show(Embers.Roused);
             Vector3 head = name == "Wraith" ? new Vector3(0f, 1.8f, 0.1f) : name == "Mimic" ? new Vector3(0f, 0.4f, 0.3f) : new Vector3(0f, 0.5f, 0.75f);
@@ -100,6 +105,11 @@ namespace Deepfall.EditorTools
                 if (legs != null)
                 {
                     legs.Pose((i - 4) * 0.25f, Vector3.forward, i < 4 ? 0f : 1f);
+                }
+
+                foreach (Deepfall.World.LooseParts loose in enemy.GetComponentsInChildren<Deepfall.World.LooseParts>())
+                {
+                    loose.Rehearse();
                 }
 
                 float turn = (i < 4 ? new[] { 25f, 90f, 200f, 0f } : new[] { 60f, 60f, 60f, 60f })[i % 4];

@@ -13,30 +13,6 @@ namespace Deepfall.Tests
             Assert.That(UiTheme.UnitFor(1080f), Is.EqualTo(1f).Within(0.0001f));
             Assert.That(UiTheme.UnitFor(1440f), Is.EqualTo(1.3333f).Within(0.001f));
             Assert.That(UiTheme.UnitFor(2160f), Is.EqualTo(2f).Within(0.0001f));
-            Assert.That(UiTheme.FontSize(20, 2f), Is.EqualTo(40));
-            Assert.That(UiTheme.FontSize(19, 1.3333f), Is.EqualTo(25));
-            Assert.That(UiTheme.FontSize(4, 0.5f), Is.EqualTo(8), "never unreadably small");
-        }
-
-        [Test]
-        public void TooltipsSitBesideTheItemAndStayOnScreen()
-        {
-            var screen = new Vector2(1920f, 1080f);
-            var size = new Vector2(460f, 300f);
-
-            Rect right = UiTheme.PlaceBeside(new Rect(400f, 200f, 50f, 50f), size, screen, 24f, 12f);
-            Assert.That(right.x, Is.EqualTo(462f).Within(0.01f), "to the right when there is room");
-            Assert.That(right.y, Is.EqualTo(200f).Within(0.01f), "level with the item's top");
-
-            Rect left = UiTheme.PlaceBeside(new Rect(1700f, 200f, 50f, 50f), size, screen, 24f, 12f);
-            Assert.That(left.xMax, Is.EqualTo(1688f).Within(0.01f), "flips to the left near the right edge");
-
-            Rect low = UiTheme.PlaceBeside(new Rect(400f, 1000f, 50f, 50f), size, screen, 24f, 12f);
-            Assert.That(low.yMax, Is.EqualTo(1056f).Within(0.01f), "moved up to stay above the bottom margin");
-
-            Rect huge = UiTheme.PlaceBeside(new Rect(10f, 10f, 5f, 5f), new Vector2(3000f, 2000f), screen, 24f, 12f);
-            Assert.That(huge.x, Is.EqualTo(24f).Within(0.01f));
-            Assert.That(huge.y, Is.EqualTo(24f).Within(0.01f));
         }
 
         [Test]

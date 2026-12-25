@@ -66,6 +66,8 @@ namespace Deepfall.Tests
 
         // ------------------------------------------------------------------ What can be hit
 
+        private static readonly string[] Trunk = { "body", "sac", "hind", "fore", "neck", "head", "jaw" };
+
         [TestCase("BloatedCrawler")]
         [TestCase("TunnelHound")]
         public void ABeastCanBeHitWhereItIsSeen(string name)
@@ -76,25 +78,35 @@ namespace Deepfall.Tests
             float along = Mathf.Max(0f, hit.height * 0.5f - hit.radius);
             Vector3 centre = beast.transform.TransformPoint(hit.center);
             int seen = 0, missed = 0;
-            foreach (MeshFilter part in beast.GetComponentsInChildren<MeshFilter>())
+            foreach (SkinnedMeshRenderer body in beast.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                if (part.name != "Sac" && part.name != "Head" && part.name != "Torso")
+                // Its trunk and head, as they stand: whatever hangs from a leg, a claw or a rag may be missed.
+                var baked = new Mesh();
+                body.BakeMesh(baked, true);
+                Vector3[] points = baked.vertices;
+                BoneWeight[] held = body.sharedMesh.boneWeights;
+                Transform[] bones = body.bones;
+                for (int i = 0; i < points.Length; i++)
                 {
-                    continue;
-                }
+                    string bone = bones[held[i].boneIndex0].name;
+                    if (System.Array.IndexOf(Trunk, bone) < 0 && !bone.StartsWith("spine"))
+                    {
+                        continue;
+                    }
 
-                foreach (Vector3 vertex in part.sharedMesh.vertices)
-                {
-                    Vector3 at = part.transform.TransformPoint(vertex) - centre;
+                    Vector3 at = body.transform.TransformPoint(points[i]) - centre;
                     at.z -= Mathf.Clamp(at.z, -along, along);
                     seen++;
                     missed += at.magnitude > hit.radius + 0.06f ? 1 : 0;
                 }
+
+                Object.DestroyImmediate(baked);
             }
 
             Assert.That(hit.direction, Is.EqualTo(2), "it lies along the body");
             if (name == "BloatedCrawler")
             {
+                // The hound's body is only put on, and set on all fours, as the game runs.
                 Assert.That(seen, Is.GreaterThan(100));
             }
 

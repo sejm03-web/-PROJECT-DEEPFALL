@@ -111,7 +111,8 @@ namespace Deepfall.Player
 
             // Eyes jump from one thing to the next.
             _look = Vector2.Lerp(_look, _glance, 1f - Mathf.Exp(-32f * dt));
-            ShowFace(EyesShut, _effort, _look);
+            // Eyes on the work, and all but closed over a drink.
+            ShowFace(Mathf.Max(EyesShut, gone ? 0f : 0.6f * _savours), _effort, Vector2.Lerp(_look, new Vector2(0f, -0.8f), gone ? 0f : _minds));
         }
 
         /// <summary>Sets the face as asked. For the game each frame, and for pictures.</summary>

@@ -133,6 +133,8 @@ namespace Deepfall.EditorTools
             AssignEnemySounds();
             GripFit.Run();
             PaintedPlaces.End();
+            AssetDatabase.SaveAssets();
+            MenuPictures.Take();
         }
 
         // ---------------------------------------------------------------- Assets
@@ -978,7 +980,7 @@ namespace Deepfall.EditorTools
             Assign(pause, "input", input);
             Assign(pause, "look", look);
 
-            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding, firearm, throwing);
+            BuildHud(root.transform, health, stamina, interactor, input, combat, inventory, bleeding, firearm);
 
             BuildFigurePreview(root, inventory, combat, held, materials);
 
@@ -1031,7 +1033,7 @@ namespace Deepfall.EditorTools
             return part;
         }
 
-        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory, Bleeding bleeding, PlayerFirearm firearm, PlayerThrowing throwing)
+        private static void BuildHud(Transform parent, Health health, Stamina stamina, PlayerInteractor interactor, PlayerInputHandler input, PlayerCombat combat, PlayerInventory inventory, Bleeding bleeding, PlayerFirearm firearm)
         {
             var hudObject = new GameObject("HUD", typeof(RectTransform));
             hudObject.transform.SetParent(parent, false);
@@ -1042,90 +1044,10 @@ namespace Deepfall.EditorTools
             var scaler = hudObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             Font font = UiTheme.Font;
-            RectTransform hud = hudObject.GetComponent<RectTransform>();
-
-            // Full-screen red flash when hurt; drawn first so everything else sits on top.
-            Image damageFlash = CreateImage(hud, "DamageFlash", new Color(0.6f, 0f, 0f, 0f));
-            damageFlash.rectTransform.anchorMin = Vector2.zero;
-            damageFlash.rectTransform.anchorMax = Vector2.one;
-            damageFlash.rectTransform.offsetMin = Vector2.zero;
-            damageFlash.rectTransform.offsetMax = Vector2.zero;
-
-            // Just above the hotbar (0.6.13): health, with stamina and guard slimmer above it. Each fades by itself.
-            const float barWidth = 346f;
-            RectTransform healthFill = CreateBar(hud, "HealthBar", 118f, new Vector2(barWidth, 22f), UiTheme.HealthRed, font, out Image healthImage, out Text healthText);
-            RectTransform staminaFill = CreateBar(hud, "StaminaBar", 145f, new Vector2(barWidth, 18f), UiTheme.StaminaGreen, font, out Image staminaImage, out Text staminaText);
-            RectTransform guardFill = CreateBar(hud, "GuardBar", 168f, new Vector2(barWidth, 18f), UiTheme.GuardBlue, font, out Image guardImage, out Text guardText);
-            healthText.fontSize = 16;
-            GameObject guardBar = guardFill.parent.gameObject;
-
-            // The health just lost, behind the fill, so a blow can be seen draining away.
-            Image lostImage = CreateImage(healthFill.parent, "Lost", new Color(0.93f, 0.78f, 0.62f, 0.85f));
-            lostImage.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftFill);
-            RectTransform healthLost = lostImage.rectTransform;
-            healthLost.anchorMin = Vector2.zero;
-            healthLost.anchorMax = Vector2.one;
-            healthLost.offsetMin = healthFill.offsetMin;
-            healthLost.offsetMax = healthFill.offsetMax;
-            healthLost.SetAsFirstSibling();
-
-            Image crosshair = CreateImage(hud, "Crosshair", new Color(1f, 1f, 1f, 0.6f));
-            Place(crosshair.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f));
-
-            // The interact prompt on a small plate under the crosshair, which grows to fit its words.
-            Image promptBack = CreateImage(hud, "PromptPlate", Color.white);
-            promptBack.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Plate);
-            Place(promptBack.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(200f, 44f));
-            var row = promptBack.gameObject.AddComponent<HorizontalLayoutGroup>();
-            row.padding = new RectOffset(22, 22, 8, 8);
-            row.childAlignment = TextAnchor.MiddleCenter;
-            row.childControlWidth = row.childControlHeight = true;
-            row.childForceExpandWidth = row.childForceExpandHeight = false;
-            var fit = promptBack.gameObject.AddComponent<ContentSizeFitter>();
-            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            Text prompt = CreateText(promptBack.rectTransform, "InteractPrompt", font, 24, UiTheme.Parchment);
-            promptBack.gameObject.SetActive(false);
-
-            // "Blocked" / "PERFECT BLOCK", just under the prompt.
-            Text block = CreateText(hud, "BlockMessage", UiTheme.TitleFont, 30, new Color(1f, 1f, 1f, 0f));
-            Place(block.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -132f), new Vector2(800f, 50f));
-
-            // Bottom right: the weapon in hand, framed, with its picture, name and state (loaded, ammunition, throwables).
-            Image weaponBack = CreateImage(hud, "WeaponPanel", Color.white);
-            weaponBack.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.Plate);
-            RectTransform panel = weaponBack.rectTransform;
-            panel.anchorMin = panel.anchorMax = new Vector2(1f, 0f);
-            panel.pivot = new Vector2(1f, 0f);
-            panel.anchoredPosition = new Vector2(-40f, 40f);
-            panel.sizeDelta = new Vector2(470f, 104f);
-            Image iconFrame = CreateImage(panel, "IconFrame", Color.white);
-            iconFrame.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftSlot);
-            Corner(iconFrame.rectTransform, new Vector2(14f, -14f), new Vector2(76f, 76f));
-            Image weaponIcon = CreateImage(iconFrame.rectTransform, "Icon", Color.white);
-            weaponIcon.preserveAspect = true;
-            weaponIcon.rectTransform.anchorMin = Vector2.zero;
-            weaponIcon.rectTransform.anchorMax = Vector2.one;
-            weaponIcon.rectTransform.offsetMin = new Vector2(8f, 8f);
-            weaponIcon.rectTransform.offsetMax = new Vector2(-8f, -8f);
-            weaponIcon.enabled = false;
-            Text weapon = CreateText(panel, "WeaponName", UiTheme.TitleFont, 22, UiTheme.Gold);
-            weapon.alignment = TextAnchor.UpperLeft;
-            weapon.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Corner(weapon.rectTransform, new Vector2(104f, -13f), new Vector2(354f, 32f));
-            Text weaponStatus = CreateText(panel, "WeaponStatus", font, 18, UiTheme.Parchment);
-            weaponStatus.alignment = TextAnchor.UpperLeft;
-            weaponStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
-            weaponStatus.verticalOverflow = VerticalWrapMode.Overflow;
-            Corner(weaponStatus.rectTransform, new Vector2(104f, -44f), new Vector2(354f, 56f));
-
-            Text death = CreateText(hud, "DeathMessage", UiTheme.TitleFont, 72, new Color(0.7f, 0.08f, 0.06f));
-            death.text = "YOU DIED";
-            Place(death.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(1000f, 200f));
-            death.gameObject.SetActive(false);
-
+            // The display and the character screen build their own parts when the game starts (0.19.1).
             var playerHud = hudObject.AddComponent<PlayerHud>();
             Assign(playerHud, "health", health);
             Assign(playerHud, "stamina", stamina);
@@ -1134,87 +1056,13 @@ namespace Deepfall.EditorTools
             Assign(playerHud, "combat", combat);
             Assign(playerHud, "bleeding", bleeding);
             Assign(playerHud, "firearm", firearm);
-            Assign(playerHud, "throwing", throwing);
             Assign(playerHud, "inventory", inventory);
-            Assign(playerHud, "healthFillGraphic", healthImage);
-            Assign(playerHud, "blockText", block);
-            Assign(playerHud, "weaponText", weapon);
-            Assign(playerHud, "damageFlash", damageFlash);
-            Assign(playerHud, "healthFill", healthFill);
-            Assign(playerHud, "staminaFill", staminaFill);
-            Assign(playerHud, "staminaFillGraphic", staminaImage);
-            Assign(playerHud, "guardBar", guardBar);
-            Assign(playerHud, "guardFill", guardFill);
-            Assign(playerHud, "guardFillGraphic", guardImage);
-            Assign(playerHud, "healthText", healthText);
-            Assign(playerHud, "staminaText", staminaText);
-            Assign(playerHud, "guardText", guardText);
-            Assign(playerHud, "promptText", prompt);
-            Assign(playerHud, "promptPlate", promptBack.gameObject);
-            Assign(playerHud, "weaponStatus", weaponStatus);
-            Assign(playerHud, "weaponIcon", weaponIcon);
-            Assign(playerHud, "deathMessage", death.gameObject);
-            Assign(playerHud, "healthGroup", healthFill.parent.GetComponent<CanvasGroup>());
-            Assign(playerHud, "staminaGroup", staminaFill.parent.GetComponent<CanvasGroup>());
-            Assign(playerHud, "guardGroup", guardFill.parent.GetComponent<CanvasGroup>());
-            Assign(playerHud, "weaponGroup", weaponBack.gameObject.AddComponent<CanvasGroup>());
-            Assign(playerHud, "promptGroup", promptBack.gameObject.AddComponent<CanvasGroup>());
-            Assign(playerHud, "healthLost", healthLost);
 
             // Inventory screen: builds its own panels when the game starts.
             var inventoryScreen = hudObject.AddComponent<InventoryScreen>();
             Assign(inventoryScreen, "inventory", inventory);
             Assign(inventoryScreen, "input", input);
             Assign(inventoryScreen, "font", font);
-        }
-
-        private static RectTransform CreateBar(RectTransform parent, string name, float height, Vector2 size, Color fillColour, Font font, out Image fillImage, out Text label)
-        {
-            Image background = CreateImage(parent, name, Color.white);
-            background.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftSlot);
-            background.gameObject.AddComponent<CanvasGroup>();
-            RectTransform bg = background.rectTransform;
-            bg.anchorMin = bg.anchorMax = new Vector2(0.5f, 0f);
-            bg.pivot = new Vector2(0.5f, 0f);
-            bg.anchoredPosition = new Vector2(0f, height);
-            bg.sizeDelta = size;
-
-            fillImage = CreateImage(bg, "Fill", fillColour);
-            fillImage.gameObject.AddComponent<UiFrame>().Set(UiTheme.Frame.SoftFill);
-            RectTransform fill = fillImage.rectTransform;
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = Vector2.one;
-            fill.offsetMin = new Vector2(3f, 3f);
-            fill.offsetMax = new Vector2(-3f, -3f);
-
-            // The numbers, centred over the bar (after the fill so they draw on top).
-            label = CreateText(bg, "Value", font, 14, UiTheme.Parchment);
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = new Vector2(6f, 0f);
-            label.rectTransform.offsetMax = new Vector2(-6f, 0f);
-            return fill;
-        }
-
-        /// <summary>Places a child by its top-left corner, measured from its parent's top-left.</summary>
-        private static void Corner(RectTransform rect, Vector2 topLeft, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = topLeft;
-            rect.sizeDelta = size;
-        }
-
-        private static Image CreateImage(Transform parent, string name, Color colour)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var image = go.AddComponent<Image>();
-            image.color = colour;
-            image.raycastTarget = false;
-            return image;
         }
 
         private static Text CreateText(Transform parent, string name, Font font, int size, Color colour)
@@ -1230,14 +1078,6 @@ namespace Deepfall.EditorTools
             text.raycastTarget = false;
             go.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
             return text;
-        }
-
-        private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
         }
 
         private static void Assign(Object target, string field, Object value)

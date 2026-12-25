@@ -208,10 +208,19 @@ namespace Deepfall.Hub
             Pose(Time.time + _phase, Time.deltaTime, eye.transform.position);
         }
 
-        /// <summary>Stands them as they are at a moment, with someone's eyes at a place.</summary>
+        /// <summary>Stands them as they are at a moment, with someone's eyes at a place. With no time gone by, their clothes come to rest too.</summary>
         public void Pose(float time, float step, Vector3 watcher)
         {
             Ready();
+            Stand(time, step, watcher);
+            if (step <= 0f && TryGetComponent(out Deepfall.World.LooseParts loose))
+            {
+                loose.Rehearse();
+            }
+        }
+
+        private void Stand(float time, float step, Vector3 watcher)
+        {
             if (_head == null || _left.Hand == null || _right.Hand == null)
             {
                 return;

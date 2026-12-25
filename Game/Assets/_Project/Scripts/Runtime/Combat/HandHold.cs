@@ -35,6 +35,9 @@ namespace Deepfall.Combat
         public Vector3 Along;
         /// <summary>0 open to 1 closed.</summary>
         public float Fist;
+
+        /// <summary>How far the thumb of an idle hand hangs beside the fingers, not across them.</summary>
+        public float ThumbSlack;
         /// <summary>0 holding something to 1 free. A free hand turns no faster than a wrist does; one on a weapon goes with it.</summary>
         public float Loose;
         /// <summary>1 when the first finger is on a trigger rather than round the grip (0.14.10).</summary>
@@ -62,6 +65,10 @@ namespace Deepfall.Combat
         /// <summary>How far the fingers are opened from what they were fitted to: coming to it, leaving it or sliding along it.</summary>
         public float Open;
 
+        /// <summary>Something the thumb leaves its grip for, in the world, and how far it has gone to it: the cock of a pistol.</summary>
+        public Vector3 ThumbAt;
+        public float ThumbOut;
+
         /// <summary>Where the wrist is for this hold: the middle of the closed hand, back along the hand.</summary>
         public Vector3 Wrist
         {
@@ -79,6 +86,7 @@ namespace Deepfall.Combat
             Thumb = Vector3.Slerp(a.Thumb.normalized, b.Thumb.normalized, t),
             Along = Vector3.Lerp(a.Along, b.Along, t),
             Fist = Mathf.Lerp(a.Fist, b.Fist, t),
+            ThumbSlack = Mathf.Lerp(a.ThumbSlack, b.ThumbSlack, t),
             Loose = Mathf.Lerp(a.Loose, b.Loose, t),
             Trigger = Mathf.Lerp(a.Trigger, b.Trigger, t),
             Bare = Mathf.Lerp(a.Bare, b.Bare, t),
@@ -92,6 +100,8 @@ namespace Deepfall.Combat
             Sure = Mathf.Lerp(a.Sure, b.Sure, t),
             Brace = Vector3.Lerp(a.Brace, b.Brace, a.Sure + b.Sure > 0f ? b.Sure * t / Mathf.Max(0.0001f, Mathf.Lerp(a.Sure, b.Sure, t)) : t),
             Press = Mathf.Lerp(a.Press, b.Press, t),
+            ThumbAt = a.ThumbOut > b.ThumbOut ? a.ThumbAt : b.ThumbAt,
+            ThumbOut = Mathf.Lerp(a.ThumbOut, b.ThumbOut, t),
         };
     }
 }

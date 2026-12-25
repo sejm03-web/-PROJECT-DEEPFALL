@@ -3,199 +3,122 @@ using Deepfall.Audio;
 using Deepfall.Interaction;
 using Deepfall.Items;
 using Deepfall.Persistence;
-using Deepfall.Player;
 using Deepfall.Progression;
 using Deepfall.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Deepfall.Hub
 {
     /// <summary>
-    /// The quest board: requests from the three traders. Shows reputation with each, the quests
-    /// accepted (with progress, and a button to hand them in) and the requests on offer. A
-    /// placeholder drawn with Unity's immediate-mode GUI, like the trainer. Closes with Escape, E,
-    /// or by walking away.
+    /// The quest board: what the traders ask for. How each of them thinks of you on the left; beside them the quests taken on,
+    /// to hand in or give up, and the requests still on offer.
     /// </summary>
-    public sealed class QuestBoard : MonoBehaviour, IInteractable
+    public sealed class QuestBoard : HubMenu
     {
-        [SerializeField] private HubController hub;
-        [SerializeField, Min(1f)] private float reach = 3.5f;
+        private const float Side = 48f, Top = 116f, TradersWide = 430f, Spare = 250f;
 
-        private PlayerInputHandler _input;
-        private Transform _player;
-        private int _openedFrame;
-        private Vector2 _scroll;
-        private GUIStyle _title;
-        private float _styledFor;
-        private GUIStyle _text;
-        private GUIStyle _button;
+        protected override string Title => "Quest Board";
+        protected override Vector2 Board => new Vector2(1720f, 980f);
 
-        public bool IsOpen { get; private set; }
+        /// <summary>A friend may fell what you hunt while you read.</summary>
+        protected override string Shows => $"{Hub.Purse} {string.Join(",", Hub.Data.reputation)} "
+            + string.Join(",", QuestRules.Requests(Hub.Data).Select(quest => quest.title + QuestRules.ProgressText(quest, Hub.OwnedFor(quest))))
+            + string.Join(",", QuestRules.Offers(Hub.Data).Select(quest => quest.title));
 
-        public string GetPrompt(PlayerInteractor interactor)
+        public override string GetPrompt(PlayerInteractor interactor)
         {
-            int ready = QuestRules.Requests(hub.Data).Count(q => QuestRules.IsReady(q, hub.OwnedFor(q)));
+            int ready = QuestRules.Requests(Hub.Data).Count(q => QuestRules.IsReady(q, Hub.OwnedFor(q)));
             return ready > 0 ? $"Read the quest board ({ready} ready to hand in)" : "Read the quest board";
         }
 
-        public bool CanInteract(PlayerInteractor interactor) => !IsOpen;
-
-        public void Interact(PlayerInteractor interactor)
+        protected override void Fill(MenuPage page, RectTransform body)
         {
-            _input = interactor.GetComponent<PlayerInputHandler>();
-            _player = interactor.transform;
-            IsOpen = true;
-            _openedFrame = Time.frameCount;
-            _input.MenuOpen = true;
-        }
-
-        public void Close()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _input.MenuOpen = false;
-        }
-
-        private void Update()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            Keyboard keyboard = Keyboard.current;
-            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-            bool far = _player == null || Vector3.Distance(_player.position, transform.position) > reach;
-            if (escape || far || !_input.ControlsEnabled || !_input.MenuOpen || (_input.InteractPressedInMenu && Time.frameCount != _openedFrame))
-            {
-                Close();
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(16 + 2, UiTheme.Unit), richText = true, wordWrap = true };
-                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(16 + 1, UiTheme.Unit), wordWrap = true };
-            }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.78f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            float width = UiTheme.U(980f);
-            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.06f, width, Screen.height * 0.9f));
-            GUILayout.Label("QUEST BOARD", _title, GUILayout.Height(UiTheme.U(46f)));
-            UiTheme.LayoutDivider();
-
-            int met = Mathf.Max(1, Enumerable.Range(0, ReputationRules.TraderCount).Count(t => AreaRules.Level(hub.Data.areas, AreaRules.Of((Trader)t)) > 0));
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < ReputationRules.TraderCount; i++)
-            {
-                var trader = (Trader)i;
-                if (AreaRules.Level(hub.Data.areas, AreaRules.Of(trader)) == 0)
-                {
-                    continue;
-                }
-
-                int level = hub.ReputationLevel(trader);
-                int toNext = ReputationRules.ToNext(hub.ReputationPoints(trader));
-                string next = level < ReputationRules.MaxLevel
-                    ? $"{toNext} to level {level + 1}: {ReputationRules.Unlock(trader, level + 1)}"
-                    : "Highest level";
-                GUILayout.Label($"<b>{ReputationRules.Name(trader)}</b>  level {level}\n<color=#a89f8c>{next}</color>", _text, GUILayout.Width(width / met - 8f));
-            }
-
-            GUILayout.EndHorizontal();
-            GUILayout.Label($"<color=#a89f8c>Take on up to {QuestRules.MaxAccepted} at once. New requests are posted after each expedition. Purse: {Money.Rich(hub.Purse)}.</color>", _text);
-            GUILayout.Space(UiTheme.U(8f));
-
-            _scroll = GUILayout.BeginScrollView(_scroll);
-            SavedQuest[] accepted = QuestRules.Requests(hub.Data).ToArray();
-            GUILayout.Label($"<b>Accepted ({accepted.Length} of {QuestRules.MaxAccepted})</b>", _text);
+            float room = page.High - 104f - Top;
+            FillTraders(body, room);
+            float left = Side + TradersWide + 40f, wide = page.Wide - left - Side - 18f;
+            RectTransform list = page.Controls.Scroll(body, left, Top, wide, room);
+            SavedQuest[] accepted = QuestRules.Requests(Hub.Data).ToArray();
+            float y = 0f;
+            UiParts.Head(list, 2f, y, wide - 4f, $"Accepted ({accepted.Length} of {QuestRules.MaxAccepted})", "Purse  " + Money.Rich(Hub.Purse));
+            y += UiParts.HeadHigh;
             if (accepted.Length == 0)
             {
-                GUILayout.Label("<color=#a89f8c>None yet.</color>", _text);
+                y += UiParts.Lines(list, 6f, y, wide - 12f, "None yet.", 21, UiKit.Soft) + 14f;
             }
 
             foreach (SavedQuest quest in accepted)
             {
-                int owned = hub.OwnedFor(quest);
-                bool ready = QuestRules.IsReady(quest, owned);
-                DrawQuest(quest, QuestRules.ProgressText(quest, owned), ready ? "Hand in" : null, () => hub.TryHandIn(quest), "Give up", () => hub.AbandonQuest(quest));
+                bool ready = QuestRules.IsReady(quest, Hub.OwnedFor(quest));
+                float high = QuestsPage.Card(list, quest, y, wide, Spare, out RectTransform card);
+                float x = wide - Spare - 6f, middle = high * 0.5f;
+                page.Button(card, ready ? "Hand in" : "In progress", x, middle - 50f, Spare - 20f, 48f, () =>
+                {
+                    GameAudio.Play2D(Sound.ItemPaper, 0.8f);
+                    Hub.TryHandIn(quest);
+                    Refill();
+                }, ready);
+                page.Button(card, "Give up", x + 35f, middle + 8f, Spare - 90f, 36f, () =>
+                {
+                    Hub.AbandonQuest(quest);
+                    Refill();
+                });
+                y += high + 14f;
             }
 
-            GUILayout.Space(UiTheme.U(10f));
-            GUILayout.Label("<b>Requests</b>", _text);
-            SavedQuest[] offers = QuestRules.Offers(hub.Data).ToArray();
-            if (offers.Length == 0)
-            {
-                GUILayout.Label("<color=#a89f8c>Nothing new: come back after your next expedition.</color>", _text);
-            }
-
+            y += 10f;
+            UiParts.Head(list, 2f, y, wide - 4f, "Requests");
+            y += UiParts.HeadHigh;
+            SavedQuest[] offers = QuestRules.Offers(Hub.Data).ToArray();
             foreach (SavedQuest quest in offers)
             {
-                string blocker = QuestRules.AcceptBlocker(hub.Data, quest);
-                DrawQuest(quest, null, blocker == null ? "Accept" : null, () => hub.AcceptQuest(quest), null, null, blocker);
+                string blocker = QuestRules.AcceptBlocker(Hub.Data, quest);
+                float high = QuestsPage.Card(list, quest, y, wide, Spare, out RectTransform card);
+                float x = wide - Spare - 6f, middle = high * 0.5f;
+                page.Button(card, "Accept", x, middle - (blocker == null ? 24f : 46f), Spare - 20f, 48f, () =>
+                {
+                    GameAudio.Play2D(Sound.ItemPaper, 0.8f);
+                    Hub.AcceptQuest(quest);
+                    Refill();
+                }, blocker == null);
+                if (blocker != null)
+                {
+                    UiParts.Lines(card, x, middle + 8f, Spare - 20f, blocker, 19, UiParts.Short, TextAnchor.UpperCenter);
+                }
+
+                y += high + 14f;
             }
 
-            GUILayout.EndScrollView();
-
-            GUILayout.Space(UiTheme.U(6f));
-            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                Close();
-            }
-
-            GUILayout.EndArea();
+            y += UiParts.Lines(list, 6f, y, wide - 12f, offers.Length == 0
+                ? "Nothing new: come back after your next expedition."
+                : $"Take on up to {QuestRules.MaxAccepted} at once. New requests are posted after each expedition.", 20, UiKit.Quiet);
+            page.Controls.Reach(y + 4f, Scrolled);
         }
 
-        private void DrawQuest(SavedQuest quest, string progress, string action, System.Action onAction, string second, System.Action onSecond, string blocker = null)
+        /// <summary>Everyone you can deal with, how far they trust you, and what the next step brings.</summary>
+        private void FillTraders(RectTransform body, float room)
         {
-            GUILayout.BeginHorizontal(UiTheme.Box);
-            GUILayout.BeginVertical();
-            string reward = quest.rewardCopper > 0 ? $"{Money.Rich(quest.rewardCopper)} and " : string.Empty;
-            ItemDefinition material = string.IsNullOrEmpty(quest.rewardMaterial) ? null : hub.FindItem(quest.rewardMaterial);
-            if (material != null)
+            UiParts.Head(body, Side, Top, TradersWide, "Reputation");
+            Trader[] met = Enumerable.Range(0, ReputationRules.TraderCount).Select(i => (Trader)i).Where(trader => AreaRules.Level(Hub.Data.areas, AreaRules.Of(trader)) > 0).ToArray();
+            const float wide = 92f, tall = 116f, left = wide + 18f;
+            float y = Top + UiParts.HeadHigh + 4f, each = Mathf.Min(tall + 22f, (room - UiParts.HeadHigh - 4f) / Mathf.Max(1, met.Length));
+            foreach (Trader trader in met)
             {
-                reward += $"{quest.rewardMaterialCount} {material.displayName} and ";
+                int level = Hub.ReputationLevel(trader);
+                float high = Mathf.Min(tall, each - 10f), name = Reading.Of(23) + 6f;
+                UiParts.Photo(body, PlaceArt.Person(trader), Side, y, wide, high, small: true);
+                UiParts.Line(body, Side + left, y, TradersWide - left - 140f, name, ReputationRules.Name(trader), 23, UiTheme.Parchment, TextAnchor.MiddleLeft, true);
+                for (int i = 0; i < ReputationRules.MaxLevel; i++)
+                {
+                    UiKit.Sign(body, i < level ? "StudGold" : "Stud", Side + TradersWide - 12f - (ReputationRules.MaxLevel - 1 - i) * 24f, y + name * 0.5f, 1.05f).color =
+                        i < level ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+                }
+
+                string next = level < ReputationRules.MaxLevel
+                    ? $"{UiParts.In(UiKit.Bright, ReputationRules.ToNext(Hub.ReputationPoints(trader)).ToString())} to level {level + 1}: {ReputationRules.Unlock(trader, level + 1)}"
+                    : "Highest level";
+                UiParts.Line(body, Side + left, y + name + 2f, TradersWide - left, high - name - 2f, next, 19, UiKit.Quiet, TextAnchor.UpperLeft);
+                y += each;
             }
-
-            GUILayout.Label($"<b>{quest.title}</b>   <color=#a89f8c>for the {ReputationRules.Name((Trader)quest.trader)}</color>", _text);
-            GUILayout.Label(quest.description, _text);
-            GUILayout.Label($"<color=#f0d890>Reward: {reward}{quest.rewardReputation} reputation</color>{(progress != null ? $"     {progress}" : string.Empty)}", _text);
-            GUILayout.EndVertical();
-
-            GUILayout.BeginVertical(GUILayout.Width(UiTheme.U(200f)));
-            GUI.enabled = action != null;
-            if (GUILayout.Button(action ?? blocker ?? "In progress", _button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                GameAudio.Play2D(Sound.ItemPaper, 0.8f);
-                onAction?.Invoke();
-            }
-
-            GUI.enabled = true;
-            if (second != null && GUILayout.Button(second, _button, GUILayout.Height(UiTheme.U(28f))))
-            {
-                GameAudio.Play2D(Sound.UiClick, 0.6f);
-                onSecond?.Invoke();
-            }
-
-            GUILayout.EndVertical();
-            GUILayout.EndHorizontal();
-            GUILayout.Space(UiTheme.U(4f));
         }
     }
 }

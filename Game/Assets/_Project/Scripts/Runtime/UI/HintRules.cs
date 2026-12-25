@@ -5,7 +5,6 @@ namespace Deepfall.UI
     /// <summary>Something worth a line the first time it matters. Kept in saves by name, so none may be renamed.</summary>
     public enum FirstHint
     {
-        Down,
         Bleeding,
         EmptyGun,
         Shield,
@@ -39,7 +38,6 @@ namespace Deepfall.UI
         /// <summary>Most pressing first.</summary>
         public static readonly IReadOnlyList<Line> All = new[]
         {
-            new Line(FirstHint.Down, true, false),
             new Line(FirstHint.Bleeding, true, true),
             new Line(FirstHint.EmptyGun, true, true),
             new Line(FirstHint.Shield, true, false),
@@ -61,7 +59,6 @@ namespace Deepfall.UI
         {
             switch (hint)
             {
-                case FirstHint.Down: return "You are down. A friend can help you up, if they reach you in time.";
                 case FirstHint.Bleeding: return "You are bleeding. Press 3 to use a bandage and stop it.";
                 case FirstHint.EmptyGun: return $"Your gun is empty. Hold {key("Reload")} to load it, and find somewhere safe first.";
                 case FirstHint.Shield: return "Its shield stops blows from the front. Get behind it, or break its guard with heavy blows.";

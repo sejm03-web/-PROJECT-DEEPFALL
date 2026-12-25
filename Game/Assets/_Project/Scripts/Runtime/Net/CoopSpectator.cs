@@ -24,7 +24,6 @@ namespace Deepfall.Net
         private int _index;
         private float _nobody;
         private bool _leaving;
-        private GUIStyle _style;
 
         public void Begin(Action goHome, bool host)
         {
@@ -95,6 +94,12 @@ namespace Deepfall.Net
 
         private void LateUpdate()
         {
+            if (!_leaving)
+            {
+                Moments.Watch(_watching == null ? "Nobody is left standing" : _watching.IsDowned ? $"Watching {_watching.PlayerName} (down)" : $"Watching {_watching.PlayerName}",
+                    _host ? "go home (ends the run for everyone)" : "go home");
+            }
+
             if (_view == null || _watching == null)
             {
                 return;
@@ -109,27 +114,6 @@ namespace Deepfall.Net
             }
 
             _view.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(head.position - eye, Vector3.up));
-        }
-
-        private void OnGUI()
-        {
-            if (_leaving)
-            {
-                return;
-            }
-
-            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(20, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
-            string top = _watching != null
-                ? $"Watching {_watching.PlayerName}{(_watching.IsDowned ? " (down)" : string.Empty)}"
-                : "Nobody is left standing.";
-            string keys = _host
-                ? "Click: next player    Enter: go home (ends the run for everyone)"
-                : "Click: next player    Enter: go home";
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(new Rect(0f, Screen.height - UiTheme.U(92f), Screen.width, UiTheme.U(76f)), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(0f, Screen.height - UiTheme.U(88f), Screen.width, UiTheme.U(32f)), top, _style);
-            GUI.Label(new Rect(0f, Screen.height - UiTheme.U(56f), Screen.width, UiTheme.U(32f)), keys, _style);
         }
     }
 }

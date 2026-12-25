@@ -83,13 +83,12 @@ namespace Deepfall.EditorTools
 
         private static void MakeItemModel(ItemDefinition item, string name, DressingCatalogue catalogue)
         {
-            Material[] own = item.figureLook != 0 ? WornPictures(item) : null;
             GameObject model = item.figureLook != 0 ? WornPiece(item, true) : null;
             if (model != null)
             {
                 // Clothes lie on their backs; helmets and boots stand; gloves are already palm down.
                 bool lies = item.equipSlot == EquipSlot.Chest || item.equipSlot == EquipSlot.Legs;
-                SaveModel(model, name, lies ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity, 1f, Color.white, false, own);
+                SaveModel(model, name, lies ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity, 1f, Color.white, false);
                 return;
             }
 
@@ -222,7 +221,7 @@ namespace Deepfall.EditorTools
             return joined;
         }
 
-        private static void SaveModel(GameObject model, string name, Quaternion lay, float scale, Color tint, bool glows, Material[] pictures = null)
+        private static void SaveModel(GameObject model, string name, Quaternion lay, float scale, Color tint, bool glows)
         {
             var materials = new List<Material>();
             Mesh mesh = Joined(model, lay, scale, materials);
@@ -257,16 +256,12 @@ namespace Deepfall.EditorTools
             var made = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             made.GetComponent<MeshFilter>().sharedMesh = mesh;
             made.GetComponent<MeshRenderer>().sharedMaterials = materials.ToArray();
-            Material[] grades = PaintedSurfaces.Materials();
-            if (materials[0] == grades[0])
+            Material[] grades = materials[0] == PaintedTones.Material() ? PaintedTones.Grades() : PaintedSurfaces.Materials();
+            if (System.Array.IndexOf(grades, materials[0]) >= 0)
             {
                 // Dropped things look as well made as they are.
                 var painted = made.AddComponent<PaintedModel>();
                 painted.Configure(made.GetComponent<MeshRenderer>(), grades);
-                if (pictures != null && pictures.Length > 0)
-                {
-                    painted.ConfigureOwn(pictures);
-                }
             }
 
             PrefabUtility.SaveAsPrefabAsset(made, $"{ModelFolder}/{name}.prefab");

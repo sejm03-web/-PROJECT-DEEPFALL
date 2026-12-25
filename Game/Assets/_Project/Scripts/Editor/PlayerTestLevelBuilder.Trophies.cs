@@ -110,9 +110,9 @@ namespace Deepfall.EditorTools
         /// <summary>A foe's own head on its mount, no wider or taller than a size.</summary>
         private static void Mounted(Transform p, string monster, Vector3 at, float size, Quaternion turn)
         {
-            Mesh head = OwnTownsfolk.HeadOf(monster, "spine.005", "spine.004");
+            Mesh head = OwnTownsfolk.HeadOf(monster, "spine.005", "spine.004", "jaw");
             Vector3 e = head.bounds.size;
-            Shape("Head", p, head, at, turn, size / Mathf.Max(e.x, Mathf.Max(e.y, e.z)), PaintedSurfaces.Materials()[0]);
+            Shape("Head", p, head, at, turn, size / Mathf.Max(e.x, Mathf.Max(e.y, e.z)), PaintedTones.Material());
             Bit(p, new Vector3(at.x, at.y - 0.06f, 0.14f), new Vector3(0.2f, 0.24f, 0.2f), AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/Ruin_Timber.mat"));
         }
 
@@ -142,8 +142,8 @@ namespace Deepfall.EditorTools
             Mesh lid = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Project/Models/Monsters/MimicLid.asset");
             float size = 0.95f / Mathf.Max(lid.bounds.size.x, lid.bounds.size.z);
             Quaternion open = Quaternion.Euler(-62f, 0f, 0f);
-            Shape("Lid", p, lid, new Vector3(0f, 0.02f, 0.3f) - open * lid.bounds.center * size, open, size, PaintedSurfaces.Materials()[0]);
-            Bit(p, new Vector3(0f, -0.02f, 0.13f), new Vector3(0.5f, 0.3f, 0.12f), m.OldWood);
+            Shape("Lid", p, lid, new Vector3(0f, 0.02f, 0.3f) - open * lid.bounds.center * size, open, size, PaintedTones.Material());
+            Bit(p, new Vector3(0f, 0.06f, 0.05f), new Vector3(0.3f, 0.16f, 0.06f), m.OldWood);
         }
 
         /// <summary>A lantern with something cold still moving in it.</summary>

@@ -29,9 +29,9 @@ namespace Deepfall.Net
 
         private readonly Dictionary<ulong, Mark> _marks = new Dictionary<ulong, Mark>();
         private readonly List<ulong> _expired = new List<ulong>();
+        private readonly Dictionary<ulong, PingSign> _signs = new Dictionary<ulong, PingSign>();
         private readonly RaycastHit[] _hits = new RaycastHit[16];
         private float _next;
-        private GUIStyle _style;
 
         private static readonly Dictionary<ulong, Vector3> Shown = new Dictionary<ulong, Vector3>();
 
@@ -45,12 +45,24 @@ namespace Deepfall.Net
             public float Born;
         }
 
-        private void OnEnable() => CoopLink.On(CoopMessage.Ping, OnPing);
+        private void OnEnable()
+        {
+            CoopLink.On(CoopMessage.Ping, OnPing);
+            Moments.Late += Draw;
+        }
 
         private void OnDisable()
         {
             CoopLink.Off(CoopMessage.Ping, OnPing);
+            Moments.Late -= Draw;
             Shown.Clear();
+            _marks.Clear();
+            foreach (PingSign sign in _signs.Values)
+            {
+                sign.Destroy();
+            }
+
+            _signs.Clear();
         }
 
         private void Update()
@@ -75,6 +87,12 @@ namespace Deepfall.Net
             }
 
             _next = Time.unscaledTime + Gap;
+            Point(point, label);
+        }
+
+        /// <summary>Marks a spot for everyone here, in this player's colour.</summary>
+        public void Point(Vector3 point, string label)
+        {
             ulong me = CoopLink.LocalId;
             Show(me, point, label);
             CoopLink.Send(CoopMessage.Ping, Write(me, point, label, CoopPlace.Here));
@@ -166,16 +184,14 @@ namespace Deepfall.Net
             writer.Write(label ?? string.Empty);
             writer.Write(place);
         });
-
-        private void OnGUI()
+        private void Draw()
         {
             if (_marks.Count == 0)
             {
                 return;
             }
 
-            Camera view = Camera.main;
-            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(14, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter };
+            Camera view = Screens.Full ? null : Camera.main;
             _expired.Clear();
             foreach (KeyValuePair<ulong, Mark> pair in _marks)
             {
@@ -187,53 +203,26 @@ namespace Deepfall.Net
                     continue;
                 }
 
-                if (view == null)
+                if (!_signs.TryGetValue(pair.Key, out PingSign sign) || !sign.Stands)
                 {
-                    continue;
+                    _signs[pair.Key] = sign = new PingSign();
                 }
 
-                Vector3 screen = view.WorldToScreenPoint(mark.Position);
-                if (screen.z <= 0f)
-                {
-                    continue;
-                }
-
-                float fade = Mathf.Clamp01((Life - age) / 1.5f);
-                Color colour = CoopAvatar.ColourFor(pair.Key);
-                float x = screen.x;
-                float y = Screen.height - screen.y;
-                float pulse = 12f + 3f * Mathf.Sin(age * 6f);
-
-                GUI.color = new Color(0f, 0f, 0f, 0.6f * fade);
-                Diamond(x, y, pulse + 2f);
-                GUI.color = new Color(colour.r, colour.g, colour.b, fade);
-                Diamond(x, y, pulse);
-
-                int metres = Mathf.RoundToInt(Vector3.Distance(view.transform.position, mark.Position));
-                string text = string.IsNullOrEmpty(mark.Label) ? $"{metres} m" : $"{mark.Label}\n{metres} m";
-                GUI.color = new Color(0f, 0f, 0f, 0.8f * fade);
-                GUI.Label(new Rect(x - UiTheme.U(99f), y + pulse + UiTheme.U(3f), UiTheme.U(200f), UiTheme.U(40f)), text, _style);
-                GUI.color = new Color(Mathf.Lerp(colour.r, 1f, 0.5f), Mathf.Lerp(colour.g, 1f, 0.5f), Mathf.Lerp(colour.b, 1f, 0.5f), fade);
-                GUI.Label(new Rect(x - UiTheme.U(100f), y + pulse + UiTheme.U(2f), UiTheme.U(200f), UiTheme.U(40f)), text, _style);
+                int metres = view != null ? Mathf.RoundToInt(Vector3.Distance(view.transform.position, mark.Position)) : 0;
+                sign.Show(view, mark.Position, CoopAvatar.BrightFor(pair.Key), string.IsNullOrEmpty(mark.Label) ? $"{metres} m" : $"{mark.Label}\n{metres} m",
+                    Mathf.Sin(age * 6f), Mathf.Clamp01((Life - age) / 1.5f));
             }
 
             foreach (ulong owner in _expired)
             {
                 _marks.Remove(owner);
                 Shown.Remove(owner);
+                if (_signs.Remove(owner, out PingSign sign))
+                {
+                    sign.Destroy();
+                }
             }
-
-            GUI.color = Color.white;
         }
 
-        /// <summary>A diamond of the given half-size centred on a screen point, drawn as a turned square.</summary>
-        private static void Diamond(float x, float y, float size)
-        {
-            Matrix4x4 before = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45f, new Vector2(x, y));
-            float side = size * 1.2f;
-            GUI.DrawTexture(new Rect(x - side * 0.5f, y - side * 0.5f, side, side), Texture2D.whiteTexture);
-            GUI.matrix = before;
-        }
     }
 }

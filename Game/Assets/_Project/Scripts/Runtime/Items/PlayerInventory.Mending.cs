@@ -40,7 +40,7 @@ namespace Deepfall.Items
         /// <summary>Sets to work on a piece with a kit you have. False if that would do no good, or your hands are full.</summary>
         public bool BeginMending(ItemDefinition kit, ItemStack piece)
         {
-            if (IsMending || HandsBusy || FindKit(kit, out InventoryGrid grid) is not GridItem item || !Has(piece) || !FieldRepair.CanMend(item.Stack, piece))
+            if (IsMending || _taking != null || HandsBusy || FindKit(kit, out InventoryGrid grid) is not GridItem item || !Has(piece) || !FieldRepair.CanMend(item.Stack, piece))
             {
                 GameAudio.Play2D(Sound.UiDenied, 0.5f);
                 return false;
@@ -113,9 +113,10 @@ namespace Deepfall.Items
         private void OnStruckWhileMending(DamageInfo info)
         {
             // Bleeding and poison have no direction, and don't jog your arm.
-            if (IsMending && info.IsDirectional)
+            if ((IsMending || IsTaking) && info.IsDirectional)
             {
                 StopMending();
+                StopTaking();
                 GameAudio.Play2D(Sound.UiDenied, 0.5f);
             }
         }

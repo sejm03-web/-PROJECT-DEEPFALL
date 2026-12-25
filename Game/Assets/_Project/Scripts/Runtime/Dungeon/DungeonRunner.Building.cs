@@ -130,8 +130,7 @@ namespace Deepfall.Dungeon
             }
 
             Debug.Log($"DEEPFALL: dungeon seed {seed}, danger {dangerLevel}, {Layout.Rooms.Count} rooms, {PlaceLook.Name(place)}.");
-            string hint = DungeonPopulation.FactionHint(_faction);
-            ShowNotice(place != DungeonPlace.Dungeon ? $"{PlaceLook.Name(place)}. {hint}" : hint);
+            SayWhereThisIs(place);
             Generated?.Invoke();
         }
 
@@ -505,7 +504,7 @@ namespace Deepfall.Dungeon
             };
         }
 
-        private void OnScored(int points, string reason)
+        internal void OnScored(int points, string reason)
         {
             if (_save == null || _save.expedition.run == null)
             {
@@ -984,12 +983,6 @@ namespace Deepfall.Dungeon
 
         private static int NewSeed() => UnityEngine.Random.Range(1, 1000000);
 
-        private void ShowNotice(string text)
-        {
-            _notice = text;
-            _noticeTime = Time.time + 5f;
-        }
-
         private static void Shuffle<T>(List<T> list, Random random)
         {
             for (int i = list.Count - 1; i > 0; i--)
@@ -997,113 +990,6 @@ namespace Deepfall.Dungeon
                 int j = random.Next(i + 1);
                 (list[i], list[j]) = (list[j], list[i]);
             }
-        }
-
-        // The corners (0.6.3): the objective tracker top left, the depth plaque top right (the score sits under it),
-        // and the extraction countdown and notices on plates in the middle. The testing keys show in development builds.
-        private GUIStyle _plaqueTitle;
-        private GUIStyle _plaqueLine;
-        private GUIStyle _centre;
-        private float _styledFor;
-
-        /// <summary>How many of a quest's items the player carries (for the tracker; the hub also counts the stash).</summary>
-        private int QuestOwned(SavedQuest quest)
-        {
-            ItemDefinition item = catalogue != null ? catalogue.Find(quest.target) : null;
-            return item != null && _inventory != null ? _inventory.CountCarried(item) : 0;
-        }
-
-        private void OnGUI()
-        {
-            if (Deepfall.Core.GameClock.IsPaused)
-            {
-                return;
-            }
-
-            float unit = UiTheme.Unit;
-            if (_plaqueTitle == null || !Mathf.Approximately(unit, _styledFor))
-            {
-                _styledFor = unit;
-                _plaqueTitle = UiTheme.Variant(UiTheme.Heading, 23, UiTheme.Parchment, TextAnchor.MiddleCenter);
-                _plaqueLine = UiTheme.Variant(UiTheme.Small, 16, UiTheme.Hex(0xd8cfc0), TextAnchor.MiddleCenter);
-                _centre = UiTheme.Variant(UiTheme.Heading, 24, UiTheme.Parchment, TextAnchor.MiddleCenter);
-            }
-
-            float m = UiTheme.SafeMargin;
-            bool atMax = dangerLevel >= DangerCeiling;
-            if (!InventoryScreen.AnyOpen)
-            {
-                List<string> quests = ObjectiveTracker.QuestLines(_save, QuestOwned);
-                float trackerBottom = ObjectiveTracker.Draw(
-                    ObjectiveTracker.DungeonGoals(IsExtracting, IsExtracting ? _extraction.Remaining : 0f, BossAlive, IsBossFloor, HasStairs, dangerLevel >= DungeonPopulation.MaxDanger), quests);
-
-                Color full = GUI.color;
-                if (Event.current.type == EventType.Repaint)
-                {
-                    StepCorner();
-                }
-
-                UiTheme.Strength(CornerLevel);
-                float w = UiTheme.U(300f);
-                var plaque = new Rect(Screen.width - m - w, m, w, UiTheme.U(110f));
-                UiTheme.Plate(plaque);
-                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(8f), w, UiTheme.U(34f)), Descent.FloorLabel(_floor, _maxFloors), _plaqueTitle);
-                UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + UiTheme.U(44f), w * 0.5f, UiTheme.U(6f)));
-                string rise = atMax ? "as high as it goes here" : $"up to {DangerCeiling} here";
-                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(52f), w, UiTheme.U(24f)), $"Danger {dangerLevel}  •  {rise}", _plaqueLine);
-                GUI.Label(new Rect(plaque.x, plaque.y + UiTheme.U(76f), w, UiTheme.U(24f)), FortuneLine, _plaqueLine);
-                GUI.color = full;
-
-                if (Debug.isDebugBuild)
-                {
-                    GUI.Label(new Rect(m, trackerBottom + UiTheme.U(8f), UiTheme.U(560f), UiTheme.U(70f)),
-                        $"Seed {Seed}   {_faction}\nF5 new dungeon   F6 / F7 danger   F8 raise danger now   F9 descend\nShift + F5 boss floor   Shift + F6 next faction", UiTheme.Small);
-                }
-            }
-
-            if (IsExtracting)
-            {
-                CentrePlate(Screen.height * 0.34f, $"Extracting...  {_extraction.Remaining:0.0}", new Color(0.62f, 0.92f, 0.66f));
-            }
-
-            if (Deepfall.UI.InventoryScreen.AnyOpen || TryGetComponent(out Deepfall.UI.BlessingPanel choosing) && choosing.IsOpen)
-            {
-                // It waits until the inventory is shut, not to lie across it (0.17.6).
-                _noticeTime += Event.current.type == EventType.Repaint && Time.time < _noticeTime ? Time.deltaTime : 0f;
-            }
-            else if (!string.IsNullOrEmpty(_notice) && Time.time < _noticeTime)
-            {
-                CentrePlate(Screen.height * 0.27f, _notice, UiTheme.Parchment);
-            }
-        }
-
-        /// <summary>How strongly the top-right corner (floor, danger and score) shows (0.6.13).</summary>
-        public float CornerLevel => _corner.Level;
-
-        private const float CornerRest = 0.75f;
-        private UiFade _corner;
-        private (int floor, int danger, int score) _cornerShown = (-1, -1, -1);
-
-        /// <summary>Faint, until the floor, the danger or the score changes.</summary>
-        private void StepCorner()
-        {
-            var now = (_floor, dangerLevel, Score);
-            if (now != _cornerShown)
-            {
-                _cornerShown = now;
-                _corner.Wake(5f);
-            }
-
-            _corner.Step(false, CornerRest, Time.unscaledDeltaTime);
-        }
-
-        private void CentrePlate(float y, string text, Color colour)
-        {
-            _centre.normal.textColor = colour;
-            float width = Mathf.Min(Screen.width - UiTheme.SafeMargin * 2f, _centre.CalcSize(new GUIContent(text)).x + UiTheme.U(60f));
-            var rect = new Rect((Screen.width - width) / 2f, y, width, UiTheme.U(50f));
-            UiTheme.Plate(rect);
-            UiTheme.Shadowed(rect, text, _centre);
         }
     }
 }

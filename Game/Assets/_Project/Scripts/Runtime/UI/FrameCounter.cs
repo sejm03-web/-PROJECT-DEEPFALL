@@ -1,5 +1,6 @@
 using Deepfall.Audio;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
@@ -8,9 +9,6 @@ namespace Deepfall.UI
     {
         private const float Every = 0.5f;
 
-        private readonly GUIContent _text = new GUIContent();
-        private GUIStyle _style;
-        private float _styledFor;
         private float _time;
         private float _worst;
         private int _frames;
@@ -20,7 +18,17 @@ namespace Deepfall.UI
 
         private static bool Shown => GameSettings.ShowFrameRate || Deepfall.Net.LagTrial.Wanted;
 
-        private void Awake() => useGUILayout = false;
+        private Text _words;
+        private Canvas _canvas;
+
+        private void Awake()
+        {
+            _canvas = UiKit.Layer(gameObject, 120);
+            _words = UiKit.Shaded(UiKit.Words(transform, "Frames", 16, TextAnchor.UpperLeft, UiTheme.Parchment));
+            _words.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.At(_words.rectTransform, 8f, 4f, 1100f, 26f);
+            _canvas.enabled = false;
+        }
 
         private void Update()
         {
@@ -33,10 +41,11 @@ namespace Deepfall.UI
                 return;
             }
 
+            _canvas.enabled = Shown;
             // Written only twice a second, so showing it costs next to nothing.
             if (Shown)
             {
-                _text.text = Words(_frames, _time, _worst) + Deepfall.Net.CoopPing.Words();
+                _words.text = Words(_frames, _time, _worst) + Deepfall.Net.CoopPing.Words();
             }
 
             _time = _worst = 0f;
@@ -46,20 +55,5 @@ namespace Deepfall.UI
         /// <summary>"60 fps", and the slowest frame, which is what a stutter feels like.</summary>
         public static string Words(int frames, float seconds, float worst) =>
             $"{Mathf.RoundToInt(frames / Mathf.Max(0.0001f, seconds))} fps   slowest {worst * 1000f:0} ms";
-
-        private void OnGUI()
-        {
-            if (Event.current.type != EventType.Repaint || !Shown)
-            {
-                return;
-            }
-
-            if (_style == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _style = UiTheme.Variant(UiTheme.Small, 15, UiTheme.Parchment, TextAnchor.UpperLeft);
-            }
-
-            GUI.Label(new Rect(UiTheme.U(8f), UiTheme.U(4f), UiTheme.U(1100f), UiTheme.U(26f)), _text, _style);
-        }
     }
 }

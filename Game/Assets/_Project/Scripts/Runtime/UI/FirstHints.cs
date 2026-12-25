@@ -42,14 +42,27 @@ namespace Deepfall.UI
         private float _gather;
         private float _since = 100f;
         private string _words;
-        private GUIStyle _text;
-        private float _styledFor;
+        private Canvas _canvas;
+        private CanvasGroup _group;
+        private RectTransform _slip;
+        private UnityEngine.UI.Text _text;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
             _current = new GameObject("FirstHints").AddComponent<FirstHints>();
             DontDestroyOnLoad(_current.gameObject);
+        }
+
+        private void Awake()
+        {
+            _canvas = UiKit.Layer(gameObject, UiKit.InPlay);
+            _slip = UiKit.Slip(transform, "Hint", 0.86f);
+            _slip.anchorMin = _slip.anchorMax = _slip.pivot = new Vector2(0.5f, 1f);
+            _slip.anchoredPosition = new Vector2(0f, -210f);
+            _group = _slip.gameObject.AddComponent<CanvasGroup>();
+            _text = UiKit.Words(_slip, "Words", 22, TextAnchor.MiddleCenter, UiKit.Bright);
+            _canvas.enabled = false;
         }
 
         /// <summary>For pictures: shows one now, seen or not.</summary>
@@ -61,7 +74,9 @@ namespace Deepfall.UI
 
         private void Update()
         {
-            _since += Time.deltaTime;
+            // One already up waits for a new floor's title or a banner to go, rather than lie across it.
+            _since += (Arrival.Showing || Moments.Bannered) && _since < Shown ? 0f : Time.deltaTime;
+            Draw();
             if (_player == null)
             {
                 Meet();
@@ -70,7 +85,7 @@ namespace Deepfall.UI
 
             _here += Time.deltaTime;
             _look -= Time.deltaTime;
-            if (_look > 0f || _here < 3f || _since < Shown + Between || !GameSettings.Hints || Cursor.lockState != CursorLockMode.Locked)
+            if (_look > 0f || _here < 3f || Arrival.Showing || Moments.Bannered || _since < Shown + Between || !GameSettings.Hints || Cursor.lockState != CursorLockMode.Locked)
             {
                 return;
             }
@@ -132,11 +147,6 @@ namespace Deepfall.UI
 
         private bool Due(FirstHint hint)
         {
-            if (hint == FirstHint.Down)
-            {
-                return PlayerDowned.Local != null && PlayerDowned.Local.IsDown;
-            }
-
             if (!_player.IsAlive)
             {
                 return false;
@@ -223,26 +233,32 @@ namespace Deepfall.UI
             return false;
         }
 
-        private void OnGUI()
+        private int _sizedFor;
+
+        private void Draw()
         {
-            if (Event.current.type != EventType.Repaint || _since > Shown || string.IsNullOrEmpty(_words) || _player == null || Cursor.lockState != CursorLockMode.Locked)
+            bool shown = _since < Shown && !string.IsNullOrEmpty(_words) && _player != null && Screens.Playing && !Arrival.Showing && !Moments.Bannered;
+            _canvas.enabled = shown;
+            if (!shown)
             {
                 return;
             }
 
-            if (_text == null || UiTheme.Rescaled(ref _styledFor))
+            _group.alpha = Mathf.Clamp01(Mathf.Min(_since, Shown - _since) / Fade);
+            if (_text.text != _words || _sizedFor != Reading.Version)
             {
-                _text = UiTheme.Variant(UiTheme.Number, 21, Color.white, TextAnchor.MiddleCenter);
+                // As wide as its words, up to a line that is still easy to read, and then on to the next.
+                // It never reaches as far as the goals at the left.
+                const float most = 760f;
+                _text.text = _words;
+                _sizedFor = Reading.Version;
+                _text.rectTransform.sizeDelta = new Vector2(most, 40f);
+                float wide = Mathf.Min(most, _text.preferredWidth + 2f);
+                _text.rectTransform.sizeDelta = new Vector2(wide, 40f);
+                float high = _text.preferredHeight;
+                _slip.sizeDelta = new Vector2(wide + 60f, high + 24f);
+                UiKit.At(_text.rectTransform, 30f, 12f, wide, high);
             }
-
-            Color old = UiTheme.Strength(Mathf.Clamp01(Mathf.Min(_since, Shown - _since) / Fade));
-            float width = Mathf.Min(_text.CalcSize(new GUIContent(_words)).x + UiTheme.U(56f), Screen.width * 0.9f), height = UiTheme.U(46f);
-            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.23f, width, height);
-            UiTheme.SoftFill(rect, new Color(0.03f, 0.035f, 0.04f, 0.72f));
-            Color ink = GUI.color;
-            GUI.color = new Color(UiTheme.Parchment.r, UiTheme.Parchment.g, UiTheme.Parchment.b, ink.a);
-            GUI.Label(rect, _words, _text);
-            GUI.color = old;
         }
     }
 }

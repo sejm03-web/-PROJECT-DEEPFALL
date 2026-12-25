@@ -68,19 +68,6 @@ namespace Deepfall.UI
             rect.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
-        /// <summary>Draws a picture in a square with OnGUI.</summary>
-        public static void Draw(Rect box, Sprite picture)
-        {
-            Vector2 size = picture.rect.size;
-            float angle = Angle(size, false, true);
-            Vector2 drawn = Size(size, box.size, angle);
-            Matrix4x4 before = GUI.matrix;
-            // OnGUI measures down the screen, so its turns run the other way.
-            GUIUtility.RotateAroundPivot(-angle, box.center);
-            GUI.DrawTexture(new Rect(box.center - drawn * 0.5f, drawn), picture.texture);
-            GUI.matrix = before;
-        }
-
         /// <summary>The thin line round an item: its rarity's colour, or plain iron for common things.</summary>
         public static Color Edge(ItemRarity rarity)
         {

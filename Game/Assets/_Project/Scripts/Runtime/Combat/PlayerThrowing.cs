@@ -21,6 +21,14 @@ namespace Deepfall.Combat
         /// <summary>Seconds between pressing throw and the item leaving the hand (0.5.7): long enough that a throw is a commitment.</summary>
         public const float WindUpTime = 0.35f;
 
+        /// <summary>The same for a bomb, whose fuse has to be lit first: you stand there with it burning in your hand.</summary>
+        public const float BombWindUpTime = 0.5f;
+
+        public static float WindUpFor(ItemDefinition what) => HeldItems.IsBomb(what.worldModel) ? BombWindUpTime : WindUpTime;
+
+        /// <summary>How long the last throw begun takes to leave the hand.</summary>
+        public float WindUpSeconds { get; private set; } = WindUpTime;
+
         private float _cooldown;
         private float _windUp = -1f;
 
@@ -77,7 +85,7 @@ namespace Deepfall.Combat
                 return;
             }
 
-            _windUp = WindUpTime;
+            _windUp = WindUpSeconds = WindUpFor(equipped.Definition);
             cameraKick.Kick(new Vector3(-0.8f, 0.8f, 1.5f));
         }
 
@@ -92,8 +100,13 @@ namespace Deepfall.Combat
 
             ThrowableDefinition throwable = equipped.Definition.throwable;
             inventory.TakeThrowable();
-            GameAudio.Play2D(Sound.Throw, 0.6f);
-            Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.Throw, viewOrigin.position, 0.6f);
+            // A bomb is heard from the arm that throws it, for you and for friends (PlayerFigure.Hearing).
+            if (!HeldItems.IsBomb(equipped.Definition.worldModel))
+            {
+                GameAudio.Play2D(Sound.Throw, 0.6f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.Throw, viewOrigin.position, 0.6f);
+            }
+
             _cooldown = throwable.cooldown;
 
             Vector3 direction = Quaternion.AngleAxis(-throwable.upwardAngle, viewOrigin.right) * viewOrigin.forward;
@@ -111,11 +124,11 @@ namespace Deepfall.Combat
         {
             if (throwable.kind == ThrowableKind.Firebomb)
             {
-                Firebomb.Throw(throwable, start, velocity, ignore, material);
+                LeavesHand.From(Firebomb.Throw(throwable, start, velocity, ignore, material), thrower);
             }
             else if (throwable.Bursts)
             {
-                ThrownFlask.Throw(throwable, thrower, start, velocity, ignore, material);
+                LeavesHand.From(ThrownFlask.Throw(throwable, thrower, start, velocity, ignore, material), thrower);
             }
             else
             {

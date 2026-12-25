@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using Deepfall.Combat;
 using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Items;
+using Deepfall.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
@@ -106,7 +108,7 @@ namespace Deepfall.EditorTools
             Loot("TunnelHound", 1, 2, Entry(i.Hide, 3f), Entry(i.Fang, 4f, 1, 2));
 
         /// <summary>How tall the hound is with its back upright, as its bones are kept, and how far back it stands so that its jaws are where it bites.</summary>
-        public const float HoundHeight = 1.56448f;
+        public const float HoundHeight = 1.57986f;
         public const float HoundShift = 0.28f;
 
         /// <summary>A low, lean four-legged beast in greybox.</summary>
@@ -170,34 +172,26 @@ namespace Deepfall.EditorTools
             lying.height = 1.45f;
             lying.center = new Vector3(0f, 0.52f, 0.03f);
 
-            Dictionary<string, Mesh> shapes = CreatureShapes.Make();
-            foreach (KeyValuePair<string, Mesh> part in OwnMonsters.Parts("Crawler"))
-            {
-                shapes[part.Key] = part.Value;
-            }
-
-            Material painted = PaintedSurfaces.Materials()[0];
-            GameObject Shape(string name, string mesh, Vector3 at, Vector3 size, Quaternion turn, Material material)
+            Mesh boil = CreatureShapes.Make()["Boil"];
+            GameObject Shape(string name, Transform parent, Vector3 at, Vector3 size, Quaternion turn, Material material)
             {
                 var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
                 part.transform.SetParent(body, false);
                 part.transform.SetLocalPositionAndRotation(at, turn);
                 part.transform.localScale = size;
-                part.GetComponent<MeshFilter>().sharedMesh = shapes[mesh];
+                part.transform.SetParent(parent, true);
+                part.GetComponent<MeshFilter>().sharedMesh = boil;
                 part.GetComponent<MeshRenderer>().sharedMaterial = material;
                 return part;
             }
 
             // A swollen corpse dragging its belly on bent, clawed limbs. The head stays within what a blow can hit.
-            var flesh = new List<Object>
-            {
-                Shape("Sac", "CrawlerBody", Vector3.zero, Vector3.one, Quaternion.identity, painted).GetComponent<Renderer>(),
-                Shape("Head", "CrawlerHead", new Vector3(0f, 0.53f, 0.53f), Vector3.one, Quaternion.Euler(10f, 0f, 0f), painted).GetComponent<Renderer>(),
-            };
+            (Dictionary<string, Transform> bones, Dictionary<string, SkinnedMeshRenderer> skins, LooseParts loose) = OwnMonsters.Beast("Crawler", body);
+            var flesh = new List<Object> { skins["Crawler"] };
             var warning = new List<Object>
             {
-                Shape("Eye_1", "Boil", new Vector3(-0.036f, 0.538f, 0.597f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
-                Shape("Eye_2", "Boil", new Vector3(0.036f, 0.538f, 0.597f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Shape("Eye_1", bones["head"], new Vector3(-0.0378f, 0.5387f, 0.5968f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
+                Shape("Eye_2", bones["head"], new Vector3(0.0378f, 0.5387f, 0.5968f), Vector3.one * 0.026f, Quaternion.identity, m.HollowEyes).GetComponent<Renderer>(),
             };
             foreach ((Vector3 at, float size) in new[]
                      {
@@ -205,25 +199,12 @@ namespace Deepfall.EditorTools
                          (new Vector3(0.36f, 0.72f, -0.24f), 0.19f), (new Vector3(-0.38f, 0.68f, 0.03f), 0.16f), (new Vector3(-0.08f, 0.93f, 0.05f), 0.11f),
                      })
             {
-                warning.Add(Shape("Boil", "Boil", at, new Vector3(size, size * 0.8f, size), Quaternion.Euler(at.z * 200f, at.x * 300f, 0f), BoilMaterial()).GetComponent<Renderer>());
-            }
-
-            var legs = new List<CrawlerLegs.Leg>();
-            foreach ((Vector3 joint, Vector3 foot, float phase) in new[]
-                     {
-                         (new Vector3(-0.23f, 0.5f, 0.28f), new Vector3(-0.5f, 0.02f, 0.48f), 0f), (new Vector3(0.23f, 0.5f, 0.28f), new Vector3(0.5f, 0.02f, 0.42f), 0.5f),
-                         (new Vector3(-0.32f, 0.46f, -0.28f), new Vector3(-0.6f, 0.02f, -0.42f), 0.5f), (new Vector3(0.32f, 0.46f, -0.28f), new Vector3(0.6f, 0.02f, -0.48f), 0f),
-                     })
-            {
-                GameObject upper = Shape("Limb_Upper", "CrawlerUpper", joint, Vector3.one, Quaternion.identity, painted);
-                GameObject lower = Shape("Limb_Lower", "CrawlerLower", joint, Vector3.one, Quaternion.identity, painted);
-                flesh.Add(upper.GetComponent<Renderer>());
-                flesh.Add(lower.GetComponent<Renderer>());
-                legs.Add(new CrawlerLegs.Leg { upper = upper.transform, lower = lower.transform, joint = joint, foot = foot, phase = phase });
+                warning.Add(Shape("Boil", bones["sac"], at, new Vector3(size, size * 0.8f, size), Quaternion.Euler(at.z * 200f, at.x * 300f, 0f), BoilMaterial()).GetComponent<Renderer>());
             }
 
             var walk = root.AddComponent<CrawlerLegs>();
-            walk.Configure(body, legs.ToArray(), CreatureShapes.UpperLength, CreatureShapes.LowerLength);
+            walk.Configure(body, new[] { ("leg.FL", 0f), ("leg.FR", 0.5f), ("leg.BL", 0.5f), ("leg.BR", 0f) }
+                .Select(l => new CrawlerLegs.Leg { upper = bones[l.Item1 + ".1"], lower = bones[l.Item1 + ".2"], paw = bones[l.Item1 + ".3"], phase = l.Item2 }).ToArray());
             walk.Pose(0f, Vector3.forward, 0f);
 
             Transform eyes = new GameObject("Eyes").transform;
@@ -237,6 +218,11 @@ namespace Deepfall.EditorTools
             var swell = root.AddComponent<CrawlerSwell>();
             Assign(swell, "controller", controller);
             Assign(swell, "body", body);
+            Assign(swell, "loose", loose);
+            foreach (string bone in new[] { "sac", "fore", "neck", "head" })
+            {
+                Assign(swell, bone, bones[bone]);
+            }
 
             FinishBeast(root, controller, body, weaponPivot, hand, warning, flesh, m, CrawlerPrefabPath, new Vector3(0f, 0.3f, 0f), new Vector3(1f, 0.6f, 1.1f), () =>
             {

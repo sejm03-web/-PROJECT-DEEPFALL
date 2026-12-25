@@ -9,6 +9,8 @@ namespace Deepfall.Combat
         /// <summary>Where a hand goes for powder and shot. From the camera.</summary>
         private static readonly Vector3 Belt = new Vector3(0.2f, -0.55f, 0.22f);
 
+        private static readonly Vector3 ShortBelt = new Vector3(0.18f, -0.43f, 0.27f);
+
         private WeaponDefinition _weapon;
         private bool _attacking;
         private float _work;
@@ -30,8 +32,19 @@ namespace Deepfall.Combat
 
         public Quaternion FreeTurn { get; set; } = Quaternion.identity;
 
+        /// <summary>How long the left hand takes from where it was with one weapon to where it is with the next.</summary>
+        private const float HandsOver = 0.2f;
+
+        private WeaponDefinition _heldBefore;
+        private HandHold _leftWas;
+        private HandHold _leftFrom;
+        private float _handingOver;
+
         private Grasp _grasp;
         private float _workOpen;
+        private BrokenStep _broken;
+        private Vector3 _backFrom;
+        private Vector3 _backAlong;
 
         private bool LongGun => _weapon != null && _weapon.visual.IsLongGun();
 
@@ -49,13 +62,15 @@ namespace Deepfall.Combat
         private void WorkHands(WeaponDefinition weapon, bool reloading, ReloadAction step, float progress, float dt)
         {
             bool fresh = _work <= 0f;
-            _work = Mathf.MoveTowards(_work, reloading ? 1f : 0f, dt * (_pair ? 3f : 5f));
+            _work = Mathf.MoveTowards(_work, reloading ? 1f : 0f, dt * (_pair ? 3f : LongGun ? 5f : 4f));
             _counter = Mathf.Lerp(_counter, _attacking ? 1f : 0f, 1f - Mathf.Exp(-9f * dt));
             Balance(weapon, dt);
             float side = RightWorks ? 1f : -1f;
             if (reloading)
             {
+                Vector3 was = _workAt, wasAlong = _workAlong;
                 Vector3 muzzle = MuzzleAt;
+                bool held = _frame.Short && _frame.AtGun > 0.5f;
                 _frame = ReloadMotion.Frame(step, progress, muzzle, side);
                 _upright = Mathf.MoveTowards(_upright, ReloadMotion.Upright(step) ? 1f : 0f, dt * 3f);
                 if (fresh || _frame.AtGun < 0.02f)
@@ -66,13 +81,24 @@ namespace Deepfall.Combat
 
                 // Smoothed on the gun, so the hand stays with it however it is moving. To and from the belt it goes in an arc.
                 Vector3 onGun = _workHand.Step(_frame.Hand, 32f, dt);
-                Vector3 belt = new Vector3(Belt.x * side, Belt.y, Belt.z) - Travel * 0.02f;
+                // For a pistol, the flask and pouch hang high at the front of the belt: a long way down is a rush back up.
+                Vector3 to = _frame.Short ? ShortBelt : Belt;
+                Vector3 belt = new Vector3(to.x * side, to.y, to.z) - Travel * 0.02f;
                 float arc = Mathf.Sin(_frame.AtGun * Mathf.PI);
-                _workAt = Vector3.Lerp(belt, transform.InverseTransformPoint(Loaded.TransformPoint(onGun)), _frame.AtGun) + new Vector3(side * 0.06f, 0f, -0.03f) * arc;
+                Vector3 there = transform.InverseTransformPoint(Loaded.TransformPoint(onGun));
+                Vector3 from = Vector3.Lerp(belt, transform.InverseTransformPoint(Loaded.TransformPoint(muzzle)) + new Vector3(side * 0.12f, -0.27f, -0.1f), _frame.Near);
+                _workAt = Vector3.Lerp(from, there, _frame.AtGun) + new Vector3(side * 0.06f, 0f, -0.03f) * arc;
                 HandHold hold = ReloadMotion.Working(_frame, Loaded.rotation, transform.up, transform.right, side);
                 Vector3 thumb = transform.InverseTransformDirection(hold.Thumb.normalized);
                 float fist = hold.Fist;
                 _workAlong = transform.InverseTransformDirection(hold.Along);
+                if (_broken.Follow(step, progress, fresh, dt, held && _frame.AtGun < 0.5f))
+                {
+                    (_backFrom, _backAlong) = (was, wasAlong);
+                }
+
+                _workAt = Vector3.Lerp(_workAt, _backFrom, _broken.Share) + new Vector3(side * 0.5f, -1f, -0.2f) * _broken.Dip;
+                _workAlong = Vector3.Lerp(_workAlong, _backAlong, _broken.Share);
 
                 if (fresh)
                 {
@@ -100,7 +126,7 @@ namespace Deepfall.Combat
         private void ShowProps(bool shown)
         {
             SetActive(flask.gameObject, shown && _frame.Prop == ReloadProp.Flask);
-            SetActive(ball.gameObject, shown && _frame.Prop == ReloadProp.Ball);
+            SetActive(ball.gameObject, shown && _frame.Prop == ReloadProp.Ball && _broken.Share < 0.3f);
             SetActive(ramrod.gameObject, shown && _frame.RodShown);
             if (!shown)
             {
@@ -190,7 +216,16 @@ namespace Deepfall.Combat
                     Fitted = _grasp.Fitted,
                     Open = _workOpen,
                 };
-                float t = Mathf.SmoothStep(0f, 1f, _work);
+                // The one holding a pistol draws its cock with the thumb.
+                ref HandHold holds = ref right;
+                if (_workOnLeft)
+                {
+                    holds = ref left;
+                }
+
+                holds.ThumbAt = Loaded.TransformPoint(ReloadMotion.SpurAt(_frame.Drawn));
+                holds.ThumbOut = _frame.Cocking * _work;
+                float t = Mathf.SmoothStep(0f, 1f, _work) * (1f - _frame.Idle);
                 if (RightWorks)
                 {
                     right = HandHold.Lerp(right, working, t);
@@ -200,6 +235,32 @@ namespace Deepfall.Combat
                     left = HandHold.Lerp(left, working, t);
                 }
             }
+
+            if (_handingOver > 0f)
+            {
+                HandHold from = _leftFrom;
+                from.Place = transform.TransformPoint(from.Place);
+                from.Thumb = transform.TransformDirection(from.Thumb);
+                from.Along = transform.TransformDirection(from.Along);
+                left = HandHold.Lerp(left, from, Mathf.SmoothStep(0f, 1f, _handingOver));
+            }
+
+            _leftWas = left;
+            _leftWas.Place = transform.InverseTransformPoint(left.Place);
+            _leftWas.Thumb = transform.InverseTransformDirection(left.Thumb);
+            _leftWas.Along = transform.InverseTransformDirection(left.Along);
+        }
+
+        /// <summary>A change of weapon never moves the left hand by itself: it goes there from wherever it was.</summary>
+        private void HandOver(WeaponDefinition weapon, float dt)
+        {
+            _handingOver = Mathf.MoveTowards(_handingOver, 0f, dt / HandsOver);
+            if (_heldBefore != null && _heldBefore != weapon && _leftWas.Thumb != Vector3.zero)
+            {
+                (_leftFrom, _handingOver) = (_leftWas, 1f);
+            }
+
+            _heldBefore = weapon;
         }
 
         /// <summary>
@@ -256,9 +317,11 @@ namespace Deepfall.Combat
         private HandHold Free() => new HandHold
         {
             Place = FreePlace + FreeTurn * _balance.At,
-            // Square to the forearm, near enough, however the arm is held: the hand can't turn over.
-            Thumb = FreeTurn * new Vector3(0.55f, 0.8f, -0.2f),
-            Fist = 0.4f + 0.35f * _counter,
+            // Square to the forearm, near enough, however the arm is held: the hand can't turn over. Beside a pistol it is half
+            // closed, its thumb uppermost, as an idle hand hangs.
+            Thumb = FreeTurn * (_weapon.visual == WeaponVisual.Pistol ? new Vector3(0.32f, 0.92f, 0.1f) : new Vector3(0.55f, 0.8f, -0.2f)),
+            Fist = (_weapon.visual == WeaponVisual.Pistol ? 0.62f : 0.4f) + 0.35f * _counter,
+            ThumbSlack = _weapon.visual == WeaponVisual.Pistol ? 1f - _counter : 0f,
             Loose = 1f,
         };
 
@@ -292,19 +355,21 @@ namespace Deepfall.Combat
         /// <summary>Moves on by a moment, as the game does, for pictures and tests.</summary>
         public void PreviewStep(WeaponDefinition weapon, WeaponPose pose, bool offHand, bool attacking, float dt)
         {
+            HandOver(weapon, dt);
             Follow(weapon, pose, offHand, attacking, dt);
             WorkHands(weapon, false, ReloadAction.Cock, 0f, dt);
         }
 
-
-
         private void Set(WeaponDefinition weapon, WeaponPose pose, bool offHand, bool attacking, ReloadAction? step, float progress)
         {
+            _heldBefore = null;
+            _handingOver = 0f;
             _work = step.HasValue ? 1f : 0f;
             _upright = step.HasValue && ReloadMotion.Upright(step.Value) ? 1f : 0f;
             Follow(weapon, step.HasValue && !_workOnLeft ? ReloadMotion.GunPose(step.Value, progress, weapon.visual) : pose, offHand, attacking, 1f);
             _work = 0f;
             WorkHands(weapon, step.HasValue, step ?? ReloadAction.Cock, progress, 1f);
+            _heldBefore = weapon;
         }
     }
 }

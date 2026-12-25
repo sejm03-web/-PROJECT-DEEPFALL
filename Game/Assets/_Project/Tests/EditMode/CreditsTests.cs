@@ -14,7 +14,7 @@ namespace Deepfall.Tests
             string shown = string.Join("\n", Credits.Lines.Select(l => l.words)), kept = File.ReadAllText("Assets/_Project/Resources/Sounds/CREDITS.txt");
             foreach (string maker in new[] { "artisticdude", "rubberduck", "Ogrebane", "StarNinjas", "thebardofblasphemy", "qubodup", "Thimras", "TinyWorlds", "AntumDeluge", "congusbongus",
                 "BMacZero", "Colodical", "pauliuw", "Darsycho", "EmoPreben", "ianzazz", "themightyglider", "bonebrah", "Joth", "NenadSimic", "Oiboo",
-                "Jaszczak", "Nelson", "Free Firearm Sound Library" })
+                "Jaszczak", "Nelson", "Free Firearm Sound Library", "Jahalo dev", "Vehicle", "HaelDB", "maocleal", "Kenney" })
             {
                 Assert.That(kept, Does.Contain(maker));
                 Assert.That(shown, Does.Contain(maker));

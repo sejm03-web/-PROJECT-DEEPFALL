@@ -9,6 +9,10 @@ namespace Deepfall.Combat
     {
         Draw,
         PutAway,
+        /// <summary>The left hand's own movements, whatever is in the right.</summary>
+        Drink,
+        LightBomb,
+        ThrowBomb,
     }
 
     /// <summary>One moment of a drawn movement: both hands from the eyes, how the weapon is turned, and the trunk behind them.</summary>
@@ -20,6 +24,8 @@ namespace Deepfall.Combat
         public float elbow;
         /// <summary>How far the trunk is turned to the right, in degrees.</summary>
         public float trunk;
+        /// <summary>0 to 1: how far the shoulders are set for holding a gun.</summary>
+        public float stance;
         public Vector3 left;
         /// <summary>The ways the left thumb and fingers point.</summary>
         public Vector3 leftThumb;
@@ -27,6 +33,10 @@ namespace Deepfall.Combat
         public float leftFist;
         /// <summary>0 to 1: how far the left hand has left what it was doing for this.</summary>
         public float leftSure;
+        /// <summary>0 to 1: how far the left thumb has left its grip for the cork.</summary>
+        public float leftThumbOut;
+        /// <summary>For the left hand's own movements: how far its elbow is from hanging, in degrees, below 0 out to the side.</summary>
+        public float leftElbow;
 
         public static MoveMoment Lerp(in MoveMoment a, in MoveMoment b, float t) => new MoveMoment
         {
@@ -34,11 +44,14 @@ namespace Deepfall.Combat
             turn = Quaternion.Slerp(a.turn, b.turn, t),
             elbow = Mathf.Lerp(a.elbow, b.elbow, t),
             trunk = Mathf.Lerp(a.trunk, b.trunk, t),
+            stance = Mathf.Lerp(a.stance, b.stance, t),
             left = Vector3.Lerp(a.left, b.left, t),
             leftThumb = Vector3.Lerp(a.leftThumb, b.leftThumb, t),
             leftAlong = Vector3.Lerp(a.leftAlong, b.leftAlong, t),
             leftFist = Mathf.Lerp(a.leftFist, b.leftFist, t),
             leftSure = Mathf.Lerp(a.leftSure, b.leftSure, t),
+            leftThumbOut = Mathf.Lerp(a.leftThumbOut, b.leftThumbOut, t),
+            leftElbow = Mathf.Lerp(a.leftElbow, b.leftElbow, t),
         };
     }
 
@@ -50,7 +63,11 @@ namespace Deepfall.Combat
         public MoveKind kind;
         [Tooltip("How far through it the weapon is ready to use, from 0 to 1. The rest is the hand settling, and may be cut short.")]
         public float ready = 1f;
+        [Tooltip("When each thing in it happens, from 0 to 1, in the order of its markers.")]
+        public float[] marks = new float[0];
         public MoveMoment[] moments = new MoveMoment[0];
+
+        public float Mark(int i, float otherwise = 1f) => marks != null && i < marks.Length ? marks[i] : otherwise;
 
         public MoveMoment At(float t)
         {
@@ -62,7 +79,7 @@ namespace Deepfall.Combat
         /// <summary>A moment of it as a weapon's pose, with the arm behind it.</summary>
         public static WeaponPose Pose(in MoveMoment moment, WeaponDefinition weapon) => WeaponPose.From(
             moment.hand - weapon.pivotOffset, moment.turn, weapon.idlePose.extension, weapon.idlePose.supportHand,
-            new ArmPose { Trunk = moment.trunk, Elbow = moment.elbow, Sure = 1f });
+            new ArmPose { Trunk = moment.trunk, Elbow = moment.elbow, Shoulder = weapon.idlePose.arm.Shoulder * moment.stance, Sure = 1f });
     }
 
     /// <summary>Every movement drawn by hand. Made by MoveBaker; only looked up in play.</summary>

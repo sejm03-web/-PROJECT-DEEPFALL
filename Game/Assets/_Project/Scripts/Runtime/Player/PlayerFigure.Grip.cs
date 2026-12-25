@@ -28,6 +28,12 @@ namespace Deepfall.Player
             {
                 _tools[i] = book != null ? book.Find(GripBook.Tool((HeldThing)i), woman) : null;
             }
+
+            _tools[(int)HeldThing.Stock] = UnderBarrel(woman);
+            if (_tools[(int)HeldThing.Shot] != null)
+            {
+                _tools[(int)HeldThing.Shot] = FoldedAway(_tools[(int)HeldThing.Shot]);
+            }
         }
 
         /// <summary>How a hand closes on what this hold has in it.</summary>
@@ -103,8 +109,75 @@ namespace Deepfall.Player
             _calm = Mathf.MoveTowards(_calm, _signal.Act == FigureAct.None ? 1f : 0f, dt * 3f);
         }
 
-        private void Curl(bool left, in HandHold hold, bool pointing = false, bool scissors = false) =>
-            Curl(left ? _fingersL : _fingersR, hold, GripFor(hold.Thing, left), pointing, scissors, left, _life, hold.Thing == HeldThing.None ? _calm : 0f);
+        private void Curl(bool left, in HandHold hold, bool pointing = false, bool scissors = false)
+        {
+            List<Bone> fingers = left ? _fingersL : _fingersR;
+            Curl(fingers, hold, GripFor(hold.Thing, left), pointing, scissors, left, _life, hold.Thing == HeldThing.None ? _calm : 0f);
+            if (hold.ThumbOut > 0f)
+            {
+                ThumbTo(fingers, hold.ThumbAt, hold.ThumbOut);
+            }
+        }
+
+        /// <summary>The fingers that don't hold the ball fold into the palm, out of the way.</summary>
+        private static GripShape FoldedAway(GripShape fitted)
+        {
+            GripShape grip = JsonUtility.FromJson<GripShape>(JsonUtility.ToJson(fitted));
+            float[] folded = { 40f, 44f, 20f, 60f, 74f, 32f, 68f, 82f, 36f };
+            System.Array.Copy(folded, 0, grip.bends, 3, folded.Length);
+            return grip;
+        }
+
+        /// <summary>The left hand round the wood under a pistol's barrel. Set by eye: every pistol is much the same there.</summary>
+        private static GripShape UnderBarrel(bool woman) => new GripShape
+        {
+            item = "Tool/Stock", woman = woman, support = true, bends = new[] { 40f, 60f, 30f, 45f, 65f, 32f, 50f, 65f, 35f, 55f, 60f, 35f }, lean = 5f,
+            thumb = new[] { 1f, 0.5f, 0.4f }, swing = new Vector2(-20f, -10f), at = new Vector3(0f, -0.0075f, -0.004f),
+        };
+
+        /// <summary>
+        /// Takes the thumb off its grip to a place near by, tip first. Its two ends bend until it is the right length, and then
+        /// the whole of it swings there from the root: always the same way for the same place, so it never jumps.
+        /// </summary>
+        private static void ThumbTo(List<Bone> fingers, Vector3 at, float share)
+        {
+            Bone root = null, middle = null, end = null;
+            foreach (Bone bone in fingers)
+            {
+                if (bone.Thumb)
+                {
+                    (root, middle, end) = bone.Part == 0 ? (bone, middle, end) : bone.Part == 1 ? (root, bone, end) : (root, middle, bone);
+                }
+            }
+
+            if (end == null || middle == null || root == null)
+            {
+                return;
+            }
+
+            Quaternion first = root.Joint.localRotation, second = middle.Joint.localRotation, third = end.Joint.localRotation;
+            root.Joint.localRotation = Quaternion.Slerp(root.Local, root.Closed, 0.35f);
+            float away = Vector3.Distance(at, root.Joint.position), low = 0f, high = 1.4f;
+            Vector3 tip = at;
+            for (int i = 0; i < 12; i++)
+            {
+                float bend = (low + high) * 0.5f;
+                middle.Joint.localRotation = Quaternion.SlerpUnclamped(middle.Local, middle.Closed, bend);
+                end.Joint.localRotation = Quaternion.SlerpUnclamped(end.Local, end.Closed, bend);
+                tip = end.Joint.TransformPoint(end.Tip);
+                (low, high) = Vector3.Distance(tip, root.Joint.position) > away ? (bend, high) : (low, bend);
+            }
+
+            root.Joint.rotation = Quaternion.FromToRotation(tip - root.Joint.position, at - root.Joint.position) * root.Joint.rotation;
+            root.Joint.localRotation = Quaternion.RotateTowards(root.Local, root.Joint.localRotation, 62f);
+            ThumbMissed = Vector3.Distance(end.Joint.TransformPoint(end.Tip), at);
+            root.Joint.localRotation = Quaternion.Slerp(first, root.Joint.localRotation, share);
+            middle.Joint.localRotation = Quaternion.Slerp(second, middle.Joint.localRotation, share);
+            end.Joint.localRotation = Quaternion.Slerp(third, end.Joint.localRotation, share);
+        }
+
+        /// <summary>How far short of it the thumb was last time, for tests.</summary>
+        public static float ThumbMissed { get; private set; }
 
         /// <summary>Closes a hand: round what it holds as far as it is on it, and otherwise as a loose or empty fist.</summary>
         private static void Curl(List<Bone> fingers, in HandHold hold, GripShape grip, bool pointing = false, bool scissors = false, bool left = false, float life = 0f, float calm = 0f)
@@ -115,7 +188,7 @@ namespace Deepfall.Player
             {
                 if (finger.Thumb)
                 {
-                    Quaternion thumb = Quaternion.Slerp(finger.Local, Quaternion.Slerp(finger.Closed, finger.Fist, hold.Bare), closed);
+                    Quaternion thumb = Quaternion.Slerp(finger.Local, Quaternion.Slerp(finger.Closed, finger.Fist, hold.Bare), closed * (1f - (finger.Part == 0 ? 0.55f : 0.1f) * hold.ThumbSlack));
                     if (fitted > 0f)
                     {
                         float at = grip.thumb[finger.Part];

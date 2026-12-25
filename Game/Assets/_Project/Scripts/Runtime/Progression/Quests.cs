@@ -282,6 +282,17 @@ namespace Deepfall.Progression
             return quest.kind == QuestKind.Delve && quest.count == 0 ? quest.progress >= 1 : quest.progress >= quest.count;
         }
 
+        /// <summary>How far along a quest is, 0 to 1.</summary>
+        public static float Share(SavedQuest quest, int owned)
+        {
+            if (quest.kind == QuestKind.Delve && quest.count == 0)
+            {
+                return quest.progress >= 1 ? 1f : 0f;
+            }
+
+            return UnityEngine.Mathf.Clamp01((HandsInItems(quest) ? owned : quest.progress) / (float)Math.Max(1, quest.count));
+        }
+
         public static string ProgressText(SavedQuest quest, int owned)
         {
             switch (quest.kind)

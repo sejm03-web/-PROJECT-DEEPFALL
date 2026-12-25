@@ -13,8 +13,6 @@ namespace Deepfall.Combat
         [SerializeField] private Material[] grades = new Material[0];
         [Tooltip("One for each weapon of this kind (0.12.2).")]
         [SerializeField] private Mesh[] looks = new Mesh[0];
-        [Tooltip("For what has pictures of its own beside the sheet, as gloves do: one for each grade (0.15.3).")]
-        [SerializeField] private Material[] own = new Material[0];
 
         public int Grade { get; private set; }
 
@@ -28,10 +26,6 @@ namespace Deepfall.Combat
             grades = byGrade;
             looks = byLook;
         }
-
-        public IReadOnlyList<Material> Own => own;
-
-        public void ConfigureOwn(Material[] byGrade) => own = byGrade;
 
         /// <summary>Shows one weapon of this kind. One from a newer version shows as the plainest.</summary>
         public void ShowLook(int look)
@@ -50,10 +44,6 @@ namespace Deepfall.Combat
             // The painted part comes first; a lit fuse, say, keeps its own.
             Material[] worn = model.sharedMaterials;
             worn[0] = grades[Grade];
-            if (own.Length > Grade && worn.Length > 1)
-            {
-                worn[1] = own[Grade];
-            }
             model.sharedMaterials = worn;
         }
     }

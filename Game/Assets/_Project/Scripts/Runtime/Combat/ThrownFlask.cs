@@ -59,6 +59,12 @@ namespace Deepfall.Combat
             if (definition.fuse > 0f)
             {
                 flask.LightFuse();
+                FuseSparks fuse = shape.transform.childCount > 0 ? FuseSparks.On(shape.transform.GetChild(0).gameObject) : null;
+                if (fuse != null)
+                {
+                    // It has a light and a hiss of its own, which say how long is left.
+                    fuse.Light(false, false, true);
+                }
             }
 
             return flask;
@@ -70,6 +76,7 @@ namespace Deepfall.Combat
             _spark.transform.SetParent(transform, false);
             _spark.type = LightType.Point;
             _spark.range = 3f;
+            _spark.intensity = 0f;
             _spark.color = new Color(1f, 0.65f, 0.3f);
             _spark.shadows = LightShadows.None;
             AudioClip hiss = GameAudio.ClipFor(Sound.FuseHiss);
@@ -92,6 +99,8 @@ namespace Deepfall.Combat
                 // Spits faster as it burns down, so you can judge the time left.
                 float left = 1f - Mathf.Clamp01(_age / _definition.fuse);
                 _spark.intensity = Mathf.PerlinNoise(_age * Mathf.Lerp(40f, 14f, left), 0f) * Mathf.Lerp(7f, 3f, left);
+                // Faint while it is still by the hand that threw it.
+                _spark.intensity *= Mathf.InverseLerp(0.05f, 0.25f, _age);
             }
 
             if (_age >= (_definition.fuse > 0f ? _definition.fuse : _definition.maxFlightTime))

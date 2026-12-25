@@ -4,12 +4,13 @@ using Deepfall.Core;
 using Deepfall.Enemies;
 using Deepfall.Player;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
     /// <summary>
     /// Help in the thick of a fight (0.7.1): a reload bar in the middle of the screen, step by step, with the time left;
-    /// a flashing reminder when the gun in hand is empty; and a drop of blood over every enemy that is bleeding.
+    /// a pulsing reminder when the gun in hand is empty; and a drop of blood over every enemy that is bleeding.
     /// </summary>
     public sealed class CombatHints : MonoBehaviour
     {
@@ -20,9 +21,47 @@ namespace Deepfall.UI
         private PlayerPresence _player;
         private PlayerFirearm _firearm;
         private Deepfall.Items.PlayerInventory _inventory;
-        private GUIStyle _text;
-        private float _styledFor;
-        private Texture2D _drop;
+        private readonly List<Image> _drops = new List<Image>();
+        private readonly List<Image> _ticks = new List<Image>();
+        private Canvas _canvas;
+        private Work _loading;
+        private Work _mending;
+        private KeySign _reload;
+        private RectTransform _reminder;
+        private CanvasGroup _reminderGroup;
+        private Text _none;
+        private Sprite _drop;
+        private ReloadStage[] _ticked;
+
+        /// <summary>A task under way: what it is and how long is left, over a bar.</summary>
+        private sealed class Work
+        {
+            public readonly float Wide;
+            public readonly RectTransform Rect;
+            public readonly Text Words;
+            public readonly UiBar Bar;
+
+            public Work(Transform parent, string name, float wide, Color colour)
+            {
+                Wide = wide;
+                Rect = UiKit.Rect(name, parent);
+                Rect.sizeDelta = new Vector2(600f, 54f);
+                UiKit.At(UiKit.Plate(Rect).rectTransform, (600f - Wide) * 0.5f - 24f, -4f, Wide + 48f, 62f);
+                Words = UiKit.Shaded(UiKit.Words(Rect, "Words", 21, TextAnchor.MiddleCenter, UiKit.Bright));
+                Words.horizontalOverflow = HorizontalWrapMode.Overflow;
+                UiKit.At(Words.rectTransform, 0f, 0f, 600f, 30f);
+                Bar = new UiBar(Rect, "Bar", Wide, 14, colour);
+                UiKit.At(Bar.Rect, (600f - Wide) * 0.5f, 34f, Wide, 14f);
+            }
+
+            /// <summary>Stands it with its top this far below the middle of the screen, and this far across.</summary>
+            public void Stand(float across, float below)
+            {
+                Rect.anchorMin = Rect.anchorMax = new Vector2(0.5f, 0.5f);
+                Rect.pivot = new Vector2(0.5f, 1f);
+                Rect.anchoredPosition = new Vector2(across, -below);
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -30,6 +69,40 @@ namespace Deepfall.UI
             var hints = new GameObject("CombatHints");
             hints.AddComponent<CombatHints>();
             DontDestroyOnLoad(hints);
+        }
+
+        private void Awake()
+        {
+            // Over the character screen too, for gear can be mended there.
+            _canvas = UiKit.Layer(gameObject, 25);
+            _loading = new Work(transform, "Loading", 340f, UiTheme.Hex(0xe3b957));
+            _loading.Stand(0f, 122f);
+            _mending = new Work(transform, "Mending", 290f, UiTheme.Hex(0xe3b957));
+            _reminder = UiKit.Slip(transform, "Reminder", 0.8f);
+            _reminder.anchorMin = _reminder.anchorMax = new Vector2(0.5f, 0.5f);
+            _reminder.pivot = new Vector2(0.5f, 1f);
+            _reminder.anchoredPosition = new Vector2(0f, -122f);
+            _reminderGroup = _reminder.gameObject.AddComponent<CanvasGroup>();
+            _reload = new KeySign(_reminder, 22);
+            _none = UiKit.Words(_reminder, "None", 22, TextAnchor.MiddleCenter, UiTheme.Hex(0xf0906a));
+            _none.text = "No powder and shot";
+            UiKit.Stretch(_none.rectTransform);
+            Hide();
+        }
+
+        private void Hide()
+        {
+            Show(_loading.Rect, false);
+            Show(_mending.Rect, false);
+            Show(_reminder, false);
+        }
+
+        private static void Show(RectTransform rect, bool shown)
+        {
+            if (rect.gameObject.activeSelf != shown)
+            {
+                rect.gameObject.SetActive(shown);
+            }
         }
 
         /// <summary>Seconds of loading left at this speed.</summary>
@@ -75,50 +148,38 @@ namespace Deepfall.UI
         private bool Near(Bleeding each) =>
             _player != null && (each.transform.position - _player.transform.position).sqrMagnitude < MarkRange * MarkRange;
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            if (Event.current.type != EventType.Repaint || _player == null || !_player.IsAlive)
+            bool playing = Screens.Playing, alive = _player != null && _player.IsAlive;
+            bool mending = alive && _inventory != null && _inventory.IsMending && (playing || InventoryScreen.PackOpen);
+            bool fighting = alive && playing;
+            Hide();
+            int drops = fighting ? DrawWounds() : 0;
+            for (int i = drops; i < _drops.Count; i++)
             {
-                return;
+                Show(_drops[i].rectTransform, false);
             }
 
-            if (_text == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _text = UiTheme.Variant(UiTheme.Number, 22, Color.white, TextAnchor.MiddleCenter);
-                _text.richText = true;
-            }
-
-            if (_inventory != null && _inventory.IsMending)
+            if (mending)
             {
                 DrawMending();
             }
 
-            if (Cursor.lockState != CursorLockMode.Locked)
-            {
-                GUI.color = Color.white;
-                return;
-            }
-
-            DrawWounds();
-            if (_firearm != null && _firearm.Active)
+            if (fighting && _firearm != null && _firearm.Active)
             {
                 DrawLoading();
             }
 
-            GUI.color = Color.white;
+            _canvas.enabled = fighting || mending;
         }
 
-        /// <summary>The work on a worn piece, under the middle of the view, or along the top with the inventory open.</summary>
+        /// <summary>The work on a worn piece, under the middle of the view, or at the foot of the inventory between the hotbar and the purse.</summary>
         private void DrawMending()
         {
-            float middle = Screen.width * 0.5f;
-            float top = InventoryScreen.AnyOpen ? UiTheme.U(8f) : Screen.height * 0.5f + UiTheme.U(184f);
-            Say(new Rect(middle - UiTheme.U(300f), top, UiTheme.U(600f), UiTheme.U(28f)),
-                $"Mending {_inventory.MendingPiece.displayName}   {_inventory.MendingLeft:0.0} s", UiTheme.Parchment);
-            float width = UiTheme.U(340f), height = UiTheme.U(12f);
-            float x = middle - width * 0.5f, y = top + UiTheme.U(30f);
-            UiTheme.Fill(new Rect(x - 1f, y - 1f, width + 2f, height + 2f), new Color(0f, 0f, 0f, 0.65f));
-            UiTheme.Fill(new Rect(x, y, width * _inventory.MendingProgress, height), UiTheme.Gold);
+            Show(_mending.Rect, true);
+            _mending.Stand(InventoryScreen.PackOpen ? 364f : 0f, InventoryScreen.PackOpen ? 402f : 184f);
+            _mending.Words.text = $"Mending {_inventory.MendingPiece.displayName}   {_inventory.MendingLeft:0.0} s";
+            _mending.Bar.Share(_inventory.MendingProgress);
         }
 
         private void DrawLoading()
@@ -129,63 +190,84 @@ namespace Deepfall.UI
                 return;
             }
 
-            float middle = Screen.width * 0.5f, top = Screen.height * 0.5f + UiTheme.U(124f);
             ReloadStage[] stages = _firearm.Settings.reloadStages;
             if (!_firearm.IsReloading)
             {
-                bool possible = _firearm.AmmunitionCarried > 0 || _firearm.Reload.InProgress;
-                float pulse = possible ? 0.55f + 0.45f * Mathf.Sin(Time.time * 7f) : 0.7f;
-                string done = _firearm.Reload.InProgress ? $"  ({_firearm.Reload.Stage}/{stages.Length} done)" : string.Empty;
-                Say(new Rect(middle - UiTheme.U(300f), top, UiTheme.U(600f), UiTheme.U(34f)),
-                    possible ? $"RELOAD  [{ControlKeys.Name("Reload")}]{done}" : "NO POWDER AND SHOT", new Color(0.93f, 0.5f, 0.38f, pulse));
+                Remind(_firearm.AmmunitionCarried > 0 || _firearm.Reload.InProgress, stages.Length);
                 return;
             }
 
-            float total = 0f;
-            foreach (ReloadStage stage in stages)
-            {
-                total += stage.duration;
-            }
-
+            float total = 0f, behind = 0f;
             int now = _firearm.Reload.Stage;
             float progress = _firearm.Reload.StageProgress;
-            float left = SecondsLeft(stages, now, progress, _firearm.ReloadPace);
+            for (int i = 0; i < stages.Length; i++)
+            {
+                total += stages[i].duration;
+                behind += i < now ? stages[i].duration : i == now ? stages[i].duration * progress : 0f;
+            }
+
             string name = now < stages.Length ? stages[now].name : "Loaded";
             if (_firearm.Paired)
             {
                 name = (_firearm.LoadingLeft ? "Left pistol: " : "Right pistol: ") + name.ToLowerInvariant();
             }
 
-            Say(new Rect(middle - UiTheme.U(300f), top, UiTheme.U(600f), UiTheme.U(30f)), $"{name}   {left:0.0} s", UiTheme.Parchment);
+            Show(_loading.Rect, true);
+            _loading.Words.text = $"{name}   {SecondsLeft(stages, now, progress, _firearm.ReloadPace):0.0} s";
+            _loading.Bar.Share(total > 0f ? behind / total : 1f);
+            Tick(stages, total);
+        }
 
-            float width = UiTheme.U(340f), height = UiTheme.U(12f), gap = UiTheme.U(4f);
-            float x = middle - width * 0.5f, y = top + UiTheme.U(34f);
-            float room = width - gap * (stages.Length - 1);
-            for (int i = 0; i < stages.Length; i++)
+        /// <summary>The key to load the gun with, coming and going, or that there is nothing to load it with.</summary>
+        private void Remind(bool possible, int steps)
+        {
+            Show(_reminder, true);
+            Show(_none.rectTransform, !possible);
+            _reload.Show(possible);
+            if (possible)
             {
-                float w = room * stages[i].duration / total;
-                UiTheme.Fill(new Rect(x - 1f, y - 1f, w + 2f, height + 2f), new Color(0f, 0f, 0f, 0.65f));
-                float filled = i < now ? 1f : i == now ? progress : 0f;
-                Color colour = i < now ? new Color(0.72f, 0.88f, 0.54f, 0.9f) : UiTheme.Gold;
-                UiTheme.Fill(new Rect(x, y, w * filled, height), colour);
-                x += w + gap;
+                string done = _firearm.Reload.InProgress ? $"  <color=#b3a99e>{_firearm.Reload.Stage} of {steps} done</color>" : string.Empty;
+                _reload.Say(ControlKeys.Name("Reload"), $"<color=#f0906a>Reload</color>{done}");
+                _reload.At(24f, 8f);
+            }
+
+            _reminder.sizeDelta = possible ? new Vector2(_reload.Wide + 48f, _reload.High + 16f) : new Vector2(_none.preferredWidth + 60f, Reading.Of(22) + 22f);
+            _reminderGroup.alpha = possible ? 0.78f + 0.22f * Mathf.Sin(Time.time * 6f) : 0.9f;
+        }
+
+        /// <summary>A mark across the bar where each step of the loading ends and the next begins.</summary>
+        private void Tick(ReloadStage[] stages, float total)
+        {
+            if (stages == _ticked)
+            {
+                return;
+            }
+
+            _ticked = stages;
+            foreach (Image tick in _ticks)
+            {
+                Destroy(tick.gameObject);
+            }
+
+            _ticks.Clear();
+            float at = 0f;
+            for (int i = 0; i < stages.Length - 1; i++)
+            {
+                at += stages[i].duration / Mathf.Max(0.01f, total) * _loading.Wide;
+                Image tick = UiKit.Fill(_loading.Bar.Rect, "Tick", new Color(0.02f, 0.018f, 0.022f, 0.95f));
+                UiKit.At(tick.rectTransform, Mathf.Round(at) - 1f, 0f, 2f, 14f);
+                _ticks.Add(tick);
             }
         }
 
-        private void Say(Rect rect, string text, Color colour)
-        {
-            GUI.color = new Color(0f, 0f, 0f, colour.a * 0.85f);
-            GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), text, _text);
-            GUI.color = colour;
-            GUI.Label(rect, text, _text);
-        }
-
-        private void DrawWounds()
+        /// <summary>A drop over each enemy that bleeds, in plain sight. Returns how many.</summary>
+        private int DrawWounds()
         {
             Camera view = Camera.main;
+            int used = 0;
             if (view == null)
             {
-                return;
+                return used;
             }
 
             foreach (Bleeding each in Bleeding.Open)
@@ -202,13 +284,21 @@ namespace Deepfall.UI
                     continue;
                 }
 
-                float size = UiTheme.U(Mathf.Lerp(30f, 18f, at.z / MarkRange)) * (1f + 0.1f * Mathf.Sin(Time.time * 5f));
-                var rect = new Rect(at.x - size * 0.5f, Screen.height - at.y - size, size, size);
-                GUI.color = new Color(0f, 0f, 0f, 0.6f);
-                GUI.DrawTexture(new Rect(rect.x - 1.5f, rect.y - 1.5f, size + 3f, size + 3f), Drop());
-                GUI.color = Blood;
-                GUI.DrawTexture(rect, Drop());
+                if (used == _drops.Count)
+                {
+                    Image made = UiKit.Fill(transform, "Drop", Color.white);
+                    made.sprite = Drop();
+                    made.rectTransform.pivot = new Vector2(0.5f, 0f);
+                    _drops.Add(made);
+                }
+
+                Image drop = _drops[used++];
+                Show(drop.rectTransform, true);
+                drop.rectTransform.sizeDelta = Vector2.one * (Mathf.Lerp(32f, 20f, at.z / MarkRange) * (1f + 0.1f * Mathf.Sin(Time.time * 5f)));
+                drop.rectTransform.position = new Vector3(at.x, at.y, 0f);
             }
+
+            return used;
         }
 
         private static float HeightOf(Bleeding each)
@@ -217,8 +307,8 @@ namespace Deepfall.UI
             return body != null && body.enabled ? body.bounds.max.y - each.transform.position.y : 1.6f;
         }
 
-        /// <summary>A drop: round below, coming to a point above.</summary>
-        private Texture2D Drop()
+        /// <summary>A drop with a dark rim: round below, coming to a point above.</summary>
+        private Sprite Drop()
         {
             if (_drop != null)
             {
@@ -226,19 +316,33 @@ namespace Deepfall.UI
             }
 
             const int size = 64;
-            _drop = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            var picture = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
                     float up = y / (float)size, across = Mathf.Abs(x - 31.5f) / size;
-                    float half = up < 0.35f ? Mathf.Sqrt(Mathf.Max(0f, 0.1089f - (up - 0.35f) * (up - 0.35f))) : 0.33f * Mathf.Pow(1f - (up - 0.35f) / 0.65f, 1.35f);
-                    _drop.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01((half - across) * size * 0.7f + 0.5f) * (half > 0.004f ? 1f : 0f)));
+                    float inner = Solid((up - 0.06f) / 0.86f, across / 0.86f, size), rim = Solid(up, across, size) * 0.75f;
+                    Color colour = Color.Lerp(new Color(0.04f, 0.01f, 0.01f), Blood, inner);
+                    colour.a = Mathf.Max(inner, rim);
+                    picture.SetPixel(x, y, colour);
                 }
             }
 
-            _drop.Apply();
+            picture.Apply();
+            _drop = Sprite.Create(picture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0f));
             return _drop;
+        }
+
+        private static float Solid(float up, float across, int size)
+        {
+            if (up < 0f || up > 1f)
+            {
+                return 0f;
+            }
+
+            float half = up < 0.35f ? Mathf.Sqrt(Mathf.Max(0f, 0.1089f - (up - 0.35f) * (up - 0.35f))) : 0.33f * Mathf.Pow(1f - (up - 0.35f) / 0.65f, 1.35f);
+            return half > 0.004f ? Mathf.Clamp01((half - across) * size * 0.7f + 0.5f) : 0f;
         }
     }
 }

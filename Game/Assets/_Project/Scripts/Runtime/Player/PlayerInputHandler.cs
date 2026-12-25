@@ -52,6 +52,12 @@ namespace Deepfall.Player
             get => _menuOpen;
             set
             {
+                if (_menuOpen && !value)
+                {
+                    // Nor should the press that closed a menu open it again, or swing a sword.
+                    _relockFrame = Time.frameCount;
+                }
+
                 _menuOpen = value;
                 SetCursorLocked(!value);
             }
@@ -60,7 +66,11 @@ namespace Deepfall.Player
         /// <summary>Set by the pause menu: while paused, no input reaches the game.</summary>
         public bool Paused { get; set; }
 
-        private bool Active => ControlsEnabled && !Paused && _map != null && _map.enabled;
+        /// <summary>A name or a code is being typed (0.19.6): its letters are not also keys.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static bool Typing { get; set; }
+
+        private bool Active => ControlsEnabled && !Paused && !Typing && !Deepfall.UI.LoadingScreen.Up && _map != null && _map.enabled;
         private bool Playing => Active && !_menuOpen;
 
         public Vector2 Move => Active ? _move.ReadValue<Vector2>() : Vector2.zero;
@@ -74,7 +84,7 @@ namespace Deepfall.Player
         /// <summary>Crouch wanted: the key held, or switched on if the player chose toggle (0.6.7).</summary>
         public bool CrouchHeld => Active && (GameSettings.ToggleCrouch ? _crouchOn : _crouch.IsPressed());
         public bool JumpPressed => Playing && _jump.WasPressedThisFrame();
-        public bool InteractPressed => Playing && CursorLocked && _interact.WasPressedThisFrame();
+        public bool InteractPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _interact.WasPressedThisFrame();
         public bool AttackPressed => Playing && CursorLocked && Time.frameCount != _relockFrame && _attack.WasPressedThisFrame();
         public bool AttackHeld => Playing && CursorLocked && _attack.IsPressed();
         public bool BlockHeld => Playing && CursorLocked && _block.IsPressed();

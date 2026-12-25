@@ -127,12 +127,17 @@ namespace Deepfall.Player
         public byte LeftGrade;
         /// <summary>How well made each piece of armour is (0.12.3), two bits apiece: see <see cref="WornGrade"/>.</summary>
         public ushort Grades;
+        /// <summary>How close each piece of armour is to breaking (0.20.4), two bits apiece: see <see cref="DamageOf"/>.</summary>
+        public ushort Damage;
+
+        /// <summary>Below this much of its condition, armour looks close to breaking. Its figures turn red there too.</summary>
+        public const float NearBreaking = 0.25f;
 
         /// <summary>The figure's own name for a piece of armour, by the number its item has (0 is bare).</summary>
         public static string PieceOf(FigurePart part, byte look) => $"{part} {look}";
 
-        /// <summary>Whether a helmet closes over the whole face: the iron helm and the Templar's.</summary>
-        public static bool HidesFace(byte head) => head == 4 || head == 5;
+        /// <summary>Whether a helmet closes over the whole face, as the Templar's does. There is a face to be seen in the iron helm (0.20.4).</summary>
+        public static bool HidesFace(byte head) => head == 5;
 
         /// <summary>0 plain, 1 Fine, 2 Superior, 3 Exquisite.</summary>
         public int WornGrade(FigurePart part) => Grades >> ((int)part * 2) & 3;
@@ -143,13 +148,22 @@ namespace Deepfall.Player
             Grades = (ushort)(Grades & ~(3 << at) | Mathf.Clamp(grade, 0, 3) << at);
         }
 
+        /// <summary>0 whole, 1 close to breaking, 2 broken.</summary>
+        public int DamageOf(FigurePart part) => Damage >> ((int)part * 2) & 3;
+
+        public void SetDamage(FigurePart part, float condition)
+        {
+            int at = (int)part * 2;
+            Damage = (ushort)(Damage & ~(3 << at) | (condition <= 0f ? 2 : condition < NearBreaking ? 1 : 0) << at);
+        }
+
         public bool Equals(FigureGear other) =>
             Head == other.Head && Chest == other.Chest && Hands == other.Hands && Legs == other.Legs && Boots == other.Boots &&
             Weapon == other.Weapon && Model == other.Model && Grade == other.Grade &&
-            Pair == other.Pair && LeftModel == other.LeftModel && LeftGrade == other.LeftGrade && Grades == other.Grades;
+            Pair == other.Pair && LeftModel == other.LeftModel && LeftGrade == other.LeftGrade && Grades == other.Grades && Damage == other.Damage;
 
         public override bool Equals(object other) => other is FigureGear gear && Equals(gear);
 
-        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(Model, Grade, Pair, LeftModel, LeftGrade, Grades));
+        public override int GetHashCode() => HashCode.Combine(Head, Chest, Hands, Legs, Boots, Weapon, HashCode.Combine(Model, Grade, Pair, LeftModel, LeftGrade, Grades, Damage));
     }
 }

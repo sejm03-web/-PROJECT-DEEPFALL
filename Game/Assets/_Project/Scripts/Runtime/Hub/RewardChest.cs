@@ -4,6 +4,7 @@ using Deepfall.Persistence;
 using Deepfall.Progression;
 using Deepfall.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Deepfall.Hub
 {
@@ -15,8 +16,7 @@ namespace Deepfall.Hub
         private SavedReward Waiting => Hub.Data != null && Hub.Data.rewards.Count > 0 ? Hub.Data.rewards[0] : null;
 
         protected override string Title => "Chest of Spoils";
-        protected override float Width => 900f;
-        protected override float Height => 0.62f;
+        protected override Vector2 Board => Waiting != null ? new Vector2(1500f, 900f + Taller) : new Vector2(900f, 420f);
 
         public override string GetPrompt(PlayerInteractor interactor) =>
             Waiting != null ? "Chest of spoils: choose your reward" : "Chest of spoils (empty: escape from floor 2 or deeper)";
@@ -30,17 +30,30 @@ namespace Deepfall.Hub
             }
         }
 
-        protected override void DrawBody()
+        /// <summary>The size of one card. The words of every item must fit it.</summary>
+        public static Vector2 CardSize => new Vector2(452f, 652f + Taller);
+
+        /// <summary>Larger words need longer cards.</summary>
+        private static float Taller => 50f * Reading.TextSize;
+
+        /// <summary>What was won, on three cards side by side (0.19.2).</summary>
+        protected override void Fill(MenuPage page, RectTransform body)
         {
+            const float gap = 24f, side = 48f, top = 140f;
+            float wide = CardSize.x, high = CardSize.y;
+            Text words = UiKit.Words(body, "Words", 21, TextAnchor.MiddleCenter, UiKit.Soft);
             SavedReward reward = Waiting;
             if (reward == null)
             {
-                GUILayout.Label("Nothing waits here. Reach floor 2 or deeper and escape alive, and you may choose one of three rewards. The greater the danger you reach, the better they are.", Text);
+                UiKit.At(words.rectTransform, page.Wide * 0.5f - 350f, page.High * 0.5f - 26f, 700f, 120f);
+                words.text = "Nothing waits here.\nReach floor 2 or deeper and escape alive, and you may choose one of three rewards. The greater the danger you reach, the better they are.";
+                UiKit.Sign(body, "Bag", page.Wide * 0.5f, page.High * 0.5f - 66f, 1.9f);
                 return;
             }
 
             int more = Hub.Data.rewards.Count - 1;
-            GUILayout.Label($"You came back from danger {reward.danger}. Take one of these; the others are lost.{(more > 0 ? $" ({more} more to open after this.)" : string.Empty)}", Text);
+            UiKit.At(words.rectTransform, side, 84f, page.Wide - side * 2f, 34f);
+            words.text = $"You came back from danger {reward.danger}. Take one of these; the others are lost.{(more > 0 ? $" {more} more to open after this." : string.Empty)}";
             for (int i = 0; i < reward.choices.Count; i++)
             {
                 ItemStack stack = InventorySaver.Restore(reward.choices[i], Hub.FindItem(reward.choices[i].id));
@@ -49,15 +62,15 @@ namespace Deepfall.Hub
                     continue;
                 }
 
-                ItemTooltipText tip = ItemTooltipText.For(stack);
-                GUILayout.BeginVertical(GUI.skin.box);
-                GUILayout.Label($"<b><color=#{ColorUtility.ToHtmlStringRGB(tip.NameColour)}>{tip.Name}</color></b>   {tip.Kind}\n{tip.Summary()}", Text);
-                if (GUILayout.Button($"Take the {tip.Name}", Button, GUILayout.Height(UiTheme.U(36f))))
+                int choice = i;
+                // Fewer than three stand in the middle.
+                float x = page.Wide * 0.5f + (i - (reward.choices.Count - 1) * 0.5f) * (wide + gap) - wide * 0.5f;
+                var card = new ItemCard(body, x, top, wide, high, stack);
+                page.Button(card.Rect, "Take this", wide * 0.5f - 110f, high - 60f, 220f, 42f, () =>
                 {
-                    Hub.TakeReward(i);
-                }
-
-                GUILayout.EndVertical();
+                    Hub.TakeReward(choice);
+                    Refill();
+                });
             }
         }
     }

@@ -6,6 +6,7 @@ using Deepfall.Enemies;
 using Deepfall.Items;
 using Deepfall.Persistence;
 using Deepfall.Player;
+using Deepfall.UI;
 using UnityEngine;
 
 namespace Deepfall.Net
@@ -625,11 +626,13 @@ namespace Deepfall.Net
         {
             ItemStack stack = item.Stack;
             Vector3 position = item.transform.position;
+            int before = stack.Count;
             if (!inventory.TryPickUp(stack))
             {
                 return;
             }
 
+            Notices.Took(stack, before);
             GameAudio.Play2D(Sound.Pickup, 0.6f);
             Forget(id);
             Destroy(item.gameObject);
@@ -688,10 +691,13 @@ namespace Deepfall.Net
             }
 
             Sound sound = SoundChoice.Item(stack.Definition);
+            int before = stack.Count;
             if (inventory.TryPickUp(stack) && !heard)
             {
                 GameAudio.Play2D(sound, 0.8f);
             }
+
+            Notices.Took(stack, before);
 
             if (stack.Count > 0)
             {

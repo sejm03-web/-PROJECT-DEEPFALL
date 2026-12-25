@@ -21,7 +21,7 @@ namespace Deepfall.Dungeon
 
         public string FortuneAtExit => FortuneRules.AtExit(Fortune);
 
-        private string FortuneLine => FortuneRules.Line(Fortune, RoomsFound, RoomsHere, HasStairs);
+        public string FortuneLine => FortuneRules.Line(Fortune, RoomsFound, RoomsHere, HasStairs);
 
         /// <summary>Says so once, when enough of the floor has been explored.</summary>
         private void StepFortune()

@@ -204,6 +204,188 @@ namespace Deepfall.Audio
         BarrelOpen,
         // 0.18.7: water falling, for as long as anyone listens.
         WaterFall,
+
+        // The cutlass's own voice: real steel, and the ring of one real sword in every blow, block and draw.
+        CutlassDraw,
+        CutlassPutAway,
+        CutlassSwing,
+        CutlassSwingHeavy,
+        CutlassCounter,
+        CutlassHit,
+        CutlassHitHard,
+        CutlassHitArmour,
+        CutlassHitArmourHard,
+        CutlassHitBone,
+        CutlassHitBoneHard,
+        CutlassHitWood,
+        CutlassHitWall,
+        CutlassKill,
+        CutlassKillBone,
+        CutlassKillArmour,
+        CutlassGuardUp,
+        CutlassGuardFails,
+        CutlassBlock,
+        CutlassBlockTired,
+        CutlassGuardBreak,
+        CutlassPerfectBlock,
+
+        // The flintlock pistols: the lock before the shot, empty and misfire told apart, and each touch of the loading. The shot is PistolShot.
+        PistolLock,
+        PistolDry,
+        PistolMisfire,
+        PistolHalfCock,
+        PistolCock,
+        PistolDraw,
+        PistolPutAway,
+        PistolPowder,
+        PistolPrime,
+        PistolBall,
+        PistolRodOut,
+        PistolRodDown,
+        PistolRam,
+        PistolRamLast,
+        PistolRodHome,
+        PistolLoaded,
+
+        // The musket and the blunderbuss: what is each one's own, then what both share. Their shots are MusketShot and BlunderbussShot.
+        MusketLock,
+        MusketDry,
+        MusketHalfCock,
+        MusketCock,
+        MusketDraw,
+        MusketPutAway,
+        MusketRam,
+        MusketRamLast,
+        MusketBall,
+        BlunderbussLock,
+        BlunderbussDry,
+        BlunderbussHalfCock,
+        BlunderbussCock,
+        BlunderbussDraw,
+        BlunderbussPutAway,
+        BlunderbussRam,
+        BlunderbussRamLast,
+        BlunderbussLead,
+        LongGunMisfire,
+        LongGunPowder,
+        LongGunPrime,
+        LongGunRodOut,
+        LongGunRodDown,
+        LongGunRodDownLast,
+        LongGunRodBack,
+        LongGunRodHome,
+
+        // The other melee weapons. Each has the cutlass's sounds in the cutlass's order: SoundChoice.Melee and StandIn count on it.
+        DaggerDraw,
+        DaggerPutAway,
+        DaggerSwing,
+        DaggerSwingHeavy,
+        DaggerCounter,
+        DaggerHit,
+        DaggerHitHard,
+        DaggerHitArmour,
+        DaggerHitArmourHard,
+        DaggerHitBone,
+        DaggerHitBoneHard,
+        DaggerHitWood,
+        DaggerHitWall,
+        DaggerKill,
+        DaggerKillBone,
+        DaggerKillArmour,
+        DaggerGuardUp,
+        DaggerGuardFails,
+        DaggerBlock,
+        DaggerBlockTired,
+        DaggerGuardBreak,
+        DaggerPerfectBlock,
+
+        ClubDraw,
+        ClubPutAway,
+        ClubSwing,
+        ClubSwingHeavy,
+        ClubCounter,
+        ClubHit,
+        ClubHitHard,
+        ClubHitArmour,
+        ClubHitArmourHard,
+        ClubHitBone,
+        ClubHitBoneHard,
+        ClubHitWood,
+        ClubHitWall,
+        ClubKill,
+        ClubKillBone,
+        ClubKillArmour,
+        ClubGuardUp,
+        ClubGuardFails,
+        ClubBlock,
+        ClubBlockTired,
+        ClubGuardBreak,
+        ClubPerfectBlock,
+
+        HammerDraw,
+        HammerPutAway,
+        HammerSwing,
+        HammerSwingHeavy,
+        HammerCounter,
+        HammerHit,
+        HammerHitHard,
+        HammerHitArmour,
+        HammerHitArmourHard,
+        HammerHitBone,
+        HammerHitBoneHard,
+        HammerHitWood,
+        HammerHitWall,
+        HammerKill,
+        HammerKillBone,
+        HammerKillArmour,
+        HammerGuardUp,
+        HammerGuardFails,
+        HammerBlock,
+        HammerBlockTired,
+        HammerGuardBreak,
+        HammerPerfectBlock,
+
+        FistsDraw,
+        FistsPutAway,
+        FistsSwing,
+        FistsSwingHeavy,
+        FistsCounter,
+        FistsHit,
+        FistsHitHard,
+        FistsHitArmour,
+        FistsHitArmourHard,
+        FistsHitBone,
+        FistsHitBoneHard,
+        FistsHitWood,
+        FistsHitWall,
+        FistsKill,
+        FistsKillBone,
+        FistsKillArmour,
+        FistsGuardUp,
+        FistsGuardFails,
+        FistsBlock,
+        FistsBlockTired,
+        FistsGuardBreak,
+        FistsPerfectBlock,
+        DaggerBackstab,
+
+        // Using what is in the hand: a draught, a bandage, a cloth patch and the bombs. Which moment each is for: SoundChoice.Heard.
+        PotionOut,
+        PotionCork,
+        PotionLift,
+        PotionSwallow,
+        PotionDropped,
+        PotionLands,
+        BandageOut,
+        BandageLaid,
+        BandageWrap,
+        BandageTight,
+        BandageTuck,
+        ClothPress,
+        BombOut,
+        FirebombLit,
+        GrenadeLit,
+        BombThrown,
     }
 
     /// <summary>
@@ -235,6 +417,11 @@ namespace Deepfall.Audio
         /// <summary>The generated sound used for one that is normally a recording (0.6.13); others stand for themselves.</summary>
         public static Sound StandIn(Sound sound)
         {
+            if (sound >= Sound.DaggerDraw && sound < Sound.DaggerBackstab)
+            {
+                sound = Sound.CutlassDraw + (sound - Sound.DaggerDraw) % (Sound.CutlassPerfectBlock - Sound.CutlassDraw + 1);
+            }
+
             switch (sound)
             {
                 case Sound.PistolShot:
@@ -376,6 +563,104 @@ namespace Deepfall.Audio
                 case Sound.FarBell:
                 case Sound.WaterFall:
                     return Sound.Drip;
+                case Sound.MusketLock:
+                case Sound.MusketDry:
+                case Sound.BlunderbussLock:
+                case Sound.BlunderbussDry:
+                case Sound.LongGunMisfire:
+                    return Sound.DryFire;
+                case Sound.MusketHalfCock:
+                case Sound.MusketCock:
+                case Sound.BlunderbussHalfCock:
+                case Sound.BlunderbussCock:
+                    return Sound.BrigandCock;
+                case Sound.MusketDraw:
+                case Sound.MusketPutAway:
+                case Sound.MusketRam:
+                case Sound.MusketRamLast:
+                case Sound.MusketBall:
+                case Sound.BlunderbussDraw:
+                case Sound.BlunderbussPutAway:
+                case Sound.BlunderbussRam:
+                case Sound.BlunderbussRamLast:
+                case Sound.BlunderbussLead:
+                case Sound.LongGunPowder:
+                case Sound.LongGunPrime:
+                case Sound.LongGunRodOut:
+                case Sound.LongGunRodDown:
+                case Sound.LongGunRodDownLast:
+                case Sound.LongGunRodBack:
+                case Sound.LongGunRodHome:
+                    return Sound.ReloadStage;
+                case Sound.PistolLock:
+                case Sound.PistolDry:
+                case Sound.PistolMisfire:
+                    return Sound.DryFire;
+                case Sound.PistolHalfCock:
+                case Sound.PistolCock:
+                case Sound.PistolLoaded:
+                    return Sound.BrigandCock;
+                case Sound.PistolDraw:
+                case Sound.PistolPutAway:
+                case Sound.PistolPowder:
+                case Sound.PistolPrime:
+                case Sound.PistolBall:
+                case Sound.PistolRodOut:
+                case Sound.PistolRodDown:
+                case Sound.PistolRam:
+                case Sound.PistolRamLast:
+                case Sound.PistolRodHome:
+                    return Sound.ReloadStage;
+                case Sound.CutlassDraw:
+                case Sound.CutlassPutAway:
+                case Sound.CutlassGuardUp:
+                case Sound.CutlassGuardFails:
+                    return Sound.Equip;
+                case Sound.CutlassSwing:
+                    return Sound.Swing;
+                case Sound.CutlassSwingHeavy:
+                case Sound.CutlassCounter:
+                    return Sound.SwingHeavy;
+                case Sound.CutlassHit:
+                case Sound.CutlassHitArmour:
+                case Sound.CutlassHitBone:
+                case Sound.CutlassHitWood:
+                    return Sound.HitFlesh;
+                case Sound.CutlassHitHard:
+                case Sound.CutlassHitArmourHard:
+                case Sound.CutlassHitBoneHard:
+                case Sound.CutlassKill:
+                case Sound.CutlassKillBone:
+                case Sound.CutlassKillArmour:
+                case Sound.DaggerBackstab:
+                    return Sound.HitHard;
+                case Sound.PotionOut:
+                case Sound.PotionCork:
+                case Sound.PotionLift:
+                case Sound.PotionSwallow:
+                case Sound.PotionDropped:
+                case Sound.PotionLands:
+                case Sound.BandageOut:
+                case Sound.BandageLaid:
+                case Sound.BandageWrap:
+                case Sound.BandageTight:
+                case Sound.BandageTuck:
+                case Sound.ClothPress:
+                case Sound.BombOut:
+                case Sound.FirebombLit:
+                case Sound.GrenadeLit:
+                    return Sound.UseItem;
+                case Sound.BombThrown:
+                    return Sound.Throw;
+                case Sound.CutlassHitWall:
+                    return Sound.HitWall;
+                case Sound.CutlassBlock:
+                case Sound.CutlassBlockTired:
+                    return Sound.Block;
+                case Sound.CutlassGuardBreak:
+                    return Sound.GuardBreak;
+                case Sound.CutlassPerfectBlock:
+                    return Sound.PerfectBlock;
                 default:
                     return sound;
             }

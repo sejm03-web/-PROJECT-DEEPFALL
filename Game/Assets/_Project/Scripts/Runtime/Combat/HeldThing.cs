@@ -11,6 +11,8 @@ namespace Deepfall.Combat
         Rod,
         Shot,
         Cock,
+        /// <summary>The wood under a pistol's barrel, held steady while the other hand's thumb draws the cock.</summary>
+        Stock,
         /// <summary>Whatever is being thrown or used.</summary>
         Item,
     }
@@ -60,6 +62,8 @@ namespace Deepfall.Combat
         Wind,
         /// <summary>Pressed on the other forearm.</summary>
         Press,
+        /// <summary>Pressed hard on a wound, once and for all.</summary>
+        Staunch,
         /// <summary>Along the weapon: a stone on a blade, or a rag on a barrel.</summary>
         Stroke,
     }
@@ -76,11 +80,15 @@ namespace Deepfall.Combat
             _ => ItemGrip.Handle,
         };
 
+        /// <summary>One with a fuse, lit before it is thrown.</summary>
+        public static bool IsBomb(string key) => Name(key) is "Firebomb" or "PowderGrenade";
+
         public static ItemUse UseOf(string key) => Name(key) switch
         {
             "HealthPotion" or "StrongPotion" or "HolyWater" => ItemUse.Drink,
             "Bandage" => ItemUse.Wind,
             "Whetstone" or "CleaningKit" => ItemUse.Stroke,
+            "Cloth" => ItemUse.Staunch,
             _ => ItemUse.Press,
         };
 

@@ -20,8 +20,8 @@ namespace Deepfall.Player
         private Vector3 _startLocal;
         private Quaternion _startRotation;
         private float _age = -1f;
+        private float _drop;
         private string _line;
-        private GUIStyle _style;
 
         private void OnEnable() => health.Model.Died += OnDied;
 
@@ -32,6 +32,8 @@ namespace Deepfall.Player
             _age = 0f;
             _startLocal = view.localPosition;
             _startRotation = view.rotation;
+            // Someone who bleeds out is on their knees already, and must not sink through the floor.
+            _drop = Mathf.Clamp(view.position.y - health.transform.position.y - 0.35f, 0f, 1.05f);
             _killer = health.LastSource != null ? health.LastSource.GetComponentInParent<EnemyController>() : null;
             if (_killer != null && _killer.State != EnemyState.Dead)
             {
@@ -71,7 +73,7 @@ namespace Deepfall.Player
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_age / TurnTime));
 
             // Drop towards the floor, as if falling to your knees.
-            view.localPosition = Vector3.Lerp(_startLocal, _startLocal + Vector3.down * 1.05f, t);
+            view.localPosition = Vector3.Lerp(_startLocal, _startLocal + Vector3.down * _drop, t);
             Quaternion end = _startRotation * Quaternion.Euler(0f, 0f, 14f);
             if (_killer != null)
             {
@@ -83,24 +85,10 @@ namespace Deepfall.Player
             }
 
             view.rotation = Quaternion.Slerp(_startRotation, end, t);
-        }
-
-        private void OnGUI()
-        {
-            if (_age < 0.6f || string.IsNullOrEmpty(_line))
+            if (_age >= 0.6f && !string.IsNullOrEmpty(_line))
             {
-                return;
+                Moments.Death(_line, Mathf.Clamp01((_age - 0.6f) * 2f));
             }
-
-            float scale = Screen.height / 1080f;
-            _style ??= new GUIStyle(UiTheme.Title) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            _style.fontSize = Mathf.RoundToInt(34f * scale);
-            float alpha = Mathf.Clamp01((_age - 0.6f) * 2f);
-            var rect = new Rect(0f, Screen.height * 0.62f, Screen.width, 60f * scale);
-            _style.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
-            GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), _line, _style);
-            _style.normal.textColor = new Color(0.85f, 0.2f, 0.15f, alpha);
-            GUI.Label(rect, _line, _style);
         }
     }
 }

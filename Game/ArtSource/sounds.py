@@ -222,7 +222,7 @@ def number(path):
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
-for part in ('sounds_steps', 'sounds_combat', 'sounds_voices', 'sounds_places', 'sounds_hub'):
+for part in ('sounds_steps', 'sounds_combat', 'sounds_voices', 'sounds_places', 'sounds_hub', 'sounds_cutlass', 'sounds_pistol', 'sounds_longguns', 'sounds_melee', 'sounds_using'):
     recipe = os.path.join(here, part + '.py')
     if os.path.exists(recipe):
         exec(compile(open(recipe, encoding='utf-8').read(), recipe, 'exec'), globals())

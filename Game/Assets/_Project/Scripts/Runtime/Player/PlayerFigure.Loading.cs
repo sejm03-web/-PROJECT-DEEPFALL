@@ -22,6 +22,10 @@ namespace Deepfall.Player
         private ReloadFrame _load;
         private Grasp _loadGrasp;
         private bool _rightLoads;
+        private BrokenStep _broken;
+        /// <summary>The loading hand as it was last, and as it was when a step was broken off. From the body.</summary>
+        private HandHold _loadLast;
+        private HandHold _brokenFrom;
         private GameObject _item;
         private int _itemShown;
         private float _itemOut;
@@ -60,6 +64,25 @@ namespace Deepfall.Player
             }
         }
 
+        /// <summary>Makes each step a little unlike the last. Not sent to anyone: every game picks its own.</summary>
+        private float _loadWhim;
+
+        /// <summary>A pistol gives to the hand loading it, as in the player's own view.</summary>
+        private void Answer(ref Hold hold, in FigureSignal signal, float time)
+        {
+            float seconds = Mathf.Max(signal.Seconds, 0.02f);
+            WeaponPose by = ReloadMotion.Answer((ReloadAction)signal.Step, time / seconds, seconds, (WeaponVisual)_gear.Weapon, _loadWhim);
+            if (signal.Act == FigureAct.ReloadLeft)
+            {
+                hold.LeftPoint += new Vector3(by.pitch, -by.yaw, -by.roll);
+                hold.Left += Across(by.offset);
+                return;
+            }
+
+            hold.Point += new Vector3(by.pitch, by.yaw, by.roll);
+            hold.Right += by.offset;
+        }
+
         /// <summary>A long gun stood up rests its butt on the floor, and is carried a little clear of it on the move.</summary>
         private Vector3 Stood(Vector3 gripAt, float stride)
         {
@@ -78,8 +101,10 @@ namespace Deepfall.Player
         private HandHold Loading(Vector3 gunAt, Quaternion gun, float side)
         {
             Vector3 muzzle = LoadedMuzzle;
+            bool held = false;
             if (Loads)
             {
+                held = _load.Short && _load.AtGun > 0.5f;
                 _load = ReloadMotion.Frame((ReloadAction)_signal.Step, _actTime / Mathf.Max(_signal.Seconds, 0.02f), muzzle, side);
             }
 
@@ -90,7 +115,31 @@ namespace Deepfall.Player
             hold.Open = _load.Open;
             Vector3 belt = _hips.Joint.position + body.rotation * new Vector3(side * 0.22f, 0.04f, 0.14f);
             float arc = Mathf.Sin(_load.AtGun * Mathf.PI);
-            hold.Place = Vector3.Lerp(belt, gunAt + gun * _load.Hand, _load.AtGun) + body.rotation * new Vector3(side * 0.08f, 0f, 0.04f) * arc;
+            Vector3 there = gunAt + gun * _load.Hand;
+            if (_load.Short)
+            {
+                belt += body.rotation * new Vector3(0f, 0.09f, 0.06f);
+            }
+
+            belt = Vector3.Lerp(belt, gunAt + gun * muzzle + body.rotation * new Vector3(side * 0.12f, -0.27f, -0.1f), _load.Near);
+            hold.Place = Vector3.Lerp(belt, there, _load.AtGun) + body.rotation * new Vector3(side * 0.08f, 0f, 0.04f) * arc;
+            if (Loads && _broken.Follow((ReloadAction)_signal.Step, _actTime / Mathf.Max(_signal.Seconds, 0.02f), _hold.Works < 0.05f, _stepTime, held && _load.AtGun < 0.5f))
+            {
+                _brokenFrom = _loadLast;
+            }
+
+            float back = _broken.Share;
+            if (back > 0f)
+            {
+                hold.Place = Vector3.Lerp(hold.Place, body.TransformPoint(_brokenFrom.Place), back) + body.rotation * new Vector3(side * 0.5f, -1f, 0f) * _broken.Dip;
+                hold.Thumb = Vector3.Slerp(hold.Thumb.normalized, body.rotation * _brokenFrom.Thumb, back);
+                hold.Along = Vector3.Lerp(hold.Along, body.rotation * _brokenFrom.Along, back);
+            }
+
+            Quaternion fromBody = Quaternion.Inverse(body.rotation);
+            _loadLast.Place = body.InverseTransformPoint(hold.Place);
+            _loadLast.Thumb = fromBody * hold.Thumb.normalized;
+            _loadLast.Along = fromBody * hold.Along;
             return hold;
         }
 
@@ -112,7 +161,7 @@ namespace Deepfall.Player
 
             bool shown = Loads && _hold.Works > 0.3f;
             Show(flask, shown && _load.Prop == ReloadProp.Flask);
-            Show(ball, shown && _load.Prop == ReloadProp.Ball);
+            Show(ball, shown && _load.Prop == ReloadProp.Ball && _broken.Share < 0.3f);
             Show(ramrod, shown && _load.RodShown);
             if (!shown)
             {
@@ -143,14 +192,19 @@ namespace Deepfall.Player
         private ItemUse _itemUse;
         private FigureAct _busyAct;
         private float _busyAt;
+        /// <summary>Where the hand last was with it, from the eyes.</summary>
+        private HandHold _leftAt;
         /// <summary>How far the left hand has left everything else for this, and the right hand with it.</summary>
         private float _busy;
         private float _busyBoth;
+        /// <summary>When it is called away: how far from its place it was then, and how far back it has come.</summary>
+        private float _busyFrom;
+        private float _busyGone = 1f;
         /// <summary>How far the player's own weapon is brought across to be seen to.</summary>
         private float _busyAcross;
 
         private float ActAt => _signal.Act == FigureAct.UseItem
-            ? UseMotion.At(_actTime / Mathf.Max(_signal.Seconds, 0.02f), _signal.Seconds)
+            ? UseMotion.At(_itemUse, _actTime / Mathf.Max(_signal.Seconds, 0.02f), _signal.Seconds)
             : _actTime / Mathf.Max(_signal.Seconds, 0.02f);
 
         private bool Handles => !_down && (_signal.Act == FigureAct.ThrowDraw || _signal.Act == FigureAct.ThrowLoose || _signal.Act == FigureAct.UseItem);
@@ -165,8 +219,9 @@ namespace Deepfall.Player
             }
             else
             {
-                // Called away: the hand comes back from wherever it was.
-                _busy = Mathf.MoveTowards(_busy, 0f, _stepTime * 6f);
+                // Called away: the hand comes back from wherever it was, and puts away what it still has.
+                _busyGone = Mathf.MoveTowards(_busyGone, 1f, _stepTime * (_stillHeld ? 4f : 5f));
+                _busy = _busyFrom * (1f - Mathf.SmoothStep(0f, 1f, _busyGone));
                 _busyBoth = Mathf.MoveTowards(_busyBoth, 0f, _stepTime * 6f);
                 _busyAcross = Mathf.MoveTowards(_busyAcross, 0f, _stepTime * 6f);
             }
@@ -175,11 +230,11 @@ namespace Deepfall.Player
             if (_busyAct == FigureAct.UseItem)
             {
                 hold = UseMotion.Left(_itemUse, _busyAt, place);
-                sure = UseMotion.Sure(_busyAt);
+                sure = UseMotion.Sure(_itemUse, _busyAt);
             }
             else
             {
-                hold = _busyAct == FigureAct.ThrowLoose ? ThrowMotion.Loose(_itemGrip, _busyAt, out sure) : ThrowMotion.Draw(_itemGrip, _busyAt, out sure);
+                hold = _busyAct == FigureAct.ThrowLoose ? ThrowMotion.Loose(_itemGrip, IsBomb, _busyAt, out sure) : ThrowMotion.Draw(_itemGrip, IsBomb, _busyAt, out sure);
                 hold.Place = place.Eyes + place.Turn * hold.Place;
                 hold.Thumb = place.Turn * hold.Thumb;
                 hold.Along = place.Turn * hold.Along;
@@ -187,9 +242,27 @@ namespace Deepfall.Player
 
             if (Handles)
             {
-                _busy = sure;
-                _busyBoth = _own && _busyAct == FigureAct.UseItem && UseMotion.TakesBoth(_itemUse) ? UseMotion.ArmSure(_busyAt) : 0f;
-                _busyAcross = _own && place.Armed && _busyAct == FigureAct.UseItem && _itemUse == ItemUse.Stroke ? UseMotion.ArmSure(_busyAt) : 0f;
+                (_leftAt, _leftAt.Place) = (hold, Quaternion.Inverse(place.Turn) * (hold.Place - place.Eyes));
+                (_leftAt.Thumb, _leftAt.Along) = (Quaternion.Inverse(place.Turn) * hold.Thumb, Quaternion.Inverse(place.Turn) * hold.Along);
+            }
+            else
+            {
+                // From where it was, and not after whatever it was working on: the other arm is off to its weapon.
+                (hold, hold.Place) = (_leftAt, place.Eyes + place.Turn * _leftAt.Place);
+                (hold.Thumb, hold.Along) = (place.Turn * _leftAt.Thumb, place.Turn * _leftAt.Along);
+            }
+
+            if (!Handles && _stillHeld)
+            {
+                hold.Place += place.Turn * new Vector3(-0.1f, -0.5f, -0.05f) * (1f - _busy);
+            }
+
+            if (Handles)
+            {
+                _busy = _busyFrom = sure;
+                _busyGone = 0f;
+                _busyBoth = _own && _busyAct == FigureAct.UseItem && UseMotion.TakesBoth(_itemUse) ? UseMotion.ArmSure(_itemUse, _busyAt) : 0f;
+                _busyAcross = _own && place.Armed && _busyAct == FigureAct.UseItem && _itemUse == ItemUse.Stroke ? UseMotion.ArmSure(_itemUse, _busyAt) : 0f;
             }
 
             return _busy > 0f;
@@ -228,15 +301,21 @@ namespace Deepfall.Player
                 FindGrips();
             }
 
-            bool inHand = Handles && (_signal.Act == FigureAct.UseItem ? UseMotion.InHand(ActAt) : _signal.Act == FigureAct.ThrowDraw && ActAt > ThrowMotion.Taken);
-            int item = inHand ? _signal.Item : 0;
+            bool inHand = Handles && (_signal.Act == FigureAct.UseItem ? UseMotion.InHand(_itemUse, ActAt) : _signal.Act == FigureAct.ThrowDraw && ActAt > ThrowMotion.Taken);
+            // Called away with it still in the hand, it goes back down out of sight before it is gone.
+            _stillHeld = !Handles && !_down && _item != null && _busy > 0.12f;
+            int item = inHand ? _signal.Item : _stillHeld ? _itemShown : 0;
             if (item == _itemShown)
             {
                 return;
             }
 
             _itemShown = item;
-            Remove(_item);
+            if (!DropEmpty())
+            {
+                Remove(_item);
+            }
+
             _item = null;
             if (item == 0 || catalogue == null)
             {
@@ -261,6 +340,8 @@ namespace Deepfall.Player
             {
                 part.gameObject.layer = gameObject.layer;
             }
+
+            MakeReady();
         }
 
         private static void Remove(GameObject thing)

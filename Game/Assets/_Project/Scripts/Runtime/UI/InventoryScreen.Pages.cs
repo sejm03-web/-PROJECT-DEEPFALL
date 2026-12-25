@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Deepfall.Core;
 using Deepfall.Items;
 using Deepfall.Progression;
 using UnityEngine;
@@ -8,260 +9,207 @@ namespace Deepfall.UI
 {
     public sealed partial class InventoryScreen
     {
-        // ------------------------------------------------------------ Pages (0.17.6)
-        // Your figures on the left, your gear laid out as it is worn with the backpack under it, and you on the right.
-        // With a chest, the stash or a trader open, that takes the place of the other two.
+        // ------------------------------------------------------------ Columns
+        // Your condition, what you wear, what you carry, and you. With a chest, the stash or a trader open, that takes the
+        // place of the first and the last.
 
-        private const float DollHeight = 380f;
-        private const float StatsWide = 384f;
+        private const float StatsWide = 330f;
+        private const float GearWide = 470f;
+        private const float PackWide = 620f;
+        private const float FigureWide = 380f;
+        private const float ContainerWide = 710f;
+        private const float PackLeft = 24f;
+        private const float GridTop = 80f;
+        private const float PouchGap = 18f;
+        /// <summary>How far down the item details reach; the keys lie under them.</summary>
+        private const float DetailsEnd = 706f;
 
-        private float _page = 20f;
-        private float _containerLeft = 320f;
-        private float _containerTop = PanelTop;
-        private RectTransform _gearBoard;
-        private RectTransform _statsBoard;
-        private RectTransform _containerBoard;
-        private Text _statsTitle;
+        private RectTransform _page;
+        private RectTransform _inventoryPage;
+        private RectTransform _mapPage;
+        private RectTransform _board;
+        private RectTransform _statsColumn;
+        private RectTransform _gearColumn;
+        private RectTransform _packColumn;
+        private RectTransform _containerColumn;
+        private readonly RectTransform[] _uprights = new RectTransform[3];
+        private UiTabs _tabs;
+        private DetailsView _details;
+        private RawImage _figure;
+        private Text _who;
         private Text _pouchNote;
-        private Text _backpackTitle;
-        private readonly List<StatBlock> _stats = new List<StatBlock>();
-        private float _statsAge;
+        private KeySign _takeAll;
+        private Text _told;
+        private float _lookedAt;
+        private readonly List<(RectTransform Rect, Image Face, Text Words)> _faces = new List<(RectTransform, Image, Text)>();
+        private RectTransform _riskPlate;
+        private UiBar _healthBar;
+        private UiBar _staminaBar;
+        private HotbarView _hotbar;
+        private Health _health;
+        private Stamina _stamina;
 
-        private sealed class StatBlock
-        {
-            public Text Title;
-            public Text Labels;
-            public Text Values;
-            public RectTransform Rule;
-        }
-
-        private void BuildPages()
-        {
-            _statsBoard = Board("StatsBoard");
-            _statsTitle = Header(_statsBoard, StatsWide);
-            _gearBoard = Board("GearBoard");
-            Header(_gearBoard, 620f).text = "Equipment";
-            // Behind whatever is open: part of the gear's board, as that is what lies under the grids.
-            _containerBoard = Board("ContainerBoard");
-            _containerBoard.SetParent(_gearBoard, false);
-            // The grids are put straight after the first thing on the screen, so this must be it.
-            _gearBoard.SetAsFirstSibling();
-            for (int i = 0; i < 4; i++)
-            {
-                var block = new StatBlock
-                {
-                    Title = MakeText(_statsBoard, "Title", 18, TextAnchor.UpperLeft),
-                    Labels = MakeText(_statsBoard, "Labels", 18, TextAnchor.UpperLeft),
-                    Values = MakeText(_statsBoard, "Values", 18, TextAnchor.UpperRight),
-                    Rule = Rule(_statsBoard),
-                };
-                block.Title.color = UiTheme.Gold;
-                block.Title.horizontalOverflow = HorizontalWrapMode.Overflow;
-                block.Labels.color = UiTheme.Hex(0xb8ae9f);
-                block.Labels.lineSpacing = block.Values.lineSpacing = 1.2f;
-                _stats.Add(block);
-            }
-
-            _pouchNote = MakeText(_root, "PouchNote", 14, TextAnchor.UpperCenter);
-            _pouchNote.color = UiTheme.Hex(0xb8ae9f);
-            _pouchNote.text = "Kept if you die";
-        }
-
-        private RectTransform Board(string name)
-        {
-            RectTransform board = NewRect(name, _root);
-            Image frame = board.gameObject.AddComponent<Image>();
-            frame.sprite = BoardArt.Board;
-            frame.type = Image.Type.Sliced;
-            frame.raycastTarget = false;
-            return board;
-        }
-
-        /// <summary>A page's name between two fading rules, each with a stud at its inner end.</summary>
-        private Text Header(RectTransform board, float wide)
-        {
-            Text title = MakeText(board, "Header", 25, TextAnchor.MiddleCenter);
-            title.font = UiTheme.TitleFont;
-            title.color = UiTheme.Gold;
-            FromTop(title.rectTransform, 0f, 14f, wide - 40f, 36f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                RectTransform rule = Rule(board);
-                FromTop(rule, side * (wide * 0.5f - 46f), 32f, 60f, 2f);
-                RectTransform stud = NewRect("Stud", board);
-                Image image = stud.gameObject.AddComponent<Image>();
-                image.color = UiTheme.Gold;
-                image.raycastTarget = false;
-                FromTop(stud, side * (wide * 0.5f - 80f), 29.5f, 7f, 7f);
-                stud.pivot = new Vector2(0.5f, 0.5f);
-                stud.anchoredPosition += Vector2.down * 3.5f;
-                stud.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            }
-
-            return title;
-        }
-
-        private RectTransform Rule(RectTransform parent)
-        {
-            RectTransform rule = NewRect("Rule", parent);
-            Image image = rule.gameObject.AddComponent<Image>();
-            image.sprite = BoardArt.Line;
-            image.color = new Color(UiTheme.Silver.r, UiTheme.Silver.g, UiTheme.Silver.b, 0.6f);
-            image.raycastTarget = false;
-            return rule;
-        }
-
-        /// <summary>Places a child by its middle across and its distance down from a board's top.</summary>
-        private static void FromTop(RectTransform rect, float across, float down, float wide, float high)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(across, -down);
-            rect.sizeDelta = new Vector2(wide, high);
-        }
-
-        /// <summary>Where each slot lies, as its middle across from the page's and how far down, and its size.</summary>
+        /// <summary>Where each slot lies in its column, and its size. None is the healing item that 3 uses.</summary>
         private static Rect SlotPlace(EquipSlot slot) => slot switch
         {
-            EquipSlot.Head => new Rect(0f, 0f, 92f, 92f),
-            EquipSlot.Chest => new Rect(0f, 100f, 112f, 136f),
-            EquipSlot.Legs => new Rect(0f, 244f, 112f, 136f),
-            EquipSlot.Weapon => new Rect(-128f, 30f, 112f, 210f),
-            EquipSlot.Sidearm => new Rect(128f, 30f, 112f, 210f),
-            EquipSlot.Hands => new Rect(-118f, 252f, 92f, 92f),
-            EquipSlot.Boots => new Rect(118f, 252f, 92f, 92f),
-            EquipSlot.Throwable => new Rect(-236f, 30f, 76f, 76f),
-            EquipSlot.Accessory => new Rect(236f, 30f, 76f, 76f),
-            // Which healing item 3 uses.
-            _ => new Rect(-236f, 114f, 76f, 76f),
+            EquipSlot.Head => new Rect(175f, 86f, 120f, 118f),
+            EquipSlot.Chest => new Rect(171f, 218f, 128f, 150f),
+            EquipSlot.Legs => new Rect(171f, 382f, 128f, 150f),
+            EquipSlot.Weapon => new Rect(29f, 86f, 126f, 282f),
+            EquipSlot.Sidearm => new Rect(315f, 86f, 126f, 282f),
+            EquipSlot.Hands => new Rect(29f, 382f, 126f, 150f),
+            EquipSlot.Boots => new Rect(315f, 382f, 126f, 150f),
+            EquipSlot.Throwable => new Rect(186f, 580f, 98f, 98f),
+            EquipSlot.Accessory => new Rect(343f, 580f, 98f, 98f),
+            _ => new Rect(29f, 580f, 98f, 98f),
         };
 
-        private void PlaceSlot(SlotView view, EquipSlot slot)
+        /// <summary>How small the squares of the backpack and pouch must be drawn for both to fit, 1 being their usual size.</summary>
+        public static float PackScale(int backpackWide, int backpackHigh, int pouchWide)
         {
-            Rect at = SlotPlace(slot);
-            view.Panel.anchoredPosition = new Vector2(_page + at.x - at.width * 0.5f, PanelTop - at.y);
+            // Every row bought at the trainer's takes a little more of the column, and makes the squares a little smaller.
+            // Larger words need more room under them.
+            float high = 336f + 26f * Mathf.Max(0, backpackHigh - 6) - 22f * Reading.TextSize;
+            float wide = PackWide - PackLeft - 16f - PouchGap;
+            return Mathf.Min(1f, wide / ((backpackWide + pouchWide) * Cell), high / (backpackHigh * Cell));
         }
+
+        /// <summary>How small a chest's, the stash's or a trader's squares must be drawn, between a top and a foot.</summary>
+        public static float ContainerScale(int wide, int high, float room) =>
+            Mathf.Min(1f, (ContainerWide - 60f) / (wide * Cell), room / (high * Cell));
+
+        private static void Shift(RectTransform rect, float x) => rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
 
         /// <summary>Sets everything of yours in its place, for what is open and how large the backpack is.</summary>
         private void Arrange(LootContainer container)
         {
-            bool withContainer = container != null;
-            float bothGrids = (inventory.Backpack.Width + inventory.Pouch.Width) * Cell + 34f;
-            float half = Mathf.Max(310f, bothGrids * 0.5f + 32f);
-            InventoryGrid looked = withContainer ? container.Contents : null;
-            float framed = withContainer ? FrameWide(looked) : 0f;
-            // Your gear and what is open stand side by side about the middle of the screen (0.17.13).
-            _page = withContainer ? -(half * 2f + BoardGap + framed) * 0.5f + half : 20f;
-            foreach (KeyValuePair<EquipSlot, SlotView> pair in _slots)
-            {
-                PlaceSlot(pair.Value, pair.Key);
-            }
+            bool open = container != null;
+            float gear = open ? 0f : StatsWide, pack = gear + GearWide, last = pack + PackWide;
+            _statsColumn.gameObject.SetActive(!open);
+            _containerColumn.gameObject.SetActive(open);
+            Shift(_gearColumn, BoardX + gear);
+            Shift(_packColumn, BoardX + pack);
+            Shift(_containerColumn, BoardX + last);
+            Shift(_figurePanel, BoardX + last);
+            _uprights[0].gameObject.SetActive(!open);
+            Shift(_uprights[0], gear - 1.5f);
+            Shift(_uprights[1], pack - 1.5f);
+            Shift(_uprights[2], last - 1.5f);
 
-            PlaceSlot(_healSlot, EquipSlot.None);
-            float pack = inventory.Backpack.Width * Cell, pouch = inventory.Pouch.Width * Cell;
-            float both = pack + 34f + pouch;
-            float left = _page - both * 0.5f, top = PanelTop - DollHeight - 62f;
-            _backpackView.MoveAndRebuild(new Vector2(left, top));
-            _pouchView.MoveAndRebuild(new Vector2(left + pack + 34f, top));
-            Place(_backpackTitle.rectTransform, new Vector2(left + 150f, top + 30f), new Vector2(300f, 34f));
-            Place(_pouchTitle.rectTransform, new Vector2(left + pack + 34f + pouch * 0.5f, top + 30f), new Vector2(pouch + 40f, 34f));
-            Place(_pouchNote.rectTransform, new Vector2(left + pack + 34f + pouch * 0.5f, top - inventory.Pouch.Height * Cell - 24f), new Vector2(pouch + 26f, 20f));
-            float bottom = top - inventory.Backpack.Height * Cell;
-            Place(_valueText.rectTransform, new Vector2(_page, bottom - 30f), new Vector2(both, 30f));
-            float high = PanelTop + 56f, low = bottom - 58f;
-            Place(_gearBoard, new Vector2(_page, (high + low) * 0.5f), new Vector2(half * 2f, high - low));
-            if (withContainer)
-            {
-                _containerLeft = _page + half + BoardGap + (framed - looked.Width * Cell) * 0.5f;
-                // Level with the middle of your gear, or from the top if it is as tall as that.
-                float tall = BoardHead + looked.Height * Cell + (HasButtons(container) ? 74f : 22f);
-                _containerTop = Mathf.Min(PanelTop, (high + low + tall) * 0.5f - BoardHead);
-            }
-            Place(_statsBoard, new Vector2(_page - half - 10f - StatsWide * 0.5f, (high + low) * 0.5f), new Vector2(StatsWide, high - low));
-            Place(_figurePanel, new Vector2(_page + half + 10f + 170f, (high + low) * 0.5f), new Vector2(340f, high - low));
-            if (preview != null)
-            {
-                // The picture is taken in the shape it is shown in: one made for another shape drew you out thin.
-                preview.Frame((340f - FigureInset * 2f) / (high - low - FigureInset * 2f));
-                _figurePanel.GetComponentInChildren<RawImage>(true).texture = preview.Picture;
-            }
-            _statsBoard.gameObject.SetActive(!withContainer);
-            _containerBoard.gameObject.SetActive(withContainer);
+            float scale = PackScale(inventory.Backpack.Width, inventory.Backpack.Height, inventory.Pouch.Width);
+            float square = Cell * scale, foot = GridTop + inventory.Backpack.Height * square;
+            _backpackView.Lay(new Vector2(PackLeft, GridTop), scale);
+            float pouch = PackLeft + inventory.Backpack.Width * square + PouchGap, wide = inventory.Pouch.Width * square;
+            _pouchView.Lay(new Vector2(pouch, GridTop), scale);
+            Shift(_pouchTitle.rectTransform, pouch);
+            UiKit.At(_pouchNote.rectTransform, pouch - 10f, GridTop + inventory.Pouch.Height * square + 9f, wide + 20f, 44f);
+            _details.Lay(foot + 18f, DetailsEnd);
             _statsAge = 0f;
         }
 
-        private const float BoardGap = 16f;
-        private const float BoardHead = 74f;
-        private const float FigureInset = 14f;
+        // ------------------------------------------------------------ Your condition
 
-        private static float FrameWide(InventoryGrid grid) => Mathf.Max(grid.Width * Cell + 44f, 300f);
-
-        private static bool HasButtons(LootContainer container) =>
-            container.IsStash || container.GetComponent<IReputed>() != null || container.GetComponent<IContainerAction>() != null;
-
-        /// <summary>The board behind an open chest, stash or trader: as large as its grid and what stands under that.</summary>
-        private void FrameContainer(InventoryGrid grid, bool hasButtons)
+        private static readonly Dictionary<string, string> StatSigns = new Dictionary<string, string>
         {
-            float high = _containerTop + BoardHead, low = _containerTop - grid.Height * Cell - (hasButtons ? 74f : 22f);
-            Vector2 middle = new Vector2(_containerLeft + grid.Width * Cell * 0.5f, (high + low) * 0.5f);
-            Place(_containerBoard, middle - _gearBoard.anchoredPosition, new Vector2(FrameWide(grid), high - low));
-        }
+            { "Health", "Heart" }, { "Stamina", "Bolt" }, { "Protection", "Shield" }, { "Move speed", "Boot" },
+            { "Stamina recovery", "Wind" }, { "Loading speed", "Glass" }, { "Footstep noise", "Ear" },
+        };
+
+        private readonly List<Text> _statTitles = new List<Text>();
+        private readonly List<Text> _statValues = new List<Text>();
+        private RectTransform _statRows;
+        private string _statShape;
+        private float _statsAge;
 
         /// <summary>Your figures, looked at again a few times a second.</summary>
         private void RefreshStats()
         {
             _statsAge -= Time.unscaledDeltaTime;
-            if (!_statsBoard.gameObject.activeSelf || _statsAge > 0f)
+            if (!_statsColumn.gameObject.activeSelf || _statsAge > 0f)
             {
                 return;
             }
 
             _statsAge = 0.25f;
-            int who = CharacterRules.Face(inventory.Character, 0);
-            _statsTitle.text = CharacterRules.All[who].Name;
+            _who.text = CharacterRules.All[CharacterRules.Face(inventory.Character, 0)].Name;
             List<CharacterSheet.Group> groups = CharacterSheet.For(inventory);
-            float y = 70f;
-            for (int i = 0; i < _stats.Count; i++)
+            string shape = string.Empty;
+            foreach (CharacterSheet.Group group in groups)
             {
-                StatBlock block = _stats[i];
-                CharacterSheet.Group group = i < groups.Count ? groups[i] : null;
-                bool titled = group != null && !string.IsNullOrEmpty(group.Title);
-                block.Title.gameObject.SetActive(titled);
-                block.Labels.gameObject.SetActive(group != null);
-                block.Values.gameObject.SetActive(group != null);
-                block.Rule.gameObject.SetActive(group != null && i > 0);
-                if (group == null)
-                {
-                    continue;
-                }
-
-                if (i > 0)
-                {
-                    FromTop(block.Rule, 0f, y + 6f, StatsWide - 40f, 2f);
-                    y += 22f;
-                }
-
-                if (titled)
-                {
-                    block.Title.text = group.Title;
-                    FromTop(block.Title.rectTransform, 0f, y, StatsWide - 56f, 26f);
-                    y += 30f;
-                }
-
-                var labels = new List<string>();
-                var values = new List<string>();
+                shape += "\n#";
                 foreach (KeyValuePair<string, string> row in group.Rows)
                 {
-                    labels.Add(row.Key);
-                    values.Add(row.Value);
+                    shape += row.Key + ",";
+                }
+            }
+
+            if (shape != _statShape)
+            {
+                _statShape = shape;
+                BuildStats(groups);
+            }
+
+            int titles = 0, values = 0;
+            foreach (CharacterSheet.Group group in groups)
+            {
+                if (!string.IsNullOrEmpty(group.Title))
+                {
+                    _statTitles[titles++].text = group.Title;
                 }
 
-                block.Labels.text = string.Join("\n", labels);
-                block.Values.text = string.Join("\n", values);
-                float inset = titled ? 14f : 0f;
-                FromTop(block.Labels.rectTransform, inset * 0.5f, y, StatsWide - 56f - inset, 10f);
-                FromTop(block.Values.rectTransform, 0f, y, StatsWide - 56f, 10f);
-                y += block.Labels.preferredHeight + 4f;
+                foreach (KeyValuePair<string, string> row in group.Rows)
+                {
+                    _statValues[values++].text = row.Value;
+                }
+            }
+        }
+
+        private void BuildStats(List<CharacterSheet.Group> groups)
+        {
+            if (_statRows != null)
+            {
+                Destroy(_statRows.gameObject);
+            }
+
+            _statTitles.Clear();
+            _statValues.Clear();
+            _statRows = UiKit.Stretch(UiKit.Rect("Rows", _statsColumn));
+            const float left = 28f, right = StatsWide - 28f;
+            float y = 80f;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (i > 0)
+                {
+                    UiKit.Rule(_statRows, StatsWide * 0.5f, y + 10f, 270f);
+                    y += 26f;
+                }
+
+                bool titled = !string.IsNullOrEmpty(groups[i].Title);
+                if (titled)
+                {
+                    Text title = UiKit.Shrinks(UiKit.Words(_statRows, "Title", 21, TextAnchor.MiddleLeft, UiTheme.Gold), 17);
+                    UiKit.At(title.rectTransform, left, y, right - left, 32f);
+                    _statTitles.Add(title);
+                    y += 36f;
+                }
+
+                foreach (KeyValuePair<string, string> row in groups[i].Rows)
+                {
+                    float x = left + 16f;
+                    if (StatSigns.TryGetValue(row.Key, out string sign))
+                    {
+                        UiKit.Sign(_statRows, sign, left + 11f, y + 16f, 0.76f);
+                        x = left + 36f;
+                    }
+
+                    Text label = UiKit.Words(_statRows, "Label", 21, TextAnchor.MiddleLeft, UiKit.Soft);
+                    label.text = row.Key;
+                    UiKit.At(label.rectTransform, x, y, right - x, 32f);
+                    Text value = UiKit.Words(_statRows, "Value", 21, TextAnchor.MiddleRight, UiKit.Bright);
+                    UiKit.At(value.rectTransform, x, y, right - x, 32f);
+                    _statValues.Add(value);
+                    y += 38f;
+                }
             }
         }
     }

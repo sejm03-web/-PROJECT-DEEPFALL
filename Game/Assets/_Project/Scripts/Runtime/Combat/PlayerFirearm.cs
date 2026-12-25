@@ -69,6 +69,10 @@ namespace Deepfall.Combat
             /// <summary>Shots loaded beyond the first in a gun with more than one barrel, committed when the reload began.</summary>
             public int PendingExtra;
             public WeaponPose Loading;
+            /// <summary>How it gives to the hand loading it, and which way that differs this time.</summary>
+            public WeaponPose Answer;
+            public float Whim;
+            public int WhimFor = -1;
             public float Blend;
 
             public HeldGun(ItemStack stack)
@@ -166,12 +170,26 @@ namespace Deepfall.Combat
         private void OnEnable()
         {
             health.DamageTaken += OnDamageTaken;
+            combat.Drawn += OnDrawn;
         }
 
         private void OnDisable()
         {
             health.DamageTaken -= OnDamageTaken;
+            combat.Drawn -= OnDrawn;
         }
+
+        /// <summary>A loaded gun is heard to be: its lock is drawn right back as it comes up. An empty one makes no sound.</summary>
+        private void OnDrawn()
+        {
+            TrackHeldGuns();
+            if (Active && !IsReloading && (Primed(_right) || Primed(_left)))
+            {
+                GameAudio.Play2D(SoundChoice.Ready(combat.CurrentWeapon.visual), 0.5f);
+            }
+        }
+
+        private static bool Primed(HeldGun gun) => gun != null && gun.Stack.Loaded && !gun.Stack.Broken && gun.FireTimer < 0f;
 
         private void Update()
         {
@@ -259,10 +277,11 @@ namespace Deepfall.Combat
             if (gun.Stack.Loaded && !gun.Stack.Broken)
             {
                 gun.FireTimer = gun.Settings.fireDelay;
+                GameAudio.Play2D(SoundChoice.Lock(gun.Stack.Definition.weapon.visual), 0.8f);
                 return;
             }
 
-            GameAudio.Play2D(Sound.DryFire, 0.7f);
+            GameAudio.Play2D(SoundChoice.Dry(gun.Stack.Definition.weapon.visual), 0.8f);
             string which = !Paired ? string.Empty : gun == _left ? "Left pistol: " : "Right pistol: ";
             if (gun.Stack.Loaded)
             {
@@ -360,10 +379,13 @@ namespace Deepfall.Combat
             IsReloading = true;
             int stageBefore = gun.Reload.Stage;
             float progressBefore = gun.Reload.StageProgress;
+            WeaponVisual kind = gun.Stack.Definition.weapon.visual;
             if (gun.Reload.Tick(dt * ReloadPace))
             {
-                GameAudio.Play2D(Sound.ReloadDone, 0.8f);
-                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(Sound.ReloadDone, transform.position, 0.8f);
+                HearStep(settings, kind, stageBefore, progressBefore, 1f);
+                Sound loaded = SoundChoice.Loaded(kind);
+                GameAudio.Play2D(loaded, 0.8f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(loaded, transform.position, 0.8f);
                 gun.Stack.Loaded = true;
                 gun.LoadedAt = Time.time;
                 gun.Stack.ExtraRounds = gun.PendingExtra;
@@ -377,13 +399,23 @@ namespace Deepfall.Combat
             else
             {
                 // Each step is heard as the hands do it: pouring, ramming home, the lock drawn back.
-                float before = gun.Reload.Stage == stageBefore ? progressBefore : 0f;
-                if (gun.Reload.Stage < settings.reloadStages.Length
-                    && SoundChoice.Reached(settings.reloadStages[gun.Reload.Stage].action, before, gun.Reload.StageProgress, out Sound step))
+                bool same = gun.Reload.Stage == stageBefore;
+                if (!same)
                 {
-                    GameAudio.Play2D(step, 0.75f);
-                    Deepfall.Net.CoopHooks.PlayerSound?.Invoke(step, transform.position, 0.6f);
+                    // The last knock of the rod comes as its step ends, and must not be lost between two frames.
+                    HearStep(settings, kind, stageBefore, progressBefore, 1f);
                 }
+
+                HearStep(settings, kind, gun.Reload.Stage, same ? progressBefore : 0f, gun.Reload.StageProgress);
+            }
+        }
+
+        private void HearStep(FirearmSettings settings, WeaponVisual gun, int stage, float from, float to)
+        {
+            if (stage < settings.reloadStages.Length && SoundChoice.Reached(settings.reloadStages[stage].action, gun, from, to, out Sound step))
+            {
+                GameAudio.Play2D(step, 0.75f);
+                Deepfall.Net.CoopHooks.PlayerSound?.Invoke(step, transform.position, 0.6f);
             }
         }
 
@@ -407,7 +439,7 @@ namespace Deepfall.Combat
             if (Random.value < Deepfall.Items.GearRules.MisfireChance(gun.Stack.Condition))
             {
                 // A worn lock: the powder flashes in the pan but the shot doesn't go off.
-                GameAudio.Play2D(Sound.DryFire, 0.9f);
+                GameAudio.Play2D(SoundChoice.Misfire(gun.Stack.Definition.weapon.visual), 0.9f);
                 ShowNotice("Misfire! The lock is worn: have it repaired");
                 return;
             }
@@ -503,6 +535,20 @@ namespace Deepfall.Combat
                 ReloadProgress = gun.Reload.StageProgress;
                 WeaponPose held = ReloadMotion.GunPose(ReloadStep, ReloadProgress, gun.Stack.Definition.weapon.visual);
                 gun.Loading = gun.Blend <= 0f ? held : WeaponPose.Lerp(gun.Loading, held, 1f - Mathf.Exp(-9f * dt));
+                if (gun.WhimFor != gun.Reload.Stage)
+                {
+                    gun.WhimFor = gun.Reload.Stage;
+                    gun.Whim = Random.value;
+                }
+
+                // Quick enough to keep a knock sharp, and still easing when a step is broken off.
+                WeaponPose answer = ReloadMotion.Answer(ReloadStep, ReloadProgress, settings.reloadStages[gun.Reload.Stage].duration, gun.Stack.Definition.weapon.visual, gun.Whim);
+                gun.Answer = WeaponPose.Lerp(gun.Answer, answer, 1f - Mathf.Exp(-45f * dt));
+            }
+            else
+            {
+                gun.WhimFor = -1;
+                gun.Answer = WeaponPose.Lerp(gun.Answer, default, 1f - Mathf.Exp(-12f * dt));
             }
 
             gun.Blend = Mathf.MoveTowards(gun.Blend, loading ? 1f : 0f, dt * 3.5f);
@@ -516,17 +562,17 @@ namespace Deepfall.Combat
         private static WeaponPose PoseOffset(HeldGun gun, WeaponPose idle)
         {
             float t = Mathf.SmoothStep(0f, 1f, gun.Blend);
-            WeaponPose loading = gun.Loading;
+            WeaponPose loading = gun.Loading, answer = gun.Answer;
             WeaponPose kick = RecoilMotion.Kick(gun.Fired, gun.Stack.Definition.weapon.visual.IsLongGun());
             ArmPose arm = kick.arm;
             arm.Press = gun.FireTimer >= 0f ? 1f - Mathf.Clamp01(gun.FireTimer / Mathf.Max(0.01f, gun.Settings.fireDelay)) * 0.6f : gun.Fired < RecoilMotion.Over ? arm.Press : 0f;
             arm.Sure = 1f - t;
             return new WeaponPose(
-                (loading.yaw - idle.yaw) * t,
-                (loading.pitch - idle.pitch) * t + kick.pitch,
-                (loading.roll - idle.roll) * t,
+                (loading.yaw + answer.yaw - idle.yaw) * t,
+                (loading.pitch + answer.pitch - idle.pitch) * t + kick.pitch,
+                (loading.roll + answer.roll - idle.roll) * t + kick.roll,
                 (loading.extension - idle.extension) * t + kick.extension,
-                (loading.offset - idle.offset) * t + kick.offset,
+                (loading.offset + answer.offset - idle.offset) * t + kick.offset,
                 (loading.supportHand - idle.supportHand) * t)
             {
                 arm = arm,

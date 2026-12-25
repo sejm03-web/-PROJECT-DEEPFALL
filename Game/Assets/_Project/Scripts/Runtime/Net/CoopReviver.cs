@@ -20,7 +20,7 @@ namespace Deepfall.Net
         private PlayerPresence _self;
         private float _progress;
         private float _time = ReviveTime;
-        private GUIStyle _style;
+        private string _words;
 
         public bool IsReviving => _target != null;
 
@@ -28,6 +28,7 @@ namespace Deepfall.Net
         {
             _target = target;
             _progress = 0f;
+            _words = $"Helping {target.PlayerName} up: stay close";
             _self = GetComponent<PlayerPresence>();
             Deepfall.Progression.Cape cape = TryGetComponent(out Deepfall.Items.PlayerInventory inventory) ? inventory.Cape : null;
             _time = ReviveTime / (1f + (cape != null ? cape.ReviveSpeed : 0f));
@@ -57,26 +58,10 @@ namespace Deepfall.Net
                 PlayerDowned.SendRevive(_target.OwnerClientId);
                 CoopHooks.FriendRevived?.Invoke();
                 _target = null;
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (_target == null)
-            {
                 return;
             }
 
-            _style ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(18, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
-            float width = UiTheme.U(320f);
-            float x = (Screen.width - width) / 2f;
-            float y = Screen.height * 0.62f;
-            GUI.Label(new Rect(x, y - UiTheme.U(28f), width, UiTheme.U(26f)), $"Helping {_target.PlayerName} up: stay close", _style);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(x, y, width, UiTheme.U(14f)), Texture2D.whiteTexture);
-            GUI.color = new Color(0.5f, 0.85f, 0.5f);
-            GUI.DrawTexture(new Rect(x + UiTheme.U(2f), y + UiTheme.U(2f), (width - UiTheme.U(4f)) * Mathf.Clamp01(_progress / _time), UiTheme.U(10f)), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            Moments.Work(_words, _progress / _time, UiKit.Stamina);
         }
     }
 }

@@ -76,28 +76,29 @@ namespace Deepfall.Tests
         [Test]
         public void WeaponsSoundLikeWhatTheyAreAndWhatTheyStrike()
         {
-            Assert.That(SoundChoice.Swing(WeaponVisual.Cutlass, false), Is.EqualTo(Sound.BladeSwing));
-            Assert.That(SoundChoice.Swing(WeaponVisual.Club, true), Is.EqualTo(Sound.SwingHeavy));
-            Assert.That(SoundChoice.Hit(WeaponVisual.Dagger, false, false), Is.EqualTo(Sound.BladeHit));
-            Assert.That(SoundChoice.Hit(WeaponVisual.Dagger, false, true), Is.EqualTo(Sound.BoneHit), "there's no flesh on a skeleton");
-            Assert.That(SoundChoice.Block(WeaponVisual.Cutlass), Is.EqualTo(Sound.BladeBlock));
-            Assert.That(SoundChoice.Block(WeaponVisual.Club), Is.EqualTo(Sound.Block));
+            Assert.That(SoundChoice.Swing(WeaponVisual.Dagger, false), Is.EqualTo(Sound.DaggerSwing));
+            Assert.That(SoundChoice.Swing(WeaponVisual.Club, true), Is.EqualTo(Sound.ClubSwingHeavy));
+            Assert.That(SoundChoice.Hit(WeaponVisual.Dagger, false, StruckMatter.Flesh), Is.EqualTo(Sound.DaggerHit));
+            Assert.That(SoundChoice.Hit(WeaponVisual.Dagger, false, StruckMatter.Bone), Is.EqualTo(Sound.DaggerHitBone), "there's no flesh on a skeleton");
+            Assert.That(SoundChoice.Block(WeaponVisual.Hammer), Is.EqualTo(Sound.HammerBlock));
+            Assert.That(SoundChoice.Hit(WeaponVisual.Pistol, false, StruckMatter.Flesh), Is.EqualTo(Sound.HitFlesh), "a gun has no blows of its own");
+            Assert.That(SoundChoice.Thrown(StruckMatter.Armour), Is.EqualTo(Sound.HitArmour), "nothing thrown sounds like a weapon in the hand");
             Assert.That(CoopSounds.RangeOf(SoundChoice.Shot(WeaponVisual.Musket)), Is.EqualTo(CoopSounds.LoudRange));
             Assert.That(CoopSounds.RangeOf(SoundChoice.Shot(WeaponVisual.Pistol)), Is.EqualTo(CoopSounds.LoudRange));
         }
 
         [Test]
-        public void EachStepOfAReloadIsHeardOnceHoweverLongTheFrames([Values(0.013f, 0.09f)] float frame)
+        public void EachStepOfAReloadIsHeardOnceHoweverLongTheFrames([Values(0.013f, 0.09f)] float frame, [Values(WeaponVisual.Musket, WeaponVisual.Blunderbuss)] WeaponVisual gun)
         {
             foreach (ReloadAction action in Enum.GetValues(typeof(ReloadAction)))
             {
                 int heard = 0;
                 for (float t = 0f; t < 1f; t += frame)
                 {
-                    heard += SoundChoice.Reached(action, t, Mathf.Min(1f, t + frame), out _) ? 1 : 0;
+                    heard += SoundChoice.Reached(action, gun, t, Mathf.Min(1f, t + frame), out _) ? 1 : 0;
                 }
 
-                Assert.That(heard, Is.EqualTo(SoundChoice.Cues(action).Length), action.ToString());
+                Assert.That(heard, Is.EqualTo(SoundChoice.Cues(action, gun).Length), action.ToString());
             }
         }
 
@@ -155,18 +156,6 @@ namespace Deepfall.Tests
             Assert.That(a, Is.EqualTo(b));
             Assert.That(ObjectiveTracker.Signature(new[] { "Find an exit" }, new[] { "Rats: 1 of 3" }),
                 Is.Not.EqualTo(ObjectiveTracker.Signature(new[] { "Find an exit" }, new[] { "Rats: 2 of 3" })));
-        }
-
-        [Test]
-        public void InGameFramesAreRoundedAndSeeThroughWhileMenusStaySquare()
-        {
-            Texture2D plate = UiTheme.MakeFrame(UiTheme.Frame.Plate, 1f);
-            Texture2D panel = UiTheme.MakeFrame(UiTheme.Frame.Panel, 1f);
-            Assert.That(plate.GetPixel(0, 0).a, Is.LessThan(0.05f), "rounded corner");
-            Assert.That(plate.GetPixel(plate.width / 2, plate.height / 2).a, Is.InRange(0.3f, 0.6f), "see-through");
-            Assert.That(panel.GetPixel(0, 0).a, Is.GreaterThan(0.9f));
-            UnityEngine.Object.DestroyImmediate(plate);
-            UnityEngine.Object.DestroyImmediate(panel);
         }
     }
 }

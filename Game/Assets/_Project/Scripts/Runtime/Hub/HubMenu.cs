@@ -8,37 +8,83 @@ namespace Deepfall.Hub
 {
     /// <summary>
     /// A menu opened by using something in the hub (0.11.2): it holds the mouse while open, and closes with Esc, the use
-    /// key or by walking off. A placeholder drawn with Unity's immediate-mode GUI.
+    /// key or by walking off. Each lays its own things out on a board of the interface's shared parts (0.19.5).
     /// </summary>
     public abstract class HubMenu : MonoBehaviour, IInteractable
     {
+        private const float LookAgain = 0.25f;
+
         [SerializeField] private HubController hub;
         [SerializeField, Min(1f)] private float reach = 3.5f;
 
         private Transform _player;
         private int _openedFrame;
-        private GUIStyle _title;
-        private float _styledFor;
+        private MenuPage _page;
+        private int _pageFor;
+        private string _shown;
+        private float _nextLook;
 
         protected PlayerInputHandler Input { get; private set; }
-        protected HubController Hub => hub;
-        protected GUIStyle Text { get; private set; }
-        protected GUIStyle Button { get; private set; }
+        protected HubController Hub { get => hub; set => hub = value; }
+
+        /// <summary>Whether the use key closes it. Not where that may be a letter someone means to type.</summary>
+        protected virtual bool UseCloses => true;
+
+        /// <summary>Anything to see to as it opens, before it is laid out, and once it has closed.</summary>
+        protected virtual void Opened(PlayerInteractor interactor)
+        {
+        }
+
+        protected virtual void Closed()
+        {
+        }
 
         public bool IsOpen { get; private set; }
 
         protected abstract string Title { get; }
-        protected virtual float Width => 1000f;
-        protected virtual float Height => 0.9f;
 
         public abstract string GetPrompt(PlayerInteractor interactor);
 
-        /// <summary>Everything between the title and the way out.</summary>
-        protected abstract void DrawBody();
+        /// <summary>The size of its board. It may change with what there is to show.</summary>
+        protected abstract Vector2 Board { get; }
 
-        /// <summary>Anything to do each frame while it is open.</summary>
-        protected virtual void WhileOpen()
+        /// <summary>Lays out what stands on the board: on opening, and after anything on it changes.</summary>
+        protected abstract void Fill(MenuPage page, RectTransform body);
+
+        /// <summary>
+        /// What the board depends on that can change while it is open, as words to compare: the purse, or what a friend does.
+        /// It is laid out again whenever they do.
+        /// </summary>
+        protected virtual string Shows => string.Empty;
+
+        /// <summary>How far down its list had been scrolled, for laying it out again at the same place.</summary>
+        protected float Scrolled { get; private set; }
+
+        /// <summary>Lays the board out again, once what it shows has changed.</summary>
+        protected void Refill(bool fromTop = false)
         {
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            // A board of another size, where there is suddenly much less to show, or more.
+            if (_page != null && (_page.Wide != Board.x || _page.High != Board.y || _pageFor != Reading.Version))
+            {
+                _page.Destroy();
+                _page = null;
+            }
+
+            Scrolled = fromTop || _page == null ? 0f : _page.Controls.Down;
+            if (_page == null)
+            {
+                _pageFor = Reading.Version;
+                _page = new MenuPage(Title, Board.x, Board.y, Close);
+                _page.Show(true);
+            }
+
+            _shown = Shows;
+            Fill(_page, _page.Fresh());
         }
 
         public virtual bool CanInteract(PlayerInteractor interactor) => !IsOpen;
@@ -50,6 +96,9 @@ namespace Deepfall.Hub
             IsOpen = true;
             _openedFrame = Time.frameCount;
             Input.MenuOpen = true;
+            Opened(interactor);
+            _page?.Show(true);
+            Refill(true);
         }
 
         public void Close()
@@ -61,9 +110,16 @@ namespace Deepfall.Hub
 
             IsOpen = false;
             Input.MenuOpen = false;
+            _page?.Show(false);
+            Closed();
         }
 
-        protected virtual void OnDisable() => Close();
+        protected virtual void OnDisable()
+        {
+            Close();
+            _page?.Destroy();
+            _page = null;
+        }
 
         /// <summary>Anything to do each frame, open or not.</summary>
         protected virtual void EachFrame()
@@ -81,69 +137,23 @@ namespace Deepfall.Hub
             Keyboard keyboard = Keyboard.current;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             bool far = _player == null || Vector3.Distance(_player.position, transform.position) > reach;
-            if (escape || far || !Input.ControlsEnabled || !Input.MenuOpen || (Input.InteractPressedInMenu && Time.frameCount != _openedFrame))
+            if (escape || far || !Input.ControlsEnabled || !Input.MenuOpen || (UseCloses && Input.InteractPressedInMenu && Time.frameCount != _openedFrame))
             {
                 Close();
                 return;
             }
 
-            WhileOpen();
-        }
-
-        private void OnGUI()
-        {
-            if (!IsOpen || hub == null)
+            // The press that opened it is not also a press on it.
+            if (Time.frameCount == _openedFrame || !_page.Step() || Time.unscaledTime < _nextLook)
             {
                 return;
             }
 
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
+            _nextLook = Time.unscaledTime + LookAgain;
+            if (_shown != Shows || _pageFor != Reading.Version)
             {
-                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                Text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17 + 2, UiTheme.Unit), richText = true, wordWrap = true };
-                Button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(16 + 1, UiTheme.Unit), wordWrap = true, richText = true };
+                Refill();
             }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.78f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            float width = UiTheme.U(Width);
-            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * (0.96f - Height), width, Screen.height * Height));
-            GUILayout.Label(Title, _title, GUILayout.Height(UiTheme.U(48f)));
-            UiTheme.LayoutDivider();
-            DrawBody();
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Leave (Esc)", Button, GUILayout.Height(UiTheme.U(40f))))
-            {
-                Close();
-            }
-
-            GUILayout.EndArea();
-        }
-
-        /// <summary>An amount needed and how many the player has, red while it is too few.</summary>
-        protected string Needed(Deepfall.Items.ItemDefinition item, int count)
-        {
-            int owned = hub.CountOwned(item);
-            return $"{count} {(item != null ? item.displayName : "?")} <color={(owned >= count ? "#a89f8c" : "#e06050")}>(you have {owned})</color>";
-        }
-
-        /// <summary>A price in coin and materials.</summary>
-        protected string Price(int copper, (string Item, int Count)[] materials)
-        {
-            string takes = Deepfall.Items.Money.Rich(copper);
-            if (hub.Purse < copper)
-            {
-                takes += " <color=#e06050>(more than you have)</color>";
-            }
-
-            foreach ((string id, int count) in materials ?? new (string, int)[0])
-            {
-                takes += ", " + Needed(hub.FindItem(id), count);
-            }
-
-            return takes;
         }
     }
 }

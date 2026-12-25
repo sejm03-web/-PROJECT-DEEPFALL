@@ -11,19 +11,16 @@ using UnityEngine.UI;
 namespace Deepfall.UI
 {
     /// <summary>
-    /// The inventory screen (Tab): backpack grid, equipment slots and, when searching something,
-    /// the container's grid. Drag items to move them (R rotates while dragging), drop them on a
-    /// slot to equip, or outside the panels to drop them on the floor. Right-click uses or equips,
-    /// takes from a container, or takes off equipment. The game keeps running while it's open.
-    /// Placeholder visuals built in code; real art later.
+    /// The character screen (0.19.1), with a tab for each page. Inventory (Tab): backpack grid, equipment slots and, when
+    /// searching something, the container's grid. Drag items to move them (R rotates while dragging), drop them on a
+    /// slot to equip, or outside the board to drop them on the floor. Right-click uses or equips, takes from a container,
+    /// or takes off equipment. Map (M): the whole floor. Character, Quests and Settings (0.19.4) have boards of their own.
+    /// The game keeps running while it's open.
     /// </summary>
     public sealed partial class InventoryScreen : MonoBehaviour
     {
-        private const float Cell = 52f;
-
-        private const float PanelTop = 372f;
-        /// <summary>The most the screen is enlarged by to fill the monitor.</summary>
-        private const float MaxScale = 1.35f;
+        /// <summary>A square of a grid at its usual size.</summary>
+        private const float Cell = 56f;
 
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerInputHandler input;
@@ -33,31 +30,9 @@ namespace Deepfall.UI
         /// <summary>The figure of yourself, which the board where you choose who to play shows too (0.12.3).</summary>
         public FigurePreview Preview => preview;
 
-        private static readonly Color CellColour = new Color(0.1f, 0.1f, 0.1f, 0.85f);
         private static readonly Color ValidColour = new Color(0.3f, 0.8f, 0.3f, 0.5f);
         private static readonly Color InvalidColour = new Color(0.9f, 0.2f, 0.2f, 0.5f);
         private static readonly Color IconBackColour = new Color(0.062f, 0.057f, 0.062f, 1f);
-
-        /// <summary>Part of an item's tile, filling it: the glow, or the line round it.</summary>
-        private static Image Tile(RectTransform parent, UiTheme.Frame part, Color colour)
-        {
-            RectTransform rect = NewRect(part.ToString(), parent);
-            Stretch(rect);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = UiTheme.FrameSprite(part);
-            image.type = part == UiTheme.Frame.Fade ? Image.Type.Simple : Image.Type.Sliced;
-            image.color = colour;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        /// <summary>A dark edge round letters, so they read over any picture.</summary>
-        private static void Outlined(Text text)
-        {
-            var edge = text.gameObject.AddComponent<Outline>();
-            edge.effectColor = new Color(0f, 0f, 0f, 0.9f);
-            edge.effectDistance = new Vector2(1f, -1f);
-        }
 
         private RectTransform _root;
         private GridView _backpackView;
@@ -77,10 +52,8 @@ namespace Deepfall.UI
         private IMerchant _merchant;
         private Text _containerTitle;
         private Text _valueText;
-        private TooltipView _tooltip;
         private Text _pouchTitle;
         private readonly Dictionary<EquipSlot, SlotView> _slots = new Dictionary<EquipSlot, SlotView>();
-        private Text _hint;
         private RectTransform _figurePanel;
         private bool _turning;
         private SlotView _healSlot;
@@ -92,12 +65,20 @@ namespace Deepfall.UI
         private Image _ghostIcon;
         private Text _ghostLabel;
         private int _openedFrame = -1;
+        private MenuTab _shownTab = MenuTab.Inventory;
 
         public bool IsOpen { get; private set; }
 
         /// <summary>True while the player's inventory screen is open (the corner plaques stand aside for it).</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static bool AnyOpen;
+
+        /// <summary>True while the map is the page shown.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        public static bool MapOpen;
+
+        /// <summary>Whether it is open on the Inventory tab itself.</summary>
+        public static bool PackOpen;
 
         private bool _previewTooltip;
 
@@ -137,9 +118,17 @@ namespace Deepfall.UI
                 return;
             }
 
+            if (IsOpen && _shownTab == MenuTab.Settings && ControlKeys.Settling)
+            {
+                // The key being pressed is one being changed, and does nothing else.
+                StepPage(null);
+                Refresh();
+                return;
+            }
+
             if (input.InventoryPressed)
             {
-                if (IsOpen)
+                if (IsOpen && _shownTab == MenuTab.Inventory)
                 {
                     Close();
                 }
@@ -151,15 +140,28 @@ namespace Deepfall.UI
                 return;
             }
 
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame && _drag == null && Minimap.HasFloor
+                && !Deepfall.Core.GameClock.IsPaused && (IsOpen || Cursor.lockState == CursorLockMode.Locked))
+            {
+                if (IsOpen && _shownTab == MenuTab.Map)
+                {
+                    Close();
+                }
+                else
+                {
+                    Open(MenuTab.Map);
+                }
+
+                return;
+            }
+
             if (!IsOpen)
             {
                 return;
             }
 
-            Keyboard keyboard = Keyboard.current;
             bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-
-
             StepReveal();
             if (escape || (input.InteractPressedInMenu && Time.frameCount != _openedFrame))
             {
@@ -177,7 +179,16 @@ namespace Deepfall.UI
                 _pouchView.MarkDirty();
             }
 
-            HandleMouse(keyboard);
+            if (!HandleTabs())
+            {
+                StepPage(keyboard);
+            }
+
+            if (!IsOpen)
+            {
+                return;
+            }
+
             Refresh();
         }
     }

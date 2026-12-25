@@ -239,7 +239,7 @@ namespace Deepfall.Dungeon
                 CoopDirector.HostExtracted();
             }
 
-            SceneManager.LoadScene(hubScene);
+            Deepfall.UI.LoadingScreen.ToHub(hubScene);
         }
 
         /// <summary>Everything the player has on them.</summary>
@@ -360,7 +360,7 @@ namespace Deepfall.Dungeon
 
             RecordLoss("You abandoned the expedition", RunOutcome.Abandoned, null);
             EndGroupRun("the host gave up");
-            SceneManager.LoadScene(hubScene);
+            Deepfall.UI.LoadingScreen.ToHub(hubScene);
         }
 
         private void RecordLoss(string what, RunOutcome outcome, string cause)
@@ -430,7 +430,7 @@ namespace Deepfall.Dungeon
             _save.deepestFloor = Math.Max(_save.deepestFloor, _save.expedition.floor);
             SaveSystem.Save(_save);
             GameAudio.Play2D(Sound.DangerRise);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Deepfall.UI.LoadingScreen.ToFloor(SceneManager.GetActiveScene().name, _save.expedition);
         }
 
         /// <summary>
@@ -479,7 +479,7 @@ namespace Deepfall.Dungeon
         private IEnumerator ReturnToHub(float delay)
         {
             yield return new WaitForSeconds(delay);
-            SceneManager.LoadScene(hubScene);
+            Deepfall.UI.LoadingScreen.ToHub(hubScene);
         }
     }
 }

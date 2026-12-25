@@ -239,7 +239,9 @@ def setting_out():
     p.save('Hub_2')
 
 
-which = sys.argv[sys.argv.index('--') + 1:][1:]
-for number, piece in ('1', full_house), ('2', setting_out):
-    if not which or number in which:
-        piece()
+# theme.py borrows the instruments, so the tunes are only made when this is run itself.
+if __name__ == '__main__':
+    which = sys.argv[sys.argv.index('--') + 1:][1:]
+    for number, piece in ('1', full_house), ('2', setting_out):
+        if not which or number in which:
+            piece()

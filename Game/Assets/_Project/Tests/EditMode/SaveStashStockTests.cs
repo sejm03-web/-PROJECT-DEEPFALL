@@ -106,7 +106,7 @@ namespace Deepfall.Tests
             {
                 SaveSystem.Delete(path);
                 Assert.That(SaveSystem.Summarise(path).Empty);
-                Assert.That(SaveSlotScreen.Describe(SaveSystem.Summarise(path)), Is.EqualTo("Empty"));
+                Assert.That(SaveSlotPage.Describe(SaveSystem.Summarise(path)), Is.EqualTo(new[] { "Empty" }));
 
                 SaveSystem.Save(new SaveData { copper = 1234, deepestFloor = 4, expeditions = 9 }, path);
                 byte[] before = File.ReadAllBytes(path);

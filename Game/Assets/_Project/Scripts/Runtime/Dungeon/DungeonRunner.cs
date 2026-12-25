@@ -93,8 +93,6 @@ namespace Deepfall.Dungeon
         private readonly HashSet<LootContainer> _secretChests = new HashSet<LootContainer>();
         private readonly List<LootContainer> _chests = new List<LootContainer>();
         private Transform _root;
-        private string _notice;
-        private float _noticeTime;
 
         private SaveData _save;
         private ExtractionModel _extraction;

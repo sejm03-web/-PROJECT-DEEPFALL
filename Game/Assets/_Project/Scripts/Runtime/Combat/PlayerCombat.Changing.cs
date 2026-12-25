@@ -16,10 +16,13 @@ namespace Deepfall.Combat
         private float _changeTime = 1f;
         private bool _swapping;
         private bool _drawHeard = true;
-        private bool _occupied;
+        private bool _drawnTold = true;
         private float _livelySince = -1f;
         private MoveMoment _moment;
         private bool _moving;
+
+        /// <summary>The new weapon has come up and is ready.</summary>
+        public event System.Action Drawn;
 
         private bool HandsFree => _state == State.Idle || _state == State.Switching;
 
@@ -32,7 +35,7 @@ namespace Deepfall.Combat
         public int ShownGrade => PuttingAway ? _putAwayGrade : WeaponGrade;
 
         /// <summary>One weapon is being put away and another drawn, or the hand is settling after it.</summary>
-        public bool IsChanging => HandsFree && !_occupied && _changed < ChangeSeconds;
+        public bool IsChanging => HandsFree && _changed < ChangeSeconds;
 
         /// <summary>How long the whole of a change is to be seen, settling and all.</summary>
         public float ChangeSeconds => _changeTime + DrawRules.Settle;
@@ -58,6 +61,11 @@ namespace Deepfall.Combat
             _changed = 0f;
             _changeTime = DrawRules.Seconds(CurrentWeapon.visual);
             _drawHeard = !_swapping;
+            _drawnTold = !_swapping;
+            if (_swapping && from != null && SoundChoice.PutAway(from.visual) is Sound away)
+            {
+                GameAudio.Play2D(away, 0.7f);
+            }
         }
 
         private void StepChange(float dt)
@@ -72,6 +80,15 @@ namespace Deepfall.Combat
             {
                 _drawHeard = true;
                 GameAudio.Play2D(SoundChoice.Draw(CurrentWeapon.visual), 0.7f);
+            }
+
+            if (!_drawnTold && _changed >= _changeTime)
+            {
+                _drawnTold = true;
+                if (HandsFree)
+                {
+                    Drawn?.Invoke();
+                }
             }
         }
 
@@ -91,6 +108,14 @@ namespace Deepfall.Combat
                 }
 
                 _moment = away.At(t);
+                if (_moment.leftSure <= 0f && MoveBook.Find(CurrentWeapon.visual, MoveKind.Draw) is Move next)
+                {
+                    // With nothing to do here, the left hand is already on its way to the next one's sheath.
+                    MoveMoment first = next.At(0f);
+                    (_moment.left, _moment.leftThumb, _moment.leftAlong, _moment.leftFist) = (first.left, first.leftThumb, first.leftAlong, first.leftFist);
+                    _moment.leftSure = first.leftSure * Ease(t);
+                }
+
                 _moving = true;
                 return WeaponPose.Carry(Move.Pose(_moment, _putAway), Move.Pose(away.At(0f), _putAway), _putAwayFrom, 1f - Ease(t * 1.4f));
             }

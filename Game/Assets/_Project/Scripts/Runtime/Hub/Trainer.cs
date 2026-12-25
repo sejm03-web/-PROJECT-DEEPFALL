@@ -1,146 +1,104 @@
 using Deepfall.Audio;
 using Deepfall.Interaction;
 using Deepfall.Items;
-using Deepfall.Player;
 using Deepfall.Progression;
 using Deepfall.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Deepfall.Hub
 {
     /// <summary>
-    /// The trainer: sells permanent upgrades, rank by rank, for gold and Ancient Relics. Using it
-    /// opens a menu listing every track, what its next rank gives and what it costs. A placeholder
-    /// drawn with Unity's immediate-mode GUI; the look comes later. Closes with Escape, E, or by
-    /// walking away.
+    /// Captain Vey, who sells permanent upgrades, rank by rank, for gold and Ancient Relics: every track on a card, with what it
+    /// gives now, what the next rank gives and what that costs.
     /// </summary>
-    public sealed class Trainer : MonoBehaviour, IInteractable
+    public sealed class Trainer : HubMenu
     {
-        [SerializeField] private HubController hub;
         [SerializeField] private UpgradeSettings settings;
-        [SerializeField, Min(1f)] private float reach = 3.5f;
 
-        private PlayerInputHandler _input;
-        private Transform _player;
-        private int _openedFrame;
-        private GUIStyle _title;
-        private float _styledFor;
-        private GUIStyle _text;
-        private Vector2 _scroll;
-        private GUIStyle _button;
+        protected override string Title => "Captain Vey";
+        protected override Vector2 Board => new Vector2(1720f, 980f);
+        protected override string Shows => $"{Hub.Purse} {Hub.CountOwned(settings.relic)} {string.Join(",", Hub.UpgradeRanks)}";
 
-        public bool IsOpen { get; private set; }
+        public override string GetPrompt(PlayerInteractor interactor) => "Train with the Trainer (permanent upgrades)";
 
-        public string GetPrompt(PlayerInteractor interactor) => "Train with the Trainer (permanent upgrades)";
+        public override bool CanInteract(PlayerInteractor interactor) => base.CanInteract(interactor) && (SparringRing.Current == null || !SparringRing.Current.IsFighting);
 
-        public bool CanInteract(PlayerInteractor interactor) => !IsOpen && (SparringRing.Current == null || !SparringRing.Current.IsFighting);
-
-        public void Interact(PlayerInteractor interactor)
+        protected override void Fill(MenuPage page, RectTransform body)
         {
-            _input = interactor.GetComponent<PlayerInputHandler>();
-            _player = interactor.transform;
-            IsOpen = true;
-            _openedFrame = Time.frameCount;
-            _input.MenuOpen = true;
-        }
+            const float side = 52f, top = 120f, who = 300f, tall = 394f, left = side + who + 40f, gap = 14f;
+            int relics = Hub.CountOwned(settings.relic);
+            UiParts.Photo(body, PlaceArt.Person("Vey"), side, top, who, tall);
+            float y = top + tall + 22f;
+            Owned(body, side, y, who, UiParts.Coins(Hub, Hub.Purse), Money.Rich(Hub.Purse), "in your purse");
+            y += 80f;
+            Owned(body, side, y, who, settings.relic, relics.ToString(), $"Ancient Relic{(relics == 1 ? string.Empty : "s")} in all");
+            y += 90f;
+            UiParts.Lines(body, side, y, who, "Upgrades are permanent.", 20, UiKit.Quiet);
 
-        public void Close()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            IsOpen = false;
-            _input.MenuOpen = false;
-        }
-
-        private void Update()
-        {
-            if (!IsOpen)
-            {
-                return;
-            }
-
-            Keyboard keyboard = Keyboard.current;
-            bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-            bool far = _player == null || Vector3.Distance(_player.position, transform.position) > reach;
-            if (escape || far || !_input.ControlsEnabled || !_input.MenuOpen || (_input.InteractPressedInMenu && Time.frameCount != _openedFrame))
-            {
-                Close();
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (!IsOpen || settings == null)
-            {
-                return;
-            }
-
-            if (_title == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _title = new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(30, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                _text = new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(17 + 2, UiTheme.Unit), richText = true, wordWrap = true };
-                _button = new GUIStyle(UiTheme.Button) { fontSize = UiTheme.FontSize(18 + 1, UiTheme.Unit) };
-            }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-
-            float width = UiTheme.U(900f);
-            UiTheme.BeginBoard(new Rect((Screen.width - width) / 2f, Screen.height * 0.1f, width, Screen.height * 0.85f));
-            GUILayout.Label("TRAINER", _title, GUILayout.Height(UiTheme.U(50f)));
-            UiTheme.LayoutDivider();
-
-            int relics = hub.CountOwned(settings.relic);
-            GUILayout.Label($"Purse: <b>{Money.Rich(hub.Purse)}</b>      Ancient Relics (backpack, pouch and stash): <b>{relics}</b>", _text);
-            GUILayout.Label("<color=#a89f8c>Upgrades are permanent. Relics are found only deep in the dungeon, from danger 3, in chests and on Brigands.</color>", _text);
-            GUILayout.Space(UiTheme.U(14f));
-
-            int[] ranks = hub.UpgradeRanks;
-            _scroll = GUILayout.BeginScrollView(_scroll);
+            float wide = page.Wide - left - side - 18f, room = page.High - 104f - top, each = (wide - gap) * 0.5f;
+            RectTransform list = page.Controls.Scroll(body, left, top, wide, room);
+            float line = Reading.Of(20) + 6f, high = 114f + line * 2f;
             for (int i = 0; i < UpgradeSettings.TrackCount; i++)
             {
-                var track = (UpgradeTrack)i;
-                int rank = UpgradeRules.Rank(ranks, track);
-                bool maxed = UpgradeRules.IsMaxed(settings, ranks, track);
+                Track(page, list, (UpgradeTrack)i, i % 2 * (each + gap), i / 2 * (high + gap), each, high, line, relics);
+            }
 
-                GUILayout.BeginHorizontal(UiTheme.Box);
-                GUILayout.BeginVertical();
-                GUILayout.Label($"<b>{UpgradeRules.Name(track)}</b>   rank {rank} of {settings.MaxRank}", _text);
-                GUILayout.Label($"Now: {UpgradeRules.Effect(settings, track, rank)}", _text);
-                if (!maxed)
-                {
-                    (int copper, int needed) = UpgradeRules.NextCost(settings, ranks, track);
-                    GUILayout.Label($"Next: {UpgradeRules.Effect(settings, track, rank + 1)}   <color=#f0d890>Cost: {Money.Rich(copper)} and {needed} relic{(needed == 1 ? string.Empty : "s")}</color>", _text);
-                }
+            // Beside the last of them, where there is one place left.
+            const int last = UpgradeSettings.TrackCount;
+            UiParts.Lines(list, last % 2 * (each + gap) + 24f, last / 2 * (high + gap) + 20f, each - 48f,
+                "Relics are found only deep in the dungeon, from danger 3, in chests and on Brigands.", 21, UiKit.Quiet);
+            page.Controls.Reach((last + 1) / 2 * (high + gap) - gap, Scrolled);
+        }
 
-                GUILayout.EndVertical();
+        private static void Owned(RectTransform body, float x, float y, float wide, ItemDefinition item, string count, string words)
+        {
+            const float size = 66f;
+            UiParts.Tile(body, x, y, size, size, item != null ? new ItemStack(item, 1) : null);
+            UiParts.Line(body, x + size + 16f, y, wide - size - 16f, 32f, count, 23, UiKit.Bright);
+            UiParts.Line(body, x + size + 16f, y + 30f, wide - size - 16f, 38f, words, 19, UiKit.Quiet, TextAnchor.UpperLeft);
+        }
 
-                string blocker = UpgradeRules.Blocker(settings, ranks, track, hub.Purse, relics);
-                GUI.enabled = blocker == null;
-                if (GUILayout.Button(blocker ?? "Train", _button, GUILayout.Width(UiTheme.U(250f)), GUILayout.Height(UiTheme.U(60f))))
+        private void Track(MenuPage page, RectTransform list, UpgradeTrack track, float x, float y, float wide, float high, float line, int relics)
+        {
+            const float inside = 22f, button = 170f;
+            int[] ranks = Hub.UpgradeRanks;
+            int rank = UpgradeRules.Rank(ranks, track);
+            bool maxed = UpgradeRules.IsMaxed(settings, ranks, track);
+            RectTransform card = UiParts.Card(list, x, y, wide, high);
+            float room = wide - inside * 2f, down = 12f;
+            UiParts.Line(card, inside, down, room - 110f, 34f, UpgradeRules.Name(track), 24, UiTheme.Gold, TextAnchor.MiddleLeft, true);
+            for (int i = 0; i < settings.MaxRank; i++)
+            {
+                UiKit.Sign(card, i < rank ? "StudGold" : "Stud", wide - inside - 10f - (settings.MaxRank - 1 - i) * 26f, down + 17f, 1.1f).color =
+                    i < rank ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+            }
+
+            down += 40f;
+            UiParts.Line(card, inside, down, room, line, $"{UiParts.In(UiKit.Quiet, "Now")}   {UpgradeRules.Effect(settings, track, rank)}", 20, UiKit.Soft);
+            down += line;
+            if (maxed)
+            {
+                UiKit.Sign(card, "TickGold", inside + 14f, high - 34f, 1f);
+                UiParts.Line(card, inside + 38f, high - 54f, room - 38f, 40f, "Fully trained", 21, UiTheme.Gold);
+                UiKit.Frame(card, "Frame");
+                return;
+            }
+
+            (int copper, int needed) = UpgradeRules.NextCost(settings, ranks, track);
+            UiParts.Line(card, inside, down, room, line, $"{UiParts.In(UiKit.Quiet, "Next")}   {UpgradeRules.Effect(settings, track, rank + 1)}", 20, UiKit.Bright);
+            string price = Hub.Purse >= copper ? Money.Rich(copper) : UiParts.In(UiParts.Short, Money.Words(copper));
+            string more = $"{needed} relic{(needed == 1 ? string.Empty : "s")}";
+            UiParts.Line(card, inside, high - 56f, room - button - 12f, 42f, $"{price}  and  {(relics >= needed ? more : UiParts.In(UiParts.Short, more))}", 21, UiKit.Bright);
+            page.Button(card, "Train", wide - inside - button + 6f, high - 56f, button, 42f, () =>
+            {
+                if (Hub.TryTrain(settings, track))
                 {
                     GameAudio.Play2D(Sound.Upgrade, 0.8f);
-                    hub.TryTrain(settings, track);
                 }
 
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
-                GUILayout.Space(UiTheme.U(6f));
-            }
-
-            GUILayout.EndScrollView();
-            GUILayout.Space(UiTheme.U(10f));
-            if (GUILayout.Button("Leave (Esc)", _button, GUILayout.Height(UiTheme.U(44f))))
-            {
-                Close();
-            }
-
-            GUILayout.EndArea();
+                Refill();
+            }, UpgradeRules.Blocker(settings, ranks, track, Hub.Purse, relics) == null);
+            UiKit.Frame(card, "Frame");
         }
     }
 }

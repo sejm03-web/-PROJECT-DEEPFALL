@@ -111,8 +111,8 @@ namespace Deepfall.Tests
             {
                 OwnBody body = player.GetComponentInChildren<OwnBody>(true);
                 body.Bind(PlayerFigure.Person);
-                bool Under() => body.Figure.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(s => s.name == PlayerFigure.WrapsUnder).gameObject.activeSelf;
-                bool Wrapped() => body.Figure.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(s => s.name == PlayerFigure.Wraps).gameObject.activeSelf;
+                bool Under() => body.Figure.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(s => s.name == "Wraps under 1 of 1").gameObject.activeSelf;
+                bool Wrapped() => body.Figure.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(s => s.name == "Wraps of 1").gameObject.activeSelf;
                 body.Figure.Wear(new FigureGear());
                 Assert.That(Wrapped(), Is.True);
                 Assert.That(Under(), Is.False);

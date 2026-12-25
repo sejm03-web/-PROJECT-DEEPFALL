@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Deepfall.UI
 {
@@ -19,9 +20,6 @@ namespace Deepfall.UI
         /// <summary>What the corner shows for a version, such as "Development Build   Alpha 0.6.3".</summary>
         public static string Describe(string version) => $"{Build}   {Stage} {version}";
 
-        private GUIStyle _style;
-        private string _text;
-        private float _styledFor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -30,19 +28,16 @@ namespace Deepfall.UI
             label.AddComponent<VersionLabel>();
             DontDestroyOnLoad(label);
         }
-
-        private void OnGUI()
+        private void Awake()
         {
-            // Small and grey in the bottom-left corner, under the health and stamina (0.6.3).
-            if (_style == null || !Mathf.Approximately(_styledFor, UiTheme.Unit))
-            {
-                _styledFor = UiTheme.Unit;
-                _style = UiTheme.Variant(UiTheme.Small, 14, new Color(0.78f, 0.74f, 0.68f, 0.9f), TextAnchor.LowerLeft);
-                _text = Describe(Application.version);
-            }
-
-            float m = UiTheme.SafeMargin;
-            GUI.Label(new Rect(m, Screen.height - UiTheme.U(36f), UiTheme.U(300f), UiTheme.U(30f)), _text, _style);
+            // Small and grey in the bottom-left corner, under the health and stamina, and over everything else (0.6.3).
+            Text words = UiKit.Shaded(UiKit.Words(UiKit.Layer(gameObject, 120).transform, "Version", 15, TextAnchor.LowerLeft, new Color(0.78f, 0.74f, 0.68f, 0.9f)));
+            words.text = Describe(Application.version);
+            words.horizontalOverflow = HorizontalWrapMode.Overflow;
+            RectTransform rect = words.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(UiTheme.EdgeMargin, 6f);
+            rect.sizeDelta = new Vector2(420f, 24f);
         }
     }
 }

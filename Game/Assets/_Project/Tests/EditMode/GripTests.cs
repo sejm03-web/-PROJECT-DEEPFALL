@@ -93,7 +93,18 @@ namespace Deepfall.Tests
                     }
 
                     ReloadFrame cock = ReloadMotion.Frame(ReloadAction.Cock, 0.4f, muzzle, side);
-                    Assert.Less(Vector3.Distance(cock.Hand, ReloadMotion.CockAt(muzzle)), 0.04f, "the hand is on the cock");
+                    if (muzzle.z > 0.6f)
+                    {
+                        Assert.Less(Vector3.Distance(cock.Hand, ReloadMotion.CockAt(muzzle)), 0.04f, "the hand is on the cock");
+                        continue;
+                    }
+
+                    // A pistol is cocked by the thumb of the hand that holds it, while the other steadies the barrel from below.
+                    Assert.Greater(cock.Cocking, 0.9f, "the thumb has gone to the cock");
+                    Assert.Less(Vector3.Distance(ReloadMotion.SpurAt(cock.Drawn), ReloadMotion.CockAt(muzzle)), 0.02f, "the thumb is on the cock");
+                    Assert.Greater(cock.AtGun, 0.9f, "the other hand is at the pistol");
+                    Assert.Less(cock.Hand.y, muzzle.y, "the other hand is under the barrel");
+                    Assert.That(cock.Hand.z, Is.InRange(0.06f, muzzle.z - 0.05f), "it is between the lock and the muzzle");
                 }
             }
         }

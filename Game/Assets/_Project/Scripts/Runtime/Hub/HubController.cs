@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Deepfall.Items;
 using Deepfall.Persistence;
 using Deepfall.Progression;
+using Deepfall.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -29,8 +30,6 @@ namespace Deepfall.Hub
         private Deepfall.Core.Health _health;
         private float _saveAt = -1f;
         private bool _leaving;
-        private string _message;
-        private float _messageUntil;
 
         /// <summary>Money in the purse, in copper.</summary>
         public int Purse => _save?.copper ?? 0;
@@ -171,18 +170,12 @@ namespace Deepfall.Hub
                 QuestRules.Refresh(_save, new System.Random(_save.expeditions * 7919 + _save.questCounter));
             }
 
-            // The welcome comes first, once per launch; then the choice of save; a run's result waits behind them.
-            if (!_welcomed && !Application.isBatchMode && !Deepfall.Net.FigureTrial.Watching)
+            // The main menu comes first, once per launch, and a run's result waits behind it.
+            if (OpensOnMenu)
             {
-                _welcomed = true;
-                ShowResult("Deepfall", WelcomeText(Application.version));
-            }
-
-            if (AsksForSlot)
-            {
-                _titleAfterSlots = title;
-                _messageAfterSlots = message;
-                ShowSlots(canGoBack: false);
+                (_newsWaits, _titleAfterMenu, _messageAfterMenu) = (true, title, message);
+                _menu = MainMenu.Open(this);
+                Opening.Play();
             }
             else
             {
@@ -198,9 +191,13 @@ namespace Deepfall.Hub
 
         private void Update()
         {
-            if (_slots != null)
+            if (_popup != null && !StepPopup())
             {
-                HoldMouse(true);
+                return;
+            }
+
+            if (MainMenu.IsOpen)
+            {
                 return;
             }
 
@@ -314,7 +311,7 @@ namespace Deepfall.Hub
         public void SaveNow()
         {
             // Nothing is written while the player is still choosing which save to play.
-            if (_save == null || _leaving || _slots != null)
+            if (_save == null || _leaving || MainMenu.IsOpen)
             {
                 return;
             }
@@ -731,7 +728,7 @@ namespace Deepfall.Hub
             _save.expeditions++;
             _save.expedition.run = RunStats.Begin(System.DateTime.Now, _save);
             SaveSystem.Save(_save);
-            SceneManager.LoadScene(dungeonScene);
+            LoadingScreen.ToFloor(dungeonScene, _save.expedition);
         }
 
         /// <summary>Testing: Shift + F9 deletes the save and reloads the hub.</summary>
@@ -742,23 +739,19 @@ namespace Deepfall.Hub
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        private void OnDestroy() => Deepfall.Core.SafeGround.Leave();
-
-        public void ShowMessage(string text)
+        private void OnDestroy()
         {
-            _message = text;
-            _messageUntil = Time.unscaledTime + 8f;
+            _popup?.Destroy();
+            Deepfall.Core.SafeGround.Leave();
         }
 
-        // The corners and popups (0.6.3): the objective tracker top left, the purse and records on a plaque top right,
-        // passing messages on a plate under them, and the last run's result as a framed popup on arrival.
-        private GUIStyle _plaqueTitle;
-        private GUIStyle _plaqueLine;
-        private GUIStyle _messageStyle;
-        private float _styledFor;
+        public void ShowMessage(string text) => Deepfall.UI.Notices.Say(text);
+
+        // The last run's result, as a framed popup on arrival (0.6.3).
         private string _resultTitle;
-        private string _resultBody;
         private bool _showsRun;
+        private Deepfall.UI.MenuPage _popup;
+        private int _popupFrame;
         private Deepfall.Player.PlayerInputHandler _resultInput;
 
         /// <summary>Whether there is a popup to show: both a title and some text (0.6.5: an empty one appeared after the welcome).</summary>
@@ -785,18 +778,11 @@ namespace Deepfall.Hub
             }
         }
 
-        /// <summary>The welcome shown once each time the game is launched (0.6.4), before anything else.</summary>
-        public static string WelcomeText(string version) =>
-            $"Welcome to Deepfall {Deepfall.UI.VersionLabel.Stage} {version}.\nYour feedback is appreciated, enjoy the playtest!";
-
-        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-        private static bool _welcomed;
-
         private string _queuedTitle;
         private string _queuedBody;
 
         /// <summary>
-        /// Shows a popup (the welcome, or the last run's result), freeing the mouse until it's dismissed. If one is
+        /// Shows a popup (the last run's result, or other news), freeing the mouse until it's dismissed. If one is
         /// already open, this one waits and opens when it closes.
         /// </summary>
         public void ShowResult(string title, string body)
@@ -820,10 +806,11 @@ namespace Deepfall.Hub
                 Deepfall.Audio.GameAudio.Play2D(heard.Value, 0.9f);
             }
 
-            _resultTitle = title.ToUpperInvariant();
-            _resultBody = body;
+            _resultTitle = title;
             _showsRun = isRun;
             _summary?.Restart();
+            _popupFrame = Time.frameCount;
+            _popup = isRun ? _summary.Open(body, new List<Goal>(Goals), CloseResult) : Deepfall.UI.Popup.Open(title, body, CloseResult);
             _resultInput = Deepfall.Player.Players.Local != null ? Deepfall.Player.Players.Local.GetComponent<Deepfall.Player.PlayerInputHandler>() : null;
             if (_resultInput != null)
             {
@@ -847,9 +834,24 @@ namespace Deepfall.Hub
             }
         }
 
+        /// <summary>Escape or Enter closes it, as well as a click. False once it is gone.</summary>
+        private bool StepPopup()
+        {
+            Keyboard keys = Keyboard.current;
+            if (keys != null && Time.frameCount != _popupFrame && (keys.escapeKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame))
+            {
+                CloseResult();
+                return false;
+            }
+
+            return _popup.Step();
+        }
+
         public void CloseResult()
         {
             _resultTitle = null;
+            _popup?.Destroy();
+            _popup = null;
             if (_showsRun)
             {
                 _showsRun = false;
@@ -878,7 +880,7 @@ namespace Deepfall.Hub
         }
 
         /// <summary>What to do next, and the two things most nearly within reach.</summary>
-        private List<string> HubGoals()
+        public List<string> GoalsNow()
         {
             var lines = new List<string> { "Choose an expedition at the gates" };
             int accepted = 0;
@@ -894,72 +896,11 @@ namespace Deepfall.Hub
             return lines;
         }
 
-        private void OnGUI()
-        {
-            if (_save == null)
-            {
-                return;
-            }
+        public List<string> QuestsNow() => Deepfall.UI.ObjectiveTracker.QuestLines(_save, OwnedFor);
 
-            float unit = Deepfall.UI.UiTheme.Unit;
-            if (_plaqueTitle == null || !Mathf.Approximately(unit, _styledFor))
-            {
-                _styledFor = unit;
-                _plaqueTitle = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Heading, 22, Deepfall.UI.UiTheme.Gold, TextAnchor.MiddleCenter);
-                _plaqueLine = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Small, 15, Deepfall.UI.UiTheme.Grey, TextAnchor.UpperCenter);
-                _messageStyle = Deepfall.UI.UiTheme.Variant(Deepfall.UI.UiTheme.Body, 19, Deepfall.UI.UiTheme.Parchment, TextAnchor.MiddleCenter);
-            }
+        public string TestingKeys => "Shift + F9 wipes the save   Shift + F10 adds 10 gold and 3 relics\nShift + F11 raises reputation";
 
-            if (Deepfall.UI.InventoryScreen.AnyOpen)
-            {
-                return;
-            }
-
-            float m = Deepfall.UI.UiTheme.SafeMargin;
-            float U(float v) => Deepfall.UI.UiTheme.U(v);
-            if (_resultTitle == null)
-            {
-                Deepfall.UI.ObjectiveTracker.Draw(HubGoals(), Deepfall.UI.ObjectiveTracker.QuestLines(_save, OwnedFor));
-            }
-
-            float w = U(400f);
-            var plaque = new Rect(Screen.width - m - w, m, w, U(112f));
-            Deepfall.UI.UiTheme.Plate(plaque);
-            GUI.Label(new Rect(plaque.x, plaque.y + U(8f), w, U(34f)), $"Purse  {Money.Rich(_save.copper)}", _plaqueTitle);
-            Deepfall.UI.UiTheme.Divider(new Rect(plaque.x + w * 0.25f, plaque.y + U(44f), w * 0.5f, U(6f)));
-            GUI.Label(new Rect(plaque.x + U(12f), plaque.y + U(54f), w - U(24f), U(54f)),
-                $"Expeditions {_save.expeditions}  •  Escaped {_save.extractions}  •  Died {_save.deaths}\nDeepest floor {_save.deepestFloor}  •  Completed {_save.expeditionsCompleted}  •  Bosses {_save.bossesDefeated}", _plaqueLine);
-            if (Debug.isDebugBuild)
-            {
-                GUI.Label(new Rect(plaque.x - U(120f), plaque.yMax + U(6f), w + U(120f), U(40f)),
-                    "Testing: Shift + F9 wipes the save, Shift + F10 adds 10 gold and 3 relics, Shift + F11 raises reputation", _plaqueLine);
-            }
-
-            if (_resultTitle != null)
-            {
-                bool done = _showsRun ? _summary.Draw(_resultBody, _goals ?? new List<Goal>(Goals)) : Deepfall.UI.UiTheme.Modal(_resultTitle, _resultBody, "OK");
-                if (done || Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
-                {
-                    CloseResult();
-                }
-
-                return;
-            }
-
-            if (_slots != null)
-            {
-                _slots.Draw();
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(_message) && Time.unscaledTime < _messageUntil)
-            {
-                float width = Mathf.Min(Screen.width * 0.6f, _messageStyle.CalcSize(new GUIContent(_message)).x + U(60f));
-                float height = _messageStyle.CalcHeight(new GUIContent(_message), width - U(40f)) + U(22f);
-                var rect = new Rect((Screen.width - width) / 2f, Screen.height * 0.16f, width, height);
-                Deepfall.UI.UiTheme.Plate(rect);
-                Deepfall.UI.UiTheme.Shadowed(new Rect(rect.x + U(20f), rect.y, rect.width - U(40f), rect.height), _message, _messageStyle);
-            }
-        }
+        /// <summary>True while the last run's end or other news is up.</summary>
+        public bool ShowsPopup => _resultTitle != null;
     }
 }

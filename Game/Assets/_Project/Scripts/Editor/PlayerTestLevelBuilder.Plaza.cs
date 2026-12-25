@@ -358,7 +358,7 @@ namespace Deepfall.EditorTools
             BuildMirror(hub, controller, m);
 
             Transform coop = Area("Coop", hub);
-            BuildCoopBoard(coop, BuildCoopAvatar(m), m);
+            BuildCoopBoard(coop, controller, BuildCoopAvatar(m), m);
             Settle(coop, new Vector3(-2.5f, 0f, 5.75f), Vector3.forward, 66f, 8.8f);
         }
 

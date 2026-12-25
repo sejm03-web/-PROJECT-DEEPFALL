@@ -172,11 +172,11 @@ namespace Deepfall.Net
             Collider[] ignore = avatar != null ? avatar.GetComponentsInChildren<Collider>() : new Collider[0];
             if (kind.kind == ThrowableKind.Firebomb)
             {
-                Firebomb.Throw(kind, at, velocity, ignore, _material, copy: true);
+                LeavesHand.From(Firebomb.Throw(kind, at, velocity, ignore, _material, copy: true), avatar != null ? avatar.gameObject : null);
             }
             else if (kind.Bursts)
             {
-                ThrownFlask.Throw(kind, avatar != null ? avatar.gameObject : null, at, velocity, ignore, _material, copy: true);
+                LeavesHand.From(ThrownFlask.Throw(kind, avatar != null ? avatar.gameObject : null, at, velocity, ignore, _material, copy: true), avatar != null ? avatar.gameObject : null);
             }
             else
             {

@@ -386,7 +386,8 @@ namespace Deepfall.Player
 
             Vector3 knuckles = Across(along, thumb);
             Vector3 aside = Vector3.Cross(thumb, knuckles);
-            float turn = Vector3.Dot(arm, aside) * (1f - say) * 100f;
+            // None of it left by the time the knuckles have all the say, or the hand would jump there.
+            float turn = Vector3.Dot(arm, aside) * (1f - 2f * say) * 100f;
             Vector3 fingers = Quaternion.AngleAxis(turn, thumb) * knuckles;
             return Vector3.Slerp(Across(arm, thumb), fingers, say * 2f).normalized;
         }

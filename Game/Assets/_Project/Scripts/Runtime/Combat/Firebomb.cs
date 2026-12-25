@@ -35,6 +35,11 @@ namespace Deepfall.Combat
             if (Deepfall.World.ItemModel.Put(flask, Deepfall.World.ItemModel.Prefix + definition.name, Quaternion.identity, out _))
             {
                 ((SphereCollider)own).radius = 0.08f;
+                FuseSparks fuse = FuseSparks.On(flask.transform.GetChild(0).gameObject);
+                if (fuse != null)
+                {
+                    fuse.Light(burning: true);
+                }
             }
 
             foreach (Collider other in ignore)

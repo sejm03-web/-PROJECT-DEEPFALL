@@ -83,7 +83,6 @@ namespace Deepfall.Net
         private FigureReader _reader;
         private Health _health;
         private Deepfall.Items.PlayerInventory _inventory;
-        private GUIStyle _tag;
 
         // Another player's figure: a body enemies can see and strike, and a place on the list of players.
         private CapsuleCollider _body;
@@ -195,6 +194,13 @@ namespace Deepfall.Net
             return Colours[(int)(seat % (ulong)Colours.Length)];
         }
 
+        /// <summary>Their colour as words and marks have it: the cloth itself is too dark to read by (0.19.9).</summary>
+        public static Color BrightFor(ulong clientId)
+        {
+            Color.RGBToHSV(ColourFor(clientId), out float hue, out float strength, out _);
+            return Color.HSVToRGB(hue, strength * 0.62f, 1f);
+        }
+
         private void GiveSeat()
         {
             var taken = new List<int>();
@@ -212,6 +218,7 @@ namespace Deepfall.Net
         public override void OnNetworkSpawn()
         {
             Avatars.Add(this);
+            Moments.Late += DrawName;
             Debug.Log($"DEEPFALL: co-op player {OwnerClientId} is here ({Avatars.Count} in the session).");
             if (IsServer)
             {
@@ -274,12 +281,21 @@ namespace Deepfall.Net
             _inventory = local.GetComponent<Deepfall.Items.PlayerInventory>();
         }
 
-        public override void OnNetworkDespawn() => Avatars.Remove(this);
+        public override void OnNetworkDespawn()
+        {
+            Avatars.Remove(this);
+            Moments.Late -= DrawName;
+            _sign?.Destroy();
+            _sign = null;
+        }
 
         public override void OnDestroy()
         {
             _reader?.Release();
             Avatars.Remove(this);
+            Moments.Late -= DrawName;
+            _sign?.Destroy();
+            _sign = null;
             base.OnDestroy();
         }
 
@@ -484,62 +500,44 @@ namespace Deepfall.Net
             return Deepfall.Progression.CharacterRules.Face(character, own != null && own.IsSpawned ? own.SeatNumber : 0);
         }
 
-        private void OnGUI()
-        {
-            if (!IsSpawned || IsOwner || !figure.IsBound || !IsHere || _state.Value == StateDead)
-            {
-                return;
-            }
+        private const float NameReach = 25f;
 
+        private NameSign _sign;
+        private BlessingMarks _marks;
+        private string _called;
+        private float _calledAt = -1f;
+
+        /// <summary>Their name over their head, in their colour (0.19.9).</summary>
+        private void DrawName()
+        {
             Camera view = Camera.main;
-            if (view == null)
+            bool seen = IsSpawned && !IsOwner && view != null && figure.IsBound && IsHere && _state.Value != StateDead && !Screens.Full;
+            Vector3 at = seen ? figure.Head.position + Vector3.up * 0.42f : default;
+            float far = seen ? Vector3.Distance(view.transform.position, at) : NameReach;
+            // Within reach of a friend who is down, the prompt says who they are.
+            if (far >= NameReach || (_state.Value == StateDown && far < 3.5f))
             {
+                _sign?.Hide();
                 return;
             }
 
-            Vector3 point = figure.Head.position + Vector3.up * 0.5f;
-            Vector3 screen = view.WorldToScreenPoint(point);
-            if (screen.z <= 0f || screen.z > 25f)
+            // What names stand on goes with the hub or the floor it was made in; friends come along to the next.
+            if (_sign == null || _sign.Rect == null)
             {
-                return;
+                _calledAt = -1f;
+                _sign = new NameSign("Friend");
+                _marks = new BlessingMarks(_sign.Rect, NameSign.Middle, -10f, true);
             }
 
-            _tag ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(16, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            Color colour = ColourFor(OwnerClientId);
-            string label = _state.Value == StateDown ? $"{PlayerName} is down" : PlayerName;
-            var rect = new Rect(screen.x - UiTheme.U(150f), Screen.height - screen.y - UiTheme.U(12f), UiTheme.U(300f), UiTheme.U(24f));
-            GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(rect.x + UiTheme.U(1f), rect.y + UiTheme.U(1f), rect.width, rect.height), label, _tag);
-            GUI.color = Color.Lerp(colour, Color.white, 0.55f);
-            GUI.Label(rect, label, _tag);
-            BlessingMarks(new Vector2(screen.x, rect.y - UiTheme.U(6f)), Blessings, true);
-            GUI.color = Color.white;
-        }
-
-        /// <summary>A small coloured mark for each blessing, in a row from a point or about it.</summary>
-        public static void BlessingMarks(Vector2 at, int held, bool centred)
-        {
-            if (held == 0 || Event.current.type != EventType.Repaint)
+            if (Time.unscaledTime >= _calledAt)
             {
-                return;
+                _calledAt = Time.unscaledTime + 0.3f;
+                _called = PlayerName;
+                _sign.Colour = BrightFor(OwnerClientId);
             }
 
-            float size = UiTheme.U(6f), step = UiTheme.U(9f);
-            int count = 0;
-            foreach (Deepfall.Progression.Blessing _ in Deepfall.Progression.BlessingRules.Each(held))
-            {
-                count++;
-            }
-
-            float x = centred ? at.x - (count * step - (step - size)) * 0.5f : at.x;
-            foreach (Deepfall.Progression.Blessing blessing in Deepfall.Progression.BlessingRules.Each(held))
-            {
-                GUI.color = new Color(0f, 0f, 0f, 0.7f);
-                GUI.DrawTexture(new Rect(x - 1f, at.y - 1f, size + 2f, size + 2f), Texture2D.whiteTexture);
-                GUI.color = Deepfall.Progression.BlessingRules.Colour(Deepfall.Progression.BlessingRules.Of(blessing).Kind);
-                GUI.DrawTexture(new Rect(x, at.y, size, size), Texture2D.whiteTexture);
-                x += step;
-            }
+            _marks.Show(Blessings);
+            _sign.Show(view, at, _called, _state.Value == StateDown ? "is down" : string.Empty, Mathf.Clamp01((NameReach - far) / 5f));
         }
 
         /// <summary>Sets the figure's parts; used when the figure is built.</summary>

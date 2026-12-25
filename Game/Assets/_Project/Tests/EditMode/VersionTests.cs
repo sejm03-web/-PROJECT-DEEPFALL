@@ -35,12 +35,5 @@ namespace Deepfall.Tests
             Assert.That(Deepfall.Hub.HubController.HasResult(null, "Text"), Is.False);
             Assert.That(Deepfall.Hub.HubController.HasResult("Title", null), Is.False);
         }
-
-        [Test]
-        public void TheWelcomeNamesTheVersion()
-        {
-            Assert.That(Deepfall.Hub.HubController.WelcomeText("0.6.4"),
-                Is.EqualTo("Welcome to Deepfall Alpha 0.6.4.\nYour feedback is appreciated, enjoy the playtest!"));
-        }
     }
 }

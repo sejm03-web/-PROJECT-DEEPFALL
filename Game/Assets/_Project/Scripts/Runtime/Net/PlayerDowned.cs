@@ -39,8 +39,6 @@ namespace Deepfall.Net
         private string _helper;
         private float _helped;
         private float _helpTime = CoopReviver.ReviveTime;
-        private GUIStyle _big;
-        private GUIStyle _small;
 
         /// <summary>The local player's, on a shared floor (null otherwise).</summary>
         public static PlayerDowned Local => _local;
@@ -48,6 +46,8 @@ namespace Deepfall.Net
         public bool IsDown { get; private set; }
 
         public float TimeLeft => _left;
+
+        public bool IsHelped => IsDown && _helper != null;
 
         private void Awake()
         {
@@ -159,7 +159,12 @@ namespace Deepfall.Net
             if (_left <= 0f || _alone >= AloneGrace || !CoopSession.Active)
             {
                 Die(_left <= 0f ? "bleeding out" : null);
+                return;
             }
+
+            bool helped = _helper != null;
+            Moments.Down(FriendStanding() ? "A friend can help you up: they need to stay beside you." : "Nobody is left standing.",
+                helped ? $"{_helper} is helping you up" : $"Bleeding out in {Mathf.CeilToInt(_left)} s", helped ? _helped / _helpTime : _left / BleedOutTime, helped);
         }
 
         private void Die(string cause)
@@ -267,34 +272,6 @@ namespace Deepfall.Net
             {
                 CoopLink.Send(CoopMessage.Revive, data, except: sender);
             }
-        }
-
-        private void OnGUI()
-        {
-            if (!IsDown)
-            {
-                return;
-            }
-
-            _big ??= new GUIStyle(UiTheme.Title) { fontSize = UiTheme.FontSize(34, UiTheme.Unit), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _small ??= new GUIStyle(UiTheme.Body) { fontSize = UiTheme.FontSize(20, UiTheme.Unit), alignment = TextAnchor.MiddleCenter };
-
-            GUI.color = new Color(0.4f, 0f, 0f, 0.35f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.35f, 0.3f);
-            float y = Screen.height * 0.38f;
-            GUI.Label(new Rect(0f, y, Screen.width, UiTheme.U(50f)), "YOU ARE DOWN", _big);
-            GUI.color = Color.white;
-            if (_helper != null)
-            {
-                float width = UiTheme.U(420f);
-                UiTheme.Bar(new Rect((Screen.width - width) / 2f, y + UiTheme.U(120f), width, UiTheme.U(26f)),
-                    Mathf.Clamp01(_helped / _helpTime), UiTheme.StaminaGreen, $"{_helper} is helping you up");
-            }
-
-            string help = FriendStanding() ? "A friend can help you up: they need to stay beside you." : "Nobody is left standing.";
-            GUI.Label(new Rect(0f, y + UiTheme.U(50f), Screen.width, UiTheme.U(30f)), help, _small);
-            GUI.Label(new Rect(0f, y + UiTheme.U(80f), Screen.width, UiTheme.U(30f)), $"Bleeding out in {Mathf.CeilToInt(Mathf.Max(0f, _left))}s", _small);
         }
     }
 }

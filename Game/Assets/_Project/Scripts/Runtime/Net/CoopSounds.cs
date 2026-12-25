@@ -48,7 +48,7 @@ namespace Deepfall.Net
         private void OnSound(ulong sender, byte[] data)
         {
             using BinaryReader reader = CoopCodec.Read(data);
-            var sound = (Sound)reader.ReadByte();
+            var sound = (Sound)reader.ReadUInt16();
             Vector3 position = reader.ReadVector();
             float volume = reader.ReadSingle();
             int place = reader.ReadInt32();
@@ -106,7 +106,7 @@ namespace Deepfall.Net
 
         public static byte[] Write(Sound sound, Vector3 position, float volume, int place) => CoopCodec.Write(writer =>
         {
-            writer.Write((byte)sound);
+            writer.Write((ushort)sound);
             writer.WriteVector(position);
             writer.Write(volume);
             writer.Write(place);

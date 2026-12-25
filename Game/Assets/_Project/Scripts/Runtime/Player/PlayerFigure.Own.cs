@@ -140,10 +140,12 @@ namespace Deepfall.Player
             bool attending = Attend(out _, BusyPlace(armed));
             if (_busyBoth > 0f)
             {
-                right = HandHold.Lerp(right, UseMotion.Arm(BusyPlace(armed)), _busyBoth);
+                right = HandHold.Lerp(right, UseMotion.Arm(_itemUse, _busyAt, BusyPlace(armed)), _busyBoth);
             }
 
-            _held.PutBy = _busyBoth;
+            // The weapon sinks a little while the other hand is at the lips.
+            _held.PutBy = Mathf.Max(_busyBoth, attending && _busyAct == FigureAct.UseItem && _itemUse == ItemUse.Drink ? 0.09f * _busy : 0f);
+            _held.LeftTrunk = LeftTrunk;
             _held.Lain = _busyAcross;
             _held.LeftBusy = attending;
             OwnArm(_armR, 1f, _shoulderR, right);
@@ -155,6 +157,7 @@ namespace Deepfall.Player
             }
 
             OwnArm(_armL, -1f, _shoulderL, left);
+            ThumbToCork(ref left);
             Curl(false, right);
             Curl(true, left);
             if (right.Thing == HeldThing.Flask || left.Thing == HeldThing.Flask)
@@ -164,6 +167,7 @@ namespace Deepfall.Player
             }
 
             PlaceItem();
+            Tend();
         }
 
         private void OwnArm(Limb arm, float side, Vector3 shoulder, in HandHold hold)

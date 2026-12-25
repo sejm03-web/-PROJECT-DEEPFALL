@@ -55,8 +55,7 @@ namespace Deepfall.Tests
                 Assert.GreaterOrEqual(face.sharedMesh.GetBlendShapeIndex(move), 0, move);
             }
 
-            Assert.AreEqual(2, face.sharedMaterials.Length, "brow hairs on the shared sheet, skin on its own picture");
-            Assert.IsNotNull(face.sharedMaterials[1].mainTexture);
+            Assert.AreEqual(1, face.sharedMaterials.Length, "painted in tones, on the one sheet");
         }
 
         [Test]

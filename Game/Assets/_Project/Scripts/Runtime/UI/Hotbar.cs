@@ -1,4 +1,5 @@
 using Deepfall.Combat;
+using Deepfall.Core;
 using Deepfall.Items;
 using Deepfall.Player;
 using Deepfall.World;
@@ -16,16 +17,20 @@ namespace Deepfall.UI
     /// </summary>
     public sealed class Hotbar : MonoBehaviour
     {
-        /// <summary>How long binding a wound from the hotbar keeps your weapon lowered.</summary>
-        public const float HealTime = 0.9f;
-
 
         private PlayerInventory _inventory;
         private PlayerCombat _combat;
         private PlayerInputHandler _input;
-        private GUIStyle _key;
-        private GUIStyle _count;
-        private float _styledFor;
+        private Health _health;
+        private Canvas _canvas;
+        private CanvasGroup _group;
+        private HotbarView _view;
+        private UiFade _fade;
+        private int _shown;
+        private float _healthWas = 1f;
+
+        /// <summary>How strongly it shows when nothing is happening.</summary>
+        private const float Rest = 0.45f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -43,6 +48,7 @@ namespace Deepfall.UI
                 _inventory = local != null ? local.GetComponentInChildren<PlayerInventory>() : null;
                 _combat = _inventory != null ? _inventory.GetComponentInChildren<PlayerCombat>() : null;
                 _input = _inventory != null ? _inventory.GetComponentInChildren<PlayerInputHandler>() : null;
+                _health = _inventory != null ? _inventory.GetComponentInChildren<Health>() : null;
             }
 
             return _inventory != null;
@@ -98,93 +104,59 @@ namespace Deepfall.UI
                 return;
             }
 
-            // One press, one item: nothing is used unless the hands are free to use it.
-            if (!_inventory.WouldHelp(item.Stack.Definition) || (_combat != null && !_combat.TryOccupy(HealTime)))
+            // One press, one item, and none at all if you are called away before it works.
+            if (_inventory.WouldHelp(item.Stack.Definition))
+            {
+                _inventory.Use(item, grid);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            bool shown = _inventory != null && Cursor.lockState == CursorLockMode.Locked && !Deepfall.Core.GameClock.IsPaused && !(_health != null && _health.IsDead);
+            if (_canvas == null)
+            {
+                if (!shown)
+                {
+                    return;
+                }
+
+                Build();
+            }
+
+            _canvas.enabled = shown;
+            if (!shown)
             {
                 return;
             }
 
-            _inventory.Use(item, grid);
+            _view.Show(_inventory);
+            float health = _health != null ? _health.Model.Normalised : 1f;
+            if (_view.Shows != _shown || health < _healthWas - 0.001f)
+            {
+                _shown = _view.Shows;
+                _fade.Wake(5f);
+            }
 
+            _healthWas = health;
+            // In full while you are hurt or on guard, and after anything in it changes; otherwise it stands back (0.19.1).
+            _group.alpha = _fade.Step(health < 0.5f || (_combat != null && _combat.IsBlocking), Rest, Time.unscaledDeltaTime);
         }
 
-        private void OnGUI()
+        private void Build()
         {
-            if (_inventory == null || Cursor.lockState != CursorLockMode.Locked)
-            {
-                return;
-            }
-
-            float unit = UiTheme.Unit;
-            if (_key == null || !Mathf.Approximately(unit, _styledFor))
-            {
-                _styledFor = unit;
-                _key = UiTheme.Variant(UiTheme.Number, 15, UiTheme.Parchment, TextAnchor.UpperLeft);
-                _count = UiTheme.Variant(UiTheme.Number, 18, Color.white, TextAnchor.LowerRight);
-            }
-
-            Equipment equipment = _inventory.Equipment;
-            ItemStack inHand = equipment.Held;
-            ItemStack primary = equipment.Get(EquipSlot.Weapon);
-            ItemStack secondary = equipment.Get(EquipSlot.Sidearm);
-            ItemStack throwable = equipment.Get(EquipSlot.Throwable);
-            bool hasHealing = _inventory.TryFindHealing(out GridItem healing, out _);
-
-            // Weapons and healing on 1 to 3, then the throwable on G, set a little apart.
-            float size = 74f * unit, gap = 10f * unit, apart = 30f * unit;
-            float x = (Screen.width - (size * 4f + gap * 2f + apart)) / 2f;
-            float y = Screen.height - size - UiTheme.U(30f);
-
-            DrawBox(new Rect(x, y, size, size), "1", primary, primary != null && (primary == inHand || equipment.Paired), 0);
-            DrawBox(new Rect(x + (size + gap), y, size, size), "2", secondary, secondary != null && secondary == inHand, 0);
-            DrawBox(new Rect(x + (size + gap) * 2f, y, size, size), "3", hasHealing ? healing.Stack : null, false, hasHealing ? _inventory.CountCarried(healing.Stack.Definition) : 0);
-            DrawBox(new Rect(x + (size + gap) * 2f + size + apart, y, size, size), ControlKeys.Name("Throw"), throwable, false, throwable != null ? throwable.Count : 0);
-            GUI.color = Color.white;
-        }
-
-        private void DrawBox(Rect rect, string key, ItemStack stack, bool active, int count)
-        {
-            // A rounded, see-through box (0.6.13); the item in hand is lit and underlined in gold.
-            if (active)
-            {
-                UiTheme.SoftFill(rect, new Color(UiTheme.Gold.r, UiTheme.Gold.g, UiTheme.Gold.b, 0.22f));
-            }
-
-            UiTheme.SoftSlot(rect);
-            if (active)
-            {
-                float t = Mathf.Max(2f, Mathf.Round(UiTheme.U(3f)));
-                UiTheme.Fill(new Rect(rect.x + rect.width * 0.22f, rect.yMax - t * 2f, rect.width * 0.56f, t), UiTheme.Gold);
-            }
-
-            float edge = UiTheme.U(4f);
-            Rect inner = new Rect(rect.x + edge, rect.y + edge, rect.width - edge * 2f, rect.height - edge * 2f);
-
-            if (stack != null)
-            {
-                Sprite icon = ItemArt.For(stack.Definition);
-                Rect art = new Rect(inner.x + inner.width * 0.08f, inner.y + inner.height * 0.08f, inner.width * 0.84f, inner.height * 0.84f);
-                if (icon != null && icon.texture != null)
-                {
-                    GUI.color = Color.white;
-                    ItemArt.Draw(art, icon);
-                }
-                else
-                {
-                    Color colour = stack.Definition.colour;
-                    colour.a = 0.9f;
-                    GUI.color = colour;
-                    GUI.DrawTexture(new Rect(art.x + art.width * 0.15f, art.y + art.height * 0.15f, art.width * 0.7f, art.height * 0.7f), Texture2D.whiteTexture);
-                }
-            }
-
-            GUI.color = stack != null ? Color.white : new Color(1f, 1f, 1f, 0.45f);
-            GUI.Label(new Rect(inner.x + 4f, inner.y + 2f, inner.width, inner.height), key, _key);
-            if (count > 0)
-            {
-                GUI.color = Color.white;
-                GUI.Label(new Rect(inner.x, inner.y, inner.width - 4f, inner.height - 2f), count.ToString(), _count);
-            }
+            var made = new GameObject("HotbarCanvas", typeof(Canvas));
+            made.transform.SetParent(transform, false);
+            _canvas = made.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 9;
+            UiKit.Fit(_canvas);
+            _group = made.AddComponent<CanvasGroup>();
+            RectTransform foot = UiKit.Rect("Foot", made.transform);
+            foot.anchorMin = foot.anchorMax = foot.pivot = new Vector2(0.5f, 0f);
+            foot.anchoredPosition = new Vector2(0f, 46f);
+            foot.sizeDelta = new Vector2(320f, 74f);
+            _view = new HotbarView(foot, 0f, 0f, 74f, 82f, false);
         }
     }
 }

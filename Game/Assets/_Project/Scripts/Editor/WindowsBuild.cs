@@ -59,6 +59,7 @@ namespace Deepfall.EditorTools
         [MenuItem("DEEPFALL/Build Windows")]
         public static void Build()
         {
+            GameIcon.Apply();
             string version = PlayerSettings.bundleVersion;
             string name = $"DEEPFALL-{Named() ?? version}";
             string buildsFolder = Path.Combine(RepositoryRoot, "Builds");

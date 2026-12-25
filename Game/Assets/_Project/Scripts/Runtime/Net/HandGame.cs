@@ -27,9 +27,6 @@ namespace Deepfall.Net
         private bool _any;
         private HandShape _mine;
         private int _beats;
-        private GUIStyle _big;
-        private GUIStyle _line;
-        private float _styledFor;
 
         /// <summary>The latest news, for tests of two players.</summary>
         public HandNews News => _news;
@@ -270,7 +267,7 @@ namespace Deepfall.Net
         {
             CoopAvatar avatar = CoopAvatar.Of(player);
             string name = avatar != null ? avatar.PlayerName : "A friend";
-            return $"<color=#{ColorUtility.ToHtmlStringRGB(CoopAvatar.ColourFor(player))}>{name}</color>";
+            return $"<color=#{ColorUtility.ToHtmlStringRGB(CoopAvatar.BrightFor(player))}>{name}</color>";
         }
 
         /// <summary>The announcement, such as "Tom's rock beats Ben's scissors." and "Tom wins!".</summary>
@@ -288,26 +285,13 @@ namespace Deepfall.Net
             return ($"{winner} wins!", $"{winner}'s {best.ToString().ToLowerInvariant()} {verb} {loser}'s {worst.ToString().ToLowerInvariant()}.");
         }
 
-        private void OnGUI()
+        private void LateUpdate()
         {
-            if (!Waiting)
+            if (Waiting)
             {
-                return;
+                (string title, string line) = Words();
+                Moments.Banner(title, line);
             }
-
-            if (_big == null || UiTheme.Rescaled(ref _styledFor))
-            {
-                _big = UiTheme.Variant(UiTheme.Heading, 30, UiTheme.Gold, TextAnchor.MiddleCenter);
-                _line = UiTheme.Variant(UiTheme.Body, 20, UiTheme.Parchment, TextAnchor.MiddleCenter);
-                _big.richText = _line.richText = true;
-            }
-
-            (string title, string line) = Words();
-            var size = new Vector2(UiTheme.U(620f), UiTheme.U(104f));
-            var rect = new Rect((Screen.width - size.x) * 0.5f, Screen.height * 0.2f, size.x, size.y);
-            UiTheme.Plate(rect);
-            GUI.Label(new Rect(rect.x, rect.y + UiTheme.U(12f), rect.width, UiTheme.U(42f)), title, _big);
-            GUI.Label(new Rect(rect.x, rect.y + UiTheme.U(56f), rect.width, UiTheme.U(34f)), line, _line);
         }
 
         private (string, string) Words()
@@ -317,9 +301,9 @@ namespace Deepfall.Net
             switch (_news.Step)
             {
                 case HandStep.Asked:
-                    return ("Rock, paper, scissors", asked ? $"{friend} challenges you.   <b>Y</b> accept   <b>N</b> decline" : $"Waiting for {friend} to answer...");
+                    return ("Rock, paper, scissors", asked ? $"{friend} challenges you.   <color=#d9b45a>Y</color> accept   <color=#d9b45a>N</color> decline" : $"Waiting for {friend} to answer...");
                 case HandStep.Choose:
-                    return ("Choose your hand", _mine == HandShape.None ? "<b>J</b> rock     <b>K</b> paper     <b>L</b> scissors" : $"You chose {_mine.ToString().ToLowerInvariant()}. Waiting for {friend}...");
+                    return ("Choose your hand", _mine == HandShape.None ? "<color=#d9b45a>J</color> rock     <color=#d9b45a>K</color> paper     <color=#d9b45a>L</color> scissors" : $"You chose {_mine.ToString().ToLowerInvariant()}. Waiting for {friend}...");
                 case HandStep.Shown:
                     if (_since < Beat * 3f)
                     {

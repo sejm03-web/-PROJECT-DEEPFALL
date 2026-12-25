@@ -199,13 +199,7 @@ namespace Deepfall.Dungeon
         public void Notice(string text) => ShowNotice(text);
 
         /// <summary>Takes a message away early, if it is still the one showing.</summary>
-        public void EndNotice(string text)
-        {
-            if (_notice == text)
-            {
-                _noticeTime = 0f;
-            }
-        }
+        public void EndNotice(string text) => Deepfall.UI.Notices.Forget(text);
 
         /// <summary>This floor's enemies in the order they were made: in co-op, the order is each one's id.</summary>
         public IReadOnlyList<EnemyController> EnemyOrder => _enemyOrder;
@@ -505,7 +499,7 @@ namespace Deepfall.Dungeon
             _save.lastRunMessage = WithRescue(string.Empty).Trim();
             SaveSystem.Save(_save);
             // Still in the group if the host is: they meet again in the hub.
-            SceneManager.LoadScene(hubScene);
+            Deepfall.UI.LoadingScreen.ToHub(hubScene);
         }
 
         /// <summary>Stops sharing this floor: the enemies, containers and items here are this player's own again.</summary>
@@ -590,7 +584,7 @@ namespace Deepfall.Dungeon
                 CoopDirector.HostRunOver("the host went home");
             }
 
-            SceneManager.LoadScene(hubScene);
+            Deepfall.UI.LoadingScreen.ToHub(hubScene);
         }
 
         /// <summary>Where this player stands at the start: side by side with the group, by seat.</summary>

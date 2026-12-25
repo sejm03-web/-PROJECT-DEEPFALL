@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Deepfall.Audio
 {
     /// <summary>
-    /// Plays the music (0.13.2), kept between scenes. The hub has its pieces, a place below has one that drifts in now and
+    /// Plays the music (0.13.2), kept between scenes. The menu and the hub have the theme, a place below has one that drifts in now and
     /// then, fights build from three layers that keep time with each other (0.13.3), and the boss has his own. What should
     /// play is worked out from what is on the floor a few times a second (<see cref="MusicRules"/>); it sends nothing to
     /// friends, whose floors hold the same enemies in the same states.
@@ -39,7 +39,7 @@ namespace Deepfall.Audio
         private float _look;
         private float _linger;
         private float _hubClock;
-        private int _hubPiece;
+        private bool _fromMenu;
         private DungeonRunner _runner;
         private AmbushRoom[] _ambushes = new AmbushRoom[0];
         private int _floor = -1;
@@ -56,8 +56,18 @@ namespace Deepfall.Audio
         private static Intensity? _pretend;
         private static int _phase = 1;
 
+        /// <summary>The main menu is open. It plays the theme, which carries on into the hub without starting again.</summary>
+        public static bool AtMenu { get; set; }
+
+        /// <summary>The start-up scene is playing, and the theme waits for its place in it (0.20.2).</summary>
+        public static bool Waiting { get; set; }
+
         /// <summary>The piece playing now, for checks; empty when it's quiet.</summary>
         public static string Track { get; private set; } = string.Empty;
+
+        // Before any scene, so that a menu can already have said it's open by the time the music starts.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Clear() => AtMenu = Waiting = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -209,8 +219,21 @@ namespace Deepfall.Audio
         {
             loud = 0f;
             fade = 4f;
+            if (Waiting)
+            {
+                return string.Empty;
+            }
+
+            if (AtMenu)
+            {
+                (_fromMenu, _hubClock) = (true, 0f);
+                loud = HubLoudness;
+                return MusicRules.Theme;
+            }
+
             if (_runner != null)
             {
+                _fromMenu = false;
                 bool lost = Deepfall.Player.Players.Local != null && Deepfall.Player.Players.Local.Health.IsDead && !PlayerDowned.FriendStanding();
                 if (lost || _runner.IsRunOver)
                 {
@@ -246,18 +269,20 @@ namespace Deepfall.Audio
 
             if (_hub == null)
             {
-                return string.Empty;
+                // Between the menu and the hub, the theme plays on.
+                loud = _fromMenu ? HubLoudness : 0f;
+                return _fromMenu ? MusicRules.Theme : string.Empty;
             }
 
+            _fromMenu = false;
             _hubClock += dt;
             if (_hubClock > MusicRules.HubPiece + MusicRules.HubPause)
             {
                 _hubClock = 0f;
-                _hubPiece = 1 - _hubPiece;
             }
 
             loud = HubLoudness;
-            return _hubClock > MusicRules.HubPiece ? string.Empty : _hubPiece == 0 ? "Hub_1" : "Hub_2";
+            return _hubClock > MusicRules.HubPiece ? string.Empty : MusicRules.Theme;
         }
 
         private void PlayTrack(string want, float loud, float fade, float cutoff, float dt)
@@ -281,9 +306,12 @@ namespace Deepfall.Audio
                 front.loading = null;
             }
 
-            if (front.track == want && want.Length > 0 && front.source.clip != null && front.loading == null && !front.source.isPlaying)
+            // While a piece is still being fetched it isn't playing yet, but it has been asked to, and once is enough.
+            if (front.track == want && want.Length > 0 && front.source.clip != null && front.loading == null && !front.source.isPlaying
+                && front.source.clip.loadState != AudioDataLoadState.Loading)
             {
                 front.source.Play();
+                Debug.Log($"DEEPFALL: music: {want} begins, at {Time.unscaledTime:0.00} s");
             }
 
             for (int i = 0; i < _tracks.Length; i++)

@@ -14,7 +14,7 @@ namespace Deepfall.UI
     /// photographs the dungeon's HUD. Pictures go to a UiShots folder beside the game, named by screen height. It plays on
     /// a save of its own, so the player's save is never touched.
     /// </summary>
-    public sealed class UiShots : MonoBehaviour
+    public sealed partial class UiShots : MonoBehaviour
     {
         /// <summary>Puts the player next to something, as its menu closes on anyone who isn't.</summary>
         private static void StandBy(PlayerInteractor interactor, Component thing) =>
@@ -78,7 +78,343 @@ namespace Deepfall.UI
                 }
             }
 
+            yield return SpoilsShots();
+
+            // As large as everything gets, with a trader who has something to say.
+            bag.SetGridSizes(9, new Vector2Int(4, 3), 1);
+            foreach (Deepfall.Items.LootContainer container in FindObjectsByType<Deepfall.Items.LootContainer>())
+            {
+                if (container.GetComponent<Deepfall.Items.IMerchant>() != null)
+                {
+                    bag.OpenContainer(container);
+                    FindAnyObjectByType<Deepfall.Hub.HubController>().ShowMessage("No room in your backpack.");
+                    yield return Shot("5r_pages_largest");
+                    screen.Close();
+                    break;
+                }
+            }
+
             yield return RunEnds();
+        }
+
+        /// <summary>
+        /// The tabs, the settings and the pause menu (0.19.4), then the busiest pages again with the largest words on plain
+        /// backs. Both are changed while the pages are up, as a player would, and never kept.
+        /// </summary>
+        private IEnumerator TabShots(HubController hub)
+        {
+            var screen = FindAnyObjectByType<InventoryScreen>();
+            var pause = FindAnyObjectByType<PauseMenu>();
+            var bag = Players.Local.GetComponent<Deepfall.Items.PlayerInventory>();
+            Deepfall.Items.ItemCatalogue known = hub.Catalogue;
+            screen.Open(MenuTab.Quests);
+            yield return Shot("8a_quests_none");
+            screen.Close();
+
+            Deepfall.Persistence.SaveData save = hub.Data;
+            (save.expeditions, save.extractions, save.deaths, save.deepestFloor, save.enemiesSlain) = (31, 19, 12, 6, 412);
+            (save.elitesDefeated, save.bossesDefeated, save.questsCompleted, save.bestScore) = (9, 3, 14, 2310);
+            (save.coinExtracted, save.valueExtracted, save.bestHaul, save.secondsBelow) = (1523377, 2811955, 187755, 51720f);
+            float[] learnt = { 120f, 1480f, 40f, 5200f, 700f, 2650f };
+            for (int i = 0; i < learnt.Length; i++)
+            {
+                save.mastery[i] = learnt[i];
+            }
+
+            foreach (Deepfall.Persistence.SavedQuest quest in new System.Collections.Generic.List<Deepfall.Persistence.SavedQuest>(Deepfall.Progression.QuestRules.Offers(save)))
+            {
+                hub.AcceptQuest(quest);
+            }
+
+            // One of them can be handed in.
+            foreach (Deepfall.Persistence.SavedQuest quest in Deepfall.Progression.QuestRules.Accepted(save))
+            {
+                if (!Deepfall.Progression.QuestRules.HandsInItems(quest))
+                {
+                    quest.progress = Mathf.Max(1, quest.count);
+                    break;
+                }
+            }
+
+            foreach (string name in new[] { "Cutlass", "IronHelm", "MailShirt", "PlatedGauntlets" })
+            {
+                Deepfall.Items.ItemDefinition item = known.Find(name);
+                bag.Equipment.Equip(new Deepfall.Items.ItemStack(item) { Grade = item.weapon != null ? 2 : 0 }, item.equipSlot);
+            }
+
+            bag.Equipment.Equip(new Deepfall.Items.ItemStack(known.Find("FlintlockPistol")), Deepfall.Items.EquipSlot.Sidearm);
+            bag.ApplyGear();
+            yield return Tabs(screen, pause, true);
+            LogDetails(screen, known);
+            Reading.Use(2, true);
+            bag.Equipment.Equip(new Deepfall.Items.ItemStack(known.Find("Dagger")) { Grade = 3 }, Deepfall.Items.EquipSlot.Weapon);
+            yield return Tabs(screen, pause, false);
+            LogDetails(screen, known);
+            Reading.Use(1, false);
+            LogDetails(screen, known);
+
+            // Trading and the spoils with the largest words.
+            Reading.Use(2, true);
+            foreach (Deepfall.Items.LootContainer container in FindObjectsByType<Deepfall.Items.LootContainer>())
+            {
+                bool merchant = container.GetComponent<Deepfall.Items.IMerchant>() != null;
+                if (container.IsStash || (merchant && container.DisplayName == "Merchant"))
+                {
+                    bag.OpenContainer(container);
+                    yield return Shot(container.IsStash ? "8g_stash" : "8g_trader");
+                    screen.Close();
+                }
+            }
+
+            yield return SpoilsShots("8g_spoils");
+            hub.ShowMessage("The hub. Store your things, trade with the merchant, and pick an expedition when you're ready.");
+            yield return Shot("8g_hub");
+            Reading.Use(0, false);
+
+            // Below: held blessings, the question before abandoning, and the display in play with the largest words.
+            hub.BeginExpedition(Deepfall.Progression.ExpeditionRules.Shallows, 1, 3);
+            yield return new WaitForSecondsRealtime(6f);
+            screen = FindAnyObjectByType<InventoryScreen>();
+            pause = FindAnyObjectByType<PauseMenu>();
+            foreach (Deepfall.Progression.Blessing blessing in new[] { Deepfall.Progression.Blessing.Embers, Deepfall.Progression.Blessing.QuickHands, Deepfall.Progression.Blessing.SecondWind, Deepfall.Progression.Blessing.Gilded })
+            {
+                Deepfall.Progression.Blessed.Held = Deepfall.Progression.BlessingRules.With(Deepfall.Progression.Blessed.Held, blessing);
+            }
+
+            screen.Open(MenuTab.Character);
+            yield return Shot("8h_character");
+            screen.Open(MenuTab.Quests);
+            yield return Shot("8h_quests");
+            screen.Close();
+            pause.Pause();
+            yield return Shot("8h_pause");
+            pause.Ask(true);
+            yield return Shot("8h_pause_abandon");
+            pause.Resume();
+            Reading.Use(2, true);
+            var runner = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>();
+            runner.Notice("Danger 2: something else is moving down here, and what you find is worth more.");
+            FirstHints.Show(FirstHint.Shield);
+            yield return Shot("8i_play");
+            Arrival.Show("The Shallows", "Floor 1 of 3  ·  Danger 1", "Something howls in the dark.");
+            yield return Shot("8i_arrival");
+            screen.Open(MenuTab.Map);
+            yield return Shot("8i_map");
+            screen.Open(MenuTab.Character);
+            yield return Shot("8i_character");
+            screen.Close();
+            Reading.Use(0, false);
+        }
+
+        private IEnumerator Tabs(InventoryScreen screen, PauseMenu pause, bool all)
+        {
+            string size = all ? string.Empty : "_largest";
+            screen.Open(MenuTab.Character);
+            yield return Shot("8b_character" + size);
+            screen.Open(MenuTab.Quests);
+            yield return Shot("8b_quests" + size);
+            foreach (SettingsPanel.Section section in System.Enum.GetValues(typeof(SettingsPanel.Section)))
+            {
+                screen.ShowSettings(section);
+                yield return Shot($"8c_{section}{size}");
+            }
+
+            screen.Open(MenuTab.Inventory);
+            yield return Shot("8d_inventory" + size);
+            screen.PreviewTooltip();
+            yield return Shot("8d_details" + size);
+            screen.Close();
+            pause.Pause();
+            yield return Shot("8e_pause" + size);
+            pause.ShowSettings(SettingsPanel.Section.Controls);
+            yield return Shot("8e_pause_settings" + size);
+            pause.Resume();
+        }
+
+        /// <summary>Says which items have more to tell than fits under the backpack at the present size.</summary>
+        private static void LogDetails(InventoryScreen screen, Deepfall.Items.ItemCatalogue known)
+        {
+            screen.Open(MenuTab.Inventory);
+            var small = new System.Collections.Generic.List<string>();
+            foreach (Deepfall.Items.ItemDefinition item in known.Items)
+            {
+                float fit = screen.DetailsFit(new Deepfall.Items.ItemStack(item) { Grade = item.weapon != null ? 3 : 0 });
+                if (fit < 0.99f)
+                {
+                    small.Add($"{item.displayName} {fit * 100f:0}%");
+                }
+            }
+
+            screen.Close();
+            Debug.Log($"DEEPFALL: item details at text size {Reading.TextSize}: {small.Count} drawn smaller: {string.Join(", ", small)}.");
+        }
+
+        /// <summary>The display in play (0.19.3): in the hub, on arriving, in a fight, on the way out and before a boss.</summary>
+        private IEnumerator PlayShots(HubController hub)
+        {
+            var offers = new System.Collections.Generic.List<Deepfall.Persistence.SavedQuest>(Deepfall.Progression.QuestRules.Offers(hub.Data));
+            for (int i = 0; i < offers.Count && i < 3; i++)
+            {
+                hub.AcceptQuest(offers[i]);
+            }
+
+            hub.CloseResult();
+            hub.CloseResult();
+            hub.ShowMessage("No weapons here. Everyone in the hub is safe.");
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("7a_hub");
+            var board = FindAnyObjectByType<QuestBoard>();
+            if (board != null)
+            {
+                StandBy(Players.Local.GetComponent<Deepfall.Interaction.PlayerInteractor>(), board);
+                board.Interact(Players.Local.GetComponent<Deepfall.Interaction.PlayerInteractor>());
+                hub.ShowMessage("You take on a quest: bring back four lengths of clean linen.");
+                yield return Shot("7b_hub_old_menu");
+            }
+
+            hub.BeginExpedition(Deepfall.Progression.ExpeditionRules.Shallows, 1, 3);
+            yield return null;
+            yield return new WaitForSecondsRealtime(3.2f);
+            yield return Shot("7c_arrival");
+            yield return new WaitForSecondsRealtime(6f);
+            yield return Shot("7d_quiet");
+
+            var runner = FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>();
+            Deepfall.Player.PlayerPresence me = Players.Local;
+            Deepfall.Items.ItemCatalogue known = Resources.FindObjectsOfTypeAll<Deepfall.Items.ItemCatalogue>()[0];
+            Notices.Took(new Deepfall.Items.ItemStack(known.Find("Bandage")), 2);
+            runner.Notice("Danger 2: something else is moving down here, and what you find is worth more.");
+            runner.OnScored(15, "Perfect block");
+            runner.OnScored(40, "Hollow slain");
+            HitFeedback.ShowWord(me.transform.position + me.transform.forward * 2.5f + Vector3.up * 1.7f, "Backstab", UiTheme.Gold);
+            DangerMarks.Struck(-90f);
+            me.GetComponent<Deepfall.Core.Health>().ApplyDamage(28f);
+            yield return new WaitForSecondsRealtime(0.05f);
+            yield return Now("7e_messages");
+            yield return new WaitForSecondsRealtime(2f);
+            foreach (FirstHint hint in new[] { FirstHint.Shield, FirstHint.Exit })
+            {
+                FirstHints.Show(hint);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot("7f_hint_" + hint);
+            }
+
+            // A gun in hand: empty, and then half loaded.
+            var bag = me.GetComponent<Deepfall.Items.PlayerInventory>();
+            bag.Equipment.Equip(new Deepfall.Items.ItemStack(known.Find("Musket")), Deepfall.Items.EquipSlot.Weapon);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("7g_gun_no_shot");
+            bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(me.GetComponentInChildren<Deepfall.Combat.PlayerFirearm>().Settings.ammunition, 12));
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Now("7g_gun_reminder");
+            // As if the reload key were held.
+            UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keys = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+            me.GetComponentInChildren<Deepfall.Player.PlayerInputHandler>().MenuOpen = false;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.R));
+            yield return new WaitForSecondsRealtime(3.2f);
+            yield return Now("7g_gun_loading");
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return new WaitForSecondsRealtime(1f);
+
+            // Mending a worn blade, with the inventory open and then without.
+            bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(known.Find("Cutlass")));
+            Deepfall.Items.ItemStack worn = null;
+            foreach (Deepfall.Items.GridItem each in bag.Backpack.Items)
+            {
+                worn = each.Stack.Definition == known.Find("Cutlass") ? each.Stack : worn;
+            }
+
+            worn.Condition = 0.4f;
+            bag.Backpack.TryAdd(new Deepfall.Items.ItemStack(known.Find("Whetstone")));
+            var pack = FindAnyObjectByType<InventoryScreen>();
+            pack.Open();
+            Debug.Log($"DEEPFALL: shots: mending began {bag.BeginMending(known.Find("Whetstone"), worn)}.");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Now("7j_mending_pack");
+            pack.Close();
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Now("7j_mending");
+
+            if (runner.Altar != null)
+            {
+                Transform altar = runner.Altar.transform;
+                me.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(altar.position + altar.forward * 3.2f, Quaternion.LookRotation(-altar.forward));
+                yield return new WaitForSecondsRealtime(0.5f);
+                runner.Altar.Open();
+                runner.Notice("This waits until you have chosen.");
+                yield return Shot("7k_altar");
+                if (runner.TryGetComponent(out BlessingPanel choice))
+                {
+                    choice.Close();
+                }
+
+                yield return Shot("7k_altar_left");
+            }
+
+            var exit = FindAnyObjectByType<Deepfall.Dungeon.ExitPoint>();
+            me.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(exit.transform.position + Vector3.up * 0.1f, Quaternion.identity);
+            yield return new WaitForSecondsRealtime(0.3f);
+            runner.BeginExtraction();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Now("7h_extracting");
+            me.GetComponent<Deepfall.Core.Health>().Model.Heal(500f);
+            me.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(exit.transform.position + exit.transform.forward * 6f + Vector3.up * 0.1f, Quaternion.identity);
+
+            runner.TestFloor(4242, true, 3);
+            yield return new WaitForSecondsRealtime(1f);
+            Deepfall.Enemies.EnemyController boss = null;
+            foreach (Deepfall.Enemies.EnemyController enemy in FindObjectsByType<Deepfall.Enemies.EnemyController>())
+            {
+                boss = enemy.Definition.isElite && (boss == null || enemy.GetComponent<Deepfall.Enemies.AbbotBoss>() != null) ? enemy : boss;
+            }
+
+            if (boss != null)
+            {
+                Vector3 front = boss.transform.position + boss.transform.forward * 5f;
+                me.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(boss.transform.position - front));
+                for (float wait = 0f; wait < 6f && !EliteHealthBar.IsFighting(boss); wait += 0.1f)
+                {
+                    yield return new WaitForSecondsRealtime(0.1f);
+                }
+
+                yield return new WaitForSecondsRealtime(0.7f);
+                boss.Health.ApplyDamage(boss.Health.Model.Max * 0.3f);
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Now("7i_boss");
+            }
+        }
+
+        /// <summary>A picture of this very moment, for what is gone in another.</summary>
+        private IEnumerator Now(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_folder, $"{Screen.height}p_{name}.png"));
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        /// <summary>The chest of spoils with a reward waiting, and once it has been taken (0.19.2).</summary>
+        private IEnumerator SpoilsShots(string name = "5l_spoils")
+        {
+            var hub = FindAnyObjectByType<Deepfall.Hub.HubController>();
+            var spoils = FindAnyObjectByType<Deepfall.Hub.RewardChest>();
+            var interactor = Players.Local.GetComponent<Deepfall.Interaction.PlayerInteractor>();
+            hub.CloseResult();
+            var picks = new System.Random(4);
+            Deepfall.Progression.Rewards.Add(hub.Data, Deepfall.Progression.Rewards.Roll(hub.Catalogue.Items, 9, () => (float)picks.NextDouble()));
+            Vector3 chest = spoils.transform.position, front = chest - Vector3.ProjectOnPlane(chest, Vector3.up).normalized * 2.4f, before = interactor.transform.position;
+            // Near enough to it, or it closes again at once.
+            interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(Vector3.ProjectOnPlane(chest - front, Vector3.up)));
+            yield return new WaitForSecondsRealtime(0.3f);
+            spoils.Interact(interactor);
+            yield return Shot(name + "_open");
+            hub.TakeReward(0);
+            spoils.Close();
+            spoils.Interact(interactor);
+            yield return Shot(name + "_empty");
+            spoils.Close();
+            interactor.GetComponent<Deepfall.Player.PlayerMotor>().Teleport(before, Quaternion.identity);
+            yield return null;
         }
 
         /// <summary>The end of a good run with a friend, and of a bad one (0.17.8).</summary>
@@ -119,13 +455,20 @@ namespace Deepfall.UI
 
             // Start from a fresh save each time, so the starting kit is there to show (an earlier run that quit mid-expedition
             // lost it).
-            if (File.Exists(Deepfall.Persistence.SaveSystem.DefaultPath))
+            for (int slot = 1; slot <= Deepfall.Persistence.SaveSystem.SlotCount && Deepfall.Persistence.SaveSystem.UsesTestSave; slot++)
             {
-                File.Delete(Deepfall.Persistence.SaveSystem.DefaultPath);
+                Deepfall.Persistence.SaveSystem.Delete(Deepfall.Persistence.SaveSystem.SlotPath(slot));
             }
 
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             yield return null;
+            if (Opening.Wanted)
+            {
+                yield return OpeningShots();
+                Application.Quit();
+                yield break;
+            }
+
             yield return new WaitForSecondsRealtime(3f);
 
             var hub = FindAnyObjectByType<HubController>();
@@ -135,7 +478,7 @@ namespace Deepfall.UI
             int rooms = System.Array.IndexOf(args, "-deepfallRooms");
             if (hub != null && rooms >= 0 && rooms + 1 < args.Length)
             {
-                hub.BeginExpedition("The Shallows", 1, 3);
+                hub.BeginExpedition(Deepfall.Progression.ExpeditionRules.Shallows, 1, 3);
                 yield return new WaitForSecondsRealtime(5f);
                 yield return Deepfall.Dungeon.HeightTrial.Cathedral(Snap, args[rooms + 1].Split(','));
                 Application.Quit();
@@ -157,9 +500,79 @@ namespace Deepfall.UI
                 }
             }
 
+            if (hub != null && Wants("clicks"))
+            {
+                yield return ClicksTrial.Run(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("menus"))
+            {
+                yield return MenuShots(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("hubclicks"))
+            {
+                yield return ClicksTrial.RunHub(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("boards"))
+            {
+                yield return BoardShots(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("main"))
+            {
+                yield return MainShots(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("mainclicks"))
+            {
+                yield return ClicksTrial.RunMain();
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("views"))
+            {
+                yield return Views(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("boardclicks"))
+            {
+                yield return ClicksTrial.RunBoards(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("tabs"))
+            {
+                yield return TabShots(hub);
+                Application.Quit();
+                yield break;
+            }
+
+            if (hub != null && Wants("play"))
+            {
+                yield return PlayShots(hub);
+                Application.Quit();
+                yield break;
+            }
+
             if (hub != null && !Wants("hub"))
             {
-                hub.BeginExpedition("The Shallows", 1, 3);
+                hub.BeginExpedition(Deepfall.Progression.ExpeditionRules.Shallows, 1, 3);
                 yield return new WaitForSecondsRealtime(6f);
                 hub = null;
             }
@@ -172,9 +585,6 @@ namespace Deepfall.UI
                     hub.AcceptQuest(offers[i]);
                 }
 
-                hub.ShowResult("Deepfall", HubController.WelcomeText(Application.version));
-                yield return Shot("0_welcome");
-                hub.CloseResult();
                 hub.ShowResult("You've escaped", $"You escaped from floor 2 with {Deepfall.Items.Money.Rich(14015)} worth of goods. Score 1,250. You put {Deepfall.Items.Money.Rich(300)} in your purse.");
                 yield return Shot("1_hub_result");
                 hub.CloseResult();
@@ -205,23 +615,22 @@ namespace Deepfall.UI
                 // The three saves (0.8.10): this one, one well along, and an empty one.
                 Deepfall.Persistence.SaveSystem.Save(new Deepfall.Persistence.SaveData { copper = 52340, deepestFloor = 6, expeditions = 31 }, Deepfall.Persistence.SaveSystem.SlotPath(2));
                 Deepfall.Persistence.SaveSystem.Delete(Deepfall.Persistence.SaveSystem.SlotPath(3));
-                hub.OpenSlots();
+                hub.OpenMenu();
+                yield return new WaitForSecondsRealtime(1.5f);
+                hub.Menu.ShowSlots();
                 yield return Shot("4_slots");
-                hub.Slots.Deleting = 2;
+                hub.Menu.Slots.Deleting = 2;
                 yield return Shot("4_slots_delete");
                 hub.ChooseSlot(Deepfall.Persistence.SaveSystem.Slot);
+                yield return new WaitForSecondsRealtime(1.5f);
 
                 var pause = FindAnyObjectByType<PauseMenu>();
                 if (pause != null)
                 {
                     pause.Pause();
                     yield return Shot("4_pause");
-                    foreach (SettingsPanel.Tab tab in new[] { SettingsPanel.Tab.Sound, SettingsPanel.Tab.Display, SettingsPanel.Tab.Controls, SettingsPanel.Tab.Gameplay, SettingsPanel.Tab.Credits })
-                    {
-                        pause.ShowSettings(tab);
-                        yield return Shot($"4_settings_{tab}");
-                    }
-
+                    pause.ShowSettings(SettingsPanel.Section.Sound);
+                    yield return Shot("4_settings");
                     pause.Resume();
                 }
 
@@ -508,9 +917,6 @@ namespace Deepfall.UI
                 yield return null;
                 yield return null;
                 yield return Shot("5l_spoils");
-                spoils.Interact(interactor);
-                yield return Shot("5l_spoils_open");
-                spoils.Close();
                 hub.Data.rewards.Clear();
                 Destroy(eye.gameObject);
 
@@ -538,7 +944,7 @@ namespace Deepfall.UI
                     walker.enabled = true;
                     yield return Shot("5e_cape_stand");
                     records.Interact(interactor);
-                    records.ShowCapes(true);
+                    records.ShowCapes();
                     yield return Shot("5f_capes");
                     var known = FindAnyObjectByType<Deepfall.Hub.HubController>().Data;
                     float[] learnt = (float[])known.mastery.Clone();
@@ -556,13 +962,23 @@ namespace Deepfall.UI
                 }
 
                 yield return Deepfall.Player.MovementTrial.Run();
-                hub.BeginExpedition("The Shallows", 1, 3);
+                hub.BeginExpedition(Deepfall.Progression.ExpeditionRules.Shallows, 1, 3);
                 yield return new WaitForSecondsRealtime(6f);
             }
 
             if (SceneManager.GetActiveScene().name.Contains("Dungeon") || FindAnyObjectByType<Deepfall.Dungeon.DungeonRunner>() != null)
             {
                 yield return Shot("6_dungeon_hud");
+                // Hurt and winded: when the display matters most.
+                if (Players.Local != null && Players.Local.TryGetComponent(out Deepfall.Core.Health hurt) && Players.Local.TryGetComponent(out Deepfall.Core.Stamina winded))
+                {
+                    hurt.ApplyDamage(62f);
+                    winded.Model.Drain(70f);
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    yield return Shot("6_dungeon_hurt");
+                    hurt.Model.Heal(hurt.Model.Max);
+                }
+
                 yield return FrameTime("the first room");
                 Listen("dungeon");
                 if (Wants("hub"))
@@ -724,9 +1140,10 @@ namespace Deepfall.UI
 
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Shot("6_map_corner");
-            map.Open(true);
-            yield return Shot("6_map_whole");
-            map.Open(false);
+            var pages = FindAnyObjectByType<InventoryScreen>();
+            pages.Open(MenuTab.Map);
+            yield return Shot("6_map_page");
+            pages.Close();
             yield return ChestShots();
         }
 
@@ -764,6 +1181,15 @@ namespace Deepfall.UI
             yield return Shot("6_chest_whole");
             carried.CloseContainer();
         }
+
+        /// <summary>Ends the run on the first error, which would otherwise leave it standing until its time is up.</summary>
+        internal static void QuitOnError() => Application.logMessageReceived += (words, _, type) =>
+        {
+            if (type == LogType.Exception)
+            {
+                Application.Quit();
+            }
+        };
 
         /// <summary>-deepfallPart hub,height: only those parts, so two copies can share the work. Everything by default.</summary>
         /// <summary>Just outside an area of the hub, looking in.</summary>

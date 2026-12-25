@@ -50,6 +50,11 @@ namespace Deepfall.Dungeon
             data.antialiasing = had.antialiasing;
             data.volumeLayerMask = had.volumeLayerMask;
             string place = runner.Place.ToString();
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-deepfallFoes") >= 0)
+            {
+                yield return FoeTour.Run(runner, eye, place);
+                yield break;
+            }
 
             var views = new List<(Vector3 from, Vector3 to)>();
             foreach (RoomTemplate room in runner.BuiltRooms)
